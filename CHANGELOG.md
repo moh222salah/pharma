@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0-alpha.1
+
+- IndexedDB v2 additive upgrade with a dedicated durable business-operation outbox.
+- Stable per-device identity and transactionally allocated per-device sequence numbers.
+- Persistent browser storage request and persistence status helper.
+- Added an implementation record that explicitly marks server sync and offline shift UI integration as pending.
+
 ## 1.1.0
 
 - Branch transfers: send from one branch, confirm receipt at the other, discrepancy kept on the record.
