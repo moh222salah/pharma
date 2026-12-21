@@ -38,6 +38,7 @@ function db(): Promise<IDBPDatabase> {
       },
     });
   }
+  void cached.then(() => requestPersistentStorage()).catch(() => false);
   return cached;
 }
 
@@ -53,6 +54,11 @@ export async function requestPersistentStorage(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+export async function isStoragePersistent(): Promise<boolean> {
+  if (typeof navigator === "undefined" || !("storage" in navigator) || !navigator.storage.persisted) return false;
+  try { return await navigator.storage.persisted(); } catch { return false; }
 }
 
 export async function getDeviceIdentity(): Promise<string> {
