@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { requireUser } from "@/lib/api";
+import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader } from "@/components/ui";
 import { ReturnPanel } from "@/components/ReturnPanel";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function ReturnsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requireUser();
+  const user = await requirePage(safe, "returns.create");
   const branchId = user.role === "owner" ? null : user.branch_id;
   const sales = await q<any>(
     `select s.id, s.total::text, s.created_at, s.status, u.name as cashier

@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { requireUser } from "@/lib/api";
+import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader } from "@/components/ui";
 import { UserForm } from "@/components/UserForm";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function UsersPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  await requireUser();
+  await requirePage(safe, "users.manage");
   const users = await q<any>(
     `select u.id, u.email, u.name, u.role, u.active, b.name_ar as branch_ar
        from users u left join branches b on b.id = u.branch_id order by u.created_at`,

@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { requireUser } from "@/lib/api";
+import { requirePage } from "@/lib/guard";
 import { can } from "@/lib/rbac";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty, Stat } from "@/components/ui";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function StockPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requireUser();
+  const user = await requirePage(safe, "products.read");
   const branchId = user.role === "owner" ? null : user.branch_id;
 
   const totals = await q<any>(

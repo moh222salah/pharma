@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { requireUser } from "@/lib/api";
+import { requirePage } from "@/lib/guard";
 import { can } from "@/lib/rbac";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty } from "@/components/ui";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function ProductsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requireUser();
+  const user = await requirePage(safe, "products.read");
   const branches = await q<{ id: string; code: string; name_ar: string; name_en: string }>(
     `select id, code, name_ar, name_en from branches where active order by code`,
   );

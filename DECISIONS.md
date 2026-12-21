@@ -15,3 +15,6 @@ Defaults taken while building, each reversible with one word from the owner.
 11. **`/[locale]` routes, Arabic default.** `/` redirects to `/ar` through middleware; both locales are pre-rendered per route.
 12. **Demo data is labelled.** Seed data uses clearly demo product names, a demo supplier and a receipt header that says "بيانات عرض".
 13. **Deploys are manual** (`vercel deploy --prod`), not git auto-deploy, so a push does not ship to production.
+14. **Every screen is guarded on the server**, not only hidden in the navigation: a role without the permission is redirected to the daily screen (`src/lib/guard.ts`). Verified with a cashier account against the live deployment.
+15. **An automated check account exists**: `cashier.test@pharma.local` (role cashier, branch 1) is used by `tests/offline.spec.ts`. Its password is not in the repository. Deactivate it when it is no longer useful.
+16. **Hosting**: the app runs on the account's existing Vercel project space and a dedicated `pharma` database on the hosted Postgres instance already used there. Deploys are manual (`vercel deploy --prod`), so a push does not ship to production.

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { q } from "@/lib/db";
-import { requireUser } from "@/lib/api";
+import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty } from "@/components/ui";
 import { egp } from "@/lib/money";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function SalesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requireUser();
+  const user = await requirePage(safe, "pos.sell");
   const branchId = user.role === "owner" ? null : user.branch_id;
   const sales = await q(
     `select s.id, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar,

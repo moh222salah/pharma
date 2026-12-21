@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { requireUser } from "@/lib/api";
+import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty, Stat } from "@/components/ui";
 import { egp } from "@/lib/money";
@@ -15,7 +15,7 @@ export default async function ReportsPage({
   const { locale } = await params;
   const sp = await searchParams;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requireUser();
+  const user = await requirePage(safe, "reports.branch");
   const branchId = user.role === "owner" ? null : user.branch_id;
   const today = new Date().toISOString().slice(0, 10);
   const from = sp.from || today;
