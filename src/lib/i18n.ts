@@ -1,4 +1,5 @@
 import type { Locale } from "./types";
+export type { Locale } from "./types";
 
 export const LOCALES: Locale[] = ["ar", "en"];
 export const DEFAULT_LOCALE: Locale = "ar";
