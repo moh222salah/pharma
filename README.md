@@ -21,10 +21,16 @@ Arabic (RTL) first, English second, EGP. Live: **https://pharma-phi-three.vercel
 | Roles enforced on the server: owner / branch manager / cashier | Works |
 | Audit log of who did what | Works |
 | Reports: takings per branch, by payment method, best sellers, shifts, expiry, sync conflicts | Works |
+| Branch transfers: send, receive with per-line quantities, discrepancy recorded, stock moves only on receipt | Works, proven in `tests/ops.spec.ts` |
+| Suppliers and purchase orders, receiving against the order (each line produces a batch and a movement) | Works, proven in `tests/ops.spec.ts` |
+| ESC/POS receipt jobs: receipt rasterised in the browser (Arabic shaped correctly), queued on the server, sent over USB or handed to a local bridge, reprint logged with a reason | Works, bytes and flow proven in `tests/ops.spec.ts` |
 | Arabic RTL + English switch | Works |
 | Tax rate per product, editable | Works; the rate itself is the owner's to set (see `CONTENT_NEEDS.md`) |
 | PWA install / offline app shell | Works after the first load |
-| Server-side E2E coverage of every screen | Not yet: one E2E spec covers the offline sale path |
+| Server-side E2E coverage of every screen | Partial: two specs cover the offline sale, transfers, purchases and the print queue. The remaining screens are only checked by loading them |
+| Direct ESC/POS delivery to a physical printer without a bridge | Not built: bytes are produced and queued, delivery is WebUSB or a local agent polling the queue |
+| Shift closing while offline | Not built: closing needs the server |
+| Offline sync queue with per-device sequence, signatures and backoff schedule (plan §5) | Not built: idempotent client id and oldest-first only |
 | Unit tests | Not yet |
 | Transfers between branches | Not built |
 | Supplier purchase orders / invoicing | Not built |
@@ -45,11 +51,14 @@ SEED_OWNER_EMAIL=you@example.com SEED_OWNER_PASSWORD='a-long-password' npm run d
 npm run dev
 ```
 
-## Prove the offline path
+## Prove it
 
 ```bash
 PW_BASE_URL=https://pharma-phi-three.vercel.app E2E_EMAIL=... E2E_PASSWORD=... npm run test:e2e
 ```
+
+- `tests/offline.spec.ts` — network off, till still opens and sells, sale lands on the server once.
+- `tests/ops.spec.ts` — a transfer moves a batch between branches and appears on the destination; a purchase order receives into a new batch with its expiry; a receipt is queued as ESC/POS (header, raster command and cut verified in the bytes), acknowledged, and a reprint is logged with its reason in the audit trail.
 
 The spec logs in, opens the till, disables the network, reloads the page (it still opens), completes a sale, reconnects, and then asserts that exactly one sale with `created_offline` exists on the server.
 

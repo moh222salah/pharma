@@ -27,7 +27,7 @@ export async function GET(req: Request) {
     const branchId = url.searchParams.get("branch_id") || (user.role === "owner" ? null : user.branch_id);
     const status = url.searchParams.get("status");
     const jobs = await q(
-      `select j.id, j.kind, j.ref_type, j.ref_id, j.status, j.attempts, j.reason, j.created_at, j.printed_at,
+      `select j.id, j.branch_id, j.kind, j.ref_type, j.ref_id, j.status, j.attempts, j.reason, j.created_at, j.printed_at,
               length(j.payload) as payload_len, b.name_ar as branch_ar, u.name as created_by_name
          from print_jobs j join branches b on b.id = j.branch_id left join users u on u.id = j.created_by
         where ($1::uuid is null or j.branch_id = $1::uuid) and ($2::text is null or j.status = $2::text)

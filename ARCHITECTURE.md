@@ -32,6 +32,12 @@ One Next.js app. Server components render the management screens directly from P
 
 Money is stored as `numeric(12,2)`; quantities are integers. Line totals are computed on the device and stored as charged, with the server price recorded in `sync_conflicts` when they differ.
 
+## Transfers, purchases and printing
+
+- A transfer moves a batch out of the sending branch when it is sent (`transfer_out`) and into the receiving branch only when the receiver confirms (`transfer_in`), creating the batch there if it does not exist. A short receipt is written to `transfers.discrepancy` instead of being silently corrected.
+- A purchase order holds ordered quantities; receiving a line requires a batch number and an expiry, produces the batch and a `receive` movement, and moves the order to `partial` or `received`.
+- Receipts print as ESC/POS bitmaps: the browser draws the receipt on a canvas at printer width (576 dots for 80mm), thresholds it to 1 bit, and wraps it in `GS v 0`. Bytes go to a USB printer over WebUSB when one is authorised, otherwise the job is stored in `print_jobs` for the queue screen or a local bridge. A reprint creates a new job with a mandatory reason and writes `print.reprint` to the audit log; it never creates a second sale.
+
 ## Routes
 
 `/[locale]/login`, `/[locale]/today`, `/pos`, `/sales`, `/returns`, `/products`, `/stock`, `/shifts`, `/reports`, `/users`, `/audit`, `/receipt/[id]`.

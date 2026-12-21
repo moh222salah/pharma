@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Branch transfers: send from one branch, confirm receipt at the other, discrepancy kept on the record.
+- Suppliers and purchase orders with receiving against the order; every received line produces a batch and a movement.
+- ESC/POS printing: rasterised Arabic receipt, print queue that survives a printer being off, WebUSB delivery, reprint with a logged reason.
+- Hard constraints enforced: no sale without an open shift (a shift opened offline travels with the first sale), expired batches are never sold and are shown as expired, sales carry the device id.
+
 ## 1.0.0
 
 - Offline-first till: sales written to IndexedDB, synced by client id, proven with a network-off test.

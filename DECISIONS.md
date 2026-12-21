@@ -18,3 +18,7 @@ Defaults taken while building, each reversible with one word from the owner.
 14. **Every screen is guarded on the server**, not only hidden in the navigation: a role without the permission is redirected to the daily screen (`src/lib/guard.ts`). Verified with a cashier account against the live deployment.
 15. **An automated check account exists**: `cashier.test@pharma.local` (role cashier, branch 1) is used by `tests/offline.spec.ts`. Its password is not in the repository. Deactivate it when it is no longer useful.
 16. **Hosting**: the app runs on the account's existing Vercel project space and a dedicated `pharma` database on the hosted Postgres instance already used there. Deploys are manual (`vercel deploy --prod`), so a push does not ship to production.
+17. **Transfers need a connection.** Sending and receiving both read two branches' stock, so they are back-office operations; the till keeps selling offline while they wait.
+18. **Purchase receiving requires batch and expiry per line**, and refuses to close the order until every line is received.
+19. **Printing is a queue, not a synchronous call.** The receipt is drawn in the browser (Arabic shaping is correct there) and sent as an ESC/POS bitmap; a failed or missing printer never blocks the sale, and the queue survives a printer being switched off.
+20. **A reprint is a new job with a reason**, linked to the original receipt, and is written to the audit log; it never creates a second sale.
