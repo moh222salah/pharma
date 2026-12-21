@@ -31,7 +31,8 @@ Arabic (RTL) first, English second, EGP. Live: **https://pharma-phi-three.vercel
 | Direct ESC/POS delivery to a physical printer without a bridge | Not built: bytes are produced and queued, delivery is WebUSB or a local agent polling the queue |
 | Shift closing while offline | Not built: closing needs the server |
 | Offline sync queue with per-device sequence, signatures and backoff schedule (plan §5) | Not built: idempotent client id and oldest-first only |
-| Local durable operation envelope with device identity and sequence | Implemented as IndexedDB v2 primitives; not yet connected to shift UI or server sync |
+| Local durable operation envelope with device identity and sequence | Implemented as IndexedDB v2 primitives; shift UI integration pending |
+| Idempotent server inbox for device operations | Implemented: authenticated receipt endpoint, unique operation/device sequence, payload hash; business processing pending |
 | Unit tests | Not yet |
 | Transfers between branches | Not built |
 | Supplier purchase orders / invoicing | Not built |
