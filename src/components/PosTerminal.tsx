@@ -188,7 +188,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             {fromCache ? <span className="badge-muted">{key("install_note")}</span> : null}
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {filtered.map((p) => {
               const left = stock[p.id] ?? 0;
               const near = p.batches.some((b) => {
@@ -204,9 +204,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   style={{ minHeight: 92 }}
                 >
                   <span className="line-clamp-2 text-sm font-medium leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
-                  <span className="mt-2 flex items-center justify-between">
-                    <span className="text-sm font-semibold tabular-nums">{egp(p.price, locale)}</span>
-                    <span className={`text-[11px] tabular-nums ${left <= 0 ? "text-red-600" : near ? "text-amber-600" : "text-ink/40"}`}>
+                  <span className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                    <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{egp(p.price, locale)}</span>
+                    <span className={`whitespace-nowrap text-[11px] tabular-nums ${left <= 0 ? "text-red-600" : near ? "text-amber-600" : "text-ink/40"}`}>
                       {left <= 0 ? key("out_of_stock") : `${left} ${key("stock_left")}`}
                     </span>
                   </span>

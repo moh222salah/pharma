@@ -15,7 +15,12 @@ export async function GET(req: Request) {
     const user = await requireUser();
     assertCan(user, "products.read");
     const url = new URL(req.url);
-    const branchId = url.searchParams.get("branch_id") || user.branch_id;
+    let branchId = url.searchParams.get("branch_id") || user.branch_id;
+    if (!branchId) {
+      // Owner has no fixed branch: the till falls back to the first active branch.
+      const fallback = await one<{ id: string }>(`select id from branches where active order by code limit 1`);
+      branchId = fallback?.id ?? null;
+    }
     if (!branchId) return ok({ error: "no_branch" });
     assertBranch(user, branchId);
 

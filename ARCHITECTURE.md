@@ -1,0 +1,39 @@
+# Architecture
+
+## Shape
+
+```
+Browser (till)                      Vercel (Next.js)                Postgres
+--------------                      ----------------                --------
+POS UI  --reads-->  IndexedDB  <--sync-->  /api/sales  --writes-->  sales, sale_lines
+        --writes->  outbox                   /api/returns            batches, stock_movements
+Service worker caches the shell,            /api/shifts             shifts, audit_log
+static chunks and the till document         /api/bootstrap          sync_conflicts
+```
+
+One Next.js app. Server components render the management screens directly from Postgres; the till is a client component because it has to work with no network.
+
+## The offline model
+
+1. **Catalogue snapshot.** On load the till fetches `/api/bootstrap` (products, price for the branch, stock per batch, tax rates, receipt header, open shift) and stores it in IndexedDB. If the fetch fails, the last snapshot is used and the UI says it is running from the device.
+2. **Sales are local first.** Completing a sale writes a `PendingSale` to the `outbox` store with a `client_id` generated on the device, then tries to push it. The receipt is shown from local data, so printing never waits on the network.
+3. **Sync.** A push loop sends outbox items oldest first. Network errors stop the loop and leave the items queued; a 5xx also leaves them queued; a 4xx marks the item as a conflict so it is visible instead of silently retried forever.
+4. **Idempotency.** `sales.client_id` is unique. A duplicate push returns the existing sale id instead of inserting again, so a retry after a lost response cannot double count.
+5. **Stock on the server.** Each sale line is allocated to batches by the server as well, nearest expiry first. If the device and the server disagree (an offline device sold the last unit), the sale is still stored — the physical sale already happened — and the difference is written to `sync_conflicts` and shown on the reports screen.
+6. **App shell.** The service worker caches `/_next/static/*` and the till document, so the till opens with no connection at all. `RegisterSW` waits for the worker to control the page and then caches the current document explicitly.
+
+## Data model
+
+- `branches`, `users` (role: owner/manager/cashier, optional branch), `sessions`
+- `products`, `product_prices` (per branch), `batches` (per branch, batch number, expiry, quantity, cost)
+- `sales`, `sale_lines`, `sale_payments`, `returns`, `return_lines`
+- `stock_movements` — every quantity change with its kind (sale/return/receive/adjust) and reference
+- `shifts` (one open shift per user), `sync_conflicts`, `settings`, `audit_log`, `login_attempts`
+
+Money is stored as `numeric(12,2)`; quantities are integers. Line totals are computed on the device and stored as charged, with the server price recorded in `sync_conflicts` when they differ.
+
+## Routes
+
+`/[locale]/login`, `/[locale]/today`, `/pos`, `/sales`, `/returns`, `/products`, `/stock`, `/shifts`, `/reports`, `/users`, `/audit`, `/receipt/[id]`.
+
+API: `auth/login`, `auth/logout`, `bootstrap`, `sales` (POST idempotent, GET list), `sales/[id]`, `returns`, `shifts`, `products`, `stock`, `reports`, `users`, `branches`, `health`.
