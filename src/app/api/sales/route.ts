@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
@@ -72,6 +72,8 @@ export async function POST(req: Request) {
 
     const shiftId = str(body.shift_id, 64);
     const deviceId = str(body.device_id, 64);
+    const catalogFetchedAt = str(body.catalog_fetched_at, 40);
+    let priceException = false;
     // A receipt always belongs to an open shift; a shift opened while offline is
     // carried on the sale and created here the first time it reaches the server.
     if (!shiftId) return fail(409, "no_open_shift");
@@ -90,15 +92,18 @@ export async function POST(req: Request) {
       await c.query(
         `insert into sales (id, client_id, branch_id, cashier_id, shift_id, subtotal, discount,
                             tax_total, total, paid_total, change_due, currency, created_offline,
-                            client_created_at, device_id)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'EGP',$12,$13,$14)`,
+                            client_created_at, device_id, catalog_fetched_at)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'EGP',$12,$13,$14,$15)`,
         [
           id, clientId, branchId, user.id, shiftId,
           num(body.subtotal), num(body.discount), num(body.tax_total), num(body.total),
           num(body.paid_total), num(body.change_due), !!body.created_offline,
-          str(body.created_at, 40) ?? new Date().toISOString(), deviceId,
+          str(body.created_at, 40) ?? new Date().toISOString(), deviceId, catalogFetchedAt,
         ],
       );
+
+      const subtotalForShare = lines.reduce((sum, l) => sum + num(l.line_total), 0);
+      const invoiceDiscount = num(body.discount);
 
       for (const l of lines) {
         const { rows: prodRows } = await c.query(
@@ -111,6 +116,15 @@ export async function POST(req: Request) {
         if (!prod) continue;
         const serverPrice = prod.price === null ? null : Number(prod.price);
         if (serverPrice !== null && Math.abs(serverPrice - num(l.unit_price)) > 0.005) {
+          const { rows: priceRows } = await c.query(
+            `select updated_at from product_prices where product_id = $1 and branch_id = $2`,
+            [l.product_id, branchId],
+          );
+          const changedAt = priceRows[0]?.updated_at ? new Date(priceRows[0].updated_at).getTime() : 0;
+          const deviceSaw = catalogFetchedAt ? new Date(catalogFetchedAt).getTime() : 0;
+          const stale = changedAt > deviceSaw;
+          if (!stale) throw new HttpError(409, "price_mismatch");
+          priceException = true;
           await c.query(
             `insert into sync_conflicts (client_id, branch_id, kind, detail) values ($1,$2,'price',$3)`,
             [clientId, branchId, JSON.stringify({ product_id: l.product_id, client_price: num(l.unit_price), server_price: serverPrice })],
@@ -122,12 +136,19 @@ export async function POST(req: Request) {
         let allocations: { batch_id: string | null; qty: number }[] = [];
         if (requestedBatch) {
           const { rows: b } = await c.query(
-            `select id from batches where id = $1 and branch_id = $2 and product_id = $3`,
+            `select id, qty_on_hand, expiry_date from batches where id = $1 and branch_id = $2 and product_id = $3`,
             [requestedBatch, branchId, l.product_id],
           );
-          allocations = b.length
-            ? [{ batch_id: requestedBatch, qty }]
-            : await fefoAllocate(c, branchId, l.product_id, qty);
+          const batch = b[0];
+          const expired = batch ? new Date(batch.expiry_date) < new Date(new Date().toISOString().slice(0, 10)) : true;
+          if (!batch || expired) {
+            allocations = await fefoAllocate(c, branchId, l.product_id, qty);
+          } else {
+            const take = Math.min(qty, Math.max(0, Number(batch.qty_on_hand)));
+            allocations = [{ batch_id: requestedBatch, qty: take }];
+            const rest = qty - take;
+            if (rest > 0) allocations.push(...(await fefoAllocate(c, branchId, l.product_id, rest)));
+          }
         } else {
           allocations = await fefoAllocate(c, branchId, l.product_id, qty);
         }
@@ -141,14 +162,16 @@ export async function POST(req: Request) {
         }
 
         const firstBatch = allocations.find((a) => a.batch_id)?.batch_id ?? null;
+        const share = subtotalForShare > 0 ? round2((invoiceDiscount * num(l.line_total)) / subtotalForShare) : 0;
+        const netTotal = round2(num(l.line_total) + num(l.tax_amount) - share);
         const { rows: lineRows } = await c.query(
-          `insert into sale_lines (sale_id, product_id, batch_id, name_snapshot, qty, unit_price, tax_rate, line_total, tax_amount)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
+          `insert into sale_lines (sale_id, product_id, batch_id, name_snapshot, qty, unit_price, tax_rate, line_total, tax_amount, discount_share, net_total)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`,
           [
             id, l.product_id, firstBatch,
             str(l.name_snapshot, 200) ?? prod.name_ar,
             qty, num(l.unit_price), num(l.tax_rate),
-            num(l.line_total), num(l.tax_amount),
+            num(l.line_total), num(l.tax_amount), share, netTotal,
           ],
         );
         const lineId = lineRows[0].id as string;
@@ -169,6 +192,7 @@ export async function POST(req: Request) {
         const method = ["cash", "card", "wallet"].includes(p.method) ? p.method : "cash";
         await c.query(`insert into sale_payments (sale_id, method, amount) values ($1,$2,$3)`, [id, method, num(p.amount)]);
       }
+      if (priceException) await c.query(`update sales set price_exception = true where id = $1`, [id]);
       return id;
     });
 

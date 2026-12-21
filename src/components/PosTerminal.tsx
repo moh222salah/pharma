@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { egp, round2 } from "@/lib/money";
 import { t, type Dict } from "@/lib/i18n";
 import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
-import { getMeta, loadCatalog, pendingCount, queueSale, setMeta } from "@/lib/offline";
+import { getMeta, listOutbox, loadCatalog, pendingCount, queueSale, setMeta } from "@/lib/offline";
 import { deviceId } from "@/lib/device";
 import { flushOutbox, refreshCatalog } from "@/lib/sync-client";
 import { ReceiptBody, receiptHtml } from "./Receipt";
@@ -31,15 +31,23 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [busy, setBusy] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const applyCatalog = useCallback((data: Catalog) => {
+  const applyCatalog = useCallback(async (data: Catalog) => {
     setCatalog(data);
-    setStock(Object.fromEntries(data.products.map((p) => [p.id, p.stock])));
+    // Stock the cashier sees is the shelf minus what this device already sold but has not pushed.
+    const queued = (await listOutbox()).filter((s) => s.status !== "synced");
+    const reserved: Record<string, number> = {};
+    for (const sale of queued) {
+      for (const line of sale.lines) reserved[line.product_id] = (reserved[line.product_id] ?? 0) + line.qty;
+    }
+    setStock(Object.fromEntries(data.products.map((p) => [p.id, Math.max(0, p.stock - (reserved[p.id] ?? 0))])));
     const s = (data as any).shift;
-    setShift(s ? { id: s.id } : null);
-    if (!s) {
-      getMeta<{ id: string; opened_at: string; opening_cash: number }>("shift").then((local) => {
-        if (local) setShift({ ...local, local: true });
-      });
+    if (s) {
+      const fact = { id: s.id, opened_at: s.opened_at ?? new Date().toISOString(), opening_cash: Number(s.opening_cash ?? 0) };
+      setShift(fact);
+      await setMeta("shift", fact);
+    } else {
+      const local = await getMeta<{ id: string; opened_at: string; opening_cash: number }>("shift");
+      setShift(local ? { ...local, local: true } : null);
     }
   }, []);
 
@@ -48,10 +56,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     (async () => {
       const fresh = await refreshCatalog(branchId);
       if (!alive) return;
-      if (fresh) { applyCatalog(fresh); setFromCache(false); }
+      if (fresh) { await applyCatalog(fresh); setFromCache(false); }
       else {
         const cached = await loadCatalog(branchId);
-        if (cached && alive) { applyCatalog(cached); setFromCache(true); }
+        if (cached && alive) { await applyCatalog(cached); setFromCache(true); }
       }
       setOnline(navigator.onLine);
       setPending(await pendingCount());
@@ -59,7 +67,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     const onOnline = async () => {
       setOnline(true);
       const fresh = await refreshCatalog(branchId);
-      if (fresh) { applyCatalog(fresh); setFromCache(false); }
+      if (fresh) { await applyCatalog(fresh); setFromCache(false); }
       await flushOutbox();
       setPending(await pendingCount());
     };
@@ -130,7 +138,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       });
       if (res.ok) {
         const data = await res.json();
-        setShift({ id: data.shift_id, opening_cash: cash, opened_at: new Date().toISOString() });
+        const fact = { id: data.shift_id, opening_cash: cash, opened_at: new Date().toISOString() };
+        await setMeta("shift", fact);
+        setShift(fact);
         setToast(key("shift_open"));
       } else setToast(key("error_generic"));
     } catch {
@@ -152,6 +162,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       branch_id: branchId,
       shift_id: shift.id,
       device_id: deviceId(),
+      catalog_fetched_at: catalog.fetched_at,
       shift_opening_cash: shift.opening_cash ?? 0,
       shift_opened_at: shift.opened_at ?? new Date().toISOString(),
       created_at: new Date().toISOString(),
@@ -252,7 +263,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   <span className="line-clamp-2 text-sm font-medium leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
                   <span className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{egp(p.price, locale)}</span>
-                    <span className={`whitespace-nowrap text-[11px] tabular-nums ${left <= 0 ? "text-red-600" : near ? "text-amber-600" : "text-ink/40"}`}>
+                    <span data-testid={`pos-stock-${p.sku}`} className={`whitespace-nowrap text-[11px] tabular-nums ${left <= 0 ? "text-red-600" : near ? "text-amber-600" : "text-ink/40"}`}>
                       {left <= 0
                         ? (p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock"))
                         : `${left} ${key("stock_left")}`}

@@ -63,6 +63,7 @@ export type PendingSale = {
   branch_id: string;
   shift_id: string;
   device_id?: string;
+  catalog_fetched_at?: string;
   shift_opening_cash?: number;
   shift_opened_at?: string;
   created_at: string;

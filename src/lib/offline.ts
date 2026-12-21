@@ -55,6 +55,11 @@ export async function pendingCount(): Promise<number> {
   return all.filter((s) => s.status !== "synced").length;
 }
 
+export async function queueShiftClose(payload: any) {
+  const d = await db();
+  await d.put("returns", { ...payload, kind: "shift.close" });
+}
+
 export async function queueReturn(payload: any) {
   const d = await db();
   await d.put("returns", payload);

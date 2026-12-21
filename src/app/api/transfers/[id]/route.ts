@@ -1,5 +1,5 @@
 import { q, one, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 
@@ -54,6 +54,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         for (const line of lineRows) {
           const input = received.find((r: any) => r.line_id === line.id);
           const qty = input ? Math.round(num(input.qty)) : Number(line.qty);
+          if (qty > Number(line.qty)) throw new HttpError(400, "received_more_than_sent");
+          if (qty < 0) throw new HttpError(400, "bad_quantity");
           await c.query(`update transfer_lines set received_qty = $2 where id = $1`, [line.id, qty]);
           if (qty !== Number(line.qty)) discrepancy.push(`${line.batch_no}: sent ${line.qty}, received ${qty}`);
           if (qty <= 0) continue;

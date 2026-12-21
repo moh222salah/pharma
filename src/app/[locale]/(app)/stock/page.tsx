@@ -20,7 +20,9 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
             coalesce(sum(b.qty_on_hand),0)::int as units,
             count(*) filter (where b.qty_on_hand > 0 and b.expiry_date <= current_date + 90)::int as near_expiry
        from branches br left join batches b on b.branch_id = br.id
+      where ($1::uuid is null or br.id = $1::uuid)
       group by br.id order by br.code`,
+    [branchId],
   );
   const batches = await q<any>(
     `select b.id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, b.cost::text,
@@ -41,8 +43,12 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
       />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {totals.map((b) => (
-          <Stat key={b.id} label={b.name_ar} value={egp(b.stock_value, safe)}
-                hint={`${b.units} ${t(safe, "quantity")} · ${b.near_expiry} ${t(safe, "near_expiry")}`} />
+          <Stat
+            key={b.id}
+            label={b.name_ar}
+            value={can(user.role, "reports.branch") ? egp(b.stock_value, safe) : `${b.units}`}
+            hint={`${b.units} ${t(safe, "quantity")} · ${b.near_expiry} ${t(safe, "near_expiry")}`}
+          />
         ))}
       </div>
       <div className="card mt-4 overflow-x-auto">
@@ -51,7 +57,8 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
             <thead>
               <tr>
                 <th>{t(safe, "name_ar")}</th><th>{t(safe, "batch_no")}</th><th>{t(safe, "expiry")}</th>
-                <th>{t(safe, "branch")}</th><th className="text-end">{t(safe, "stock_left")}</th><th className="text-end">{t(safe, "cost")}</th>
+                <th>{t(safe, "branch")}</th><th className="text-end">{t(safe, "stock_left")}</th>
+                {can(user.role, "reports.branch") ? <th className="text-end">{t(safe, "cost")}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -66,7 +73,9 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
                   </td>
                   <td className="text-ink/60">{b.branch_ar}</td>
                   <td className="text-end tabular-nums">{b.qty_on_hand}</td>
-                  <td className="text-end tabular-nums text-ink/60">{b.cost ? egp(b.cost, safe) : "—"}</td>
+                  <td className="text-end tabular-nums text-ink/60">
+                    {can(user.role, "reports.branch") && b.cost ? egp(b.cost, safe) : "—"}
+                  </td>
                 </tr>
               ))}
             </tbody>

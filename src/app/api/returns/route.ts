@@ -29,13 +29,14 @@ export async function POST(req: Request) {
     const result = await tx(async (c) => {
       const returnId = randomUUID();
       let total = 0;
-      const rows: { lineId: string; productId: string; batchId: string | null; qty: number; price: number }[] = [];
+      const rows: { lineId: string; productId: string; batchId: string | null; qty: number; price: number; amount: number }[] = [];
 
       for (const l of lines) {
         const qty = Math.round(num(l.qty));
         if (qty <= 0) continue;
         const { rows: lineRows } = await c.query(
-          `select sl.id, sl.product_id, sl.batch_id, sl.qty, sl.refunded_qty, sl.unit_price::text, sl.name_snapshot
+          `select sl.id, sl.product_id, sl.batch_id, sl.qty, sl.refunded_qty, sl.unit_price::text,
+                  coalesce(sl.net_total, sl.line_total)::text as net_total, sl.name_snapshot
              from sale_lines sl where sl.id = $1 and sl.sale_id = $2 for update`,
           [l.sale_line_id, saleId],
         );
@@ -44,9 +45,12 @@ export async function POST(req: Request) {
         const remaining = Number(line.qty) - Number(line.refunded_qty);
         const take = Math.min(qty, remaining);
         if (take <= 0) continue;
-        const price = Number(line.unit_price);
-        total += price * take;
-        rows.push({ lineId: line.id, productId: line.product_id, batchId: line.batch_id, qty: take, price });
+        // The customer paid the line net of its share of the invoice discount.
+        const netTotal = Number(line.net_total ?? Number(line.unit_price) * Number(line.qty));
+        const perUnit = Number(line.qty) > 0 ? netTotal / Number(line.qty) : 0;
+        const amount = round2(perUnit * take);
+        total += amount;
+        rows.push({ lineId: line.id, productId: line.product_id, batchId: line.batch_id, qty: take, price: round2(perUnit), amount });
       }
       if (!rows.length) throw new Error("nothing_to_return");
 
@@ -61,7 +65,7 @@ export async function POST(req: Request) {
         await c.query(
           `insert into return_lines (return_id, sale_line_id, product_id, batch_id, qty, unit_price, line_total)
            values ($1,$2,$3,$4,$5,$6,$7)`,
-          [returnId, r.lineId, r.productId, r.batchId, r.qty, r.price, round2(r.price * r.qty)],
+          [returnId, r.lineId, r.productId, r.batchId, r.qty, r.price, r.amount],
         );
         await c.query(`update sale_lines set refunded_qty = refunded_qty + $2 where id = $1`, [r.lineId, r.qty]);
         if (r.batchId) {

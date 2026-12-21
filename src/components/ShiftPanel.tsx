@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import { egp } from "@/lib/money";
+import { queueShiftClose } from "@/lib/offline";
 import type { Locale } from "@/lib/types";
 
 export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Locale; openShiftId: string | null; openingCash: string }) {
@@ -11,7 +12,9 @@ export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Local
   const [counted, setCounted] = useState("");
   const [notes, setNotes] = useState("");
   const [result, setResult] = useState<{ expected: number; counted: number; variance: number } | null>(null);
+  const [offlineClosed, setOfflineClosed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
 
   async function close() {
     setBusy(true);
@@ -24,8 +27,23 @@ export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Local
         const data = await res.json();
         setResult({ expected: data.expected, counted: data.counted, variance: data.variance });
         router.refresh();
+      } else {
+        setMsg(t(locale, "error_generic"));
       }
+    } catch {
+      // No network: the close is recorded on the device and pushed with the queue.
+      await queueShiftClose({ action: "close", counted_cash: Number(counted) || 0, notes });
+      setOfflineClosed(true);
     } finally { setBusy(false); }
+  }
+
+  if (offlineClosed) {
+    return (
+      <div className="card card-pad">
+        <div className="badge-ok">{t(locale, "shift_closed")}</div>
+        <p className="mt-2 text-sm text-ink/60">{t(locale, "shift_closed_offline")}</p>
+      </div>
+    );
   }
 
   if (!openShiftId) return <div className="card card-pad"><p className="muted">{t(locale, "no_shift_warning")}</p></div>;
