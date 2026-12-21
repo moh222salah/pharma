@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { one, tx } from "@/lib/db";
+import { tx } from "@/lib/db";
 import { assertBranch } from "@/lib/rbac";
 import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
 
