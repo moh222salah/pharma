@@ -4,9 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { egp, round2 } from "@/lib/money";
 import { t, type Dict } from "@/lib/i18n";
 import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
-import { loadCatalog, pendingCount, queueSale } from "@/lib/offline";
+import { getMeta, loadCatalog, pendingCount, queueSale, setMeta } from "@/lib/offline";
+import { deviceId } from "@/lib/device";
 import { flushOutbox, refreshCatalog } from "@/lib/sync-client";
 import { ReceiptBody, receiptHtml } from "./Receipt";
+import { receiptJobBase64, saleLines, sendViaUsb } from "@/lib/receipt-raster";
+import { fromBase64 } from "@/lib/escpos";
 import { Icon } from "./Icon";
 
 export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale; cashierName: string; branchId: string }) {
@@ -16,7 +19,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [stock, setStock] = useState<Record<string, number>>({});
-  const [shift, setShift] = useState<{ id: string } | null>(null);
+  const [shift, setShift] = useState<{ id: string; opened_at?: string; opening_cash?: number; local?: boolean } | null>(null);
   const [openingCash, setOpeningCash] = useState("0");
   const [method, setMethod] = useState<"cash" | "card" | "wallet">("cash");
   const [paid, setPaid] = useState("");
@@ -33,6 +36,11 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     setStock(Object.fromEntries(data.products.map((p) => [p.id, p.stock])));
     const s = (data as any).shift;
     setShift(s ? { id: s.id } : null);
+    if (!s) {
+      getMeta<{ id: string; opened_at: string; opening_cash: number }>("shift").then((local) => {
+        if (local) setShift({ ...local, local: true });
+      });
+    }
   }, []);
 
   useEffect(() => {
@@ -82,7 +90,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   }, [cart, discount, paid, method]);
 
   function firstBatch(product: CatalogProduct) {
-    const batches = [...product.batches].filter((b) => b.qty_on_hand > 0).sort((a, b) => a.expiry_date.localeCompare(b.expiry_date));
+    const today = new Date().toISOString().slice(0, 10);
+    const batches = [...product.batches]
+      .filter((b) => b.qty_on_hand > 0 && !b.expired && b.expiry_date >= today)
+      .sort((a, b) => a.expiry_date.localeCompare(b.expiry_date));
     return batches[0] ?? null;
   }
 
@@ -111,24 +122,38 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
   async function openShift() {
     setBusy(true);
+    const cash = Number(openingCash) || 0;
     try {
       const res = await fetch("/api/shifts", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "open", branch_id: branchId, opening_cash: Number(openingCash) || 0 }),
+        body: JSON.stringify({ action: "open", branch_id: branchId, opening_cash: cash }),
       });
-      if (res.ok) { const data = await res.json(); setShift({ id: data.shift_id }); setToast(key("shift_open")); }
-      else setToast(key("error_generic"));
-    } catch { setToast(key("error_generic")); } finally { setBusy(false); }
+      if (res.ok) {
+        const data = await res.json();
+        setShift({ id: data.shift_id, opening_cash: cash, opened_at: new Date().toISOString() });
+        setToast(key("shift_open"));
+      } else setToast(key("error_generic"));
+    } catch {
+      // Offline: the shift opens on the device and travels with the first sale.
+      const local = { id: crypto.randomUUID(), opened_at: new Date().toISOString(), opening_cash: cash };
+      await setMeta("shift", local);
+      setShift({ ...local, local: true });
+      setToast(key("shift_open"));
+    } finally { setBusy(false); }
   }
 
   async function completeSale() {
     if (!cart.length || !catalog) return;
+    if (!shift) { setToast(key("no_shift_warning")); return; }
     setBusy(true);
     const offlineNow = !navigator.onLine;
     const sale: PendingSale = {
       client_id: crypto.randomUUID(),
       branch_id: branchId,
-      shift_id: shift?.id ?? null,
+      shift_id: shift.id,
+      device_id: deviceId(),
+      shift_opening_cash: shift.opening_cash ?? 0,
+      shift_opened_at: shift.opened_at ?? new Date().toISOString(),
       created_at: new Date().toISOString(),
       created_offline: offlineNow,
       lines: cart.map((l) => ({
@@ -152,8 +177,29 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     setBusy(false);
   }
 
-  function printLast() {
+  async function printLast() {
     if (!lastSale || !catalog) return;
+    try {
+      const lines = saleLines(lastSale, catalog.receipt.header_ar, catalog.receipt.footer_ar, catalog.branch_name_ar, cashierName);
+      const payload = receiptJobBase64(lines);
+      if (await sendViaUsb(fromBase64(payload))) {
+        setToast(key("printed_ok"));
+        return;
+      }
+      if (navigator.onLine) {
+        const res = await fetch("/api/print/jobs", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            branch_id: branchId, kind: "receipt", ref_type: "sale", ref_id: lastSale.client_id,
+            payload, width_dots: 576, terminal_id: deviceId(),
+          }),
+        });
+        if (res.ok) { setToast(key("print_queued")); return; }
+      }
+    } catch {
+      /* fall through to the browser receipt */
+    }
+    // No printer and no connection: the customer still leaves with a receipt.
     const html = receiptHtml(lastSale, catalog.receipt.header_ar, catalog.receipt.footer_ar, catalog.branch_name_ar, cashierName);
     const w = window.open("", "_blank", "width=380,height=640");
     if (!w) return;
@@ -207,7 +253,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   <span className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{egp(p.price, locale)}</span>
                     <span className={`whitespace-nowrap text-[11px] tabular-nums ${left <= 0 ? "text-red-600" : near ? "text-amber-600" : "text-ink/40"}`}>
-                      {left <= 0 ? key("out_of_stock") : `${left} ${key("stock_left")}`}
+                      {left <= 0
+                        ? (p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock"))
+                        : `${left} ${key("stock_left")}`}
                     </span>
                   </span>
                 </button>

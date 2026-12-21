@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 type Row = {
   id: string; sku: string; barcode: string | null; name_ar: string; name_en: string;
   form: string | null; unit: string | null; tax_rate: string; min_stock: number;
-  price: string | null; stock: string; batches: any;
+  price: string | null; stock: string; expired_qty: string; batches: any;
 };
 
 export async function GET(req: Request) {
@@ -29,11 +29,13 @@ export async function GET(req: Request) {
       `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit,
               p.tax_rate::text, p.min_stock,
               pp.price::text as price,
-              coalesce(sum(b.qty_on_hand), 0)::text as stock,
+              coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= current_date), 0)::text as stock,
+              coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < current_date), 0)::text as expired_qty,
               coalesce(json_agg(json_build_object(
                 'id', b.id, 'batch_no', b.batch_no,
                 'expiry_date', to_char(b.expiry_date, 'YYYY-MM-DD'),
-                'qty_on_hand', b.qty_on_hand
+                'qty_on_hand', b.qty_on_hand,
+                'expired', b.expiry_date < current_date
               ) order by b.expiry_date) filter (where b.id is not null and b.qty_on_hand <> 0), '[]'::json) as batches
          from products p
          left join product_prices pp on pp.product_id = p.id and pp.branch_id = $1
@@ -64,7 +66,7 @@ export async function GET(req: Request) {
       products: rows.map((r) => ({
         id: r.id, sku: r.sku, barcode: r.barcode, name_ar: r.name_ar, name_en: r.name_en,
         form: r.form, unit: r.unit, tax_rate: Number(r.tax_rate), min_stock: r.min_stock,
-        price: Number(r.price ?? 0), stock: Number(r.stock),
+        price: Number(r.price ?? 0), stock: Number(r.stock), expired_qty: Number(r.expired_qty ?? 0),
         batches: (r.batches as any[]).map((b) => ({ ...b, qty_on_hand: Number(b.qty_on_hand) })),
       })),
       shift,

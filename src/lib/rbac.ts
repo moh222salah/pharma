@@ -14,19 +14,25 @@ export type Permission =
   | "users.manage"
   | "branches.manage"
   | "audit.read"
-  | "settings.manage";
+  | "settings.manage"
+  | "transfers.create"
+  | "transfers.receive"
+  | "purchases.manage"
+  | "print.manage";
 
 const MATRIX: Record<Role, Permission[]> = {
   owner: [
     "pos.sell", "returns.create", "products.read", "products.write", "prices.write",
     "stock.receive", "stock.adjust", "shifts.own", "reports.branch", "reports.all",
     "users.manage", "branches.manage", "audit.read", "settings.manage",
+    "transfers.create", "transfers.receive", "purchases.manage", "print.manage",
   ],
   manager: [
     "pos.sell", "returns.create", "products.read", "stock.receive", "stock.adjust",
     "shifts.own", "reports.branch", "audit.read",
+    "transfers.create", "transfers.receive", "purchases.manage", "print.manage",
   ],
-  cashier: ["pos.sell", "products.read", "shifts.own"],
+  cashier: ["pos.sell", "products.read", "shifts.own", "print.manage"],
 };
 
 export function can(role: Role, permission: Permission): boolean {

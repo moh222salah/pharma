@@ -28,6 +28,7 @@ async function fefoAllocate(
   const { rows } = await c.query(
     `select id, qty_on_hand from batches
       where branch_id = $1 and product_id = $2 and qty_on_hand > 0
+        and expiry_date >= current_date
       order by expiry_date asc, received_at asc`,
     [branchId, productId],
   );
@@ -70,18 +71,32 @@ export async function POST(req: Request) {
       : [{ method: "cash", amount: num(body.total) }];
 
     const shiftId = str(body.shift_id, 64);
+    const deviceId = str(body.device_id, 64);
+    // A receipt always belongs to an open shift; a shift opened while offline is
+    // carried on the sale and created here the first time it reaches the server.
+    if (!shiftId) return fail(409, "no_open_shift");
+
     const saleId = await tx(async (c) => {
+      const { rows: shiftRows } = await c.query(`select id from shifts where id = $1`, [shiftId]);
+      if (!shiftRows.length) {
+        await c.query(
+          `insert into shifts (id, branch_id, user_id, opening_cash, opened_at)
+           values ($1,$2,$3,$4, coalesce($5::timestamptz, now()))
+           on conflict (id) do nothing`,
+          [shiftId, branchId, user.id, num(body.shift_opening_cash), str(body.shift_opened_at, 40)],
+        );
+      }
       const id = randomUUID();
       await c.query(
         `insert into sales (id, client_id, branch_id, cashier_id, shift_id, subtotal, discount,
                             tax_total, total, paid_total, change_due, currency, created_offline,
-                            client_created_at)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'EGP',$12,$13)`,
+                            client_created_at, device_id)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'EGP',$12,$13,$14)`,
         [
           id, clientId, branchId, user.id, shiftId,
           num(body.subtotal), num(body.discount), num(body.tax_total), num(body.total),
           num(body.paid_total), num(body.change_due), !!body.created_offline,
-          str(body.created_at, 40) ?? new Date().toISOString(),
+          str(body.created_at, 40) ?? new Date().toISOString(), deviceId,
         ],
       );
 
@@ -143,9 +158,9 @@ export async function POST(req: Request) {
             await c.query(`update batches set qty_on_hand = qty_on_hand - $2 where id = $1`, [a.batch_id, a.qty]);
           }
           await c.query(
-            `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, ref_id, created_by)
-             values ($1,$2,$3,$4,'sale','sale',$5,$6)`,
-            [branchId, l.product_id, a.batch_id, -a.qty, lineId, user.id],
+            `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, ref_id, created_by, device_id)
+             values ($1,$2,$3,$4,'sale','sale',$5,$6,$7)`,
+            [branchId, l.product_id, a.batch_id, -a.qty, lineId, user.id, deviceId],
           );
         }
       }

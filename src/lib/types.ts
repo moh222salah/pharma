@@ -21,6 +21,7 @@ export type CatalogProduct = {
   min_stock: number;
   price: number;
   stock: number;
+  expired_qty: number;
   batches: CatalogBatch[];
 };
 
@@ -29,6 +30,7 @@ export type CatalogBatch = {
   batch_no: string;
   expiry_date: string;
   qty_on_hand: number;
+  expired?: boolean;
 };
 
 export type Catalog = {
@@ -59,7 +61,10 @@ export type Payment = { method: "cash" | "card" | "wallet"; amount: number };
 export type PendingSale = {
   client_id: string;
   branch_id: string;
-  shift_id: string | null;
+  shift_id: string;
+  device_id?: string;
+  shift_opening_cash?: number;
+  shift_opened_at?: string;
   created_at: string;
   created_offline: boolean;
   lines: {
