@@ -1,0 +1,114 @@
+import { q } from "@/lib/db";
+import { requireUser } from "@/lib/api";
+import { isLocale, t, type Locale } from "@/lib/i18n";
+import { PageHeader, Empty, Stat } from "@/components/ui";
+import { egp } from "@/lib/money";
+
+export const dynamic = "force-dynamic";
+
+export default async function ReportsPage({
+  params, searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ from?: string; to?: string }>;
+}) {
+  const { locale } = await params;
+  const sp = await searchParams;
+  const safe: Locale = isLocale(locale) ? locale : "ar";
+  const user = await requireUser();
+  const branchId = user.role === "owner" ? null : user.branch_id;
+  const today = new Date().toISOString().slice(0, 10);
+  const from = sp.from || today;
+  const to = sp.to || from;
+
+  const byBranch = await q<any>(
+    `select b.id, b.name_ar,
+            coalesce((select sum(s.total) from sales s where s.branch_id = b.id and s.created_at::date between $1::date and $2::date and s.status <> 'void'),0)::text as total,
+            coalesce((select count(*) from sales s where s.branch_id = b.id and s.created_at::date between $1::date and $2::date and s.status <> 'void'),0)::int as receipts,
+            coalesce((select sum(r.total) from returns r where r.branch_id = b.id and r.created_at::date between $1::date and $2::date),0)::text as refunds
+       from branches b where ($3::uuid is null or b.id = $3::uuid) order by b.code`,
+    [from, to, branchId],
+  );
+  const byPayment = await q<any>(
+    `select sp.method, coalesce(sum(sp.amount),0)::text as amount
+       from sale_payments sp join sales s on s.id = sp.sale_id
+      where s.created_at::date between $1::date and $2::date and s.status <> 'void'
+        and ($3::uuid is null or s.branch_id = $3::uuid)
+      group by sp.method order by amount desc`,
+    [from, to, branchId],
+  );
+  const top = await q<any>(
+    `select p.name_ar, sum(sl.qty)::int as qty, sum(sl.line_total)::text as total
+       from sale_lines sl join sales s on s.id = sl.sale_id join products p on p.id = sl.product_id
+      where s.created_at::date between $1::date and $2::date and s.status <> 'void'
+        and ($3::uuid is null or s.branch_id = $3::uuid)
+      group by p.id order by qty desc limit 8`,
+    [from, to, branchId],
+  );
+  const conflicts = await q<any>(
+    `select client_id, kind, detail, created_at from sync_conflicts
+      where ($1::uuid is null or branch_id = $1::uuid) order by created_at desc limit 10`,
+    [branchId],
+  );
+
+  return (
+    <>
+      <PageHeader
+        title={t(safe, "reports_title")}
+        subtitle={`${t(safe, "date_from")} ${from} · ${t(safe, "date_to")} ${to}`}
+        actions={
+          <form className="flex items-end gap-2">
+            <div><label className="label">{t(safe, "date_from")}</label><input className="input" type="date" name="from" defaultValue={from} /></div>
+            <div><label className="label">{t(safe, "date_to")}</label><input className="input" type="date" name="to" defaultValue={to} /></div>
+            <button className="btn-ghost">{t(safe, "save")}</button>
+          </form>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {byBranch.map((b) => (
+          <Stat key={b.id} label={b.name_ar} value={egp(b.total, safe)}
+                hint={`${b.receipts} ${t(safe, "today_count")} · ${t(safe, "refund_total")} ${egp(b.refunds, safe)}`} />
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section className="card card-pad">
+          <h2 className="h2 mb-2">{t(safe, "by_payment")}</h2>
+          {byPayment.length ? (
+            <ul className="space-y-1.5 text-sm">
+              {byPayment.map((p) => (
+                <li key={p.method} className="flex justify-between"><span>{p.method}</span><span className="tabular-nums">{egp(p.amount, safe)}</span></li>
+              ))}
+            </ul>
+          ) : <Empty text={t(safe, "no_data")} />}
+        </section>
+        <section className="card card-pad">
+          <h2 className="h2 mb-2">{t(safe, "top_products")}</h2>
+          {top.length ? (
+            <ul className="space-y-1.5 text-sm">
+              {top.map((p, i) => (
+                <li key={i} className="flex justify-between"><span className="truncate">{p.name_ar}</span><span className="tabular-nums text-ink/60">{p.qty} · {egp(p.total, safe)}</span></li>
+              ))}
+            </ul>
+          ) : <Empty text={t(safe, "no_data")} />}
+        </section>
+      </div>
+
+      <section className="card card-pad mt-4">
+        <h2 className="h2 mb-1">{t(safe, "sync_conflicts")}</h2>
+        <p className="muted mb-2">{t(safe, "conflict_note")}</p>
+        {conflicts.length ? (
+          <ul className="space-y-1 text-xs">
+            {conflicts.map((c, i) => (
+              <li key={i} className="flex justify-between gap-3">
+                <span className="font-mono">{c.client_id.slice(0, 8)} · {c.kind}</span>
+                <span className="truncate text-ink/50">{JSON.stringify(c.detail)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <Empty text={t(safe, "no_data")} />}
+      </section>
+    </>
+  );
+}

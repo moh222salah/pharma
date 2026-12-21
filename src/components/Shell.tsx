@@ -1,0 +1,134 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { t, type Dict } from "@/lib/i18n";
+import type { Locale } from "@/lib/types";
+import { Icon } from "./Icon";
+import { SyncBadge } from "./SyncBadge";
+
+type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[] };
+
+const NAV: NavItem[] = [
+  { href: "today", key: "nav_today", icon: "today", roles: ["owner", "manager", "cashier"] },
+  { href: "pos", key: "nav_pos", icon: "pos", roles: ["owner", "manager", "cashier"] },
+  { href: "sales", key: "nav_sales", icon: "sales", roles: ["owner", "manager", "cashier"] },
+  { href: "returns", key: "nav_returns", icon: "returns", roles: ["owner", "manager"] },
+  { href: "products", key: "nav_products", icon: "products", roles: ["owner", "manager", "cashier"] },
+  { href: "stock", key: "nav_stock", icon: "stock", roles: ["owner", "manager", "cashier"] },
+  { href: "shifts", key: "nav_shifts", icon: "shifts", roles: ["owner", "manager", "cashier"] },
+  { href: "reports", key: "nav_reports", icon: "reports", roles: ["owner", "manager"] },
+  { href: "users", key: "nav_users", icon: "users", roles: ["owner"] },
+  { href: "audit", key: "nav_audit", icon: "audit", roles: ["owner", "manager"] },
+];
+
+export function Shell({
+  locale,
+  user,
+  branchLabel,
+  children,
+}: {
+  locale: Locale;
+  user: { name: string; role: string; email: string };
+  branchLabel: string;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const other = locale === "ar" ? "en" : "ar";
+  const items = NAV.filter((n) => n.roles.includes(user.role));
+
+  async function signOut() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push(`/${locale}/login`);
+  }
+
+  const nav = (
+    <nav className="space-y-1">
+      {items.map((item) => {
+        const href = `/${locale}/${item.href}`;
+        const active = pathname === href || pathname.startsWith(href + "/");
+        return (
+          <Link
+            key={item.href}
+            href={href}
+            onClick={() => setOpen(false)}
+            className={`nav-link ${active ? "nav-link-active" : ""}`}
+            aria-current={active ? "page" : undefined}
+          >
+            <Icon name={item.icon} className="h-[18px] w-[18px] opacity-70" />
+            <span>{t(locale, item.key)}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
+      <aside className="hidden border-e border-black/5 bg-[#eef0ea] p-4 lg:block">
+        <Brand locale={locale} />
+        <div className="mt-6">{nav}</div>
+        <div className="mt-6 rounded-xl bg-white/60 p-3 text-xs text-ink/60">
+          <div className="font-semibold text-ink/80">{branchLabel}</div>
+          <div className="mt-0.5">{user.name} · {t(locale, `role_${user.role}` as keyof Dict)}</div>
+        </div>
+        <div className="mt-4 flex items-center gap-2">
+          <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
+            {other === "ar" ? "العربية" : "English"}
+          </Link>
+          <button onClick={signOut} className="btn-ghost btn-sm" aria-label={t(locale, "sign_out")}>
+            <Icon name="signout" />
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-h-screen flex-col">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-black/5 bg-sand/85 px-4 py-3 backdrop-blur lg:px-8">
+          <div className="flex items-center gap-3">
+            <button className="btn-ghost btn-sm lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="menu">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            </button>
+            <div className="lg:hidden"><Brand locale={locale} compact /></div>
+            <div className="hidden text-sm text-ink/50 lg:block">{branchLabel}</div>
+          </div>
+          <div className="flex items-center gap-2">
+            <SyncBadge locale={locale} />
+            <button onClick={signOut} className="btn-ghost btn-sm lg:hidden" aria-label={t(locale, "sign_out")}>
+              <Icon name="signout" />
+            </button>
+          </div>
+        </header>
+        {open ? (
+          <div className="border-b border-black/5 bg-[#eef0ea] p-3 lg:hidden">
+            {nav}
+            <div className="mt-3 flex gap-2">
+              <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
+                {other === "ar" ? "العربية" : "English"}
+              </Link>
+            </div>
+          </div>
+        ) : null}
+        <main className="flex-1 px-4 py-5 lg:px-8 lg:py-7">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+function Brand({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
+  return (
+    <Link href={`/${locale}/today`} className="flex items-center gap-2.5">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-teal-600 text-white shadow-sm">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </span>
+      <span className="leading-tight">
+        <span className="block text-sm font-semibold">{t(locale, "app")}</span>
+        {!compact ? <span className="block text-[11px] text-ink/45">{t(locale, "app_tag")}</span> : null}
+      </span>
+    </Link>
+  );
+}

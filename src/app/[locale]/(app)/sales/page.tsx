@@ -1,0 +1,64 @@
+import Link from "next/link";
+import { q } from "@/lib/db";
+import { requireUser } from "@/lib/api";
+import { isLocale, t, type Locale } from "@/lib/i18n";
+import { PageHeader, Empty } from "@/components/ui";
+import { egp } from "@/lib/money";
+
+export const dynamic = "force-dynamic";
+
+export default async function SalesPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const safe: Locale = isLocale(locale) ? locale : "ar";
+  const user = await requireUser();
+  const branchId = user.role === "owner" ? null : user.branch_id;
+  const sales = await q(
+    `select s.id, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar,
+            (select count(*)::int from sale_lines sl where sl.sale_id = s.id) as lines
+       from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
+      where ($1::uuid is null or s.branch_id = $1::uuid)
+      order by s.created_at desc limit 100`,
+    [branchId],
+  );
+
+  return (
+    <>
+      <PageHeader title={t(safe, "sales_title")} />
+      <div className="card overflow-hidden">
+        {sales.length ? (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>{t(safe, "invoice")}</th>
+                <th>{t(safe, "time")}</th>
+                <th>{t(safe, "branch")}</th>
+                <th>{t(safe, "cashier")}</th>
+                <th>{t(safe, "qty")}</th>
+                <th>{t(safe, "status")}</th>
+                <th className="text-end">{t(safe, "total")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sales.map((s: any) => (
+                <tr key={s.id}>
+                  <td><Link className="font-mono text-xs text-teal-700" href={`/${safe}/receipt/${s.id}`}>{s.id.slice(0, 8)}</Link></td>
+                  <td className="whitespace-nowrap text-xs text-ink/60">{new Date(s.created_at).toLocaleString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
+                  <td>{s.branch_ar}</td>
+                  <td className="text-ink/60">{s.cashier}</td>
+                  <td className="tabular-nums">{s.lines}</td>
+                  <td>
+                    <span className={s.status === "completed" ? "badge-ok" : s.status === "void" ? "badge-bad" : "badge-warn"}>
+                      {t(safe, `status_${s.status}` as any)}
+                    </span>
+                    {s.created_offline ? <span className="badge-muted ms-1">{t(safe, "offline_sale")}</span> : null}
+                  </td>
+                  <td className="text-end tabular-nums">{egp(s.total, safe)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <div className="p-6"><Empty text={t(safe, "no_data")} /></div>}
+      </div>
+    </>
+  );
+}

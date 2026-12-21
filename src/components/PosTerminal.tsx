@@ -1,0 +1,340 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { egp, round2 } from "@/lib/money";
+import { t, type Dict } from "@/lib/i18n";
+import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
+import { loadCatalog, pendingCount, queueSale } from "@/lib/offline";
+import { flushOutbox, refreshCatalog } from "@/lib/sync-client";
+import { ReceiptBody, receiptHtml } from "./Receipt";
+import { Icon } from "./Icon";
+
+export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale; cashierName: string; branchId: string }) {
+  const key = (k: keyof Dict) => t(locale, k);
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [fromCache, setFromCache] = useState(false);
+  const [query, setQuery] = useState("");
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [stock, setStock] = useState<Record<string, number>>({});
+  const [shift, setShift] = useState<{ id: string } | null>(null);
+  const [openingCash, setOpeningCash] = useState("0");
+  const [method, setMethod] = useState<"cash" | "card" | "wallet">("cash");
+  const [paid, setPaid] = useState("");
+  const [discount, setDiscount] = useState("");
+  const [online, setOnline] = useState(true);
+  const [pending, setPending] = useState(0);
+  const [lastSale, setLastSale] = useState<PendingSale | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const applyCatalog = useCallback((data: Catalog) => {
+    setCatalog(data);
+    setStock(Object.fromEntries(data.products.map((p) => [p.id, p.stock])));
+    const s = (data as any).shift;
+    setShift(s ? { id: s.id } : null);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const fresh = await refreshCatalog(branchId);
+      if (!alive) return;
+      if (fresh) { applyCatalog(fresh); setFromCache(false); }
+      else {
+        const cached = await loadCatalog(branchId);
+        if (cached && alive) { applyCatalog(cached); setFromCache(true); }
+      }
+      setOnline(navigator.onLine);
+      setPending(await pendingCount());
+    })();
+    const onOnline = async () => {
+      setOnline(true);
+      const fresh = await refreshCatalog(branchId);
+      if (fresh) { applyCatalog(fresh); setFromCache(false); }
+      await flushOutbox();
+      setPending(await pendingCount());
+    };
+    const onOffline = () => setOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => { alive = false; window.removeEventListener("online", onOnline); window.removeEventListener("offline", onOffline); };
+  }, [applyCatalog, branchId]);
+
+  useEffect(() => {
+    if (toast) { const id = window.setTimeout(() => setToast(null), 2600); return () => window.clearTimeout(id); }
+  }, [toast]);
+
+  const filtered = useMemo(() => {
+    const list = catalog?.products ?? [];
+    const q = query.trim().toLowerCase();
+    if (!q) return list.slice(0, 24);
+    return list.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q))).slice(0, 30);
+  }, [catalog, query]);
+
+  const totals = useMemo(() => {
+    const subtotal = round2(cart.reduce((s, l) => s + l.qty * l.unit_price, 0));
+    const tax = round2(cart.reduce((s, l) => s + (l.qty * l.unit_price * l.tax_rate) / 100, 0));
+    const disc = Math.min(round2(Number(discount) || 0), subtotal);
+    const total = round2(subtotal + tax - disc);
+    const paidNum = method === "cash" ? round2(Number(paid) || total) : total;
+    return { subtotal, tax, disc, total, paidNum, change: round2(Math.max(0, paidNum - total)) };
+  }, [cart, discount, paid, method]);
+
+  function firstBatch(product: CatalogProduct) {
+    const batches = [...product.batches].filter((b) => b.qty_on_hand > 0).sort((a, b) => a.expiry_date.localeCompare(b.expiry_date));
+    return batches[0] ?? null;
+  }
+
+  function addToCart(product: CatalogProduct) {
+    const available = stock[product.id] ?? 0;
+    const inCart = cart.filter((l) => l.product_id === product.id).reduce((s, l) => s + l.qty, 0);
+    if (available - inCart <= 0) { setToast(`${key("out_of_stock")} — ${locale === "ar" ? product.name_ar : product.name_en}`); return; }
+    const batch = firstBatch(product);
+    setCart((prev) => {
+      const existing = prev.find((l) => l.product_id === product.id);
+      if (existing) return prev.map((l) => (l === existing ? { ...l, qty: l.qty + 1 } : l));
+      return [...prev, {
+        key: `${product.id}-${batch?.id ?? "none"}`,
+        product_id: product.id, batch_id: batch?.id ?? null,
+        name_ar: product.name_ar, name_en: product.name_en,
+        qty: 1, unit_price: product.price, tax_rate: product.tax_rate,
+      }];
+    });
+    setQuery("");
+    searchRef.current?.focus();
+  }
+
+  function changeQty(lineKey: string, delta: number) {
+    setCart((prev) => prev.map((l) => (l.key === lineKey ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0));
+  }
+
+  async function openShift() {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/shifts", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "open", branch_id: branchId, opening_cash: Number(openingCash) || 0 }),
+      });
+      if (res.ok) { const data = await res.json(); setShift({ id: data.shift_id }); setToast(key("shift_open")); }
+      else setToast(key("error_generic"));
+    } catch { setToast(key("error_generic")); } finally { setBusy(false); }
+  }
+
+  async function completeSale() {
+    if (!cart.length || !catalog) return;
+    setBusy(true);
+    const offlineNow = !navigator.onLine;
+    const sale: PendingSale = {
+      client_id: crypto.randomUUID(),
+      branch_id: branchId,
+      shift_id: shift?.id ?? null,
+      created_at: new Date().toISOString(),
+      created_offline: offlineNow,
+      lines: cart.map((l) => ({
+        product_id: l.product_id, batch_id: l.batch_id,
+        name_snapshot: locale === "ar" ? l.name_ar : l.name_en,
+        qty: l.qty, unit_price: l.unit_price, tax_rate: l.tax_rate,
+        line_total: round2(l.qty * l.unit_price),
+        tax_amount: round2((l.qty * l.unit_price * l.tax_rate) / 100),
+      })),
+      payments: [{ method, amount: totals.paidNum }],
+      subtotal: totals.subtotal, discount: totals.disc, tax_total: totals.tax,
+      total: totals.total, paid_total: totals.paidNum, change_due: totals.change,
+      status: "pending", attempts: 0,
+    };
+    await queueSale(sale);
+    setLastSale(sale);
+    setCart([]); setDiscount(""); setPaid("");
+    setPending(await pendingCount());
+    if (navigator.onLine) { const result = await flushOutbox(); setPending(result.pending); }
+    setToast(offlineNow ? key("sale_saved_offline") : key("sale_saved"));
+    setBusy(false);
+  }
+
+  function printLast() {
+    if (!lastSale || !catalog) return;
+    const html = receiptHtml(lastSale, catalog.receipt.header_ar, catalog.receipt.footer_ar, catalog.branch_name_ar, cashierName);
+    const w = window.open("", "_blank", "width=380,height=640");
+    if (!w) return;
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    w.print();
+  }
+
+  if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+      <section>
+        <div className="card card-pad">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[240px] flex-1">
+              <input
+                ref={searchRef}
+                data-testid="pos-search"
+                className="input ps-10"
+                placeholder={key("search_placeholder")}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && filtered[0]) addToCart(filtered[0]); }}
+                autoFocus
+              />
+              <span className="pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-ink/35">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+              </span>
+            </div>
+            {fromCache ? <span className="badge-muted">{key("install_note")}</span> : null}
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+            {filtered.map((p) => {
+              const left = stock[p.id] ?? 0;
+              const near = p.batches.some((b) => {
+                const days = (new Date(b.expiry_date).getTime() - Date.now()) / 86400000;
+                return b.qty_on_hand > 0 && days <= catalog.expiry_warn_days;
+              });
+              return (
+                <button
+                  key={p.id}
+                  data-testid={`pos-product-${p.sku}`}
+                  onClick={() => addToCart(p)}
+                  className="group flex h-full flex-col justify-between rounded-xl border border-black/5 bg-white p-3 text-start transition hover:border-teal-300 hover:bg-teal-50/40"
+                  style={{ minHeight: 92 }}
+                >
+                  <span className="line-clamp-2 text-sm font-medium leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
+                  <span className="mt-2 flex items-center justify-between">
+                    <span className="text-sm font-semibold tabular-nums">{egp(p.price, locale)}</span>
+                    <span className={`text-[11px] tabular-nums ${left <= 0 ? "text-red-600" : near ? "text-amber-600" : "text-ink/40"}`}>
+                      {left <= 0 ? key("out_of_stock") : `${left} ${key("stock_left")}`}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+            {!filtered.length ? <div className="col-span-full"><div className="muted">{key("no_data")}</div></div> : null}
+          </div>
+        </div>
+      </section>
+
+      <aside className="space-y-3">
+        {!shift ? (
+          <div className="card card-pad border-amber-300/60 bg-amber-50/60">
+            <div className="text-sm font-semibold">{key("no_shift_warning")}</div>
+            <div className="mt-2 flex gap-2">
+              <input className="input" inputMode="decimal" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} aria-label={key("opening_cash")} />
+              <button className="btn-primary" onClick={openShift} disabled={busy}>{key("open_shift")}</button>
+            </div>
+          </div>
+        ) : (
+          <div className="card flex items-center justify-between px-4 py-2.5 text-xs">
+            <span className="badge-ok">{key("shift_open")}</span>
+            <span className="tabular-nums text-ink/50">{shift.id.slice(0, 8)}</span>
+          </div>
+        )}
+
+        <div className="card card-pad">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="h2">{key("cart")}</h2>
+            {cart.length ? <button className="text-xs text-ink/50 hover:text-red-600" onClick={() => setCart([])}>{key("clear_cart")}</button> : null}
+          </div>
+
+          {!cart.length ? (
+            <p className="muted py-6 text-center">{key("cart_empty")}</p>
+          ) : (
+            <ul className="divide-y divide-black/5">
+              {cart.map((l) => (
+                <li key={l.key} className="flex items-center gap-2 py-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm">{locale === "ar" ? l.name_ar : l.name_en}</div>
+                    <div className="text-xs tabular-nums text-ink/45">{egp(l.unit_price, locale)} {l.tax_rate ? `· ${l.tax_rate}%` : ""}</div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button className="btn-ghost btn-sm px-2" onClick={() => changeQty(l.key, -1)} aria-label="minus">−</button>
+                    <span className="w-7 text-center text-sm tabular-nums">{l.qty}</span>
+                    <button className="btn-ghost btn-sm px-2" onClick={() => changeQty(l.key, 1)} aria-label="plus">+</button>
+                  </div>
+                  <div className="w-20 text-end text-sm tabular-nums">{egp(l.qty * l.unit_price, locale)}</div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-3 space-y-1 border-t border-black/5 pt-3 text-sm">
+            <Line label={key("subtotal")} value={egp(totals.subtotal, locale)} />
+            <Line label={key("tax")} value={egp(totals.tax, locale)} />
+            <div className="flex items-center justify-between">
+              <span className="text-ink/60">{key("discount")}</span>
+              <input className="input w-24 py-1.5 text-end" inputMode="decimal" value={discount}
+                     onChange={(e) => setDiscount(e.target.value)} placeholder="0" aria-label={key("discount")} />
+            </div>
+            <div className="mt-1 flex items-center justify-between text-base font-semibold">
+              <span>{key("total")}</span>
+              <span className="tabular-nums" data-testid="pos-total">{egp(totals.total, locale)}</span>
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {(["cash", "card", "wallet"] as const).map((m) => (
+              <button key={m} onClick={() => setMethod(m)}
+                className={`btn btn-sm ${method === m ? "bg-teal-600 text-white" : "border border-black/10 bg-white"}`}>
+                {key(m === "cash" ? "pay_cash" : m === "card" ? "pay_card" : "pay_wallet")}
+              </button>
+            ))}
+          </div>
+
+          {method === "cash" ? (
+            <div className="mt-2 flex items-center gap-2">
+              <input className="input text-end" inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)}
+                     placeholder={totals.total.toFixed(2)} aria-label={key("paid")} data-testid="pos-paid" />
+              <span className="whitespace-nowrap text-xs text-ink/50">{key("change_due")} {egp(totals.change, locale)}</span>
+            </div>
+          ) : null}
+
+          <button className="btn-primary mt-3 w-full" onClick={completeSale} disabled={!cart.length || busy} data-testid="pos-complete">
+            {key("complete_sale")} · {egp(totals.total, locale)}
+          </button>
+          <p className="mt-2 text-center text-[11px] text-ink/40">{key("fefo_note")}</p>
+        </div>
+
+        <div className="flex items-center justify-between px-1 text-xs text-ink/45">
+          <span>{online ? key("online_badge") : key("offline_badge")}</span>
+          <span data-testid="pos-pending">{pending > 0 ? `${key("pending_badge")} · ${pending}` : key("synced_all")}</span>
+        </div>
+      </aside>
+
+      {toast ? (
+        <div className="fixed bottom-4 start-1/2 z-40 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm text-white shadow-lg" role="status">{toast}</div>
+      ) : null}
+
+      {lastSale ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-4 shadow-xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="h2">{key("sale_saved")}</h3>
+              <button className="text-sm text-ink/40" onClick={() => setLastSale(null)} aria-label="close" data-testid="receipt-close">✕</button>
+            </div>
+            <div className="rounded-xl border border-dashed border-black/15 bg-[#fcfcfa] p-3">
+              <ReceiptBody sale={lastSale} header={catalog.receipt.header_ar} footer={catalog.receipt.footer_ar}
+                           branchName={catalog.branch_name_ar} cashier={cashierName} />
+            </div>
+            <div className="mt-3 flex gap-2">
+              <button className="btn-ghost flex-1" onClick={printLast}><Icon name="print" />{key("print_receipt")}</button>
+              <button className="btn-primary flex-1" onClick={() => setLastSale(null)}>{key("new_sale")}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Line({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-ink/60">{label}</span>
+      <span className="tabular-nums">{value}</span>
+    </div>
+  );
+}

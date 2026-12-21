@@ -1,0 +1,26 @@
+const PATHS: Record<string, string> = {
+  today: "M3 12h4l2 6 4-14 2 8h4",
+  pos: "M4 7h16v10H4z M4 11h16 M8 7V5h8v2",
+  sales: "M6 3h9l3 3v15H6z M9 8h6 M9 12h6 M9 16h4",
+  returns: "M9 14l-4-4 4-4 M5 10h9a5 5 0 010 10H9",
+  products: "M4 8l8-4 8 4-8 4-8-4z M4 8v8l8 4 8-4V8",
+  stock: "M4 6h16v4H4z M6 10v8h12v-8 M10 14h4",
+  shifts: "M12 7v5l3 2 M12 3a9 9 0 100 18 9 9 0 000-18z",
+  reports: "M5 19V9 M12 19V5 M19 19v-7",
+  users: "M8 11a3 3 0 100-6 3 3 0 000 6z M2 19c0-3 3-4 6-4s6 1 6 4 M17 11a2.5 2.5 0 100-5 2.5 2.5 0 000 5z M16 15c3 0 6 1 6 4",
+  audit: "M4 5h16v14H4z M8 9h8 M8 13h8 M8 17h5",
+  signout: "M15 12H3 M7 8l-4 4 4 4 M11 4h8v16h-8",
+  wifi_off: "M2 2l20 20 M8.5 15.5a5 5 0 017 0 M5 12a10 10 0 014-2.5 M12 19h.01",
+  wifi: "M2 8.5a15 15 0 0120 0 M5.5 12a10 10 0 0113 0 M8.5 15.5a5 5 0 017 0 M12 19h.01",
+  print: "M7 8V4h10v4 M7 16H5V9h14v7h-2 M7 13h10v7H7z",
+  plus: "M12 5v14 M5 12h14",
+  check: "M4 12l5 5L20 6",
+};
+
+export function Icon({ name, className = "h-4 w-4" }: { name: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d={PATHS[name] ?? PATHS.today} />
+    </svg>
+  );
+}

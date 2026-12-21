@@ -1,0 +1,118 @@
+import Link from "next/link";
+import { q, one } from "@/lib/db";
+import { requireUser } from "@/lib/api";
+import { isLocale, t, type Locale } from "@/lib/i18n";
+import { PageHeader, Stat, Empty } from "@/components/ui";
+import { egp } from "@/lib/money";
+
+export const dynamic = "force-dynamic";
+
+export default async function TodayPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const safe: Locale = isLocale(locale) ? locale : "ar";
+  const user = await requireUser();
+  const branchId = user.role === "owner" ? null : user.branch_id;
+
+  const totals = await one<{ total: string; count: string; cash: string; card: string }>(
+    `select coalesce(sum(s.total),0)::text as total, count(*)::text as count,
+            coalesce(sum(case when sp.method='cash' then sp.amount end),0)::text as cash,
+            coalesce(sum(case when sp.method='card' then sp.amount end),0)::text as card
+       from sales s left join sale_payments sp on sp.sale_id = s.id
+      where s.created_at::date = current_date and s.status <> 'void'
+        and ($1::uuid is null or s.branch_id = $1::uuid)`,
+    [branchId],
+  );
+
+  const recent = await q(
+    `select s.id, s.total::text, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar
+       from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
+      where ($1::uuid is null or s.branch_id = $1::uuid)
+      order by s.created_at desc limit 8`,
+    [branchId],
+  );
+
+  const nearExpiry = await q(
+    `select p.name_ar, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, (b.expiry_date - current_date) as days_left
+       from batches b join products p on p.id = b.product_id
+      where b.qty_on_hand > 0 and b.expiry_date <= current_date + 90
+        and ($1::uuid is null or b.branch_id = $1::uuid)
+      order by b.expiry_date asc limit 6`,
+    [branchId],
+  );
+
+  const lowStock = await q(
+    `select p.name_ar, p.min_stock, coalesce(sum(b.qty_on_hand),0)::int as stock
+       from products p left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
+      where p.active group by p.id having coalesce(sum(b.qty_on_hand),0) <= p.min_stock
+      order by stock asc limit 6`,
+    [branchId],
+  );
+
+  return (
+    <>
+      <PageHeader title={t(safe, "today_title")} subtitle={t(safe, "demo_notice")} />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label={t(safe, "today_sales")} value={egp(totals?.total ?? 0, safe)} tone="ok" />
+        <Stat label={t(safe, "today_count")} value={Number(totals?.count ?? 0)} />
+        <Stat label={t(safe, "today_cash")} value={egp(totals?.cash ?? 0, safe)} />
+        <Stat label={t(safe, "today_card")} value={egp(totals?.card ?? 0, safe)} />
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section className="card card-pad">
+          <h2 className="h2 mb-3">{t(safe, "recent_sales")}</h2>
+          {recent.length ? (
+            <table className="table">
+              <tbody>
+                {recent.map((s: any) => (
+                  <tr key={s.id}>
+                    <td className="tabular-nums text-xs text-ink/50">{new Date(s.created_at).toLocaleTimeString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
+                    <td>{s.branch_ar}</td>
+                    <td className="text-ink/60">{s.cashier}</td>
+                    <td className="text-end tabular-nums">{egp(s.total, safe)}</td>
+                    <td className="w-8 text-end">
+                      {s.created_offline ? <span className="badge-warn text-[10px]">{t(safe, "offline_sale")}</span> : null}
+                    </td>
+                    <td className="text-end"><Link className="text-xs text-teal-700" href={`/${safe}/receipt/${s.id}`}>{t(safe, "invoice")}</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <Empty text={t(safe, "no_data")} />}
+        </section>
+
+        <div className="space-y-4">
+          <section className="card card-pad">
+            <h2 className="h2 mb-2">{t(safe, "near_expiry_list")}</h2>
+            {nearExpiry.length ? (
+              <ul className="space-y-1.5 text-sm">
+                {nearExpiry.map((r: any, i: number) => (
+                  <li key={i} className="flex items-center justify-between">
+                    <span className="truncate">{r.name_ar} <span className="text-xs text-ink/40">· {r.batch_no}</span></span>
+                    <span className={`text-xs tabular-nums ${Number(r.days_left) < 30 ? "text-red-600" : "text-amber-600"}`}>
+                      {r.expiry_date} · {r.qty_on_hand}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : <Empty text={t(safe, "no_data")} />}
+          </section>
+
+          <section className="card card-pad">
+            <h2 className="h2 mb-2">{t(safe, "low_stock_list")}</h2>
+            {lowStock.length ? (
+              <ul className="space-y-1.5 text-sm">
+                {lowStock.map((r: any, i: number) => (
+                  <li key={i} className="flex items-center justify-between">
+                    <span className="truncate">{r.name_ar}</span>
+                    <span className="text-xs tabular-nums text-red-600">{r.stock} / {r.min_stock}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <Empty text={t(safe, "no_data")} />}
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}

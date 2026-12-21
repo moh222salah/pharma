@@ -1,0 +1,59 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { t } from "@/lib/i18n";
+import { egp } from "@/lib/money";
+import type { Locale } from "@/lib/types";
+
+export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Locale; openShiftId: string | null; openingCash: string }) {
+  const router = useRouter();
+  const [counted, setCounted] = useState("");
+  const [notes, setNotes] = useState("");
+  const [result, setResult] = useState<{ expected: number; counted: number; variance: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function close() {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/shifts", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "close", counted_cash: Number(counted) || 0, notes }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setResult({ expected: data.expected, counted: data.counted, variance: data.variance });
+        router.refresh();
+      }
+    } finally { setBusy(false); }
+  }
+
+  if (!openShiftId) return <div className="card card-pad"><p className="muted">{t(locale, "no_shift_warning")}</p></div>;
+
+  return (
+    <div className="card card-pad">
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <div className="label">{t(locale, "opening_cash")}</div>
+          <div className="text-lg font-semibold tabular-nums">{egp(openingCash, locale)}</div>
+        </div>
+        <div className="min-w-[160px] flex-1">
+          <label className="label">{t(locale, "counted_cash")}</label>
+          <input className="input" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} />
+        </div>
+        <div className="min-w-[200px] flex-1">
+          <label className="label">{t(locale, "return_reason")}</label>
+          <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </div>
+        <button className="btn-primary" onClick={close} disabled={busy}>{t(locale, "close_shift")}</button>
+      </div>
+      {result ? (
+        <div className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+          <div>{t(locale, "expected_cash")}: <b className="tabular-nums">{egp(result.expected, locale)}</b></div>
+          <div>{t(locale, "counted_cash")}: <b className="tabular-nums">{egp(result.counted, locale)}</b></div>
+          <div>{t(locale, "variance")}: <b className={`tabular-nums ${result.variance < 0 ? "text-red-600" : "text-teal-700"}`}>{egp(result.variance, locale)}</b></div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,194 @@
+import { randomUUID } from "node:crypto";
+import { one, q, tx } from "@/lib/db";
+import { assertBranch, assertCan } from "@/lib/rbac";
+import { audit, clientIp } from "@/lib/audit";
+import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
+import { round2 } from "@/lib/money";
+
+export const dynamic = "force-dynamic";
+
+type LineIn = {
+  product_id: string;
+  batch_id?: string | null;
+  name_snapshot?: string;
+  qty: number;
+  unit_price: number;
+  tax_rate: number;
+  line_total: number;
+  tax_amount: number;
+};
+
+/** Allocate qty across a branch's batches, nearest expiry first. Returns allocations and any shortfall. */
+async function fefoAllocate(
+  c: any,
+  branchId: string,
+  productId: string,
+  qty: number,
+): Promise<{ batch_id: string | null; qty: number }[]> {
+  const { rows } = await c.query(
+    `select id, qty_on_hand from batches
+      where branch_id = $1 and product_id = $2 and qty_on_hand > 0
+      order by expiry_date asc, received_at asc`,
+    [branchId, productId],
+  );
+  const out: { batch_id: string | null; qty: number }[] = [];
+  let left = qty;
+  for (const row of rows) {
+    if (left <= 0) break;
+    const take = Math.min(left, Number(row.qty_on_hand));
+    if (take > 0) {
+      out.push({ batch_id: row.id, qty: take });
+      left -= take;
+    }
+  }
+  if (left > 0) out.push({ batch_id: null, qty: left });
+  return out;
+}
+
+export async function POST(req: Request) {
+  try {
+    const user = await requireUser();
+    assertCan(user, "pos.sell");
+    const body = await readJson(req);
+    const clientId = str(body.client_id, 120);
+    const branchId = str(body.branch_id, 64) ?? user.branch_id;
+    if (!clientId) return fail(400, "missing_client_id");
+    if (!branchId) return fail(400, "missing_branch");
+    assertBranch(user, branchId);
+
+    const existing = await one<{ id: string }>(`select id from sales where client_id = $1`, [clientId]);
+    if (existing) return ok({ ok: true, duplicate: true, sale_id: existing.id });
+
+    const lines: LineIn[] = Array.isArray(body.lines) ? body.lines : [];
+    if (!lines.length) return fail(400, "empty_sale");
+    for (const l of lines) {
+      if (!l.product_id || !(num(l.qty) > 0)) return fail(400, "bad_line");
+    }
+
+    const payments = Array.isArray(body.payments) && body.payments.length
+      ? body.payments
+      : [{ method: "cash", amount: num(body.total) }];
+
+    const shiftId = str(body.shift_id, 64);
+    const saleId = await tx(async (c) => {
+      const id = randomUUID();
+      await c.query(
+        `insert into sales (id, client_id, branch_id, cashier_id, shift_id, subtotal, discount,
+                            tax_total, total, paid_total, change_due, currency, created_offline,
+                            client_created_at)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'EGP',$12,$13)`,
+        [
+          id, clientId, branchId, user.id, shiftId,
+          num(body.subtotal), num(body.discount), num(body.tax_total), num(body.total),
+          num(body.paid_total), num(body.change_due), !!body.created_offline,
+          str(body.created_at, 40) ?? new Date().toISOString(),
+        ],
+      );
+
+      for (const l of lines) {
+        const { rows: prodRows } = await c.query(
+          `select p.id, p.name_ar, p.name_en, p.tax_rate::text, pp.price::text as price
+             from products p left join product_prices pp on pp.product_id = p.id and pp.branch_id = $2
+            where p.id = $1`,
+          [l.product_id, branchId],
+        );
+        const prod = prodRows[0];
+        if (!prod) continue;
+        const serverPrice = prod.price === null ? null : Number(prod.price);
+        if (serverPrice !== null && Math.abs(serverPrice - num(l.unit_price)) > 0.005) {
+          await c.query(
+            `insert into sync_conflicts (client_id, branch_id, kind, detail) values ($1,$2,'price',$3)`,
+            [clientId, branchId, JSON.stringify({ product_id: l.product_id, client_price: num(l.unit_price), server_price: serverPrice })],
+          );
+        }
+
+        const qty = Math.round(num(l.qty));
+        const requestedBatch = str(l.batch_id, 64);
+        let allocations: { batch_id: string | null; qty: number }[] = [];
+        if (requestedBatch) {
+          const { rows: b } = await c.query(
+            `select id from batches where id = $1 and branch_id = $2 and product_id = $3`,
+            [requestedBatch, branchId, l.product_id],
+          );
+          allocations = b.length
+            ? [{ batch_id: requestedBatch, qty }]
+            : await fefoAllocate(c, branchId, l.product_id, qty);
+        } else {
+          allocations = await fefoAllocate(c, branchId, l.product_id, qty);
+        }
+
+        const shortfall = allocations.filter((a) => a.batch_id === null).reduce((s, a) => s + a.qty, 0);
+        if (shortfall > 0) {
+          await c.query(
+            `insert into sync_conflicts (client_id, branch_id, kind, detail) values ($1,$2,'stock',$3)`,
+            [clientId, branchId, JSON.stringify({ product_id: l.product_id, shortfall, reason: "no_batch_stock_on_server" })],
+          );
+        }
+
+        const firstBatch = allocations.find((a) => a.batch_id)?.batch_id ?? null;
+        const { rows: lineRows } = await c.query(
+          `insert into sale_lines (sale_id, product_id, batch_id, name_snapshot, qty, unit_price, tax_rate, line_total, tax_amount)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
+          [
+            id, l.product_id, firstBatch,
+            str(l.name_snapshot, 200) ?? prod.name_ar,
+            qty, num(l.unit_price), num(l.tax_rate),
+            num(l.line_total), num(l.tax_amount),
+          ],
+        );
+        const lineId = lineRows[0].id as string;
+
+        for (const a of allocations) {
+          if (a.batch_id) {
+            await c.query(`update batches set qty_on_hand = qty_on_hand - $2 where id = $1`, [a.batch_id, a.qty]);
+          }
+          await c.query(
+            `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, ref_id, created_by)
+             values ($1,$2,$3,$4,'sale','sale',$5,$6)`,
+            [branchId, l.product_id, a.batch_id, -a.qty, lineId, user.id],
+          );
+        }
+      }
+
+      for (const p of payments) {
+        const method = ["cash", "card", "wallet"].includes(p.method) ? p.method : "cash";
+        await c.query(`insert into sale_payments (sale_id, method, amount) values ($1,$2,$3)`, [id, method, num(p.amount)]);
+      }
+      return id;
+    });
+
+    await audit({
+      user, action: "sale.create", entity: "sale", entityId: saleId,
+      summary: `total ${round2(num(body.total))} EGP, ${lines.length} line(s)${body.created_offline ? ", offline" : ""}`,
+      ip: clientIp(req),
+    });
+    return ok({ ok: true, sale_id: saleId });
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function GET(req: Request) {
+  try {
+    const user = await requireUser();
+    assertCan(user, "pos.sell");
+    const url = new URL(req.url);
+    const branchId = url.searchParams.get("branch_id") || user.branch_id;
+    if (branchId) assertBranch(user, branchId);
+    const limit = Math.min(Number(url.searchParams.get("limit") ?? 50), 200);
+    const rows = await q(
+      `select s.id, s.total::text, s.status, s.created_at, s.created_offline, s.client_id,
+              u.name as cashier, b.name_ar as branch_ar, b.name_en as branch_en,
+              (select count(*)::int from sale_lines sl where sl.sale_id = s.id) as line_count
+         from sales s
+         left join users u on u.id = s.cashier_id
+         left join branches b on b.id = s.branch_id
+        where ($1::uuid is null or s.branch_id = $1::uuid)
+        order by s.created_at desc limit $2`,
+      [branchId ?? null, limit],
+    );
+    return ok({ sales: rows });
+  } catch (err) {
+    return handleError(err);
+  }
+}

@@ -1,0 +1,71 @@
+import { q, one } from "@/lib/db";
+import { assertBranch, assertCan } from "@/lib/rbac";
+import { handleError, ok, requireUser } from "@/lib/api";
+
+export const dynamic = "force-dynamic";
+
+type Row = {
+  id: string; sku: string; barcode: string | null; name_ar: string; name_en: string;
+  form: string | null; unit: string | null; tax_rate: string; min_stock: number;
+  price: string | null; stock: string; batches: any;
+};
+
+export async function GET(req: Request) {
+  try {
+    const user = await requireUser();
+    assertCan(user, "products.read");
+    const url = new URL(req.url);
+    const branchId = url.searchParams.get("branch_id") || user.branch_id;
+    if (!branchId) return ok({ error: "no_branch" });
+    assertBranch(user, branchId);
+
+    const branch = await one(`select id, code, name_ar, name_en from branches where id = $1`, [branchId]);
+    const rows = await q<Row>(
+      `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit,
+              p.tax_rate::text, p.min_stock,
+              pp.price::text as price,
+              coalesce(sum(b.qty_on_hand), 0)::text as stock,
+              coalesce(json_agg(json_build_object(
+                'id', b.id, 'batch_no', b.batch_no,
+                'expiry_date', to_char(b.expiry_date, 'YYYY-MM-DD'),
+                'qty_on_hand', b.qty_on_hand
+              ) order by b.expiry_date) filter (where b.id is not null and b.qty_on_hand <> 0), '[]'::json) as batches
+         from products p
+         left join product_prices pp on pp.product_id = p.id and pp.branch_id = $1
+         left join batches b on b.product_id = p.id and b.branch_id = $1
+        where p.active
+        group by p.id, pp.price
+        order by p.name_ar`,
+      [branchId],
+    );
+
+    const settings = await q<{ key: string; value: any }>(`select key, value from settings`);
+    const map = Object.fromEntries(settings.map((s) => [s.key, s.value]));
+
+    const shift = await one(
+      `select id, opened_at, opening_cash::text from shifts where user_id = $1 and status = 'open'`,
+      [user.id],
+    );
+
+    return ok({
+      branch_id: branchId,
+      branch_name_ar: (branch as any)?.name_ar ?? "",
+      branch_name_en: (branch as any)?.name_en ?? "",
+      currency: "EGP",
+      fetched_at: new Date().toISOString(),
+      vat_default: Number(map.vat_default ?? 0),
+      expiry_warn_days: Number(map.expiry_warn_days ?? 90),
+      receipt: map.receipt ?? { header_ar: "", header_en: "", footer_ar: "", footer_en: "" },
+      products: rows.map((r) => ({
+        id: r.id, sku: r.sku, barcode: r.barcode, name_ar: r.name_ar, name_en: r.name_en,
+        form: r.form, unit: r.unit, tax_rate: Number(r.tax_rate), min_stock: r.min_stock,
+        price: Number(r.price ?? 0), stock: Number(r.stock),
+        batches: (r.batches as any[]).map((b) => ({ ...b, qty_on_hand: Number(b.qty_on_hand) })),
+      })),
+      shift,
+      branches: await q(`select id, code, name_ar, name_en from branches where active order by code`),
+    });
+  } catch (err) {
+    return handleError(err);
+  }
+}

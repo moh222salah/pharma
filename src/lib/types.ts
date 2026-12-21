@@ -1,0 +1,86 @@
+export type Locale = "ar" | "en";
+
+export type Branch = {
+  id: string;
+  code: string;
+  name_ar: string;
+  name_en: string;
+  address: string | null;
+  phone: string | null;
+};
+
+export type CatalogProduct = {
+  id: string;
+  sku: string;
+  barcode: string | null;
+  name_ar: string;
+  name_en: string;
+  form: string | null;
+  unit: string | null;
+  tax_rate: number;
+  min_stock: number;
+  price: number;
+  stock: number;
+  batches: CatalogBatch[];
+};
+
+export type CatalogBatch = {
+  id: string;
+  batch_no: string;
+  expiry_date: string;
+  qty_on_hand: number;
+};
+
+export type Catalog = {
+  branch_id: string;
+  branch_name_ar: string;
+  branch_name_en: string;
+  currency: string;
+  fetched_at: string;
+  vat_default: number;
+  expiry_warn_days: number;
+  receipt: { header_ar: string; header_en: string; footer_ar: string; footer_en: string };
+  products: CatalogProduct[];
+};
+
+export type CartLine = {
+  key: string;
+  product_id: string;
+  batch_id: string | null;
+  name_ar: string;
+  name_en: string;
+  qty: number;
+  unit_price: number;
+  tax_rate: number;
+};
+
+export type Payment = { method: "cash" | "card" | "wallet"; amount: number };
+
+export type PendingSale = {
+  client_id: string;
+  branch_id: string;
+  shift_id: string | null;
+  created_at: string;
+  created_offline: boolean;
+  lines: {
+    product_id: string;
+    batch_id: string | null;
+    name_snapshot: string;
+    qty: number;
+    unit_price: number;
+    tax_rate: number;
+    line_total: number;
+    tax_amount: number;
+  }[];
+  payments: Payment[];
+  subtotal: number;
+  discount: number;
+  tax_total: number;
+  total: number;
+  paid_total: number;
+  change_due: number;
+  status: "pending" | "synced" | "conflict";
+  server_id?: string;
+  error?: string;
+  attempts: number;
+};

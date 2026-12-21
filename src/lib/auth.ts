@@ -1,0 +1,83 @@
+import { cookies } from "next/headers";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { one, q } from "./db";
+
+export const SESSION_COOKIE = "pharma_session";
+const SESSION_HOURS = 12;
+
+export type Role = "owner" | "manager" | "cashier";
+
+export type SessionUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  branch_id: string | null;
+  branch_code: string | null;
+  branch_name_ar: string | null;
+  branch_name_en: string | null;
+};
+
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16);
+  const key = scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1 });
+  return `scrypt$16384$8$1$${salt.toString("base64")}$${key.toString("base64")}`;
+}
+
+export function verifyPassword(password: string, stored: string): boolean {
+  try {
+    const [scheme, n, r, p, saltB64, keyB64] = stored.split("$");
+    if (scheme !== "scrypt") return false;
+    const salt = Buffer.from(saltB64, "base64");
+    const expected = Buffer.from(keyB64, "base64");
+    const actual = scryptSync(password, salt, expected.length, {
+      N: Number(n), r: Number(r), p: Number(p),
+    });
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
+  } catch {
+    return false;
+  }
+}
+
+const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
+
+export async function createSession(userId: string, userAgent: string | null) {
+  const token = randomBytes(32).toString("base64url");
+  const expires = new Date(Date.now() + SESSION_HOURS * 3600 * 1000);
+  await q(
+    `insert into sessions (token_hash, user_id, expires_at, user_agent) values ($1,$2,$3,$4)`,
+    [sha256(token), userId, expires, userAgent?.slice(0, 300) ?? null],
+  );
+  const store = await cookies();
+  store.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    expires,
+  });
+  return token;
+}
+
+export async function destroySession() {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (token) await q(`delete from sessions where token_hash = $1`, [sha256(token)]);
+  store.delete(SESSION_COOKIE);
+}
+
+export async function getSessionUser(): Promise<SessionUser | null> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const row = await one<SessionUser>(
+    `select u.id, u.email, u.name, u.role, u.branch_id,
+            b.code as branch_code, b.name_ar as branch_name_ar, b.name_en as branch_name_en
+       from sessions s
+       join users u on u.id = s.user_id
+       left join branches b on b.id = u.branch_id
+      where s.token_hash = $1 and s.expires_at > now() and u.active`,
+    [sha256(token)],
+  );
+  return row;
+}
