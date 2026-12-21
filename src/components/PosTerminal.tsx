@@ -247,7 +247,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               {cart.map((l) => (
                 <li key={l.key} className="flex items-center gap-2 py-2">
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm">{locale === "ar" ? l.name_ar : l.name_en}</div>
+                    <div className="line-clamp-2 text-sm leading-snug">{locale === "ar" ? l.name_ar : l.name_en}</div>
                     <div className="text-xs tabular-nums text-ink/45">{egp(l.unit_price, locale)} {l.tax_rate ? `· ${l.tax_rate}%` : ""}</div>
                   </div>
                   <div className="flex items-center gap-1">
@@ -255,7 +255,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     <span className="w-7 text-center text-sm tabular-nums">{l.qty}</span>
                     <button className="btn-ghost btn-sm px-2" onClick={() => changeQty(l.key, 1)} aria-label="plus">+</button>
                   </div>
-                  <div className="w-20 text-end text-sm tabular-nums">{egp(l.qty * l.unit_price, locale)}</div>
+                  <div className="w-16 whitespace-nowrap text-end text-sm tabular-nums">{egp(l.qty * l.unit_price, locale)}</div>
                 </li>
               ))}
             </ul>

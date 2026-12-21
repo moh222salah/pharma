@@ -66,12 +66,12 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               <tbody>
                 {recent.map((s: any) => (
                   <tr key={s.id}>
-                    <td className="tabular-nums text-xs text-ink/50">{new Date(s.created_at).toLocaleTimeString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
+                    <td className="whitespace-nowrap tabular-nums text-xs text-ink/50">{new Date(s.created_at).toLocaleTimeString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
                     <td>{s.branch_ar}</td>
                     <td className="text-ink/60">{s.cashier}</td>
                     <td className="text-end tabular-nums">{egp(s.total, safe)}</td>
                     <td className="w-8 text-end">
-                      {s.created_offline ? <span className="badge-warn text-[10px]">{t(safe, "offline_sale")}</span> : null}
+                      {s.created_offline ? <span className="badge-warn whitespace-nowrap text-[10px]">{t(safe, "offline_sale")}</span> : null}
                     </td>
                     <td className="text-end"><Link className="text-xs text-teal-700" href={`/${safe}/receipt/${s.id}`}>{t(safe, "invoice")}</Link></td>
                   </tr>
