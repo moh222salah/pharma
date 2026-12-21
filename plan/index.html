@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-lang="ar" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pharma — خطة التنفيذ الفنية</title>
+<meta name="description" content="خطة تنفيذ نظام صيدلية متعدد الفروع يعمل بدون إنترنت: بحث في أنظمة الصيدليات في مصر والخليج والعالم، وما نتجنبه، والمعمارية والمزامنة والوحدات والمراحل.">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@200;300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ tokens ============ */
+:root{
+  --ink:#0A1F1C;
+  --ink-soft:#254A44;
+  --muted:#5C736E;
+  --paper:#FBF9F4;
+  --paper-2:#F4F0E6;
+  --card:#FFFFFF;
+  --line:#E2DCCC;
+  --line-soft:#EDE8DC;
+  --jade:#0F6E5C;
+  --jade-2:#128C74;
+  --mint:#D9F2E7;
+  --sand:#EFE6D4;
+  --coral:#C2410C;
+  --coral-bg:#FCEDE4;
+  --amber:#8A5A00;
+  --amber-bg:#FBF0D7;
+  --slate:#3D4A47;
+  --slate-bg:#EAEDEA;
+  --green-bg:#E4F3EA;
+  --green:#1D6B3F;
+  --shadow:0 1px 2px rgba(10,31,28,.05),0 8px 24px -12px rgba(10,31,28,.18);
+  --shadow-lg:0 2px 4px rgba(10,31,28,.06),0 24px 60px -24px rgba(10,31,28,.28);
+  --r-sm:8px; --r:14px; --r-lg:22px; --r-xl:30px;
+  --max:1180px;
+  --font:"Readex Pro","Inter",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --nav-h:60px;
+}
+html[data-theme="dark"]{
+  --ink:#EAF3EF;
+  --ink-soft:#C6DAD3;
+  --muted:#93A9A3;
+  --paper:#07110F;
+  --paper-2:#0B1815;
+  --card:#0D1C19;
+  --line:#1E332E;
+  --line-soft:#172925;
+  --jade:#39B99B;
+  --jade-2:#5AD0B3;
+  --mint:#12312A;
+  --sand:#1A2A26;
+  --coral:#F08A5D;
+  --coral-bg:#2A1810;
+  --amber:#E4B363;
+  --amber-bg:#241B08;
+  --slate:#A9B8B4;
+  --slate-bg:#15211F;
+  --green:#6BD39B;
+  --green-bg:#0F2A1C;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7);
+  --shadow-lg:0 2px 6px rgba(0,0,0,.5),0 30px 70px -30px rgba(0,0,0,.85);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--nav-h) + 18px);-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+body{
+  margin:0;font-family:var(--font);background:var(--paper);color:var(--ink);
+  line-height:1.75;font-size:16px;font-weight:300;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+img,svg{max-width:100%}
+a{color:var(--jade);text-decoration:none;text-underline-offset:3px}
+a:hover{text-decoration:underline}
+h1,h2,h3,h4{line-height:1.3;font-weight:600;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,5.4vw,3.6rem);font-weight:600;line-height:1.18}
+h2{font-size:clamp(1.5rem,3.4vw,2.15rem)}
+h3{font-size:clamp(1.1rem,2vw,1.3rem)}
+h4{font-size:1rem;font-weight:600}
+p{margin:0 0 1em}
+ul,ol{margin:0 0 1em;padding-inline-start:1.25em}
+li{margin-bottom:.35em}
+code,kbd,.mono{font-family:var(--mono);font-size:.86em;font-weight:400}
+:not(pre)>code{background:var(--paper-2);border:1px solid var(--line-soft);border-radius:6px;padding:.08em .38em;direction:ltr;display:inline-block;unicode-bidi:isolate;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;vertical-align:baseline;text-align:start}
+strong,b{font-weight:600;color:var(--ink)}
+hr{border:0;border-top:1px solid var(--line);margin:2.5rem 0}
+::selection{background:var(--mint);color:var(--ink)}
+:focus-visible{outline:2px solid var(--jade);outline-offset:3px;border-radius:4px}
+
+/* ============ top bar ============ */
+.topbar{
+  position:sticky;top:0;z-index:60;height:var(--nav-h);
+  background:color-mix(in srgb,var(--paper) 86%,transparent);
+  backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+  border-bottom:1px solid var(--line-soft);
+}
+.topbar-in{max-width:var(--max);margin:0 auto;padding:0 18px;height:100%;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:-.02em;font-size:1.02rem;flex:none}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--jade);box-shadow:0 0 0 4px color-mix(in srgb,var(--jade) 18%,transparent)}
+.brand small{font-weight:300;color:var(--muted);font-size:.76rem;letter-spacing:0}
+.nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;flex:1;mask-image:linear-gradient(to left,transparent,#000 14px)}
+.nav::-webkit-scrollbar{display:none}
+.nav a{
+  color:var(--muted);font-size:.82rem;font-weight:400;white-space:nowrap;padding:7px 9px;border-radius:999px;
+  transition:color .15s,background .15s
+}
+.nav a:hover{color:var(--ink);background:var(--paper-2);text-decoration:none}
+.nav a.active{color:var(--jade);background:var(--mint);font-weight:500}
+.tools{display:flex;gap:6px;flex:none}
+.iconbtn{
+  border:1px solid var(--line);background:var(--card);color:var(--ink-soft);height:34px;min-width:34px;
+  border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font-family:var(--font);font-size:.76rem;font-weight:500;cursor:pointer;padding:0 11px;
+  transition:border-color .15s,color .15s,transform .15s
+}
+.iconbtn:hover{border-color:var(--jade);color:var(--jade)}
+.iconbtn:active{transform:scale(.96)}
+.progress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--jade),var(--jade-2));width:0;z-index:70;transition:width .08s linear}
+
+/* ============ layout ============ */
+.wrap{max-width:var(--max);margin:0 auto;padding:0 18px}
+section{padding:clamp(48px,7vw,88px) 0;border-top:1px solid var(--line-soft)}
+section:first-of-type{border-top:0}
+.sec-head{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;margin-bottom:clamp(22px,3vw,34px)}
+.sec-num{
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;color:var(--jade);
+  border:1px solid color-mix(in srgb,var(--jade) 30%,transparent);border-radius:999px;
+  padding:5px 11px;line-height:1;margin-top:.55rem;white-space:nowrap;background:color-mix(in srgb,var(--jade) 7%,transparent)
+}
+.sec-head h2{letter-spacing:-.02em}
+.sec-sub{color:var(--muted);font-size:1rem;margin-top:.5rem;max-width:70ch;font-weight:300}
+.lead{font-size:clamp(1.02rem,1.6vw,1.16rem);color:var(--ink-soft);font-weight:300;max-width:72ch}
+.eyebrow{font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.small{font-size:.84rem;color:var(--muted)}
+.tiny{font-size:.76rem;color:var(--muted);line-height:1.6}
+
+/* ============ hero ============ */
+.hero{position:relative;padding:clamp(40px,7vw,84px) 0 clamp(36px,5vw,60px);overflow:hidden}
+.hero::before{
+  content:"";position:absolute;inset-inline-end:-12%;top:-38%;width:min(760px,86vw);height:min(760px,86vw);
+  background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--jade) 16%,transparent),transparent 62%);
+  pointer-events:none;z-index:0
+}
+.hero::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(var(--line-soft) 1px,transparent 1px),linear-gradient(90deg,var(--line-soft) 1px,transparent 1px);
+  background-size:64px 64px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000,transparent 75%)
+}
+.hero-in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.9fr);gap:clamp(26px,4vw,56px);align-items:end}
+@media (max-width:900px){.hero-in{grid-template-columns:1fr;align-items:start}}
+.hero h1{margin:.5rem 0 0}
+.hero h1 .accent{
+  background:linear-gradient(115deg,var(--jade),var(--jade-2) 60%,color-mix(in srgb,var(--jade) 60%,#0A1F1C));
+  -webkit-background-clip:text;background-clip:text;color:transparent
+}
+.hero-sub{font-size:clamp(1rem,1.7vw,1.18rem);color:var(--ink-soft);max-width:56ch;margin-top:1.1rem;font-weight:300}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:1.5rem}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);
+  border-radius:999px;padding:6px 12px;font-size:.78rem;color:var(--ink-soft);font-weight:400
+}
+.chip b{font-weight:600;color:var(--ink)}
+.chip .k{width:6px;height:6px;border-radius:50%;background:var(--jade)}
+.hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.8rem}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:11px 20px;font-size:.9rem;font-weight:500;
+  border:1px solid var(--jade);background:var(--jade);color:#fff;cursor:pointer;font-family:var(--font);
+  transition:transform .15s,box-shadow .15s,background .15s
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px -10px color-mix(in srgb,var(--jade) 70%,transparent);text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--jade);color:var(--jade);box-shadow:none}
+html[data-theme="dark"] .btn{color:#04120F}
+html[data-theme="dark"] .btn.ghost{color:var(--ink)}
+.hero-card{
+  position:relative;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);
+  padding:18px;box-shadow:var(--shadow);overflow:hidden
+}
+.hero-card .hc-top{display:flex;align-items:center;justify-content:space-between;font-size:.72rem;color:var(--muted);letter-spacing:.06em}
+.hero-card .hc-title{font-size:.95rem;font-weight:500;margin:.6rem 0 .2rem}
+.syncviz{display:block;width:100%;height:auto;margin-top:6px}
+.dash{stroke-dasharray:5 7;animation:flow 1.6s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.pulse{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:var(--r);overflow:hidden;margin-top:1.6rem}
+.hero-stats div{background:var(--card);padding:12px 10px;text-align:center}
+.hero-stats b{display:block;font-size:1.25rem;font-weight:600;color:var(--jade);line-height:1.2}
+.hero-stats span{font-size:.72rem;color:var(--muted)}
+
+/* ============ cards ============ */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{
+  border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:20px;
+  box-shadow:var(--shadow);position:relative;transition:border-color .18s,transform .18s,box-shadow .18s
+}
+.card.hoverable:hover{border-color:color-mix(in srgb,var(--jade) 40%,var(--line));transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.card h3{margin-bottom:.4rem}
+.card p:last-child{margin-bottom:0}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:.6rem}
+.num-badge{
+  font-family:var(--mono);font-size:.72rem;color:var(--jade);background:color-mix(in srgb,var(--jade) 9%,transparent);
+  border:1px solid color-mix(in srgb,var(--jade) 22%,transparent);border-radius:7px;padding:3px 8px;flex:none;margin-top:.25rem
+}
+.decision-card{padding:22px}
+.decision-card h3{font-size:1.06rem;display:flex;gap:10px;align-items:baseline}
+.decision-card .why{font-size:.88rem;color:var(--ink-soft);margin:.55rem 0 .8rem}
+.decision-card .impl{
+  font-size:.82rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:.75rem;margin-top:.2rem
+}
+.decision-card .impl b{color:var(--ink-soft);font-weight:500}
+
+/* ============ badges ============ */
+.badge{
+  display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:500;border-radius:999px;
+  padding:3px 9px;border:1px solid transparent;line-height:1.5;white-space:nowrap
+}
+.badge .d{width:5px;height:5px;border-radius:50%;background:currentColor}
+.b-confirmed{color:var(--green);background:var(--green-bg);border-color:color-mix(in srgb,var(--green) 22%,transparent)}
+.b-vendor{color:var(--amber);background:var(--amber-bg);border-color:color-mix(in srgb,var(--amber) 25%,transparent)}
+.b-unverified{color:var(--slate);background:var(--slate-bg);border-color:color-mix(in srgb,var(--slate) 22%,transparent)}
+.b-warn{color:var(--coral);background:var(--coral-bg);border-color:color-mix(in srgb,var(--coral) 22%,transparent)}
+.b-plain{color:var(--muted);background:var(--paper-2);border-color:var(--line)}
+
+/* ============ tabs ============ */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.tab{
+  border:1px solid var(--line);background:var(--card);color:var(--ink-soft);border-radius:999px;
+  padding:8px 15px;font-size:.84rem;font-family:var(--font);cursor:pointer;font-weight:400;transition:all .15s
+}
+.tab:hover{border-color:var(--jade);color:var(--jade)}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:500}
+html[data-theme="dark"] .tab[aria-selected="true"]{background:var(--jade);color:#04120F;border-color:var(--jade)}
+.panel[hidden]{display:none}
+
+/* ============ competitor cards ============ */
+.comp{border:1px solid var(--line);background:var(--card);border-radius:var(--r);overflow:hidden;margin-bottom:14px;box-shadow:var(--shadow)}
+.comp > summary{
+  list-style:none;cursor:pointer;padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;
+  transition:background .15s
+}
+.comp > summary::-webkit-details-marker{display:none}
+.comp > summary:hover{background:var(--paper-2)}
+.comp-name{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600;font-size:1rem}
+.comp-meta{font-size:.78rem;color:var(--muted);margin-top:2px;font-weight:300}
+.flag{font-size:.95rem;line-height:1}
+.comp-body{padding:0 18px 18px;border-top:1px solid var(--line-soft);display:grid;gap:14px}
+@media (min-width:820px){.comp-body{grid-template-columns:1fr 1fr;gap:18px 24px}}
+.comp-block h5{
+  font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  margin:16px 0 6px;font-weight:600
+}
+.comp-block ul{margin:0;padding-inline-start:1.1em;font-size:.88rem;color:var(--ink-soft)}
+.comp-block li{margin-bottom:.3em}
+.quote{
+  border-inline-start:3px solid color-mix(in srgb,var(--jade) 45%,transparent);padding-inline-start:12px;
+  font-size:.86rem;color:var(--ink-soft);margin:.4rem 0
+}
+.quote cite{display:block;font-size:.74rem;color:var(--muted);font-style:normal;margin-top:.3rem}
+.src{font-size:.74rem;color:var(--muted);word-break:break-word}
+.src a{font-family:var(--mono);font-size:.72rem}
+
+/* ============ tables ============ */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card);-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:560px}
+th,td{text-align:start;padding:11px 14px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{background:var(--paper-2);font-weight:600;font-size:.76rem;letter-spacing:.03em;color:var(--ink-soft);white-space:nowrap;position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:color-mix(in srgb,var(--jade) 4%,transparent)}
+td code{white-space:nowrap}
+.t-compact th,.t-compact td{padding:8px 11px;font-size:.82rem}
+.cell-muted{color:var(--muted)}
+
+/* ============ filter chips ============ */
+.filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.fchip{
+  border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:.78rem;
+  cursor:pointer;font-family:var(--font);color:var(--muted);transition:all .15s
+}
+.fchip[aria-pressed="true"]{background:var(--jade);color:#fff;border-color:var(--jade)}
+html[data-theme="dark"] .fchip[aria-pressed="true"]{color:#04120F}
+.wtable td:first-child{font-family:var(--mono);font-size:.76rem;color:var(--coral);white-space:nowrap}
+.wtable .answer{color:var(--ink-soft)}
+.wtable .answer b{color:var(--ink);font-weight:500}
+
+[hidden]{display:none!important}
+b,strong,code,.mono,bdi{unicode-bidi:isolate}
+.cc{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--muted);background:var(--paper-2);flex:none}
+@media (max-width:700px){
+  .tablewrap{overflow:visible;border:0;background:transparent;border-radius:0}
+  .tablewrap table{min-width:0!important;display:block;width:100%}
+  .tablewrap thead{display:none}
+  .tablewrap tbody{display:block}
+  .tablewrap tr{display:block;border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin-bottom:10px;padding:4px 0;box-shadow:var(--shadow)}
+  .tablewrap td{display:grid;grid-template-columns:minmax(78px,34%) minmax(0,1fr);gap:10px;border-bottom:1px solid var(--line-soft);padding:9px 13px;font-size:.83rem;min-width:0;overflow-wrap:anywhere}
+  .tablewrap td>*{min-width:0;max-width:100%}
+  .tablewrap tr td:last-child{border-bottom:0}
+  .tablewrap td::before{content:attr(data-label);font-size:.68rem;color:var(--muted);font-weight:500;line-height:1.5;padding-top:2px}
+  .tablewrap td[data-label=""]::before,.tablewrap td:not([data-label])::before{content:none}
+  .wtable td:first-child{font-size:.8rem}
+}
+@media (max-width:560px){
+  .brand small{display:none}
+  .nav a{font-size:.78rem;padding:6px 7px}
+  .sec-head{grid-template-columns:1fr;gap:8px}
+  .sec-num{margin-top:0;justify-self:start}
+  .hero-stats b{font-size:1.1rem}
+}
+.arch-svg{direction:ltr}
+.arch-svg text{direction:ltr}
+#roleCardsMobile{display:none}
+@media (max-width:700px){#roleCardsMobile{display:grid;gap:10px}#roleTableWrap{display:none}#roleCardsMobile .rc{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:14px 16px;box-shadow:var(--shadow)}#roleCardsMobile .rc h4{margin:0 0 .5rem;font-size:.95rem}#roleCardsMobile ul{margin:0;padding-inline-start:1.1em;font-size:.83rem;color:var(--ink-soft)}#roleCardsMobile li{margin-bottom:.2em}#roleCardsMobile .star{color:var(--amber)}}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="dot"></span>pharma <small>/ خطة</small></div>
+    <nav class="nav" id="nav" aria-label="أقسام الخطة">
+      <a href="#decisions">القرارات</a>
+      <a href="#research">البحث</a>
+      <a href="#avoid">ما نتجنبه</a>
+      <a href="#arch">المعمارية</a>
+      <a href="#sync">المزامنة</a>
+      <a href="#data">البيانات</a>
+      <a href="#modules">الوحدات</a>
+      <a href="#roles">الأدوار</a>
+      <a href="#audit">التدقيق</a>
+      <a href="#security">الأمان</a>
+      <a href="#printing">الطباعة</a>
+      <a href="#rules">قواعد الصيدلية</a>
+      <a href="#perf">الأداء</a>
+      <a href="#phases">المراحل</a>
+      <a href="#needs">المطلوب منك</a>
+      <a href="#sources">المصادر</a>
+    </nav>
+    <div class="tools">
+      <button class="iconbtn" id="langBtn" type="button" aria-label="Switch language">EN</button>
+      <button class="iconbtn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- ================= HERO ================= -->
+<section class="hero" id="top">
+  <div class="wrap hero-in">
+    <div>
+      <div class="eyebrow">خطة تنفيذ فنية · مرحلة G0/G1</div>
+      <h1>نظام صيدلية<br><span class="accent">يبيع وهو غير متصل</span><br>ويظل المخزون صحيحًا</h1>
+      <p class="hero-sub">خطة بناء كاملة لمستودع <b>moh222salah/pharma</b> مبنية على بحث فعلي في أنظمة الصيدليات المستخدمة في مصر والخليج والمراجع العالمية، مع كل نقطة ضعف وجدناها وتحويلها إلى قرار تصميمي يمنعها.</p>
+      <div class="chips">
+        <span class="chip"><span class="k"></span>عربي أولًا، RTL</span>
+        <span class="chip"><span class="k"></span>بدون تواريخ، مراحل وبوابات</span>
+        <span class="chip"><span class="k"></span>كل ادعاء بمصدر ودرجة</span>
+        <span class="chip"><span class="k"></span>يعمل على 390px</span>
+      </div>
+      <div class="hero-cta">
+        <a class="btn" href="#decisions">القرارات الخمسة</a>
+        <a class="btn ghost" href="#research">ابحث معي في المنافسين</a>
+      </div>
+      <div class="hero-stats">
+        <div><b>14</b><span>ضعفًا في السوق</span></div>
+        <div><b>12</b><span>وحدة نظام</span></div>
+        <div><b>6</b><span>مراحل تنفيذ</span></div>
+      </div>
+    </div>
+    <div class="hero-card" aria-hidden="true">
+      <div class="hc-top"><span>TERMINAL 02 · BRANCH A</span><span class="badge b-warn"><span class="d"></span>بدون شبكة</span></div>
+      <div class="hc-title">البيع يمشي. الطابور ينتظر.</div>
+      <svg class="syncviz" viewBox="0 0 320 120" role="img" aria-label="رسم يوضح البيع محليًا ثم المزامنة عند عودة الشبكة">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#0F6E5C"/><stop offset="1" stop-color="#128C74"/>
+          </linearGradient>
+        </defs>
+        <rect x="8" y="34" width="86" height="54" rx="12" fill="none" stroke="currentColor" stroke-opacity=".25"/>
+        <text x="51" y="56" text-anchor="middle" font-size="9" fill="currentColor" opacity=".55">الجهاز</text>
+        <text x="51" y="72" text-anchor="middle" font-size="11" fill="currentColor" opacity=".9" font-family="monospace">5 ops</text>
+        <rect x="226" y="34" width="86" height="54" rx="12" fill="none" stroke="currentColor" stroke-opacity=".25"/>
+        <text x="269" y="56" text-anchor="middle" font-size="9" fill="currentColor" opacity=".55">السيرفر</text>
+        <text x="269" y="72" text-anchor="middle" font-size="11" fill="currentColor" opacity=".9" font-family="monospace">Postgres</text>
+        <line x1="100" y1="52" x2="220" y2="52" stroke="url(#g1)" stroke-width="1.6" class="dash"/>
+        <line x1="220" y1="70" x2="100" y2="70" stroke="currentColor" stroke-opacity=".3" stroke-width="1.2" class="dash"/>
+        <circle cx="160" cy="52" r="3" fill="#0F6E5C" class="pulse"/>
+        <text x="160" y="104" text-anchor="middle" font-size="8.5" fill="currentColor" opacity=".5">idempotent push · cursor pull</text>
+      </svg>
+      <div class="tiny" style="border-top:1px dashed var(--line);margin-top:8px;padding-top:8px">كل عملية بيع تُكتب أولًا في قاعدة الجهاز، ثم في طابور الإرسال، في نفس المعاملة. الشبكة ليست في مسار البيع.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DECISIONS ================= -->
+<section id="decisions">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <div>
+        <h2>القرارات الخمسة التي اتخذتها الخطة نيابةً عنك</h2>
+        <p class="sec-sub">هذه هي القرارات التي لا يمكن تأجيلها لأن كل وحدة بعدها تُبنى عليها. كل قرار مكتوب بصيغة قابلة للنقض بكلمة واحدة منك، ومسجّل في <code>DECISIONS.md</code> مع سببه.</p>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <article class="card hoverable decision-card">
+        <div class="card-top"><span class="num-badge">D-01</span><span class="badge b-confirmed"><span class="d"></span>الأساس</span></div>
+        <h3>قاعدة بيانات محلية على كل جهاز، والبيع لا ينتظر الشبكة</h3>
+        <p class="why">السبب: أنظمة السحابة فقط تتوقف عن البيع عند انقطاع الخط، وهو أول ما يذكره السوق المصري كعيب، وأول فشل في أدبيات بناء أنظمة نقاط البيع. والبديل الشائع (استدعاء API ثم طابور عند الفشل) يخلق مسارين للكود، ومسار الأوفلاين يبقى غير مُختبر.</p>
+        <div class="impl"><b>في الكود:</b> تطبيق Next.js كـ PWA مع IndexedDB. الشاشة تقرأ وتكتب من المحلي فقط. المزامنة خدمة خلفية، وليست شرطًا لأي زر.</div>
+      </article>
+
+      <article class="card hoverable decision-card">
+        <div class="card-top"><span class="num-badge">D-02</span><span class="badge b-confirmed"><span class="d"></span>الأساس</span></div>
+        <h3>المخزون دفتر حركات، وليس رقمًا يُعدَّل</h3>
+        <p class="why">السبب: أي نظام يحفظ «الكمية = 12» ويتقاطع عليه جهازان يفسد الجرد بصمت. الدفتر يجعل كل تغيير مُسندًا إلى سبب وفاعل ووقت، والكمية مجرد مجموع.</p>
+        <div class="impl"><b>في الكود:</b> جدول <code>stock_movements</code> للكتابة فقط (بيع، مرتجع، شراء، تحويل، تسوية، إتلاف). الكمية الحالية = مجموع الحركات، مع جدول لقطة يومي للتسريع.</div>
+      </article>
+
+      <article class="card hoverable decision-card">
+        <div class="card-top"><span class="num-badge">D-03</span><span class="badge b-confirmed"><span class="d"></span>الصيدلية</span></div>
+        <h3>الدفعة والصلاحية إلزامية، والصرف بأقرب انتهاء أولًا (FEFO)</h3>
+        <p class="why">السبب: البرامج العامة تبيع صنفًا بلا دفعة، فتتحول الصلاحية إلى ملف إكسل خارج النظام، وينتهي الدواء على الرف. المنظم المصري بدأ ربط كل علبة برقم مسلسل ودفعة وصلاحية، فالتفصيل لم يبق اختياريًا.</p>
+        <div class="impl"><b>في الكود:</b> لا يُدخل صنف للمخزون بلا دفعة وصلاحية. سطر البيع يختار الدفعة تلقائيًا بالأقرب انتهاءً، وأي تجاوز يتطلب صلاحية وسببًا مسجّلًا.</div>
+      </article>
+
+      <article class="card hoverable decision-card">
+        <div class="card-top"><span class="num-badge">D-04</span><span class="badge b-confirmed"><span class="d"></span>التشغيل</span></div>
+        <h3>فرع واحد للتشغيل، والفروع في نفس القاعدة بعزل صريح</h3>
+        <p class="why">السبب: نظام متعدد الفروع من أول يوم يعني تعقيدًا لا يُختبر. نبدأ بمخطط بيانات متعدد الفروع من أول migration، لكن التشغيل والاختبار على فرع واحد، ثم نفتح الفروع ببيانات حقيقية بعد نجاح المزامنة.</p>
+        <div class="impl"><b>في الكود:</b> كل جدول تشغيلي فيه <code>branch_id</code>، وكل استعلام يمر عبر حارس فرع على السيرفر. الجهاز مربوط بفرع وطرفية عند التسجيل، ولا يستطيع قراءة فرع آخر.</div>
+      </article>
+
+      <article class="card hoverable decision-card">
+        <div class="card-top"><span class="num-badge">D-05</span><span class="badge b-confirmed"><span class="d"></span>الامتثال</span></div>
+        <h3>الفاتورة الإلكترونية والتتبّع خلف طابور، وليست شرطًا للبيع</h3>
+        <p class="why">السبب: منظومة الإيصال الإلكتروني والتتبّع الدوائي تحتاج تسجيلًا وبيانات اعتماد خارجية. ربطها داخل مسار البيع مباشرة يعني أن تعطّل الخدمة يوقف الكاشير. وفي المقابل لا يجوز تجاهلها.</p>
+        <div class="impl"><b>في الكود:</b> محوّل مستقل (adapter) لكل جهة، يستقبل حدث البيع من الطابور ويعيد المحاولة. الإيصال الورقي يُطبع فورًا، وحالة الإرسال تظهر بوضوح ولا تُخفى.</div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESEARCH ================= -->
+<section id="research">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <div>
+        <h2>ما يفعله السوق فعلًا: مصر، الخليج، والمراجع العالمية</h2>
+        <p class="sec-sub">قرأت صفحات المنتجات نفسها، ومراجعات مستخدمين منشورة على منصات تحقق، ووثائق الجهات التنظيمية. لا يوجد ترتيب «الأفضل» هنا، لأن أحدًا لم ينشر حصة سوقية موثوقة، ولأن ترتيب أسماء لم نجرّبها بأنفسنا يكون غير أمين. ما يوجد هو وصف دقيق لما يفعله كل نظام، ومن يشتكي من ماذا.</p>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-bottom:26px">
+      <div class="card" style="padding:16px">
+        <span class="badge b-confirmed"><span class="d"></span>مؤكد</span>
+        <p class="tiny" style="margin:.6rem 0 0">مصدر أولي: الجهة الرسمية، أو وثيقة المنتج نفسها لما هو ظاهر فيها، أو مراجعة مستخدم منشورة على منصة تتحقق من المراجعات.</p>
+      </div>
+      <div class="card" style="padding:16px">
+        <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span>
+        <p class="tiny" style="margin:.6rem 0 0">كلام المورّد عن نفسه: أرقام العملاء، نسب التشغيل، قوائم الميزات. قد يكون صحيحًا، لكنه ليس دليلًا مستقلًا.</p>
+      </div>
+      <div class="card" style="padding:16px">
+        <span class="badge b-unverified"><span class="d"></span>غير متحقق</span>
+        <p class="tiny" style="margin:.6rem 0 0">لم أجد مصدرًا مستقلًا يؤكده أو ينفيه. مذكور كسؤال يجب أن يُسأل للمورّد، لا كحقيقة.</p>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="مجموعات السوق">
+      <button class="tab" role="tab" id="tab-eg" aria-controls="p-eg" aria-selected="true">مصر</button>
+      <button class="tab" role="tab" id="tab-ar" aria-controls="p-ar" aria-selected="false">الخليج والعرب</button>
+      <button class="tab" role="tab" id="tab-gl" aria-controls="p-gl" aria-selected="false">المراجع العالمية</button>
+      <button class="tab" role="tab" id="tab-std" aria-controls="p-std" aria-selected="false">المعايير والجهات</button>
+    </div>
+
+    <!-- ===== EGYPT ===== -->
+    <div class="panel" id="p-eg" role="tabpanel" aria-labelledby="tab-eg">
+
+      <details class="comp" open>
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">EG</span>B-Connect — ePlus / eChain / Solo</div>
+            <div class="comp-meta">نقاط بيع وإدارة صيدليات · صيدليات مستقلة (ePlus)، سلاسل ومخازن (eChain) · Dokki، الجيزة</div>
+          </div>
+          <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>ما يفعله فعلًا</h5>
+            <ul>
+              <li>بيع بالباركود، بدائل دوائية، صرف وصفات، وربط الوصفة بالعميل.</li>
+              <li>تتبّع دفعات وصلاحية وتنبيهات رف، وتوليد باركود وربط اسم الصيدلية به.</li>
+              <li>إعادة طلب من الموردين، وقوائم نواقص، واستلام الطلبيات داخل النظام.</li>
+              <li>حسابات عملاء وديون وولاء، تقارير أرباح، تسوية ورديات، حسابات موردين، تحويلات بين الفروع.</li>
+            </ul>
+            <h5>التقنية</h5>
+            <p class="small" style="margin:0">لا تعلن الشركة عن التقنية. <span class="badge b-unverified"><span class="d"></span>غير متحقق</span></p>
+            <h5>الشكل والإحساس</h5>
+            <p class="small" style="margin:0">شاشات سطح مكتب كثيفة، نوافذ متعددة، وأزرار وصول سريع قابلة للتخصيص في أسفل الشاشة، وشاشة بيع تجمع النقدي والآجل والتوصيل وتعليق الفواتير.</p>
+          </div>
+          <div class="comp-block">
+            <h5>ما يُمدح</h5>
+            <p class="quote">«نقطة القوة الرئيسية هي ربط البرنامج مع الشركة المتحدة للصيادلة… تحديث الأسعار آليًا، ومعرفة الأصناف الجديدة والمتوفرة، وطلب الطلبيات آليًا»<cite>د. ممدوح عز، مراجعة منشورة، ديسمبر 2010 <span class="badge b-unverified"><span class="d"></span>قديمة</span></cite></p>
+            <h5>ما يُشتكى منه</h5>
+            <ul>
+              <li>مصاريف شهرية إجبارية، والتوقف عن الدفع يوقف البرنامج تمامًا.</li>
+              <li>برامج ملحقة كثيرة تُثقل الجهاز، والتركيب يستغرق ساعات ويحتاج جهازًا قويًا.</li>
+              <li>إدارة التعاقدات ضعيفة، ولا يوجد دليل استخدام مكتوب، فالدعم هو الطريق الوحيد.</li>
+            </ul>
+            <h5>الأرقام</h5>
+            <p class="small" style="margin:0">+16,000 طرفية ومتجر، +120 مخزنًا وشبكة، 99.9% جهوزية، دعم 24/7 <span class="badge b-vendor"><span class="d"></span>ادعاء شركة، غير مُدقَّق</span></p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· صفحة المنتج: <a href="https://bconnect-egypt.com/pages/pos.html" target="_blank" rel="noopener">bconnect-egypt.com/pages/pos.html</a><br>
+            · مراجعة مستخدم مستقلة (2010): <a href="https://www.elmalakrx.com/blog/2010/12/b-connect-software-evaluation/" target="_blank" rel="noopener">elmalakrx.com</a> — تنطبق على نسخة 2010، وليست حكمًا على النسخة الحالية.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">EG</span>فارما سينك — PharmaSync</div>
+            <div class="comp-meta">برنامج ويندوز «أوفلاين أولًا» + تطبيق كاشير موبايل · بيع، مخزون، صلاحية، عملاء، فروع، إيصال إلكتروني</div>
+          </div>
+          <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>ما يفعله فعلًا</h5>
+            <ul>
+              <li>بيع ومخزون وصلاحية وعملاء وفروع من داخل برنامج واحد على ويندوز.</li>
+              <li>إيصال إلكتروني من نفس البيع، ورسائل واتساب من داخل البرنامج.</li>
+              <li>تطبيق نقطة بيع على الموبايل يُباع كجهاز إضافي.</li>
+            </ul>
+            <h5>التقنية</h5>
+            <p class="small" style="margin:0">تطبيق ويندوز محلي، والإنترنت مطلوب للإرسال والفروع <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span></p>
+            <h5>السعر المعلن</h5>
+            <p class="small" style="margin:0">5,000 ج.م سنويًا، وتركيب 2,000 ج.م بدلًا من 5,000، والسنة الأولى 7,000 بدلًا من 10,000، ونقطة بيع موبايل 1,000 ج.م لكل جهاز سنويًا <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span></p>
+          </div>
+          <div class="comp-block">
+            <h5>ما يُمدح</h5>
+            <p class="small" style="margin:0">يضع الانقطاع في صدارة المقارنة، وهو ما يطابق ما يشتكي منه السوق: «لو الإنترنت فصل الساعة 7 مساءً، هل نقدر نبيع ونخصم المخزون؟»</p>
+            <h5>ما يُشتكى منه</h5>
+            <p class="small" style="margin:0">لم أجد مراجعات مستخدمين مستقلة منشورة <span class="badge b-unverified"><span class="d"></span>فجوة بحث</span></p>
+            <h5>ملاحظة على مقارنته</h5>
+            <p class="small" style="margin:0">صفحة المقارنة عند المورّد نفسه تصف ثلاثة أشكال في السوق: كاشير عام بلا صلاحية ودفعات، ونظام سحابي فقط يتعثر مع الخط، وبرنامج ويندوز محلي. الوصف مفيد كقراءة سوق، لكنه كلام بائع.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://pharmasync.app/ar/blog/pharmacy-software-comparison-egypt/" target="_blank" rel="noopener">pharmasync.app/ar/blog/pharmacy-software-comparison-egypt</a></p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">EG</span>dawaTech ERP</div>
+            <div class="comp-meta">نظام سحابي لمصر والسعودية والأردن · نقاط بيع، دفعات وصلاحية، مشتريات، محاسبة، تقارير تنظيمية</div>
+          </div>
+          <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>ما يفعله فعلًا</h5>
+            <ul>
+              <li>بيع يخصم الدفعة الصحيحة، مع عمل أوفلاين ومزامنة عند عودة الشبكة.</li>
+              <li>تنبيهات صلاحية قريبة على 6 و3 وشهر، مع إجراء مقترح: خصم، أو إرجاع للموزع، أو تحويل لفرع آخر.</li>
+              <li>كتالوجات موزعين حيّة في سلة واحدة، واقتراحات إعادة طلب من تاريخ البيع.</li>
+              <li>تقارير بصيغة SFDA وEDA وJFDA، ومحاسبة وخزينة وتقادم أرصدة.</li>
+            </ul>
+            <h5>التقنية</h5>
+            <p class="small" style="margin:0">تطبيق ويب سحابي (ملاحظ من صفحات الموقع نفسها: Next.js). بقية الحزمة غير معلنة <span class="badge b-unverified"><span class="d"></span>غير متحقق</span></p>
+            <h5>الشكل والإحساس</h5>
+            <p class="small" style="margin:0">تسويق مؤسسي نظيف، لقطات شاشة لجدول مخزون بأعلام صلاحية، وسلة موزعين، وشاشة بيع.</p>
+          </div>
+          <div class="comp-block">
+            <h5>ما يُمدح</h5>
+            <p class="small" style="margin:0">الفكرة المركزية واضحة ومقنعة: أربع أنظمة تتشاجر (الكاشير، الرف، أمر الشراء، الدفاتر) تُجمع في سجل مخزون واحد.</p>
+            <h5>ما يُشتكى منه</h5>
+            <p class="small" style="margin:0">لا مراجعات مستخدمين مستقلة منشورة <span class="badge b-unverified"><span class="d"></span>فجوة بحث</span>. والنظام سحابي أولًا مع ادعاء عمل أوفلاين، وهي النقطة التي يفشل فيها السوق عادة، فتحتاج تجربة لا تصديقًا.</p>
+            <h5>ما نأخذه منه</h5>
+            <p class="small" style="margin:0">عتبات الصلاحية القريبة 6/3/1 شهر كعُرف سوق، وربط كل تقرير تنظيمي ببيانات مسجّلة أثناء العمل لا بجمع يدوي في نهاية الشهر.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://dawatech.com/en/erp" target="_blank" rel="noopener">dawatech.com/en/erp</a></p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">EG</span>Yodawy</div>
+            <div class="comp-meta">طبقة منافع دوائية (PBM) وشبكة صيدليات · ليست كاشير، لكنها الوجهة التي تتصل بها الصيدلية لاحقًا</div>
+          </div>
+          <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>ما يفعله فعلًا</h5>
+            <ul>
+              <li>مطالبات تأمين طبي عبر شبكة صيدليات، وبرنامج تجديد شهري للأدوية المزمنة.</li>
+              <li>تطبيق للمريض: رفع روشتة أو إضافة أصناف، والتوصيل من أقرب صيدلية.</li>
+            </ul>
+            <h5>الأرقام المعلنة</h5>
+            <p class="small" style="margin:0">4 ملايين روشتة معالجة، +100 ألف (شبكة/مستخدم)، تأسست 2018 <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span></p>
+          </div>
+          <div class="comp-block">
+            <h5>لماذا تهمّنا</h5>
+            <p class="small" style="margin:0">تكشف أين تتحرك الفلوس في مصر: شركات التأمين وTPA هي من يدفع، والصيدلية تحتاج ملف مطالبة نظيفًا. لذلك تصميمنا يفصل «البيع» عن «المطالبة» من أول يوم، حتى لا يتحول ربط التأمين إلى إعادة بناء.</p>
+            <h5>ما لا نأخذه</h5>
+            <p class="small" style="margin:0">لا ننسخ تجربة المستهلك الخاصة بهم، ولا نفترض أن نموذجهم مناسب لصيدلية مستقلة واحدة.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://www.yodawy.com/" target="_blank" rel="noopener">yodawy.com</a></p>
+          </div>
+        </div>
+      </details>
+
+      <div class="card" style="background:var(--paper-2);border-style:dashed">
+        <h4 style="margin-bottom:.35rem">فجوة في البحث، مذكورة بصراحة</h4>
+        <p class="small" style="margin:0">لم أجد حصة سوقية منشورة، ولا قاعدة مراجعات مستقلة للمنتجات المصرية (بخلاف مراجعة 2010). لذلك لا توجد «قائمة أفضل» في هذه الصفحة، ولا رقم يقول إن أحدًا الأول. الموجود وصف منتجات من مصادرها، ومراجعات حيث وُجدت، ووسم واضح لما لم نتحقق منه.</p>
+      </div>
+    </div>
+
+    <!-- ===== ARAB ===== -->
+    <div class="panel" id="p-ar" role="tabpanel" aria-labelledby="tab-ar" hidden>
+
+      <details class="comp" open>
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">SA</span>Wasfaty — وصفتي</div>
+            <div class="comp-meta">وصفة إلكترونية وطنية تربط المستشفيات الحكومية بالصيدليات المجتمعية · NUPCO تحت إشراف وزارة الصحة</div>
+          </div>
+          <span class="badge b-confirmed"><span class="d"></span>مؤكد (الجهة)</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>كيف يعمل</h5>
+            <ul>
+              <li>الطبيب في مستشفى حكومي يكتب الوصفة إلكترونيًا، وتصل للمريض رسالة نصية.</li>
+              <li>المريض يصرف من أقرب صيدلية مجتمعية مشتركة في الخدمة.</li>
+              <li>شروط الاشتراك: تسجيل الصيدلية في منصة NUPCO، رخصة سارية، التعامل فقط مع موردين معتمدين، صيدلي برخصة سارية من الهيئة السعودية للتخصصات الصحية، وجهاز متصل بالإنترنت.</li>
+            </ul>
+            <h5>ما يقدّمه للمستخدم</h5>
+            <p class="small" style="margin:0">صرف إلكتروني يقلل أخطاء الخط اليدوي، أدوات تحقق من التفاعلات والحساسية والتكرار، مراجعة وصفات سابقة، وتواصل مباشر مع الطبيب <span class="badge b-vendor"><span class="d"></span>ادعاء جهة</span></p>
+          </div>
+          <div class="comp-block">
+            <h5>الدرس التصميمي</h5>
+            <p class="small" style="margin:0">حين تكون الوصفة قادمة من الخارج، تصبح الصيدلية <b>طرفًا مستلمًا</b> لا مصدرًا. هذا يعني أن كيان «الوصفة» يجب أن يقبل مصدرًا خارجيًا من أول تصميم، مع حالة لكل وصفة (واردة، قيد الصرف، مصروفة، مرفوضة بسبب)، وأن ربط الجهة الخارجية إعداد لا إعادة كتابة.</p>
+            <h5>الفرق عن نظامنا</h5>
+            <p class="small" style="margin:0">وصفتي خدمة وطنية، وليست نظام إدارة صيدلية. لا تدير الرف ولا الوردية ولا الخزينة. نحن نبنيه ليعمل معها، لا بدلًا منها.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://www.nupco.com/en/wasfaty-an-open-opportunity-for-all-pharmacy-owners/" target="_blank" rel="noopener">nupco.com — Wasfaty: An Open Opportunity for All Pharmacy Owners</a></p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">SA</span>Nphies — المنصة الوطنية للتبادل التأميني</div>
+            <div class="comp-meta">تبادل مطالبات وأهلية وموافقات بين مقدمي الرعاية وشركات التأمين وTPA</div>
+          </div>
+          <span class="badge b-confirmed"><span class="d"></span>مؤكد (الجهة)</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>كيف يعمل</h5>
+            <ul>
+              <li>مقدم الرعاية يرسل طلب مطالبة، والمنصة تتحقق ثم تمرره إلى شركة التأمين أو TPA.</li>
+              <li>الرد قد يكون فوريًا (موافقة/رفض/طلب مستندات) أو مؤجلًا (queued ثم partial ثم complete).</li>
+              <li>إذا تعذّر التسليم، تُحتجز الرسالة وتُسترجع بالاستعلام (polling).</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>الدرس التصميمي</h5>
+            <p class="small" style="margin:0">هذه هي الحقيقة التي يجب أن يعيش بها نظامنا: <b>الرد على المطالبة ليس متزامنًا</b>. لذلك كل مطالبة عندنا كائن بحالات (مسودة، مُرسلة، معلّقة، مقبولة جزئيًا، مرفوضة، مُسترجعة)، مع رقم مرجعي ومحاولات وسجل. لا شاشة تنتظر ردًا حتى تنتهي.</p>
+            <h5>ما نأخذه حرفيًا</h5>
+            <p class="small" style="margin:0">مبدأ «المعلّق» (pended) وإعادة الاسترجاع، ومبدأ أن الخطأ في رسالة يجب أن يُعاد لا أن يُفقد.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://portal.nphies.sa/ig/usecase-claims.html" target="_blank" rel="noopener">portal.nphies.sa — Claim Submission use case</a></p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">AE</span>Riayati — رعايتي</div>
+            <div class="comp-meta">تبادل معلومات صحية وطنية في الإمارات الشمالية · أهلية، موافقة مسبقة، مطالبات، وصفات إلكترونية</div>
+          </div>
+          <span class="badge b-unverified"><span class="d"></span>مصدر ثانوي</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>ما نعرفه</h5>
+            <p class="small" style="margin:0">منصة تبادل تربط المزودين والصيدليات وشركات التأمين، وتدعم دورات الأهلية والموافقة المسبقة والمطالبات والوصفات الإلكترونية، مع إلزام مزودي الإمارات الشمالية بها من بداية 2022. المصدر الذي قرأته هو صفحة مورّد أنظمة مستشفيات تشرح التكامل، وليس الجهة نفسها.</p>
+          </div>
+          <div class="comp-block">
+            <h5>الدرس التصميمي</h5>
+            <p class="small" style="margin:0">الصيدلية في الخليج تُقاس بقدرتها على العمل داخل منصة وطنية، وليس فقط داخل جدرانها. لذلك نفصل طبقة «تكامل خارجي» في المعمارية من أول يوم: محوّلات، طابور، وحالات، بدل أن تُحقن الاستدعاءات في شاشة البيع.</p>
+            <h5>ما ينقصنا</h5>
+            <p class="small" style="margin:0">لن أعتمد على هذا المصدر في أي قرار تنفيذي. عند بناء نسخة خليجية يجب قراءة مواصفات الجهة مباشرة.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://www.instahms.com/blog/insta-hms-with-riayati-integrations" target="_blank" rel="noopener">instahms.com — Riayati integrations</a> (مصدر ثانوي)</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">JO</span>Hakeem / My Hakeem — حكيم</div>
+            <div class="comp-meta">برنامج السجل الصحي الإلكتروني الوطني في الأردن · تطبيق للمريض وتوصيل أدوية شهرية</div>
+          </div>
+          <span class="badge b-confirmed"><span class="d"></span>مؤكد (الجهة)</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>ما يفعله فعلًا</h5>
+            <ul>
+              <li>تطبيق ويب وموبايل يعرض الأدوية النشطة والمعلّقة والتحصينات والتحاليل والحساسية والتقارير.</li>
+              <li>خدمة توصيل أدوية شهرية: الطلب إلكترونيًا، والكمية تُحسب من تاريخ آخر صرف.</li>
+              <li>حجز مواعيد في منشآت وزارة الصحة.</li>
+            </ul>
+            <h5>أرقام الجهة</h5>
+            <p class="small" style="margin:0">128,901 طلب توصيل أدوية شهرية منذ بداية 2026، عبر نحو 424 منشأة تابعة للوزارة و15 منشأة للخدمات الطبية الملكية <span class="badge b-confirmed"><span class="d"></span>إعلان الجهة، رقم ذاتي</span></p>
+          </div>
+          <div class="comp-block">
+            <h5>الدرس التصميمي</h5>
+            <p class="small" style="margin:0">«الكمية تُحسب من تاريخ آخر صرف» قاعدة عملية: الصرف المتكرر يحتاج <b>آخر صرف</b> كحقل أساسي في ملف المريض، لا كتقريب من سجل الفواتير. سنضع <code>last_dispensed_at</code> لكل دواء مزمن في ملف العميل، ونستخدمه في التذكير ومنع الصرف المزدوج.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://www.ehs.com.jo/electronic-services/my-hakeem-mobile-application" target="_blank" rel="noopener">ehs.com.jo — My Hakeem</a> · <a href="https://www.ehs.com.jo/media/news/over-128000-medication-orders-delivered-through-my-hakeem-app-2026" target="_blank" rel="noopener">خبر الأرقام</a></p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">SA</span>النهدي — تطبيق سلسلة صيدليات</div>
+            <div class="comp-meta">مرجع تجربة مستهلك في الخليج · تسوق، رفع روشتة، توصيل أو استلام، سؤال الصيدلي، نقاط</div>
+          </div>
+          <span class="badge b-confirmed"><span class="d"></span>مؤكد (متجر التطبيقات)</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>ما يظهر في المتجر</h5>
+            <ul>
+              <li>تقييم 4.5 من 227 ألف مراجعة، وأكثر من 5 ملايين تنزيل.</li>
+              <li>رفع روشتة إلكترونية والحصول على الأدوية، توصيل أو استلام من أقرب فرع.</li>
+              <li>«اسأل الصيدلي» مجانًا، وبرنامج نقاط، وعروض مستمرة.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>الدرس التصميمي</h5>
+            <p class="small" style="margin:0">المستخدم تعوّد أن يرى <b>حالة الطلب</b> بوضوح، وأن يجد الصيدلي بضغطة. هذا يرفع سقف التوقعات حتى لنظام داخلي: حالة الطلب، آخر تحديث، ومن المسؤول، يجب أن تكون ظاهرة في كل شاشة، لا مخفية في تقرير.</p>
+            <h5>ما لا نأخذه</h5>
+            <p class="small" style="margin:0">لا نبني متجرًا إلكترونيًا الآن. نبنيه لاحقًا فقط إذا كان البيع أونلاين جزءًا من عمل الصيدلية المتفق عليه.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://play.google.com/store/apps/details?id=com.nahdi.main&amp;hl=en" target="_blank" rel="noopener">Google Play — Nahdi</a></p>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- ===== GLOBAL ===== -->
+    <div class="panel" id="p-gl" role="tabpanel" aria-labelledby="tab-gl" hidden>
+
+      <details class="comp" open>
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">INTL</span>Epic Willow Inpatient</div>
+            <div class="comp-meta">صيدلية المستشفيات · المرجع في عمق سير العمل الدوائي</div>
+          </div>
+          <span class="badge b-confirmed"><span class="d"></span>مؤكد (توثيق مؤسسي)</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>ما يغطيه</h5>
+            <ul>
+              <li>الطلب، الشراء، التحضير، الصرف، الإعطاء، والمراقبة.</li>
+              <li>سجل إعطاء الدواء (MAR)، ملصقات الجرعات، وطابور رسائل دوائية تُفرزها الصيدلية.</li>
+              <li>تحقق بالباركود عند الإعطاء، وربط كل خطوة بمستخدم مسؤول.</li>
+            </ul>
+            <h5>الشكل والإحساس</h5>
+            <p class="small" style="margin:0">كثيف ومهني، مبني على قوائم عمل (worklists) لا على شاشات تجميلية. كل شيء قابل للتدقيق.</p>
+          </div>
+          <div class="comp-block">
+            <h5>الدرس التصميمي</h5>
+            <p class="small" style="margin:0">قوة الأنظمة الكبيرة ليست في عدد الشاشات، بل في أن <b>كل خطوة لها حالة ومسؤول</b>. سنطبّق ذلك على الصيدلية المجتمعية: سطر الوصفة له حالات (مُدخل، مُتحقق، مصروف، مرفوض)، ورسائل داخلية (طلب دواء من الرف، تعديل وقت، استعلام عن بديل) لها طابور ومالك.</p>
+            <h5>ما لا يصلح لنا</h5>
+            <p class="small" style="margin:0">تعقيد المستشفى لا يُنقل إلى صيدلية شارع. نأخذ المبدأ لا الحجم.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://epicsupport.sites.uiowa.edu/epic-resources/willow-inpatient-pharmacy" target="_blank" rel="noopener">epicsupport.sites.uiowa.edu — Willow Inpatient (Pharmacy)</a></p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">US</span>McKesson EnterpriseRx</div>
+            <div class="comp-meta">نظام صيدليات مستضاف للسوق الأمريكي · سير عمل، برامج سريرية، تقارير، موازنة أحمال بين الفروع</div>
+          </div>
+          <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>ما يقدّمه بحسب الشركة</h5>
+            <ul>
+              <li>استضافة كاملة، وإدارة مركزية لكل الفروع من تطبيق واحد.</li>
+              <li>موازنة أحمال العمل بين الصيدليات، وبرامج التزام دوائي وتزامن تجديد الوصفات.</li>
+              <li>أداة تقارير تفاعلية بمؤشرات.</li>
+            </ul>
+            <h5>الملاحظة الحقيقية</h5>
+            <p class="small" style="margin:0">«الاستضافة الكاملة» تعني أن الصيدلية تعتمد على اتصال دائم. هذا مقبول في سوق يدفع لشركة كبرى مقابل بنية تحتية، وغير مقبول في صيدلية مصرية يقطع خطها. لذلك مسارنا معاكس: الجهاز يملك الحقيقة، والسحابة تجمع.</p>
+          </div>
+          <div class="comp-block">
+            <h5>الدرس التصميمي</h5>
+            <p class="small" style="margin:0">موازنة الأحمال بين الفروع فكرة نافعة حتى لصيدليتين: لو فرع نفد منه صنف، يجب أن يرى ذلك ويطلب تحويلًا في خطوتين. سنضعها كوحدة تحويلات، لا كميزة مخفية.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://www.mckesson.com/pharmacy-technology/solutions-software/pharmacy-management-software/enterpriserx-pharmacy-management-system/" target="_blank" rel="noopener">mckesson.com — EnterpriseRx</a></p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">US</span>PioneerRX</div>
+            <div class="comp-meta">نظام صيدليات مستقلة في أمريكا · تقييم 4.0 من 21 مراجعة على G2</div>
+          </div>
+          <span class="badge b-confirmed"><span class="d"></span>مراجعات مستخدمين</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>ما يُمدح</h5>
+            <p class="small" style="margin:0">واجهة سهلة وسير عمل مريح «حين يعمل بسلاسة»، وميزات تغطي صيدليات صغيرة وكبيرة، وتكاملات مفيدة.</p>
+            <h5>ما يُشتكى منه</h5>
+            <p class="quote">«متعطلون في خدمة الرسائل النصية، وهي مصدر التواصل الأساسي مع مرضانا، ولا مساعدة… اتصلنا كل يوم لسبعة أسابيع بلا حركة»<cite>مراجعة مالك صيدلية، G2، مايو 2026</cite></p>
+            <p class="small" style="margin:0">وشكوى أخرى متكررة: صعوبة التنقل في بعض وظائف التقارير.</p>
+          </div>
+          <div class="comp-block">
+            <h5>الدرس التصميمي</h5>
+            <p class="small" style="margin:0">الشكوى ليست عن الميزة، بل عن <b>الاعتماد على خدمة خارجية بلا بديل</b>. سنعامَل كل خدمة خارجية (رسائل، إيصال إلكتروني، تتبّع) كأنها ستنقطع: طابور، حالة ظاهرة، وبديل يدوي موثّق.</p>
+            <h5>وأيضًا</h5>
+            <p class="small" style="margin:0">التقارير: لا نبني 40 تقريرًا. نبني 8 تقارير ثابتة تُغطي 90% من الأسئلة، ومُنشئ تقارير واحد، وكل تقرير بحفظ عرض (view) وتصدير.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://www.g2.com/products/pioneerrx/reviews" target="_blank" rel="noopener">g2.com/products/pioneerrx/reviews</a></p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary>
+          <div>
+            <div class="comp-name"><span class="cc">US</span>BestRx</div>
+            <div class="comp-meta">نظام صيدليات صغيرة · 4.7 من 71 مراجعة على Capterra · الشكاوى هنا تفصيلية ومفيدة</div>
+          </div>
+          <span class="badge b-confirmed"><span class="d"></span>مراجعات مستخدمين</span>
+        </summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>ما يُمدح</h5>
+            <p class="small" style="margin:0">سهولة استخدام 4.8، خدمة عملاء 4.7، وقيمة مقابل السعر، وسرعة إتمام الوصفات.</p>
+            <h5>ما يُشتكى منه (حرفيًا)</h5>
+            <ul>
+              <li>عدم إمكانية تسجيل اسم الصيدلي المستلم أو المحوّل في تحويل الوصفات.</li>
+              <li>تقارير الأصناف غير الوصفية (OTC) لا تُفلتر حسب الفترة والمورد.</li>
+              <li>أرقام الوصفات غير مفصولة بين العادية والمراقبة (C2 وC3-C5).</li>
+              <li>إدارة الذمم المدينة ضعيفة، والدعم تراجع عن مستواه.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>الدرس التصميمي</h5>
+            <p class="small" style="margin:0">كل شكوى من هذه الأربع تتحول عندنا إلى عمود في المخطط: <code>received_by</code> و<code>transferred_by</code> على التحويل، و<code>supplier_id</code> على كل سطر حركة، ومسلسل مستقل لكل نوع مستند ولكل جدول رقابة، ودفتر ذمم بحالات سداد وتقادم.</p>
+            <h5>ملاحظة أمانة</h5>
+            <p class="small" style="margin:0">هذه أنظمة للسوق الأمريكي بقواعده (تأمين، جدول رقابة فيدرالي). نأخذ منها ما هو إنساني وتشغيلي، لا ما هو تنظيمي أمريكي.</p>
+          </div>
+          <div class="comp-block" style="grid-column:1/-1">
+            <h5>المصادر</h5>
+            <p class="src">· <a href="https://www.capterra.com/p/106390/BestRxWin/reviews/" target="_blank" rel="noopener">capterra.com — BestRx reviews</a></p>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- ===== STANDARDS ===== -->
+    <div class="panel" id="p-std" role="tabpanel" aria-labelledby="tab-std" hidden>
+      <p class="lead" style="margin-bottom:18px">هذه ليست منافسين، بل القواعد التي تُقاس بها الأنظمة. تجاهلها يجعل النظام «يعمل» ولا يصلح للتشغيل في صيدلية حقيقية.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>المرجع</th><th>ما يفرضه</th><th>الأثر على pharma</th><th>الدرجة والمصدر</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><b>هيئة الدواء المصرية</b><br><span class="tiny">نظام التتبّع الدوائي الإلكتروني الموحّد</span></td>
+              <td>تسلسل لكل علبة: رقم تجاري عالمي، ورقم مسلسل فريد، ودفعة، وصلاحية، في باركود ثنائي الأبعاد Data Matrix، مع تجميع (aggregation) على مستوى العبوة والشحنة.</td>
+              <td>الدفعة والصلاحية ليستا حقلين اختياريين. نموذج البيانات يحمل <code>gtin</code> و<code>serial</code> على مستوى العلبة، ومحوّل تتبّع جاهز للتشغيل عند تسجيل الصيدلية.</td>
+              <td><span class="badge b-confirmed"><span class="d"></span>مؤكد</span><br><a class="src" href="https://www.edaegypt.gov.eg/media/qymmg5az/gl-cip-ppmma-001_en-2026.pdf" target="_blank" rel="noopener">edaegypt.gov.eg — guideline PDF</a></td>
+            </tr>
+            <tr>
+              <td><b>مصلحة الضرائب المصرية</b><br><span class="tiny">منظومة الإيصال الإلكتروني</span></td>
+              <td>إلزام تدريجي بقرارات متتابعة (230/2022 ثم مراحل متعددة حتى 2025) بإصدار إيصالات ضريبية إلكترونية عن السلع والخدمات للمستهلك النهائي.</td>
+              <td>الإيصال الورقي يُطبع دائمًا، والإرسال الإلكتروني حدث منفصل بحالة وطابور. التسجيل في المنظومة مهمة مالك، والبرنامج يجهّز البيانات ويُظهر حالة كل إيصال.</td>
+              <td><span class="badge b-confirmed"><span class="d"></span>مؤكد</span><br><a class="src" href="https://eta.gov.eg/ar/content/qrarat-alalzam-baltaml-balaysal-alalktrwny" target="_blank" rel="noopener">eta.gov.eg — قرارات الإلزام</a></td>
+            </tr>
+            <tr>
+              <td><b>NCPDP SCRIPT</b><br><span class="tiny">معيار الوصفات الإلكترونية</span></td>
+              <td>معيار تبادل الوصفات والمعلومات المرتبطة بها؛ النسخة 2017071 هي المعتمدة حاليًا في برنامج Medicare Part D، والنسخة 2023011 تحلّ محلها بدءًا من 2028.</td>
+              <td>نُصمّم كيان الوصفة بحقول تقبل معيارًا خارجيًا لاحقًا (مصدر، رقم خارجي، حالة، سبب رفض) بدل نموذج محلي مغلق.</td>
+              <td><span class="badge b-confirmed"><span class="d"></span>مؤكد</span><br><a class="src" href="https://www.cms.gov/medicare/regulations-guidance/electronic-prescribing/adopted-standard-and-transactions" target="_blank" rel="noopener">cms.gov — adopted standards</a></td>
+            </tr>
+            <tr>
+              <td><b>EU 2016/161</b><br><span class="tiny">خصائص أمان العبوات الدوائية</span></td>
+              <td>معرّف فريد على كل عبوة يتضمن كود المنتج ورقمًا مسلسلًا ورقم الدفعة وتاريخ الانتهاء، مُرمّز في Data Matrix.</td>
+              <td>نفس بنية البيانات المصرية تقريبًا، وهذا يؤكد أن التصميم الصحيح للدفعة والمسلسل قابل للتصدير لاحقًا دون إعادة بناء.</td>
+              <td><span class="badge b-confirmed"><span class="d"></span>مؤكد</span><br><a class="src" href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32016R0161" target="_blank" rel="noopener">eur-lex.europa.eu — 2016/161</a></td>
+            </tr>
+            <tr>
+              <td><b>WHO TRS 1025 Annex 7</b><br><span class="tiny">ممارسات التخزين والتوزيع الجيدة</span></td>
+              <td>تعرّف تاريخ الانتهاء لكل دفعة، وتضع قواعد للبضائع المرتجعة والاستدعاء ودوران المخزون.</td>
+              <td>وحدة المرتجعات عندنا تفصل «مرتجع يصلح للرف» من «مرتجع يُتلف»، وتُسجّل كل حركة باسم فاعلها. الاستدعاء (recall) يحتاج البحث بالدفعة في ثانية.</td>
+              <td><span class="badge b-confirmed"><span class="d"></span>مؤكد</span><br><a class="src" href="https://www.who.int/docs/default-source/medicines/norms-and-standards/guidelines/distribution/trs1025-annex7-(1).pdf" target="_blank" rel="noopener">who.int — TRS 1025 Annex 7</a></td>
+            </tr>
+            <tr>
+              <td><b>أدبيات نقاط البيع الأوفلاين</b><br><span class="tiny">PowerSync — architecture guide</span></td>
+              <td>قاعدة بيانات على كل جهاز، معرّفات تُولَّد على الجهاز، رفع idempotent، فواتير append-only، ومخزون كدفتر، مع تعداد أنماط الفشل الشائعة.</td>
+              <td>هذا هو العمود الفقري لتصميم المزامنة عندنا، وقد بُني عليه القسم 05 بالكامل.</td>
+              <td><span class="badge b-confirmed"><span class="d"></span>مرجع تقني</span><br><a class="src" href="https://docs.powersync.com/resources/architecture-guides/offline-first-pos" target="_blank" rel="noopener">docs.powersync.com — offline-first POS</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= AVOID ================= -->
+<section id="avoid">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <div>
+        <h2>ما نتجنبه: كل ضعف وجدناه، والإجابة التصميمية له</h2>
+        <p class="sec-sub">هذا هو الجزء الذي يقرر إن كان النظام أفضل من السوق أم نسخة أخرى منه. كل بند مأخوذ من شكوى حقيقية أو من نمط فشل موثّق، ومقابله قرار هندسي محدد يمكن اختباره.</p>
+      </div>
+    </div>
+
+    <div class="filters" id="wFilters" role="group" aria-label="تصفية">
+      <button class="fchip" data-f="all" aria-pressed="true">الكل</button>
+      <button class="fchip" data-f="sell" aria-pressed="false">البيع والاتصال</button>
+      <button class="fchip" data-f="stock" aria-pressed="false">المخزون والصلاحية</button>
+      <button class="fchip" data-f="money" aria-pressed="false">المال والذمم</button>
+      <button class="fchip" data-f="ops" aria-pressed="false">التشغيل والدعم</button>
+      <button class="fchip" data-f="reg" aria-pressed="false">الامتثال</button>
+    </div>
+
+    <div class="tablewrap">
+      <table class="wtable t-compact">
+        <thead><tr><th>#</th><th>الضعف كما ظهر في السوق</th><th>الأصل</th><th>ما تفعله الخطة</th></tr></thead>
+        <tbody id="wBody">
+          <tr data-f="sell"><td>W-01</td><td>الكاشير السحابي يتوقف عن البيع عند انقطاع الخط</td><td>قراءة سوق مصرية + أدبيات POS</td><td class="answer"><b>قاعدة محلية أولًا:</b> البيع يكتمل بلا شبكة، والمزامنة تحدث بعدها. لا زر في الشاشة ينتظر استجابة سيرفر.</td></tr>
+          <tr data-f="sell"><td>W-02</td><td>مصاريف شهرية إجبارية، والتوقف عن الدفع يوقف البرنامج</td><td>مراجعة مستخدم 2010</td><td class="answer"><b>لا قتل للبرنامج:</b> ترخيص موقّع محليًا بفترة سماح، والبيع يعمل دائمًا. التحقق من الاشتراك لا يمنع فتح الوردية.</td></tr>
+          <tr data-f="sell"><td>W-03</td><td>تركيب يستغرق ساعات ويحتاج جهازًا قويًا وبرامج ملحقة كثيرة</td><td>مراجعة مستخدم 2010</td><td class="answer"><b>متصفح لا مثبّت:</b> PWA تُفتح في ثانية على جهاز 4GB أو تابلت أندرويد، وأول تحميل أقل من 200KB مضغوط.</td></tr>
+          <tr data-f="stock"><td>W-04</td><td>البيع لا يخصم الكمية، فيُنتج جردًا كاذبًا</td><td>مقارنة سوق مصرية</td><td class="answer"><b>حركة مع كل سطر:</b> سطر البيع وحركة المخزون في نفس المعاملة. لا يوجد مسار يبيع بلا خصم.</td></tr>
+          <tr data-f="stock"><td>W-05</td><td>الصلاحية تُدار في إكسل خارج البرنامج</td><td>مقارنة سوق مصرية</td><td class="answer"><b>الدفعة إلزامية:</b> لا دخول للمخزون بلا دفعة وصلاحية، وصرف بأقرب انتهاء (FEFO) تلقائيًا، ولوحة صلاحية قريبة.</td></tr>
+          <tr data-f="stock"><td>W-06</td><td>فرعان يبيعان آخر علبة في نفس اللحظة ويختلفان على الكمية</td><td>أنماط فشل POS</td><td class="answer"><b>حركة لكل فرع:</b> لا «آخر كتابة تكسب». كل فرع يكتب حركته، والنقص يظهر كمهمة جرد، لا كتصحيح صامت.</td></tr>
+          <tr data-f="money"><td>W-07</td><td>ذمم العملاء ضعيفة أو غير موجودة</td><td>مراجعة BestRx</td><td class="answer"><b>دفتر عميل:</b> كل آجل وكل سداد حركة، مع تقادم وحد ائتمان وكشف حساب مطبوع.</td></tr>
+          <tr data-f="money"><td>W-08</td><td>الوردية تُقفل بلا تفصيل، والفرق يظهر متأخرًا</td><td>مراجعة مستخدم 2010 + عُرف السوق</td><td class="answer"><b>إقفال محلي:</b> الوردية تُقفل على الجهاز بإجمالياته ونقده المعدود، والسيرفر يعيد الحساب ويحفظ الفرق بسبب.</td></tr>
+          <tr data-f="ops"><td>W-09</td><td>لا دليل استخدام، والدعم هو الطريق الوحيد للتعلم</td><td>مراجعة مستخدم 2010</td><td class="answer"><b>مساعدة داخل الشاشة:</b> لوحة مساعدة لكل وحدة، وورقة واحدة قابلة للطباعة لكل دور، وفرع تجريبي مُعلَّم كمثال.</td></tr>
+          <tr data-f="ops"><td>W-10</td><td>التقارير معقدة وصعب التنقل فيها</td><td>مراجعة PioneerRX</td><td class="answer"><b>8 تقارير ثابتة:</b> كل تقرير بحفظ عرض وتصدير، ومُنشئ واحد بدل أربعين شاشة.</td></tr>
+          <tr data-f="ops"><td>W-11</td><td>الدعم يختفي وقت العطل، والعميل يكرر الاتصال بلا نتيجة</td><td>مراجعة PioneerRX 2026</td><td class="answer"><b>تشخيص ذاتي:</b> زر «تصدير تشخيص» يجمع سجل الأخطاء وحالة المزامنة والطابور في ملف واحد يُرسل للدعم، وكود خطأ على الشاشة.</td></tr>
+          <tr data-f="reg"><td>W-12</td><td>أرقام المستندات غير مفصولة حسب النوع وجدول الرقابة</td><td>مراجعة BestRx</td><td class="answer"><b>مسلسل لكل نوع:</b> مسلسل مستقل لكل مستند (بيع، مرتجع، تحويل، شراء) ولكل جدول رقابة، بلا فجوات داخل المسلسل.</td></tr>
+          <tr data-f="reg"><td>W-13</td><td>أسماء الصيدلي المستلم والمحوّل لا تُسجَّل في التحويلات</td><td>مراجعة BestRx</td><td class="answer"><b>مسؤول على كل حركة:</b> <code>received_by</code> و<code>transferred_by</code> ورقم الرخصة على التحويل والصرف، إلزامي.</td></tr>
+          <tr data-f="reg"><td>W-14</td><td>الفاتورة الإلكترونية مسار يدوي أو هش يوقف الكاشير</td><td>قراءة سوق مصرية + منظومة ETA</td><td class="answer"><b>طابور مستقل:</b> الطبع فورًا، والإرسال في الخلفية بحالات ومحاولات، وإظهار ما لم يُرسل بدل إخفائه.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tiny" style="margin-top:12px">كل بند في هذا الجدول له اختبار قبول في المرحلة 06، ولا يُغلق إلا بدليل تشغيل.</p>
+  </div>
+</section>
+
+<!-- ================= ARCHITECTURE ================= -->
+<section id="arch">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <div>
+        <h2>المعمارية: جهاز يملك الحقيقة، وسحابة تجمع</h2>
+        <p class="sec-sub">اضغط أي مربع في الرسم لترى مسؤوليته وحدوده. الفكرة كلها في سطر واحد: الطابور هو الحدود بين ما يجب أن يحدث الآن وما يمكن أن يحدث بعد دقيقة.</p>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px;margin-bottom:16px">
+      <svg class="arch-svg" viewBox="0 0 940 460" role="group" aria-label="مخطط معمارية النظام">
+        <defs>
+          <marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" fill="currentColor" opacity=".45"/>
+          </marker>
+          <style>
+            .nbox{fill:var(--card);stroke:var(--line);stroke-width:1.5;transition:stroke .15s,fill .15s;cursor:pointer}
+            .nbox:hover,.nbox:focus{stroke:var(--jade);fill:color-mix(in srgb,var(--jade) 7%,var(--card))}
+            .ntext{fill:var(--ink);font-family:var(--font);font-size:13px;font-weight:500;pointer-events:none}
+            .nsub{fill:var(--muted);font-family:var(--mono);font-size:9.5px;pointer-events:none}
+            .grp{fill:none;stroke:var(--line);stroke-dasharray:4 5;rx:16}
+            .glabel{fill:var(--muted);font-family:var(--font);font-size:10px;letter-spacing:.08em}
+          </style>
+        </defs>
+
+        <rect class="grp" x="10" y="24" width="300" height="412" rx="16"/>
+        <text class="glabel" x="26" y="46">الصيدلية · الفرع</text>
+
+        <g class="node" data-node="till" tabindex="0" role="button" aria-label="شاشة الكاشير">
+          <rect class="nbox" x="26" y="60" width="268" height="66" rx="12"/>
+          <text class="ntext" x="44" y="88">شاشة الكاشير (PWA)</text>
+          <text class="nsub" x="44" y="106">يعمل بلا شبكة، بلا تثبيت</text>
+        </g>
+        <g class="node" data-node="localdb" tabindex="0" role="button" aria-label="قاعدة الجهاز">
+          <rect class="nbox" x="26" y="142" width="268" height="66" rx="12"/>
+          <text class="ntext" x="44" y="170">قاعدة الجهاز</text>
+          <text class="nsub" x="44" y="188">كتالوج ودفعات وفواتير</text>
+        </g>
+        <g class="node" data-node="outbox" tabindex="0" role="button" aria-label="طابور الإرسال">
+          <rect class="nbox" x="26" y="224" width="268" height="66" rx="12"/>
+          <text class="ntext" x="44" y="252">طابور الإرسال</text>
+          <text class="nsub" x="44" y="270">للإضافة فقط، ولا يتكرر</text>
+        </g>
+        <g class="node" data-node="print" tabindex="0" role="button" aria-label="الطباعة">
+          <rect class="nbox" x="26" y="306" width="268" height="66" rx="12"/>
+          <text class="ntext" x="44" y="334">الطباعة</text>
+          <text class="nsub" x="44" y="352">طابعة محلية أو المتصفح</text>
+        </g>
+        <g class="node" data-node="sync" tabindex="0" role="button" aria-label="عامل المزامنة">
+          <rect class="nbox" x="26" y="388" width="268" height="34" rx="10"/>
+          <text class="ntext" x="44" y="410" style="font-size:12px">عامل المزامنة (Service Worker)</text>
+        </g>
+
+        <rect class="grp" x="352" y="24" width="276" height="412" rx="16"/>
+        <text class="glabel" x="368" y="46">السيرفر</text>
+
+        <g class="node" data-node="api" tabindex="0" role="button" aria-label="واجهة API">
+          <rect class="nbox" x="368" y="60" width="244" height="66" rx="12"/>
+          <text class="ntext" x="386" y="88">واجهة API</text>
+          <text class="nsub" x="386" y="106">تحقق مدخلات وصلاحيات</text>
+        </g>
+        <g class="node" data-node="pg" tabindex="0" role="button" aria-label="قاعدة البيانات">
+          <rect class="nbox" x="368" y="142" width="244" height="66" rx="12"/>
+          <text class="ntext" x="386" y="170">PostgreSQL</text>
+          <text class="nsub" x="386" y="188">قاعدة مُهاجَرة في المستودع</text>
+        </g>
+        <g class="node" data-node="jobs" tabindex="0" role="button" aria-label="المهام الخلفية">
+          <rect class="nbox" x="368" y="224" width="244" height="66" rx="12"/>
+          <text class="ntext" x="386" y="252">مهام خلفية</text>
+          <text class="nsub" x="386" y="270">طابور وإعادة محاولة</text>
+        </g>
+        <g class="node" data-node="audit" tabindex="0" role="button" aria-label="سجل التدقيق">
+          <rect class="nbox" x="368" y="306" width="244" height="66" rx="12"/>
+          <text class="ntext" x="386" y="334">سجل تدقيق مربوط بالتجزئة</text>
+          <text class="nsub" x="386" y="352">سلسلة تجزئة، بلا حذف</text>
+        </g>
+        <g class="node" data-node="admin" tabindex="0" role="button" aria-label="لوحة الإدارة">
+          <rect class="nbox" x="368" y="388" width="244" height="34" rx="10"/>
+          <text class="ntext" x="386" y="410" style="font-size:12px">لوحة الإدارة والتقارير</text>
+        </g>
+
+        <rect class="grp" x="656" y="24" width="272" height="412" rx="16"/>
+        <text class="glabel" x="672" y="46">الخارج</text>
+
+        <g class="node" data-node="eta" tabindex="0" role="button" aria-label="الإيصال الإلكتروني">
+          <rect class="nbox" x="672" y="60" width="240" height="66" rx="12"/>
+          <text class="ntext" x="690" y="88">الإيصال الإلكتروني (ETA)</text>
+          <text class="nsub" x="690" y="106">محوّل وطابور وحالات</text>
+        </g>
+        <g class="node" data-node="eda" tabindex="0" role="button" aria-label="التتبع الدوائي">
+          <rect class="nbox" x="672" y="142" width="240" height="66" rx="12"/>
+          <text class="ntext" x="690" y="170">التتبّع الدوائي (EDA)</text>
+          <text class="nsub" x="690" y="188">مسلسل وباركود ثنائي</text>
+        </g>
+        <g class="node" data-node="msg" tabindex="0" role="button" aria-label="الرسائل">
+          <rect class="nbox" x="672" y="224" width="240" height="66" rx="12"/>
+          <text class="ntext" x="690" y="252">رسائل وتذكير</text>
+          <text class="nsub" x="690" y="270">مزوّد قابل للتبديل</text>
+        </g>
+        <g class="node" data-node="claims" tabindex="0" role="button" aria-label="التأمين">
+          <rect class="nbox" x="672" y="306" width="240" height="66" rx="12"/>
+          <text class="ntext" x="690" y="334">مطالبات التأمين</text>
+          <text class="nsub" x="690" y="352">لاحقًا، بنفس نمط الحالات</text>
+        </g>
+        <g class="node" data-node="backup" tabindex="0" role="button" aria-label="النسخ الاحتياطي">
+          <rect class="nbox" x="672" y="388" width="240" height="34" rx="10"/>
+          <text class="ntext" x="690" y="410" style="font-size:12px">نسخة يومية واختبار استرجاع</text>
+        </g>
+
+        <line x1="160" y1="126" x2="160" y2="142" stroke="currentColor" opacity=".35" marker-end="url(#arw)"/>
+        <line x1="160" y1="208" x2="160" y2="224" stroke="currentColor" opacity=".35" marker-end="url(#arw)"/>
+        <line x1="294" y1="257" x2="368" y2="93" stroke="currentColor" opacity=".35" class="dash" marker-end="url(#arw)"/>
+        <line x1="368" y1="175" x2="294" y2="175" stroke="currentColor" opacity=".35" class="dash" marker-end="url(#arw)"/>
+        <line x1="490" y1="126" x2="490" y2="142" stroke="currentColor" opacity=".35" marker-end="url(#arw)"/>
+        <line x1="490" y1="208" x2="490" y2="224" stroke="currentColor" opacity=".35" marker-end="url(#arw)"/>
+        <line x1="612" y1="257" x2="672" y2="93" stroke="currentColor" opacity=".35" class="dash" marker-end="url(#arw)"/>
+      </svg>
+
+      <div class="arch-cards" id="archCards" style="display:none;gap:8px;grid-template-columns:1fr 1fr"></div>
+    </div>
+
+    <div class="card" id="nodeDetail" style="border-inline-start:3px solid var(--jade)">
+      <div class="card-top"><h3 id="ndTitle" style="font-size:1.05rem">شاشة الكاشير</h3><span class="badge b-plain" id="ndTag">محلي</span></div>
+      <p id="ndBody" class="small" style="margin:0">اضغط على أي مربع في الرسم أو على البطاقات لعرض مسؤوليته، وما لا يُسمح له بفعله، وحدوده عند الفشل.</p>
+    </div>
+
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><h4>قاعدة الجهاز</h4><p class="small" style="margin:0">كتالوج وأسعار ودفعات ورصيد مخزون مخزّن مؤقتًا، وفواتير الجهاز نفسه، وطابور العمليات. لا تُخزَّن كلمات المرور، ويُخزَّن تجزئة رمز الدخول للتحقق الأوفلاين.</p></div>
+      <div class="card"><h4>السيرفر لا يبيع</h4><p class="small" style="margin:0">السيرفر يستقبل عمليات ويتحقق منها ويحفظها. لا يوجد مسار بيع مباشر من المتصفح إلى السيرفر، حتى لا ينشأ مساران مختلفان للبيع.</p></div>
+      <div class="card"><h4>الخارج لا يعطّل الداخل</h4><p class="small" style="margin:0">كل خدمة خارجية (إيصال، تتبّع، رسائل) خلف طابور. انقطاعها يظهر كحالة حمراء في التقارير، ولا يوقف كاشيرًا ولا يمنع إقفال وردية.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SYNC ================= -->
+<section id="sync">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <div>
+        <h2>المزامنة: ماذا يُخزَّن، وماذا يُرسَل، وكيف يُحلّ التعارض</h2>
+        <p class="sec-sub">هذا القسم هو عصب النظام. جرّبه بنفسك: اضغط الأزرار بالترتيب لترى ما يحدث في الجهاز والسيرفر عند البيع بلا شبكة، ثم عند عودة الشبكة، ثم عند تعارض بين فرعين.</p>
+      </div>
+    </div>
+
+    <div class="grid g2" style="margin-bottom:22px">
+      <div class="card">
+        <h4>ما يُخزَّن على الجهاز</h4>
+        <ul class="small" style="margin:.4rem 0 0">
+          <li><b>الكتالوج:</b> الاسم عربي/إنجليزي، الباركود، الوحدة، السعر، الضريبة، الحالة، المادة الفعالة، البدائل.</li>
+          <li><b>الدفعات:</b> رقم الدفعة، الصلاحية، الكمية المتاحة في هذا الفرع، سعر التكلفة.</li>
+          <li><b>العملاء:</b> الاسم، الهاتف، الرصيد، حد الائتمان، آخر صرف لكل دواء مزمن.</li>
+          <li><b>الإعدادات:</b> الفرع، الطرفية، الضريبة، ترويسة الإيصال، عتبات الصلاحية.</li>
+          <li><b>فواتير هذا الجهاز</b> وطابور العمليات، وسجل الأخطاء المحلي.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>ما لا يُخزَّن على الجهاز</h4>
+        <ul class="small" style="margin:.4rem 0 0">
+          <li>بيانات فروع أخرى (إلا ملخص التوفر عند تفعيل البحث عبر الفروع).</li>
+          <li>تقارير محسوبة مسبقًا؛ التقارير تُحسب على السيرفر.</li>
+          <li>سجل التدقيق الكامل؛ الجهاز يرسل أحداثه ولا يحتفظ بالنسخة الرسمية.</li>
+          <li>أسرار: مفاتيح الخدمات الخارجية تبقى على السيرفر فقط.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:16px 18px;border-bottom:1px solid var(--line-soft);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+        <div>
+          <h3 style="font-size:1rem">محاكي الوردية</h3>
+          <div class="tiny">فرع أ · طرفية 02 · 3 أصناف · عميل واحد</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="simSell" type="button">بِع بلا شبكة</button>
+          <button class="btn ghost" id="simClose" type="button">أقفل الوردية</button>
+          <button class="btn ghost" id="simOnline" type="button">رجّعت الشبكة</button>
+          <button class="iconbtn" id="simReset" type="button">إعادة</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr;gap:0" class="simgrid">
+        <div style="padding:16px 18px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <span class="tiny" style="letter-spacing:.1em">DEVICE · INDEXEDDB</span>
+            <span class="badge b-warn" id="simNet"><span class="d"></span>بدون شبكة</span>
+          </div>
+          <ul id="simQueue" style="list-style:none;margin:0;padding:0;display:grid;gap:7px;min-height:120px"></ul>
+          <div id="simDeviceFoot" class="tiny" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:9px">الطابور فارغ. اضغط «بِع بلا شبكة».</div>
+        </div>
+        <div style="padding:16px 18px;border-top:1px solid var(--line-soft);background:var(--paper-2)">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <span class="tiny" style="letter-spacing:.1em">SERVER · POSTGRES</span>
+            <span class="badge b-plain" id="simSrv">بانتظار</span>
+          </div>
+          <ul id="simServer" style="list-style:none;margin:0;padding:0;display:grid;gap:7px;min-height:120px"></ul>
+          <div id="simServerFoot" class="tiny" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:9px">لم يصل شيء بعد.</div>
+        </div>
+      </div>
+      <div id="simNote" style="padding:14px 18px;border-top:1px solid var(--line-soft);font-size:.86rem;color:var(--ink-soft)"></div>
+    </div>
+
+    <h3 style="margin:30px 0 12px">مصفوفة التعارض: من يكسب ومتى</h3>
+    <div class="tablewrap">
+      <table class="t-compact">
+        <thead><tr><th>الحالة</th><th>لماذا يحدث</th><th>القاعدة</th><th>ما يراه المستخدم</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><b>بيعان لآخر علبة، نفس الفرع، طرفيتان</b></td>
+            <td>الشبكة مقطوعة، والجهازان لا يريان بعضهما</td>
+            <td>البيع يُكمل دائمًا (العلبة في يد العميل). يُسجَّل نقص سالب على الدفعة، ويُنشأ <b>تنبيه جرد</b> بمهمة تسوية، ولا يُصحَّح الرقم بصمت.</td>
+            <td>شارة «مخزون سالب» على الصنف، ومهمة في لوحة المدير باسم من باع ومتى.</td>
+          </tr>
+          <tr>
+            <td><b>بيعان لآخر علبة، فرعان مختلفان</b></td>
+            <td>كل فرع له رصيده المستقل</td>
+            <td>لا تعارض أصلًا: كل فرع يكتب حركة على صف مخزونه. البحث عبر الفروع يعرض «متوفر في الفرع ب» كطلب تحويل، لا كحجز تلقائي.</td>
+            <td>لا رسالة خطأ. عند الطلب يظهر أن الصنف في فرع آخر مع زر تحويل.</td>
+          </tr>
+          <tr>
+            <td><b>السعر تغيّر على السيرفر أثناء الوردية</b></td>
+            <td>تحديث قائمة أسعار من الإدارة</td>
+            <td>السعر يُنسخ على سطر البيع عند البيع (immutable). المبيعات المكتملة لا تُعاد تسعيرها. الجهاز يطبّق السعر الجديد من العملية التالية.</td>
+            <td>إشعار «تحديث أسعار» في شريط الحالة، وتفصيل ما تغيّر.</td>
+          </tr>
+          <tr>
+            <td><b>إقفال وردية بلا شبكة</b></td>
+            <td>الخط مقطوع في نهاية اليوم</td>
+            <td>الإقفال حدث محلي: إجماليات الجهاز + النقد المعدود + الفرق. السيرفر يحفظ الرقمين ويعيد الحساب ويسجّل الفرق إن وُجد.</td>
+            <td>إيصال إقفال يُطبع فورًا، ثم «تم اعتماد الوردية» بعد المزامنة.</td>
+          </tr>
+          <tr>
+            <td><b>جهاز مات قبل المزامنة</b></td>
+            <td>عطل قرص أو إعادة تهيئة</td>
+            <td>البيع والطابور في نفس المعاملة، فلا يُكتب بيع بلا طابور. تُستعاد الفواتير من نسخة الجهاز اليومية إن وُجدت، ويظهر الفرق في مطابقة الوردية.</td>
+            <td>تنبيه للمدير: «وردية 14 بها 3 فواتير لم تصل» مع إمكانية إدخال يدوي موثّق.</td>
+          </tr>
+          <tr>
+            <td><b>تعديل صنف من الإدارة أثناء انقطاع</b></td>
+            <td>مدير يعدّل على السيرفر</td>
+            <td>الكتالوج يُقرأ فقط من جهة الجهاز. أي تعديل محلي مسموح فقط للأسعار بصلاحية، ويُرفض عند الوصول إذا كانت نسخة السيرفر أحدث (تحقق إصدار)، مع عرض الفرق لإعادة التطبيق.</td>
+            <td>رسالة: «لم يُطبَّق تعديل السعر، السعر الحالي كذا، أعد المحاولة؟»</td>
+          </tr>
+          <tr>
+            <td><b>آجل عميل من طرفيتين</b></td>
+            <td>عميل واحد في نفس الوقت</td>
+            <td>دفتر العميل جمعي: كل آجل يزيد وكل سداد ينقص. لا تعارض رياضي. حد الائتمان استشاري أوفلاين، ويُنبّه عند التجاوز.</td>
+            <td>شارة «تجاوز حد الائتمان» مع إمكانية المتابعة بصلاحية.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card">
+        <h4>تركيب عملية واحدة في الطابور</h4>
+        <pre class="mono" style="direction:ltr;text-align:left;font-size:.76rem;line-height:1.7;overflow-x:auto;background:var(--paper-2);padding:12px;border-radius:10px;border:1px solid var(--line-soft);margin:.5rem 0 0">{
+  "op_id": "018f3c...uuidv7",
+  "type": "sale.completed",
+  "device_id": "br-A/t02",
+  "shift_id": "018f3b...",
+  "seq": 42,
+  "created_at": "2026-...T19:42:11+02:00",
+  "payload": { "sale": {...}, "lines": [...],
+               "movements": [...] },
+  "sig": "device-key-signature"
+}</pre>
+      </div>
+      <div class="card">
+        <h4>قواعد الطابور التي تمنع الكوارث</h4>
+        <ul class="small" style="margin:.4rem 0 0">
+          <li><b>ترتيب لكل جهاز:</b> عمليات الجهاز الواحد تُرسل بترتيب <code>seq</code>، والترتيب لا يُخلط بين الأجهزة.</li>
+          <li><b>idempotency:</b> <code>op_id</code> هو مفتاح الإدراج. وصول العملية مرتين لا يضاعف البيع.</li>
+          <li><b>لا حذف قبل الإقرار:</b> العملية تخرج من الطابور فقط بعد ack صريح.</li>
+          <li><b>إعادة بمؤخّر متزايد:</b> 2s, 8s, 30s, 2m حتى ساعة، ثم تبقى في «عالق» مع تنبيه.</li>
+          <li><b>حد أقصى للحجم:</b> إن امتلأ التخزين، يُنبَّه قبل الوصول للحد ويُمنع حذف فواتير غير مُرسلة.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DATA MODEL ================= -->
+<section id="data">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">06</span>
+      <div>
+        <h2>نموذج البيانات متعدد الفروع</h2>
+        <p class="sec-sub">القاعدة الحاكمة: كل ما يحدث في فرع يُكتب باسم الفرع، وكل كمية هي مجموع حركات، وكل مستند له مسلسل مستقل. ما يلي الجداول الأساسية التي تُبنى عليها البقية.</p>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+      <table class="t-compact">
+        <thead><tr><th>الجدول</th><th>الحقول المفتاحية</th><th>القاعدة التي يحميها</th></tr></thead>
+        <tbody>
+          <tr><td><code>branches</code></td><td><code>id, code, name_ar, name_en, tax_no, address, active</code></td><td>كل صف تشغيلي يحمل <code>branch_id</code> غير قابل للتغيير بعد الإنشاء.</td></tr>
+          <tr><td><code>terminals</code></td><td><code>id, branch_id, label, device_key_pub, enrolled_at, last_seen</code></td><td>الجهاز يُسجَّل بمفتاحه؛ لا يقرأ ولا يكتب لفرع آخر ولو بدّل المعرّف.</td></tr>
+          <tr><td><code>users</code> / <code>memberships</code></td><td><code>users(id, name, phone, password_hash, pin_hash)</code> · <code>memberships(user_id, branch_id, role, active)</code></td><td>الدور لكل فرع، لا دور عام. الصلاحية تُحسب على السيرفر من العضوية.</td></tr>
+          <tr><td><code>products</code></td><td><code>id, name_ar, name_en, form, strength, active_ingredient, unit, tax_rate, is_controlled, schedule</code></td><td>الصنف مشترك بين الفروع؛ سعره ومخزونه ليسا كذلك.</td></tr>
+          <tr><td><code>product_barcodes</code></td><td><code>product_id, barcode, kind (unit/box), factor</code></td><td>باركود الوحدة والعلبة يتحولان إلى كمية بالوحدة الأساسية، بلا كسور مخفية.</td></tr>
+          <tr><td><code>batches</code></td><td><code>id, branch_id, product_id, batch_no, expiry, qty_on_hand, cost, received_at, status</code></td><td>لا صف دفعة بلا صلاحية. الصلاحية جزء من هوية الدفعة، لا حقل عرض.</td></tr>
+          <tr><td><code>stock_movements</code></td><td><code>id, branch_id, batch_id, product_id, kind, qty_delta, unit_cost, ref_type, ref_id, actor_id, device_id, occurred_at, seq</code></td><td>الكتابة فقط. لا تعديل ولا حذف. أي تصحيح هو حركة جديدة بسبب.</td></tr>
+          <tr><td><code>sales</code> / <code>sale_lines</code></td><td><code>sales(id, branch_id, terminal_id, shift_id, number, customer_id, totals, status, sold_at, synced_at)</code> · <code>sale_lines(sale_id, product_id, batch_id, qty, unit_price, discount, tax, cost_snapshot)</code></td><td>السعر والتكلفة يُنسخان على السطر. الفاتورة المكتملة لا تُعدّل إلا بمرتجع.</td></tr>
+          <tr><td><code>shifts</code></td><td><code>id, branch_id, terminal_id, opened_by, opened_at, closed_by, closed_at, counted_cash, expected_cash, variance, status</code></td><td>وردية مغلقة غير قابلة للتعديل؛ إعادة فتحها عملية بصلاحية وسبب وحدث تدقيق.</td></tr>
+          <tr><td><code>customers</code> / <code>customer_ledger</code></td><td><code>customers(id, name, phone, credit_limit, notes)</code> · <code>customer_ledger(customer_id, kind, amount, ref, actor_id, at)</code></td><td>الرصيد مجموع حركات، لا رقم يُكتب فوقه.</td></tr>
+          <tr><td><code>suppliers</code> / <code>purchases</code></td><td><code>purchases(id, branch_id, supplier_id, number, invoice_no, totals, paid, received_at)</code> · <code>purchase_lines(batch_no, expiry, qty, cost)</code></td><td>كل سطر شراء يُنتج دفعة وحركة دخول في نفس المعاملة.</td></tr>
+          <tr><td><code>transfers</code></td><td><code>id, from_branch, to_branch, status(draft/sent/received/cancelled), sent_by, received_by, discrepancy</code></td><td>الكمية لا تنتقل إلا عند تأكيد الاستلام، والفرق يُسجَّل لا يُصحَّح.</td></tr>
+          <tr><td><code>prescriptions</code></td><td><code>id, number, source(internal/external), patient_id, doctor, status, image_ref, dispensed_by, dispensed_at</code></td><td>الوصفة كائن بحالات، تقبل مصدرًا خارجيًا من أول تصميم.</td></tr>
+          <tr><td><code>returns</code></td><td><code>id, kind(customer/supplier), sale_id, purchase_id, reason, to_stock(bool), approved_by</code></td><td>المرتجع للرف يحتاج صلاحية سارية ودفعة سليمة وموافقة؛ وإلا يُتلف بحركة.</td></tr>
+          <tr><td><code>audit_events</code></td><td><code>id, actor_id, role, branch_id, entity, entity_id, action, before, after, at, prev_hash, hash</code></td><td>سلسلة تجزئة: أي حذف أو تعديل في المنتصف يكسر السلسلة ويُكشف.</td></tr>
+          <tr><td><code>sync_ops</code></td><td><code>op_id, device_id, seq, type, payload, received_at, applied_at, result</code></td><td>سجل وصول العمليات: يمنع التكرار ويسمح بإعادة التشغيل.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><h4>ثابت 1</h4><p class="small" style="margin:0">لا حركة مخزون بلا <code>actor_id</code> و<code>device_id</code> و<code>occurred_at</code>. لا يوجد «النظام» كفاعل مجهول.</p></div>
+      <div class="card"><h4>ثابت 2</h4><p class="small" style="margin:0">لا فاتورة بلا وردية مفتوحة، ولا وردية مغلقة تستقبل فاتورة.</p></div>
+      <div class="card"><h4>ثابت 3</h4><p class="small" style="margin:0">لا سطر بيع بلا دفعة، ولا دفعة بلا صلاحية، ولا صلاحية منتهية تُباع إلا بحركة إتلاف مسجّلة.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MODULES ================= -->
+<section id="modules">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">07</span>
+      <div>
+        <h2>الوحدات والشاشات والحالات</h2>
+        <p class="sec-sub">كل وحدة مكتوبة بنفس القالب: الغرض، الشاشات، الحالات الأربع (تحميل، فارغ، خطأ، أوفلاين)، ومعيار القبول. لا وحدة تُغلق بلا معيار قابل للاختبار.</p>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <input id="modSearch" type="search" placeholder="ابحث في الوحدات…" aria-label="بحث في الوحدات" style="flex:1;min-width:200px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;font-family:var(--font);font-size:.86rem">
+    </div>
+
+    <div id="modList">
+      <details class="comp" open>
+        <summary><div><div class="comp-name">M1 · الكاشير</div><div class="comp-meta">الشاشة التي يعيش فيها البائع 8 ساعات</div></div><span class="badge b-plain">أساسي</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>الشاشات</h5>
+            <ul>
+              <li>شاشة بيع: مسح باركود، بحث بالاسم أو المادة الفعالة، بدائل، كمية، خصم بصلاحية، عميل، آجل، تعليق فاتورة.</li>
+              <li>سطر المرتجع داخل نفس الشاشة (بيع ومرتجع في نفس الوقت مع حساب الفرق).</li>
+              <li>شاشة اختيار الدفعة عند الحاجة: تُقترح الأقرب انتهاءً، والتجاوز يحتاج سببًا.</li>
+              <li>لوحة إيصال: معاينة قبل الطبع، وإعادة طبع بسبب مسجّل.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>الحالات</h5>
+            <ul>
+              <li><b>تحميل:</b> هيكل عظمي للشبكة، لا دوّارة تمنع الكتابة.</li>
+              <li><b>فارغ:</b> «لا نتائج» مع اقتراح أقرب مادة فعالة.</li>
+              <li><b>خطأ:</b> كود خطأ قصير وزر «تصدير تشخيص».</li>
+              <li><b>أوفلاين:</b> شارة ثابتة في الشريط العلوي وعدد العمليات المنتظرة، بلا نوافذ منبثقة مزعجة.</li>
+            </ul>
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">بيع 3 أصناف بمسح الباركود في أقل من 20 ثانية، وإتمامه مع فصل الشبكة، وإيصال مطبوع، وسطر مخزون لكل صنف، وكل ذلك في اختبار Playwright آلي.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary><div><div class="comp-name">M2 · المخزون والدفعات</div><div class="comp-meta">الرف، الصلاحية، الجرد</div></div><span class="badge b-plain">أساسي</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>الشاشات</h5>
+            <ul>
+              <li>إدخال دفعة: صنف، رقم دفعة، صلاحية، كمية، تكلفة، موقع رف.</li>
+              <li>لوحة صلاحية: 6/3/1 شهر مع إجراء (خصم، إرجاع، تحويل، إتلاف).</li>
+              <li>تسوية جرد: عدّ فعلي مقابل النظام، والفرق يُسجَّل بحركة سبب.</li>
+              <li>بحث بالدفعة لخدمة الاستدعاء (recall) في ثانية.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">استدعاء صنف بصلاحية منتهية يمنع البيع، وتظهر الحركة كإتلاف. وجرد 50 صنفًا ينتهي بفرق موثّق لا بتصحيح صامت.</p>
+            <h5>الحالات</h5>
+            <p class="small" style="margin:0">فارغ: «لا دفعات قريبة الانتهاء». خطأ: تعارض إصدار عند تعديل صنف أثناء مزامنة.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary><div><div class="comp-name">M3 · المشتريات والموردون</div><div class="comp-meta">أمر شراء، استلام، مرتجع مورد، مدفوعات</div></div><span class="badge b-plain">أساسي</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>الشاشات</h5>
+            <ul>
+              <li>قائمة نواقص مبنية على حد الطلب ومعدل البيع، قابلة للتعديل قبل الإرسال.</li>
+              <li>استلام فاتورة مورد: مطابقة الكميات والأسعار، وإنشاء الدفعات في نفس الخطوة.</li>
+              <li>مرتجع مورد بسبب (قرب انتهاء، تالف، خطأ طلب) مع إشعار خصم.</li>
+              <li>كشف حساب مورد وتقادم.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">استلام فاتورة بـ20 سطرًا ينتج 20 دفعة و20 حركة دخول بلا إدخال مزدوج، وتقرير «سعر الشراء تغيّر» يظهر الفرق.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary><div><div class="comp-name">M4 · الوصفات والعملاء</div><div class="comp-meta">تاريخ المريض، الصرف المزمن، الذمم</div></div><span class="badge b-plain">أساسي</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>الشاشات</h5>
+            <ul>
+              <li>ملف عميل: بيانات، حساسية، أدوية مزمنة، آخر صرف لكل دواء، ملاحظات.</li>
+              <li>وصفة: صورة أو إدخال منظم، طبيب، حالة، صرف جزئي.</li>
+              <li>كشف حساب عميل وتقادم وحد ائتمان.</li>
+              <li>تنبيه تذكير: «الدواء التالي مستحق بعد 3 أيام» (إرسال اختياري).</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">صرف دواء مزمن مرتين في نفس اليوم يعطي تنبيهًا واضحًا مع تاريخ آخر صرف، ولا يمنع بلا صلاحية.</p>
+            <h5>الحدود</h5>
+            <p class="small" style="margin:0">فحص التفاعلات الدوائية استشاري ومبني على قائمة قابلة للتحديث، ولا يُقدَّم كتشخيص. إن لم تتوفر قائمة معتمدة، يظهر كحقل ملاحظة صيدلي فقط.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary><div><div class="comp-name">M5 · الورديات والخزينة</div><div class="comp-meta">فتح، إقفال، نقد، فرق، عهدة</div></div><span class="badge b-plain">أساسي</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>الشاشات</h5>
+            <ul>
+              <li>فتح وردية: رصيد افتتاحي، من يفتح، الطرفية.</li>
+              <li>حركات نقدية: تحصيل، مصروف، إيداع خزنة.</li>
+              <li>إقفال: إجمالي مبيعات، نقدي/آجل/محفظة، النقد المعدود، الفرق، توقيع من أقفل.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">إقفال وردية بلا شبكة ينجح ويطبع إيصالًا، وبعد المزامنة يعيد السيرفر الحساب ويحفظ الرقمين والفرق.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary><div><div class="comp-name">M6 · المرتجعات والإتلاف</div><div class="comp-meta">مرتجع عميل، مرتجع مورد، إتلاف صلاحية</div></div><span class="badge b-plain">أساسي</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>القواعد</h5>
+            <ul>
+              <li>مرتجع عميل: يُربط بفاتورة أصلية، ويحتاج سببًا، ويعود للرف فقط إذا كانت الدفعة سليمة والصلاحية سارية وسياسة الإرجاع تسمح.</li>
+              <li>ما لا يصلح للرف يُنقل إلى «حجر» ثم إتلاف بحركة وموافقة.</li>
+              <li>مرتجع مورد: يخصم من رصيد المورد ويُنشئ إشعار خصم.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">لا يمكن إرجاع صنف لفاتورة أخرى، ولا إرجاع صنف رقابي بلا موافقة مدير، وكل مرتجع يظهر في تقرير المرتجعات بالسبب.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary><div><div class="comp-name">M7 · التحويلات بين الفروع</div><div class="comp-meta">مستند تحويل بحالات، لا تعديل رقم</div></div><span class="badge b-plain">بعد الفرع الأول</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>الشاشات</h5>
+            <ul>
+              <li>إنشاء تحويل: من فرع، إلى فرع، أصناف ودفعات محددة (لا صنف بلا دفعة).</li>
+              <li>إرسال، ثم استلام مع توقيع المسؤول، ثم فرق إن وُجد.</li>
+              <li>تقرير «في الطريق» لكل فرع.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">الكمية تخرج من فرع أ عند الإرسال، ولا تدخل فرع ب إلا عند الاستلام، والفرق لا يُصحَّح تلقائيًا.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary><div><div class="comp-name">M8 · التقارير</div><div class="comp-meta">8 تقارير ثابتة ومُنشئ واحد</div></div><span class="badge b-plain">أساسي</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>الثمانية</h5>
+            <ul>
+              <li>مبيعات يومية بالوردية والطرفية.</li>
+              <li>أرباح بالصنف (بهامش التكلفة المسجّلة).</li>
+              <li>حركة صنف (بيع، مرتجع، شراء، تحويل، تسوية) بفلترة المورد والدفعة والفترة.</li>
+              <li>صلاحية قريبة ومخزون راكد.</li>
+              <li>نواقص ومقترح طلب.</li>
+              <li>ذمم عملاء وموردين.</li>
+              <li>مرتجعات وإتلاف.</li>
+              <li>حالة المزامنة والإيصالات الإلكترونية.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">كل تقرير يفتح في أقل من ثانيتين على 100 ألف سطر، ويُصدَّر CSV، ويحفظ آخر عرض لكل مستخدم.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary><div><div class="comp-name">M9 · الإدارة والإعدادات</div><div class="comp-meta">فروع، طرفيات، مستخدمون، أدوار، ترقيم، قوالب</div></div><span class="badge b-plain">أساسي</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>الشاشات</h5>
+            <ul>
+              <li>إدارة الفروع والطرفيات وتسجيل الأجهزة.</li>
+              <li>مستخدمون وأدوار لكل فرع، وإعادة تعيين رمز الدخول.</li>
+              <li>مسلسلات الترقيم لكل نوع مستند، وترويسة الإيصال، وعتبات الصلاحية، والضريبة.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">إضافة طرفية جديدة لا تحتاج تدخلًا تقنيًا: تسجيل بمفتاح، ثم تظهر في تقارير المزامنة.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary><div><div class="comp-name">M10 · الإيصال الإلكتروني والتتبّع</div><div class="comp-meta">محوّلان بحالات وطابور</div></div><span class="badge b-warn">يعتمد على تسجيل خارجي</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>الشاشات</h5>
+            <ul>
+              <li>قائمة إيصالات: مُرسل، معلّق، مرفوض بسببه، وإعادة إرسال.</li>
+              <li>تكوين المحوّل: معرّفات المنشأة، الشهادة، عنوان الخدمة (على السيرفر فقط).</li>
+              <li>حالة التتبّع: مسلسلات مستهلكة، وملصقات.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">إيقاف الشبكة تمامًا لا يمنع بيعًا ولا طباعة؛ وبعد عودتها تُرسل الإيصالات المعلّقة بالترتيب، ولا يُفقد إيصال.</p>
+            <h5>حالة الآن</h5>
+            <p class="small" style="margin:0">بيانات الاعتماد غير متاحة، لذلك الوحدة تُبنى بمحوّل تجريبي موثّق، وتُعلن BLOCKED في التقرير حتى تُسلَّم.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary><div><div class="comp-name">M11 · الطباعة والملصقات</div><div class="comp-meta">58/80 ملم، ملصق دفعة، إعادة طبع</div></div><span class="badge b-plain">أساسي</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>الشاشات</h5>
+            <ul>
+              <li>إعداد الطابعة: نوع، عرض الورق، معاينة عربية قبل الاعتماد.</li>
+              <li>قائمة مهام طباعة معلّقة عند فشل الطابعة، مع إعادة.</li>
+              <li>ملصق: اسم، تركيز، دفعة، صلاحية، سعر، وباركود ثنائي الأبعاد عند الحاجة.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">إيصال عربي بلا انفصال حروف ولا تراكب، 58 و80 ملم، وإعادة الطبع لا تُنشئ فاتورة جديدة بل حدثًا موثّقًا.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="comp">
+        <summary><div><div class="comp-name">M12 · سجل التدقيق والامتثال</div><div class="comp-meta">من فعل ماذا، ومتى، وبأي قيمة سابقة</div></div><span class="badge b-plain">أساسي</span></summary>
+        <div class="comp-body">
+          <div class="comp-block">
+            <h5>الشاشات</h5>
+            <ul>
+              <li>بحث في الأحداث: مستخدم، نوع، فترة، كيان.</li>
+              <li>عرض الفرق قبل/بعد لتعديل السعر والكمية والصلاحية.</li>
+              <li>تصدير للفحص، وسجل مواد رقابية منفصل.</li>
+            </ul>
+          </div>
+          <div class="comp-block">
+            <h5>معيار القبول</h5>
+            <p class="small" style="margin:0">أي تعديل سعر أو كمية يمكن تتبعه إلى شخص وجهاز ووقت، ومحاولة تعديل صف في السجل تكسر التحقق وتُظهر تحذيرًا.</p>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ROLES ================= -->
+<section id="roles">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">08</span>
+      <div>
+        <h2>الأدوار والصلاحيات</h2>
+        <p class="sec-sub">الصلاحية تُحسب على السيرفر عند كل طلب من العضوية، لا من واجهة المستخدم. الجهاز يعرض أو يخفي الأزرار للراحة فقط، ولا يُعتمد عليه في المنع.</p>
+      </div>
+    </div>
+
+    <div class="tablewrap" id="roleTableWrap">
+      <table class="t-compact" id="roleTable" style="min-width:720px">
+        <thead>
+          <tr>
+            <th>الصلاحية</th>
+            <th>المالك</th>
+            <th>مدير فرع</th>
+            <th>صيدلي</th>
+            <th>مساعد</th>
+            <th>أمين مخزن</th>
+            <th>محاسب</th>
+            <th>مراجع</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>البيع</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td>خصم على سطر</td><td>✓</td><td>✓</td><td>✓</td><td>★</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td>خصم على فاتورة</td><td>✓</td><td>✓</td><td>★</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td>مرتجع</td><td>✓</td><td>✓</td><td>✓</td><td>★</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td>إلغاء فاتورة بعد الطبع</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td>تعديل سعر بيع</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td>تسوية مخزون / جرد</td><td>✓</td><td>✓</td><td>★</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr>
+          <tr><td>استلام مشتريات</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr>
+          <tr><td>إقفال وردية</td><td>✓</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td>فتح وردية مغلقة</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td>تحويل بين الفروع</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr>
+          <tr><td>التقارير المالية</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>✓</td></tr>
+          <tr><td>سجل التدقيق</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+          <tr><td>إدارة المستخدمين</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td>إعدادات النظام</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr><td>تصدير بيانات</td><td>✓</td><td>★</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="roleCardsMobile"></div>
+    <p class="tiny" style="margin-top:10px">✓ مسموح · ★ يحتاج موافقة أعلى أو سببًا مسجّلًا · — ممنوع. الصيدلي المسؤول يُسجَّل على كل صرف، والمساعد لا يصرف دواءً رقابيًا.</p>
+  </div>
+</section>
+
+<!-- ================= AUDIT ================= -->
+<section id="audit">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">09</span>
+      <div>
+        <h2>سجل التدقيق: كيف نثبت ما حدث</h2>
+        <p class="sec-sub">السجل ليس ملف لوج. كل حدث مرتبط بتجزئة الحدث السابق، فتغيير حدث قديم يكسر السلسلة كلها. اضغط أي حدث لترى رابطه.</p>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="padding:14px 16px;border-bottom:1px solid var(--line-soft)"><h4 style="margin:0">أحداث أخيرة (مثال)</h4></div>
+        <div id="auditList" style="display:grid"></div>
+      </div>
+      <div class="card" id="auditDetail">
+        <h4 id="adTitle">اختر حدثًا</h4>
+        <p class="small" id="adBody" style="margin:0">كل صف يحمل: الفاعل، الدور، الفرع، الجهاز، الكيان، القيمة قبل وبعد، التجزئة السابقة، وتجزئة الحدث.</p>
+        <pre id="adHash" class="mono" style="direction:ltr;text-align:left;font-size:.7rem;line-height:1.6;margin:12px 0 0;background:var(--paper-2);padding:10px;border-radius:8px;border:1px solid var(--line-soft);white-space:pre-wrap;word-break:break-all"></pre>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><h4>لا حذف</h4><p class="small" style="margin:0">لا يوجد مسار في التطبيق يحذف حدثًا. التصحيح حدث جديد يشرح نفسه.</p></div>
+      <div class="card"><h4>مرساة دورية</h4><p class="small" style="margin:0">تجزئة آخر حدث تُسجَّل يوميًا في مكان مستقل، فيُكشف أي تعديل جماعي بأثر رجعي.</p></div>
+      <div class="card"><h4>قابل للتصدير</h4><p class="small" style="margin:0">ملف CSV موقّع للفترة المطلوبة، جاهز لعرضه في تفتيش أو مراجعة.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SECURITY ================= -->
+<section id="security">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">10</span>
+      <div>
+        <h2>الأمان</h2>
+        <p class="sec-sub">نظام صيدلية يحمل بيانات مرضى وأرصدة نقدية. الأمان هنا ليس قائمة نصائح، بل قرارات تُختبر في المرحلة 06.</p>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <h4>الهوية والجلسات</h4>
+        <ul class="small" style="margin:.4rem 0 0">
+          <li>كلمات المرور بـ <code>argon2id</code>، ورمز دخول سريع (PIN) للتبديل بين الموظفين على نفس الجهاز.</li>
+          <li>جلسة في كوكي <code>HttpOnly</code> و<code>Secure</code> و<code>SameSite=Lax</code>، مع CSRF لكل نموذج.</li>
+          <li>تسجيل الجهاز بمفتاح خاص به؛ الجهاز غير المسجّل لا يزامن.</li>
+          <li>حد محاولات دخول لكل مستخدم ولكل جهاز، وتنبيه عند تكرار الفشل.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>التصريح</h4>
+        <ul class="small" style="margin:.4rem 0 0">
+          <li>كل تغيير يمر بدالة تصريح واحدة على السيرفر تتحقق من العضوية والدور والفرع.</li>
+          <li>حارس فرع على مستوى الاستعلام، لا على مستوى الواجهة.</li>
+          <li>العمليات الحساسة (تعديل سعر، إلغاء فاتورة، فتح وردية) تحتاج دورًا وسببًا.</li>
+          <li>لا مفاتيح خدمة خارجية في حزمة المتصفح.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>البيانات</h4>
+        <ul class="small" style="margin:.4rem 0 0">
+          <li>تحقق مدخلات بـ Zod على السيرفر لكل مسار، واستعلامات مُعاملة (parameterized) فقط.</li>
+          <li>نسخ احتياطي يومي منطقي مع استرجاع مُختبَر، ونسخة أسبوعية خارج الموقع.</li>
+          <li>بيانات الجهاز: الجهاز نفسه محمي برمز، والقرص مشفّر على مستوى النظام. لا ندّعي تشفير قاعدة المتصفح.</li>
+          <li>سياسة احتفاظ: بيانات العملاء لا تُحذف إلا بطلب موثّق، والملفات المرفوعة تُخزَّن بمحددات نوع وحجم.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>التشغيل</h4>
+        <ul class="small" style="margin:.4rem 0 0">
+          <li>ترويسات أمان وCSP صارمة، ورفض التضمين في إطار خارجي.</li>
+          <li>سجل أخطاء مركزي بلا بيانات مرضى في الرسائل.</li>
+          <li>مراجعة اعتماديات دورية، وعدم تشغيل حزم غير مستخدمة.</li>
+          <li>أي سر مكشوف يُبلَّغ عنه فورًا مع طلب تدويره.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRINTING ================= -->
+<section id="printing">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">11</span>
+      <div>
+        <h2>الطباعة</h2>
+        <p class="sec-sub">الإيصال هو آخر خطوة يراها العميل وأول ما يشتكي منه الكاشير. لذلك الطباعة تعمل بلا إنترنت، وبلا نافذة طباعة إن أمكن.</p>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+      <table class="t-compact">
+        <thead><tr><th>المستند</th><th>المحتوى</th><th>الطريق</th><th>قاعدة</th></tr></thead>
+        <tbody>
+          <tr><td>إيصال بيع 80/58 ملم</td><td>ترويسة، أصناف وكميات وأسعار، خصم، ضريبة، إجمالي، طريقة الدفع، اسم البائع، رقم الفاتورة</td><td>وكيل طباعة محلي (ESC/POS) أو طباعة المتصفح</td><td>يُطبع دائمًا، ولو فشل الإرسال الإلكتروني</td></tr>
+          <tr><td>إيصال مرتجع</td><td>الفاتورة الأصلية، الأصناف المرتجعة، السبب، من اعتمد</td><td>نفس المسار</td><td>يرتبط بالفاتورة الأصلية ولا يُنشئ بيعًا سالبًا صامتًا</td></tr>
+          <tr><td>إقفال وردية</td><td>إجماليات، نقدي/آجل، النقد المعدود، الفرق، من أقفل</td><td>نفس المسار</td><td>يُطبع بلا شبكة ويُعتمد بعد المزامنة</td></tr>
+          <tr><td>ملصق دفعة</td><td>الاسم، التركيز، الدفعة، الصلاحية، السعر، باركود</td><td>طابعة ملصقات أو إيصال</td><td>الصلاحية بخط واضح، والباركود ثنائي الأبعاد عند طلب التتبّع</td></tr>
+          <tr><td>كشف حساب عميل/مورد</td><td>حركات الفترة، الرصيد، التقادم</td><td>طباعة المتصفح A4</td><td>يُصدَّر PDF أيضًا</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><h4>العربية في الطابعة</h4><p class="small" style="margin:0">الطباعة الحرارية لا تشكّل العربية تلقائيًا. القرار: الوكيل المحلي يرسم النص كصورة نقطية بدقة الطابعة، فلا انفصال حروف ولا تراكب، مع بديل نصي لطابعات تدعم صفحة عربية.</p></div>
+      <div class="card"><h4>طابور الطباعة</h4><p class="small" style="margin:0">إن كانت الطابعة مطفأة، المهمة تنتظر وتظهر «3 مهام طباعة معلّقة» مع زر إعادة. لا تفشل الفاتورة بسبب الطابعة.</p></div>
+      <div class="card"><h4>إعادة الطبع</h4><p class="small" style="margin:0">إعادة الطبع حدث مسجّل باسم من فعله وسببه، ولا تُنشئ فاتورة ثانية ولا حركة مخزون.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PHARMACY RULES ================= -->
+<section id="rules">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">12</span>
+      <div>
+        <h2>قواعد الصيدلية: الدفعة، الصلاحية، الصرف، المرتجع</h2>
+        <p class="sec-sub">هذه ليست إعدادات في قائمة. هذه قواعد يعرفها الكود ويمنع خرقها. جرّب الفرق بين FIFO وFEFO في المثال أدناه.</p>
+      </div>
+    </div>
+
+    <div class="grid g2" style="margin-bottom:22px">
+      <div class="card">
+        <h4>الدفعة والصلاحية</h4>
+        <ul class="small" style="margin:.4rem 0 0">
+          <li>كل دخول مخزون يحمل رقم دفعة وتاريخ صلاحية إلزاميًا.</li>
+          <li>الصلاحية تُخزَّن كتاريخ، وتُعرض بالشهور المتبقية في القوائم.</li>
+          <li>المنتهي لا يُباع. يتحول إلى «حجر» ثم إتلاف بحركة موثّقة.</li>
+          <li>عتبات التنبيه الافتراضية 6 و3 وشهر، قابلة للتعديل، مع إجراء لكل مستوى: خصم، إرجاع، تحويل، إتلاف.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>المرتجع والاستدعاء</h4>
+        <ul class="small" style="margin:.4rem 0 0">
+          <li>مرتجع العميل يُربط بفاتورة أصلية، ويحتاج سببًا، ويعود للرف فقط إذا كانت الدفعة سليمة والصلاحية سارية.</li>
+          <li>مرتجع المورد يُخصم من رصيده ويُنشئ إشعار خصم، ويُخرج الكمية بحركة.</li>
+          <li>الاستدعاء: بحث بالدفعة يعطي كل الفواتير التي صرفت منها في ثوانٍ، مع قائمة عملاء للتواصل.</li>
+          <li>الدواء الرقابي: سجل منفصل، صيدلي مسؤول فقط، لا مرتجع للرف، وترقيم مستقل.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:16px 18px;border-bottom:1px solid var(--line-soft);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center">
+        <div><h3 style="font-size:1rem;margin:0">أي دفعة تُصرف؟</h3><div class="tiny">نفس الصنف، أربع دفعات على الرف</div></div>
+        <div style="display:flex;gap:6px">
+          <button class="tab" id="btnFefo" aria-selected="true" type="button">FEFO (الأقرب انتهاءً)</button>
+          <button class="tab" id="btnFifo" aria-selected="false" type="button">FIFO (الأقدم وصولًا)</button>
+        </div>
+      </div>
+      <div class="tablewrap" style="border:0;border-radius:0">
+        <table class="t-compact" style="min-width:520px">
+          <thead><tr><th>الدفعة</th><th>وصلت</th><th>تنتهي</th><th>المتبقي</th><th>الحكم</th></tr></thead>
+          <tbody id="fefoBody">
+            <tr data-exp="2026-11-30" data-in="2026-10-02"><td>B-4471</td><td>2026-10-02</td><td>2026-11-30</td><td>6</td><td class="verdict">—</td></tr>
+            <tr data-exp="2027-04-30" data-in="2026-09-11"><td>B-3902</td><td>2026-09-11</td><td>2027-04-30</td><td>12</td><td class="verdict">—</td></tr>
+            <tr data-exp="2027-08-31" data-in="2026-12-01"><td>B-5120</td><td>2026-12-01</td><td>2027-08-31</td><td>24</td><td class="verdict">—</td></tr>
+            <tr data-exp="2027-01-31" data-in="2026-11-20"><td>B-4815</td><td>2026-11-20</td><td>2027-01-31</td><td>9</td><td class="verdict">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="fefoNote" style="padding:14px 18px;border-top:1px solid var(--line-soft);font-size:.86rem;color:var(--ink-soft)"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px;border-inline-start:3px solid var(--jade)">
+      <h4>لماذا FEFO وليس FIFO</h4>
+      <p class="small" style="margin:.3rem 0 0">FIFO يصرف الأقدم وصولًا، وهذا صحيح في الملابس وخاطئ في الدواء: قد تصل دفعة بتاريخ صلاحية بعيد بعد دفعة أقرب انتهاءً، فيبقى القريب على الرف حتى ينتهي. النظام يمنع ذلك افتراضيًا، ويسمح بتجاوز بسبب مسجّل فقط، مثل طلب عميل لدفعة محددة أو كمية غير كافية.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PERFORMANCE ================= -->
+<section id="perf">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">13</span>
+      <div>
+        <h2>أهداف الأداء وكيف تُقاس</h2>
+        <p class="sec-sub">كل رقم هنا هدف نلتزم به ونقيسه على بناء إنتاجي مع خنق شبكة، لا رقم تسويقي. أي رقم لا يُقاس يُكتب «لم يُقس» ولا يُقدَّم كإنجاز.</p>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+      <table class="t-compact">
+        <thead><tr><th>المقياس</th><th>الهدف</th><th>كيف نقيسه</th></tr></thead>
+        <tbody>
+          <tr><td>مسح باركود ← ظهور السطر</td><td>أقل من 80 مللي ثانية (p95)</td><td>قياس داخل التطبيق على جهاز مرجعي: تابلت أندرويد متوسط وجهاز ويندوز 4GB.</td></tr>
+          <tr><td>إتمام بيع 3 أصناف</td><td>أقل من 300 مللي ثانية محليًا</td><td>سكربت Playwright مع Performance API، 100 تكرار.</td></tr>
+          <tr><td>بدء الطباعة</td><td>أقل من ثانية</td><td>من ضغطة «طبع» حتى أول بايت على الطابعة.</td></tr>
+          <tr><td>أول تحميل JS</td><td>أقل من 200KB مضغوط</td><td>تحليل حزمة البناء في CI، وفشل البناء إن تجاوز.</td></tr>
+          <tr><td>LCP / CLS / INP</td><td>أقل من 2.5s / 0.1 / 200ms</td><td>Lighthouse على بناء إنتاجي مع خنق 4G، وشاشة 390 و1440.</td></tr>
+          <tr><td>مزامنة 500 عملية</td><td>أقل من 30 ثانية على 3G</td><td>اختبار حمل بطابور مُصنَّع على بيئة اختبار.</td></tr>
+          <tr><td>فتح تقرير على 100 ألف سطر</td><td>أقل من 1.5 ثانية</td><td>قياس استعلام على بيانات مولّدة بحجم واقعي.</td></tr>
+          <tr><td>استقلال الجهاز بلا مزامنة</td><td>30 يوم عمل على الأقل</td><td>حساب حجم التخزين المتوقع واختبار ملء.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PHASES ================= -->
+<section id="phases">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">14</span>
+      <div>
+        <h2>المراحل والبوابات</h2>
+        <p class="sec-sub">ست مراحل بلا تواريخ. كل مرحلة تُغلق بمعايير قبول مكتوبة هنا، والبوابات الست من البروتوكول (G0–G5) تُطبَّق فوقها. لا انتقال بمرحلة قبل قبول سابقتها.</p>
+      </div>
+    </div>
+
+    <div class="tablewrap" style="margin-bottom:22px">
+      <table class="t-compact">
+        <thead><tr><th>البوابة</th><th>ما تُغلقه</th><th>الدليل المطلوب</th></tr></thead>
+        <tbody>
+          <tr><td>G0</td><td>الاكتشاف</td><td>تدقيق المستودع، 5 مراجع منافسة (2 عالمي، 2 خليجي، 1 مصري) بروابط، وقائمة مخاطر.</td></tr>
+          <tr><td>G1</td><td>الاتجاه الإبداعي</td><td>تجربة التوقيع في جملة، رموز التصميم، خريطة الشاشات، ونموذج البيانات.</td></tr>
+          <tr><td>G2</td><td>الشريحة الرأسية</td><td>كاشير + دفعات + إقفال وردية على قاعدة حقيقية، بلقطات 390 و1440، واختبار E2E.</td></tr>
+          <tr><td>G3</td><td>البناء الكامل</td><td>كل الوحدات مع حالاتها، لوحة الإدارة، التقارير، الطباعة.</td></tr>
+          <tr><td>G4</td><td>التقسية</td><td>أمان، أداء مقيس، وصولية WCAG 2.2 AA، اختبارات فوضى للشبكة.</td></tr>
+          <tr><td>G5</td><td>التسليم على GitHub</td><td>README صادق بجدول «يعمل / لم يُبنَ»، وثائق، سجلات، ووسم إصدار.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid g2">
+      <article class="card">
+        <div class="card-top"><span class="num-badge">P1</span><span class="badge b-plain">G0–G1</span></div>
+        <h3>الأساس والقرارات</h3>
+        <ul class="small">
+          <li>مخطط البيانات كاملًا كـ migrations أولية، بلا واجهات.</li>
+          <li>رموز التصميم: ألوان، مسافات، خطوط عربية، حالات المكونات.</li>
+          <li>خريطة الشاشات وتدفق الوردية من الفتح إلى الإقفال.</li>
+          <li>ADRs لكل قرار في هذا المستند.</li>
+        </ul>
+        <p class="tiny" style="margin:0"><b>القبول:</b> migration تعمل من الصفر على قاعدة فارغة، وكل جدول موثّق، وخريطة الشاشات معتمدة.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-top"><span class="num-badge">P2</span><span class="badge b-plain">G2</span></div>
+        <h3>الشريحة الرأسية: الكاشير يعمل</h3>
+        <ul class="small">
+          <li>بيع بمسح الباركود، اختيار دفعة، دفع نقدي وآجل، طبع إيصال.</li>
+          <li>خصم مخزون بحركة، وإقفال وردية محلي.</li>
+          <li>مزامنة عملية واحدة إلى السيرفر، وإعادة تشغيلها بلا تكرار.</li>
+          <li>شاشة 390 و1440 مع اختبار E2E واحد كامل.</li>
+        </ul>
+        <p class="tiny" style="margin:0"><b>القبول:</b> فصل الشبكة أثناء البيع لا يوقف شيئًا، وبعد عودتها يظهر البيع على السيرفر مرة واحدة.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-top"><span class="num-badge">P3</span><span class="badge b-plain">G3</span></div>
+        <h3>البناء الكامل للفرع الواحد</h3>
+        <ul class="small">
+          <li>المخزون، المشتريات، العملاء والوصفات، المرتجعات، التقارير، الإدارة، التدقيق.</li>
+          <li>أدوار وصلاحيات على السيرفر لكل مسار.</li>
+          <li>طباعة الملصقات، وإعادة الطبع، وطابور الطباعة.</li>
+        </ul>
+        <p class="tiny" style="margin:0"><b>القبول:</b> يوم عمل كامل على بيانات تجريبية واضحة الوسم، بلا خطأ في وحدة تحكم المتصفح، وكل وحدة بمعيار قبولها.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-top"><span class="num-badge">P4</span><span class="badge b-plain">G3–G4</span></div>
+        <h3>التعدد والمزامنة الصلبة</h3>
+        <ul class="small">
+          <li>تحويلات بين الفروع، وبحث التوفر عبر الفروع.</li>
+          <li>اختبار فوضى: قطع الشبكة في منتصف البيع، إغلاق المتصفح قبل الرفع، تكرار العملية، ساعة الجهاز مغلوطة.</li>
+          <li>اختبار طرفيتين على فرع واحد تبيعان آخر علبة، وإظهار مهمة الجرد.</li>
+        </ul>
+        <p class="tiny" style="margin:0"><b>القبول:</b> لا بيع مفقود، ولا بيع مكرر، وكل تعارض ظاهر بمهمة، موثّق في تقرير اختبار.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-top"><span class="num-badge">P5</span><span class="badge b-plain">G4</span></div>
+        <h3>التكامل والامتثال</h3>
+        <ul class="small">
+          <li>محوّل الإيصال الإلكتروني بحالاته وطابوره (يُعلن BLOCKED حتى تصل بيانات الاعتماد).</li>
+          <li>محوّل التتبّع الدوائي وطباعة الملصق بالمسلسل عند التفعيل.</li>
+          <li>تصدير سجل التدقيق وسجل المواد الرقابية.</li>
+        </ul>
+        <p class="tiny" style="margin:0"><b>القبول:</b> تعطيل المحوّل لا يوقف بيعًا ولا طباعة، وإعادة تشغيله ترسل المعلّق بالترتيب.</p>
+      </article>
+
+      <article class="card">
+        <div class="card-top"><span class="num-badge">P6</span><span class="badge b-plain">G4–G5</span></div>
+        <h3>التقسية والتسليم</h3>
+        <ul class="small">
+          <li>أداء مقيس بالأرقام أعلاه، ووصولية WCAG 2.2 AA.</li>
+          <li>أمان: مراجعة مسارات، ترويسات، نسخ احتياطي واسترجاع مُختبَر.</li>
+          <li>وثائق: ARCHITECTURE، SECURITY، DECISIONS، CONTENT_NEEDS، دليل تشغيل قصير لكل دور.</li>
+        </ul>
+        <p class="tiny" style="margin:0"><b>القبول:</b> تقرير إغلاق بثمانية أسطر: النسبة الحقيقية، المستودع والالتزام، حالة CI، لقطات 390 و1440، القرارات، قائمة BLOCKED، وما نحتاجه منك.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= NEEDS ================= -->
+<section id="needs">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">15</span>
+      <div>
+        <h2>ما نحتاجه منك، وما لن نخترعه</h2>
+        <p class="sec-sub">هذه ليست أسئلة تعطّل العمل. كل بند له افتراضي مُنفَّذ الآن، ويُغيَّر بكلمة واحدة. الممنوع هو أن نضع رقمًا أو اسمًا لم تقله.</p>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+      <table class="t-compact">
+        <thead><tr><th>البند</th><th>لماذا نحتاجه</th><th>الافتراضي المؤقت</th><th>الحالة</th></tr></thead>
+        <tbody>
+          <tr><td>الاسم التجاري والرخصة ورقم التسجيل الضريبي</td><td>ترويسة الإيصال والتقارير الرسمية</td><td>حقول فارغة مع وسم «يحتاج بيانات»</td><td><span class="badge b-warn">مطلوب</span></td></tr>
+          <tr><td>بيانات منظومة الإيصال الإلكتروني</td><td>إرسال الإيصالات</td><td>محوّل تجريبي، الوحدة BLOCKED</td><td><span class="badge b-warn">مطلوب</span></td></tr>
+          <tr><td>حالة التسجيل في التتبّع الدوائي</td><td>مسلسلات وملصقات</td><td>حقول جاهزة، التفعيل مؤجل</td><td><span class="badge b-warn">مطلوب</span></td></tr>
+          <tr><td>عدد الفروع والطرفيات في كل فرع</td><td>تخطيط الأجهزة والترقيم</td><td>فرع واحد، طرفيتان</td><td><span class="badge b-plain">افتراضي</span></td></tr>
+          <tr><td>قائمة الموردين الرئيسيين</td><td>المشتريات والنواقص</td><td>موردون تجريبيون موسومون</td><td><span class="badge b-plain">افتراضي</span></td></tr>
+          <tr><td>سياسة الإرجاع للعملاء</td><td>قواعد المرتجع</td><td>إرجاع خلال مدة تحددها، وبشرط سلامة الدفعة</td><td><span class="badge b-plain">افتراضي</span></td></tr>
+          <tr><td>هل تبيع أصنافًا رقابية</td><td>سجل رقابي وترقيم مستقل</td><td>مُفعَّل ومخفي حتى التأكيد</td><td><span class="badge b-plain">افتراضي</span></td></tr>
+          <tr><td>موديلات الطابعات</td><td>اختبار ESC/POS والعرض</td><td>80 ملم حرارية + طباعة متصفح</td><td><span class="badge b-plain">افتراضي</span></td></tr>
+          <tr><td>بيانات النظام الحالي للترحيل</td><td>نقل الأصناف والأرصدة والذمم</td><td>مستورد CSV بمراجعة قبل التطبيق</td><td><span class="badge b-plain">لاحقًا</span></td></tr>
+          <tr><td>مزوّد الرسائل والواتساب</td><td>التذكير والإشعارات</td><td>محوّل قابل للتبديل، معطّل افتراضيًا</td><td><span class="badge b-plain">لاحقًا</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SOURCES ================= -->
+<section id="sources">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">16</span>
+      <div>
+        <h2>المصادر</h2>
+        <p class="sec-sub">كل ما ورد في القسم 02 و03 يمكن تتبعه إلى واحدة من هذه الصفحات. ما لم يكن هنا، لم أدّعِه.</p>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <h4>مصر</h4>
+        <ul class="small" style="margin:.4rem 0 0">
+          <li><a href="https://bconnect-egypt.com/pages/pos.html" target="_blank" rel="noopener">B-Connect — صفحات المنتج</a> <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span></li>
+          <li><a href="https://www.elmalakrx.com/blog/2010/12/b-connect-software-evaluation/" target="_blank" rel="noopener">مراجعة مستخدم لبرنامج B-Connect/e-Plus (2010)</a> <span class="badge b-unverified"><span class="d"></span>قديم</span></li>
+          <li><a href="https://pharmasync.app/ar/blog/pharmacy-software-comparison-egypt/" target="_blank" rel="noopener">فارما سينك — مقارنة برامج الصيدليات في مصر</a> <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span></li>
+          <li><a href="https://dawatech.com/en/erp" target="_blank" rel="noopener">dawaTech ERP</a> <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span></li>
+          <li><a href="https://www.yodawy.com/" target="_blank" rel="noopener">Yodawy</a> <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span></li>
+          <li><a href="https://eta.gov.eg/ar/content/qrarat-alalzam-baltaml-balaysal-alalktrwny" target="_blank" rel="noopener">مصلحة الضرائب المصرية — قرارات الإلزام بالإيصال الإلكتروني</a> <span class="badge b-confirmed"><span class="d"></span>مؤكد</span></li>
+          <li><a href="https://www.edaegypt.gov.eg/media/qymmg5az/gl-cip-ppmma-001_en-2026.pdf" target="_blank" rel="noopener">هيئة الدواء المصرية — دليل نظام التتبّع الدوائي</a> <span class="badge b-confirmed"><span class="d"></span>مؤكد</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>الخليج والعالم</h4>
+        <ul class="small" style="margin:.4rem 0 0">
+          <li><a href="https://www.nupco.com/en/wasfaty-an-open-opportunity-for-all-pharmacy-owners/" target="_blank" rel="noopener">NUPCO — Wasfaty</a> <span class="badge b-confirmed"><span class="d"></span>مؤكد</span></li>
+          <li><a href="https://portal.nphies.sa/ig/usecase-claims.html" target="_blank" rel="noopener">Nphies — Claim Submission</a> <span class="badge b-confirmed"><span class="d"></span>مؤكد</span></li>
+          <li><a href="https://www.instahms.com/blog/insta-hms-with-riayati-integrations" target="_blank" rel="noopener">Riayati — شرح تكامل (مصدر ثانوي)</a> <span class="badge b-unverified"><span class="d"></span>ثانوي</span></li>
+          <li><a href="https://www.ehs.com.jo/electronic-services/my-hakeem-mobile-application" target="_blank" rel="noopener">EHS — My Hakeem</a> <span class="badge b-confirmed"><span class="d"></span>مؤكد</span></li>
+          <li><a href="https://play.google.com/store/apps/details?id=com.nahdi.main&amp;hl=en" target="_blank" rel="noopener">Google Play — Nahdi</a> <span class="badge b-confirmed"><span class="d"></span>مؤكد</span></li>
+          <li><a href="https://epicsupport.sites.uiowa.edu/epic-resources/willow-inpatient-pharmacy" target="_blank" rel="noopener">Epic Willow Inpatient</a> <span class="badge b-confirmed"><span class="d"></span>توثيق مؤسسي</span></li>
+          <li><a href="https://www.mckesson.com/pharmacy-technology/solutions-software/pharmacy-management-software/enterpriserx-pharmacy-management-system/" target="_blank" rel="noopener">McKesson EnterpriseRx</a> <span class="badge b-vendor"><span class="d"></span>ادعاء شركة</span></li>
+          <li><a href="https://www.g2.com/products/pioneerrx/reviews" target="_blank" rel="noopener">G2 — PioneerRX reviews</a> <span class="badge b-confirmed"><span class="d"></span>مراجعات</span></li>
+          <li><a href="https://www.capterra.com/p/106390/BestRxWin/reviews/" target="_blank" rel="noopener">Capterra — BestRx reviews</a> <span class="badge b-confirmed"><span class="d"></span>مراجعات</span></li>
+          <li><a href="https://www.cms.gov/medicare/regulations-guidance/electronic-prescribing/adopted-standard-and-transactions" target="_blank" rel="noopener">CMS — NCPDP SCRIPT standards</a> <span class="badge b-confirmed"><span class="d"></span>مؤكد</span></li>
+          <li><a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32016R0161" target="_blank" rel="noopener">EU 2016/161 — safety features</a> <span class="badge b-confirmed"><span class="d"></span>مؤكد</span></li>
+          <li><a href="https://www.who.int/docs/default-source/medicines/norms-and-standards/guidelines/distribution/trs1025-annex7-(1).pdf" target="_blank" rel="noopener">WHO TRS 1025 Annex 7</a> <span class="badge b-confirmed"><span class="d"></span>مؤكد</span></li>
+          <li><a href="https://docs.powersync.com/resources/architecture-guides/offline-first-pos" target="_blank" rel="noopener">PowerSync — Offline-First POS Architecture</a> <span class="badge b-confirmed"><span class="d"></span>مرجع تقني</span></li>
+        </ul>
+      </div>
+    </div>
+    <p class="tiny" style="margin-top:16px">درجة «مؤكد» تعني أن المصدر أولي أو مراجعة منشورة على منصة تحقق، ولا تعني أننا جرّبنا المنتج. درجة «ادعاء شركة» تعني أن الرقم أو الميزة من المورّد نفسه.</p>
+  </div>
+</section>
+</main>
+
+<footer style="border-top:1px solid var(--line);padding:30px 0 50px;background:var(--paper-2)">
+  <div class="wrap" style="display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center">
+    <div>
+      <div style="font-weight:600">pharma — خطة التنفيذ</div>
+      <div class="tiny">مستودع <a href="https://github.com/moh222salah/pharma" target="_blank" rel="noopener">moh222salah/pharma</a> · المستند المصدري <code>plan/PLAN.md</code></div>
+    </div>
+    <div class="tiny" style="text-align:end">بلا تواريخ. مراحل وبوابات. كل ادعاء بمصدره.<br>هذه الخطة قابلة للنقض بكلمة واحدة من المالك.</div>
+  </div>
+</footer>
+
+<!-- ================= ENGLISH BRIEF ================= -->
+<div id="enBrief" hidden dir="ltr" style="max-width:900px;margin:0 auto;padding:40px 20px 80px">
+  <div class="eyebrow">pharma · technical plan · English brief</div>
+  <h1 style="font-size:clamp(1.8rem,4vw,2.8rem);margin:.4rem 0 1rem">A pharmacy system that keeps selling when the line is dead</h1>
+  <p class="lead">The Arabic document is the authoritative version and holds the full detail. This brief is a condensed translation for reading quickly, plus the five decisions the plan takes on the owner's behalf.</p>
+  <p class="tiny" style="border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--paper-2)">Evidence grades used across the document: <b>confirmed</b> means a primary source, an official body, or a published verified review; <b>company claim</b> means the vendor's own numbers; <b>unverified</b> means no independent source was found and the item is treated as an open question, never as fact.</p>
+
+  <h2 style="margin-top:2rem">The five decisions</h2>
+  <ol>
+    <li><b>A local database on every terminal, and the sale never waits for the network.</b> Cloud-only tills stop selling when the connection drops, which is the first complaint the Egyptian market raises and the first failure mode in offline POS literature. Reads and writes go to the device only; sync is a background service.</li>
+    <li><b>Stock is a movement ledger, not an editable number.</b> Two devices overwriting a quantity corrupts the count silently. Every change is a movement with a cause, an actor, and a time; the quantity is a sum.</li>
+    <li><b>Batch and expiry are mandatory, and dispensing is FEFO.</b> General cashiers sell a product without a batch, so expiry moves to a spreadsheet and medicine dies on the shelf. The Egyptian regulator now links every pack to a serial, a batch, and an expiry, so this is no longer optional detail.</li>
+    <li><b>One branch in operation, multi-branch in the schema from day one.</b> The data model is branch-aware from the first migration, but operation and testing start on one branch, and branches open after sync proves itself on real data.</li>
+    <li><b>E-receipt and drug traceability sit behind a queue.</b> Both need external registration. Wiring them into the sale path means an outage stops the till. Each gets an adapter with retries and visible status; the paper receipt always prints.</li>
+  </ol>
+
+  <h2 style="margin-top:2rem">What the market actually does</h2>
+  <p>I read the vendors' own product pages, published user reviews, and regulator documents. There is no published market-share figure and no independent review base for the Egyptian products, so this document contains no ranking and no "best of" list.</p>
+  <ul>
+    <li><b>B-Connect (Egypt, ePlus / eChain)</b> — dispensing with alternatives, expiry alerts, supplier reordering, customer debt, multi-branch transfers. Claims 16,000+ terminals, 120+ warehouses, 99.9% uptime (company claim). A 2010 user review praises its B2B link to the United Pharmacists Company and role permissions, and criticises a mandatory monthly fee that disables the program when unpaid, a heavy multi-hour install, weak contract management, and no manual.</li>
+    <li><b>PharmaSync (Egypt)</b> — Windows, offline-first, 5,000 EGP/year plus mobile POS per device (company claim). Its own market comparison names the three shapes in the market and the core test: "if the internet drops at 7pm, can we still sell and deduct stock?"</li>
+    <li><b>dawaTech (Egypt / Saudi / Jordan)</b> — cloud ERP with batch and expiry, near-expiry flags at 6/3/1 months with an action attached, distributor catalogues, and SFDA/EDA/JFDA reports (company claim).</li>
+    <li><b>Yodawy (Egypt)</b> — pharmacy benefit manager for insurers and TPAs, not a till. It shows where the money moves, which is why claims are designed as a separate layer.</li>
+    <li><b>Wasfaty (Saudi)</b> — national e-prescription linking public hospitals to community pharmacies, with accreditation requirements (official NUPCO source).</li>
+    <li><b>Nphies (Saudi)</b> — claims exchange where responses are real-time, queued, or pended for polling (official implementation guide). Claims must therefore be state machines, never blocking screens.</li>
+    <li><b>Riayati (UAE)</b> and <b>Hakeem / My Hakeem (Jordan)</b> — national exchange and national EHR, the latter reporting 128,901 monthly-medication deliveries in 2026 and computing quantities from the last dispensing date.</li>
+    <li><b>Epic Willow, McKesson EnterpriseRx, PioneerRX, BestRx</b> — the global references. Willow shows that every step needs a state and an owner. EnterpriseRx shows the cost of full hosting. PioneerRX reviews complain about support disappearing for seven weeks on a messaging outage and about unreadable reporting. BestRx reviews give the most useful detail: missing receiving and transferring pharmacist names, no OTC report by supplier and date range, prescription numbering not separated by controlled schedule, weak receivables.</li>
+    <li><b>Standards</b> — Egypt's EDA traceability guideline (serial, GTIN, batch, expiry, Data Matrix), the Egyptian Tax Authority e-receipt mandate, NCPDP SCRIPT, EU 2016/161, WHO TRS 1025 Annex 7, and PowerSync's offline POS architecture guide.</li>
+  </ul>
+
+  <h2 style="margin-top:2rem">What pharma must avoid</h2>
+  <p>Fourteen failures, each mapped to a design rule: selling stops with the network; a subscription lapse kills the program; a heavy install needs a strong PC; sales do not deduct stock; expiry lives in a spreadsheet; two branches fight over one unit; receivables are missing; a shift closes without detail; no manual, so support is the only way to learn; reports are unnavigable; support vanishes during an outage; document numbering is not separated by type or schedule; transfer pharmacist names are not recorded; e-receipt is a fragile manual path. Each one has a concrete answer in section 03 of the Arabic document, and a test in phase P6.</p>
+
+  <h2 style="margin-top:2rem">Architecture and sync</h2>
+  <p>A Next.js PWA on the till with IndexedDB, a service worker, and an append-only outbox. The server is Next.js route handlers plus Postgres, with background jobs, a hash-chained audit log, and adapters for e-receipt, traceability, messaging, and later insurance claims. External services sit behind queues and can never block a sale, a print, or a shift close.</p>
+  <p>The outbox carries one operation per sale with a device-generated UUIDv7, a per-device sequence, a shift id, and a device signature. Uploads are idempotent on <code>op_id</code>; an operation leaves the queue only after an explicit ack; retries back off from 2s to an hour and then surface as stuck. Conflicts are resolved by rule, not by last write: stock is per-branch movements; a same-branch oversell completes and raises a count task; prices are copied onto the sale line and never re-priced; a shift close is a local fact that the server recomputes and stores with its variance; customer balances are additive; catalogue edits carry a version and a stale edit is rejected with a diff. A device that dies mid-shift cannot have written a sale without its queue entry, because both are written in one transaction.</p>
+
+  <h2 style="margin-top:2rem">Modules, roles, and phases</h2>
+  <p>Twelve modules: till, stock and batches, purchasing and suppliers, prescriptions and customers, shifts and cash, returns and write-offs, inter-branch transfers, eight fixed reports plus one builder, administration, e-receipt and traceability, printing and labels, and the audit trail. Seven roles from owner to auditor, authorised on the server from branch memberships, never from the interface.</p>
+  <p>Six phases with no dates: foundation and decisions (G0–G1), vertical slice with a working till on a real database (G2), complete single-branch build (G3), multi-branch and hard sync with chaos tests (G3–G4), integration and compliance (G4), hardening and handover (G4–G5). Each phase closes on written acceptance criteria, not on a date.</p>
+
+  <h2 style="margin-top:2rem">What the owner must supply</h2>
+  <p>Trade name and licence, tax registration, e-receipt credentials, traceability registration status, branch and terminal counts, main suppliers, the customer return policy, whether controlled items are sold, printer models, and any data to migrate. Every one has a working default and is logged in <code>CONTENT_NEEDS.md</code>. Nothing commercial is invented.</p>
+
+  <p class="tiny" style="margin-top:2rem"><a href="https://github.com/moh222salah/pharma" target="_blank" rel="noopener">github.com/moh222salah/pharma</a> · source document <code>plan/PLAN.md</code> · Arabic version is authoritative.</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var root=document.documentElement;
+  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- responsive table labels ---------- */
+  Array.prototype.slice.call(document.querySelectorAll("table")).forEach(function(t){
+    var hs=Array.prototype.slice.call(t.querySelectorAll("thead th")).map(function(th){return th.textContent.trim()});
+    Array.prototype.slice.call(t.querySelectorAll("tbody tr")).forEach(function(tr){
+      Array.prototype.slice.call(tr.children).forEach(function(td,i){
+        var l=hs[i]||"";if(l==="#")l="البند";
+        td.setAttribute("data-label",l);
+      });
+    });
+  });
+
+  /* ---------- role matrix mobile cards ---------- */
+  (function(){
+    var t=document.getElementById("roleTable"),box=document.getElementById("roleCardsMobile");
+    if(!t||!box)return;
+    var heads=Array.prototype.slice.call(t.querySelectorAll("thead th")).map(function(h){return h.textContent.trim()});
+    var rows=Array.prototype.slice.call(t.querySelectorAll("tbody tr"));
+    for(var c=1;c<heads.length;c++){
+      var card=document.createElement("div");card.className="rc";
+      var h=document.createElement("h4");h.textContent=heads[c];card.appendChild(h);
+      var ul=document.createElement("ul");
+      rows.forEach(function(tr){
+        var cells=tr.children;if(!cells[c])return;
+        var v=cells[c].textContent.trim();if(v==="—"||!v)return;
+        var li=document.createElement("li");
+        li.innerHTML=cells[0].textContent.trim()+(v==="★"?' <span class="star">· بموافقة</span>':'');
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);box.appendChild(card);
+    }
+  })();
+
+  /* ---------- theme ---------- */
+  var themeBtn=document.getElementById("themeBtn");
+  function setTheme(t){root.setAttribute("data-theme",t);try{localStorage.setItem("pharma-theme",t)}catch(e){}}
+  try{var st=localStorage.getItem("pharma-theme");if(st){setTheme(st)}else if(window.matchMedia("(prefers-color-scheme: dark)").matches){setTheme("dark")}}catch(e){}
+  if(themeBtn){themeBtn.addEventListener("click",function(){setTheme(root.getAttribute("data-theme")==="dark"?"light":"dark")})}
+
+  /* ---------- language ---------- */
+  var langBtn=document.getElementById("langBtn");
+  var mainEl=document.querySelector("main");
+  var footEl=document.querySelector("footer");
+  var navEl=document.getElementById("nav");
+  var brief=document.getElementById("enBrief");
+  function setLang(l){
+    root.setAttribute("data-lang",l);
+    if(l==="en"){
+      root.setAttribute("lang","en");root.setAttribute("dir","ltr");
+      if(mainEl)mainEl.hidden=true;if(footEl)footEl.hidden=true;if(navEl)navEl.hidden=true;
+      if(brief)brief.hidden=false;if(langBtn)langBtn.textContent="AR";
+    }else{
+      root.setAttribute("lang","ar");root.setAttribute("dir","rtl");
+      if(mainEl)mainEl.hidden=false;if(footEl)footEl.hidden=false;if(navEl)navEl.hidden=false;
+      if(brief)brief.hidden=true;if(langBtn)langBtn.textContent="EN";
+    }
+    try{localStorage.setItem("pharma-lang",l)}catch(e){}
+  }
+  if(langBtn){langBtn.addEventListener("click",function(){setLang(root.getAttribute("data-lang")==="en"?"ar":"en")})}
+  try{if(localStorage.getItem("pharma-lang")==="en"){setLang("en")}}catch(e){}
+
+  /* ---------- progress ---------- */
+  var prog=document.getElementById("progress");
+  function onScroll(){
+    if(!prog)return;
+    var h=document.body.scrollHeight-window.innerHeight;
+    prog.style.width=(h>0?(window.scrollY/h)*100:0)+"%";
+  }
+  window.addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+  /* ---------- scrollspy ---------- */
+  var links=Array.prototype.slice.call(document.querySelectorAll(".nav a"));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute("href"))}).filter(Boolean);
+  function spy(){
+    var y=window.scrollY+window.innerHeight*0.35, cur=secs[0];
+    secs.forEach(function(sec){ if(sec && sec.offsetTop<=y) cur=sec; });
+    links.forEach(function(a){a.classList.toggle("active",cur && a.getAttribute("href")==="#"+cur.id)});
+  }
+  window.addEventListener("scroll",spy,{passive:true});spy();
+
+  /* ---------- tabs ---------- */
+  var tabs=Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  tabs.forEach(function(t){
+    t.addEventListener("click",function(){
+      var group=t.closest('[role="tablist"]');
+      Array.prototype.slice.call(group.querySelectorAll('[role="tab"]')).forEach(function(x){
+        x.setAttribute("aria-selected",x===t?"true":"false");
+        var p=document.getElementById(x.getAttribute("aria-controls"));if(p)p.hidden=(x!==t);
+      });
+    });
+  });
+
+  /* ---------- W table filter ---------- */
+  var fchips=Array.prototype.slice.call(document.querySelectorAll("#wFilters .fchip"));
+  fchips.forEach(function(c){
+    c.addEventListener("click",function(){
+      fchips.forEach(function(x){x.setAttribute("aria-pressed",x===c?"true":"false")});
+      var f=c.getAttribute("data-f");
+      Array.prototype.slice.call(document.querySelectorAll("#wBody tr")).forEach(function(tr){
+        tr.style.display=(f==="all"||tr.getAttribute("data-f")===f)?"":"none";
+      });
+    });
+  });
+
+  /* ---------- module search ---------- */
+  var ms=document.getElementById("modSearch");
+  if(ms){ms.addEventListener("input",function(){
+    var q=ms.value.trim();
+    Array.prototype.slice.call(document.querySelectorAll("#modList details")).forEach(function(d){
+      d.style.display=(!q||d.textContent.indexOf(q)>-1)?"":"none";
+    });
+  })}
+
+  /* ---------- architecture nodes ---------- */
+  var nodes={
+    till:{t:"شاشة الكاشير",g:"محلي",b:"تقرأ وتكتب من قاعدة الجهاز فقط. لا تنتظر شبكة ولا سيرفر. تعرض حالة الاتصال وحجم الطابور في شريط ثابت. كل زر فيها ينتهي عند حدود الجهاز."},
+    localdb:{t:"قاعدة الجهاز",g:"محلي",b:"IndexedDB: كتالوج، دفعات، عملاء، إعدادات، فواتير هذا الجهاز، طابور. تُكتب الفاتورة والطابور في معاملة واحدة، فلا توجد فاتورة بلا طابور."},
+    outbox:{t:"طابور الإرسال",g:"محلي",b:"سجل عمليات للكتابة فقط، بمعرّف UUIDv7 وتسلسل لكل جهاز. لا تُحذف عملية قبل إقرار السيرفر. هو الحدود بين ما يجب أن يحدث الآن وما يمكن أن يحدث بعد دقيقة."},
+    print:{t:"الطباعة",g:"محلي",b:"وكيل طباعة محلي لـ ESC/POS يرسم العربية كصورة نقطية، مع بديل طباعة المتصفح. طابور مهام ينتظر الطابعة المطفأة بدل إفشال الفاتورة."},
+    sync:{t:"عامل المزامنة",g:"محلي",b:"يرفع العمليات بالترتيب، ويستقبل التغييرات بمؤشر (cursor)، ويعيد المحاولة بمؤخّر متزايد. لا يعدّل أي بيانات تشغيلية محليًا دون إقرار."},
+    api:{t:"واجهة API",g:"سيرفر",b:"تتحقق من الجهاز الموقّع، ومن العضوية والدور والفرع، ومن صحة الحمولة بـ Zod، ثم تكتب العملية في معاملة واحدة. لا مسار بيع مباشر من المتصفح."},
+    pg:{t:"قاعدة البيانات",g:"سيرفر",b:"Postgres مع migrations في المستودع. حركات المخزون وسجل التدقيق للكتابة فقط. لقطات يومية لتسريع التقارير."},
+    jobs:{t:"مهام خلفية",g:"سيرفر",b:"طابور مهام لكل ما هو خارجي: إيصال إلكتروني، تتبّع، رسائل، تقارير ثقيلة. كل مهمة لها حالة ومحاولات وسجل."},
+    audit:{t:"سجل التدقيق",g:"سيرفر",b:"سلسلة تجزئة: كل حدث يحمل تجزئة السابق. لا حذف ولا تعديل، والتصحيح حدث جديد. تصدير موقّع للفحص."},
+    admin:{t:"لوحة الإدارة",g:"سيرفر",b:"فروع، طرفيات، مستخدمون، أدوار، ترقيم، قوالب، تقارير. لا تبيع ولا تمسّ مسار الكاشير."},
+    eta:{t:"الإيصال الإلكتروني",g:"خارجي",b:"محوّل بحالات: معلّق، مُرسل، مرفوض بسببه. انقطاعه لا يمنع بيعًا ولا طباعة، والمعلّق يظهر في تقرير لا يُخفى."},
+    eda:{t:"التتبّع الدوائي",g:"خارجي",b:"مسلسل لكل علبة، باركود Data Matrix، وتجميع. جاهز للتفعيل عند تسجيل الصيدلية، ومؤجل بلا ادعاء تشغيل."},
+    msg:{t:"الرسائل والتذكير",g:"خارجي",b:"مزوّد قابل للتبديل خلف طابور. التذكير مبني على آخر صرف لكل دواء مزمن، لا على تخمين."},
+    claims:{t:"مطالبات التأمين",g:"لاحقًا",b:"نفس نمط الحالات: مسودة، مُرسلة، معلّقة، مقبولة جزئيًا، مرفوضة، مُسترجعة. لا شاشة تنتظر ردًا."},
+    backup:{t:"النسخ الاحتياطي",g:"سيرفر",b:"نسخة يومية منطقية، ونسخة أسبوعية خارج الموقع، واختبار استرجاع موثّق. نسخة لم تُختبر ليست نسخة."}
+  };
+  var ndTitle=document.getElementById("ndTitle"),ndBody=document.getElementById("ndBody"),ndTag=document.getElementById("ndTag");
+  function showNode(k){
+    var n=nodes[k];if(!n)return;
+    ndTitle.textContent=n.t;ndBody.textContent=n.b;ndTag.textContent=n.g;
+    Array.prototype.slice.call(document.querySelectorAll(".node rect")).forEach(function(r){r.style.stroke=""});
+    var g=document.querySelector('.node[data-node="'+k+'"] rect');if(g){g.style.stroke="var(--jade)";g.style.strokeWidth="2.5"}
+  }
+  Array.prototype.slice.call(document.querySelectorAll(".node")).forEach(function(g){
+    g.addEventListener("click",function(){showNode(g.getAttribute("data-node"))});
+    g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();showNode(g.getAttribute("data-node"))}});
+  });
+  var archCards=document.getElementById("archCards");
+  function buildArchCards(){
+    if(!archCards||archCards.dataset.built)return;
+    Object.keys(nodes).forEach(function(k){
+      var b=document.createElement("button");
+      b.type="button";b.className="iconbtn";
+      b.style.cssText="justify-content:space-between;width:100%;text-align:start;padding:9px 12px;height:auto";
+      b.innerHTML='<span>'+nodes[k].t+'</span><span class="badge b-plain" style="font-size:.64rem">'+nodes[k].g+'</span>';
+      b.addEventListener("click",function(){showNode(k)});
+      archCards.appendChild(b);
+    });
+    archCards.dataset.built="1";
+  }
+  function layoutArch(){
+    var svg=document.querySelector(".arch-svg");
+    if(!svg||!archCards)return;
+    if(window.innerWidth<820){svg.style.display="none";archCards.style.display="grid";buildArchCards()}
+    else{svg.style.display="block";archCards.style.display="none"}
+  }
+  layoutArch();window.addEventListener("resize",layoutArch);
+  showNode("till");
+
+  /* ---------- sync simulator ---------- */
+  var qEl=document.getElementById("simQueue"),sEl=document.getElementById("simServer"),
+      netEl=document.getElementById("simNet"),srvEl=document.getElementById("simSrv"),
+      dFoot=document.getElementById("simDeviceFoot"),sFoot=document.getElementById("simServerFoot"),
+      note=document.getElementById("simNote");
+  var state={queue:[],server:[],online:false,n:0,closed:false,busy:false};
+  function badge(txt,cls){return '<span class="badge '+cls+'" style="font-size:.66rem"><span class="d"></span>'+txt+'</span>'}
+  function render(){
+    qEl.innerHTML=state.queue.map(function(o){
+      var cls=o.st==="acked"?"b-confirmed":(o.st==="sending"?"b-vendor":"b-warn");
+      var lbl=o.st==="acked"?"تم":(o.st==="sending"?"يُرسل":"في الانتظار");
+      return '<li style="display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line-soft);border-radius:9px;padding:8px 10px;background:var(--card);font-size:.82rem"><span><b style="font-family:var(--mono);font-size:.74rem;color:var(--muted)">#'+o.seq+'</b> '+o.label+'<br><span class="tiny">'+o.detail+'</span></span>'+badge(lbl,cls)+'</li>';
+    }).join("");
+    sEl.innerHTML=state.server.map(function(o){
+      return '<li style="display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line-soft);border-radius:9px;padding:8px 10px;background:var(--card);font-size:.82rem"><span>'+o.label+'<br><span class="tiny">op_id …'+o.id+'</span></span>'+badge("محفوظ","b-confirmed")+'</li>';
+    }).join("");
+    var pending=state.queue.filter(function(o){return o.st!=="acked"}).length;
+    dFoot.textContent=pending?("الطابور: "+pending+" عملية لم تُرسل. الفواتير مطبوعة ومرئية للعميل."):"الطابور فارغ.";
+    sFoot.textContent=state.server.length?("العمليات المستلمة: "+state.server.length+". سجل المزامنة يحتفظ بكل op_id."):"لم يصل شيء بعد.";
+  }
+  function addOp(label,detail){
+    state.n++;
+    state.queue.push({seq:1000+state.n,label:label,detail:detail,st:"queued",id:"018f"+(100000+state.n*37).toString(16)});
+    render();
+  }
+  document.getElementById("simSell").addEventListener("click",function(){
+    if(state.busy)return;
+    var items=[["بيع #1042 · 3 أصناف","باراسيتامول ×2، أوميبرازول ×1، 87.50 ج.م"],
+               ["بيع #1043 · صنف واحد","أموكسيسيلين 500 ×1، 42.00 ج.م"],
+               ["بيع #1044 · عميل آجل","فيتامين د ×1، 130.00 ج.م · آجل"]];
+    var it=items[state.n%3];
+    addOp(it[0],it[1]);
+    if(state.online){note.innerHTML="الشبكة موجودة الآن: العملية تُرسل فورًا في الخلفية، والشاشة لا تنتظرها.";drain()}
+    else{note.innerHTML="بلا شبكة: العملية في الطابور، والفاتورة مطبوعة، والمخزون خُصم محليًا. لو أُغلق المتصفح الآن، العملية تبقى في الطابور."}
+  });
+  document.getElementById("simClose").addEventListener("click",function(){
+    if(state.busy||state.closed)return;
+    state.closed=true;
+    addOp("إقفال وردية #12","إجمالي 1,240.00 · نقدي معدود 1,240.00 · فرق 0.00");
+    note.innerHTML="الإقفال حدث محلي: أُقفلت الوردية وطُبع إيصال الإقفال بلا شبكة. عند المزامنة يعيد السيرفر الحساب ويحفظ الرقمين.";
+    if(state.online)drain();
+  });
+  function drain(){
+    if(state.busy)return;
+    var pending=state.queue.filter(function(o){return o.st==="queued"});
+    if(!pending.length){return}
+    state.busy=true;
+    var i=0;
+    (function step(){
+      if(i>=pending.length){state.busy=false;finish();return}
+      var o=pending[i];o.st="sending";render();
+      setTimeout(function(){
+        o.st="acked";
+        state.server.push({label:o.label,id:o.id});
+        render();i++;
+        if(i<pending.length)setTimeout(step,reduce?0:260);
+        else{state.busy=false;finish()}
+      },reduce?0:520);
+    })();
+  }
+  function finish(){
+    var acked=state.queue.filter(function(o){return o.st==="acked"});
+    if(!acked.length)return;
+    note.innerHTML="العمليات المستلمة: "+acked.length+". السيرفر يطبّق كل <code>op_id</code> مرة واحدة فقط: إعادة إرسال نفس العملية لا تُنشئ فاتورة ثانية ولا خصمًا مزدوجًا.<br><br><b>حالة تعارض واقعية:</b> في نفس الدقيقة باع فرع آخر الصنف الأخير. لا يُصحَّح رقم أي فرع؛ كل فرع كتب حركته، وظهرت مهمة جرد باسم من باع ومتى، وبقيت الكمية السالبة ظاهرة حتى تُسوّى.";
+  }
+  document.getElementById("simOnline").addEventListener("click",function(){
+    if(state.online)return;
+    state.online=true;
+    netEl.className="badge b-confirmed";netEl.innerHTML='<span class="d"></span>متصل';
+    srvEl.className="badge b-plain";srvEl.textContent="يستقبل";
+    if(!state.queue.length){note.textContent="لا يوجد ما يُرسل. اضغط «بِع بلا شبكة» أولًا.";return}
+    note.textContent="عادت الشبكة. عامل المزامنة يرفع الطابور بالترتيب:";
+    drain();
+  });
+  document.getElementById("simReset").addEventListener("click",function(){
+    state={queue:[],server:[],online:false,n:0,closed:false,busy:false};
+    netEl.className="badge b-warn";netEl.innerHTML='<span class="d"></span>بدون شبكة';
+    srvEl.className="badge b-plain";srvEl.textContent="بانتظار";
+    note.textContent="";render();
+  });
+  render();
+
+  /* ---------- FEFO / FIFO ---------- */
+  var fefoBtn=document.getElementById("btnFefo"),fifoBtn=document.getElementById("btnFifo");
+  var rows=Array.prototype.slice.call(document.querySelectorAll("#fefoBody tr"));
+  var fefoNote=document.getElementById("fefoNote");
+  function pick(mode){
+    var best=null;
+    rows.forEach(function(r){
+      r.style.background="";r.querySelector(".verdict").textContent="—";
+      var key=mode==="fefo"?r.getAttribute("data-exp"):r.getAttribute("data-in");
+      if(!best||key<best.key){best={r:r,key:key}}
+    });
+    if(best){
+      best.r.style.background="color-mix(in srgb, var(--jade) 10%, transparent)";
+      best.r.querySelector(".verdict").innerHTML='<b style="color:var(--jade)">يُصرف أولًا</b>';
+    }
+    fefoBtn.setAttribute("aria-selected",mode==="fefo"?"true":"false");
+    fifoBtn.setAttribute("aria-selected",mode==="fifo"?"true":"false");
+    if(mode==="fefo"){
+      fefoNote.innerHTML="<b>FEFO:</b> النظام يختار <b>B-4471</b> لأن صلاحيتها أقرب (30 نوفمبر 2026) حتى لو وصلت بعد غيرها. هذا ما يمنع أن ينتهي الدواء على الرف بينما تُصرف دفعة أحدث.";
+    }else{
+      fefoNote.innerHTML="<b>FIFO:</b> النظام يختار <b>B-3902</b> لأنها وصلت أولًا (11 سبتمبر 2026) رغم أن صلاحيتها 2027. النتيجة: تبقى B-4471 قريبة الانتهاء على الرف، وهذا هو الخطأ الذي نمنعه.";
+    }
+  }
+  fefoBtn.addEventListener("click",function(){pick("fefo")});
+  fifoBtn.addEventListener("click",function(){pick("fifo")});
+  pick("fefo");
+
+  /* ---------- audit ---------- */
+  var events=[
+    {t:"تعديل سعر بيع",who:"مدير فرع · أحمد م.",when:"اليوم 18:04",ent:"products#8812",from:"46.00",to:"49.00",prev:"9f2c…a41",hash:"c71b…0de"},
+    {t:"إلغاء فاتورة بعد الطبع",who:"مدير فرع · أحمد م.",when:"اليوم 17:52",ent:"sales#1041",from:"مكتملة",to:"ملغاة (سبب: خطأ صنف)",prev:"4d18…77b",hash:"9f2c…a41"},
+    {t:"تسوية جرد",who:"أمين مخزن · سامي ع.",when:"اليوم 16:20",ent:"batches#B-4471",from:"6",to:"5",prev:"1a05…3c9",hash:"4d18…77b"},
+    {t:"صرف دواء رقابي",who:"صيدلي · منى ح.",when:"اليوم 15:11",ent:"prescriptions#P-3391",from:"—",to:"مصروفة",prev:"77e2…b02",hash:"1a05…3c9"}
+  ];
+  var al=document.getElementById("auditList");
+  events.forEach(function(e,i){
+    var b=document.createElement("button");
+    b.type="button";
+    b.style.cssText="display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line-soft);padding:11px 16px;cursor:pointer;font-family:var(--font);font-size:.84rem;color:var(--ink)";
+    b.innerHTML='<span><b>'+e.t+'</b><br><span class="tiny">'+e.who+' · '+e.when+'</span></span><span class="mono" style="font-size:.7rem;color:var(--muted)">'+e.ent+'</span>';
+    b.addEventListener("click",function(){
+      document.getElementById("adTitle").textContent=e.t;
+      document.getElementById("adBody").innerHTML='<b>'+e.who+'</b> · '+e.when+'<br>الكيان: <code>'+e.ent+'</code><br>قبل: '+e.from+' ← بعد: '+e.to;
+      document.getElementById("adHash").textContent="prev_hash: "+e.prev+"\nhash:      "+e.hash+"\nhash = sha256(prev_hash + canonical(event))";
+    });
+    al.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>
