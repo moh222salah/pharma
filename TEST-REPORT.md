@@ -44,6 +44,7 @@ nothing from a test run appears on the owner's screens.
 | --- | --- | --- |
 | `chaos.spec.ts` (this phase) | 6 | pass |
 | `survival.spec.ts` (the offline day) | 1 | pass |
+| `integrations.spec.ts` (phase 5) | 4 | pass |
 | `phase0.spec.ts` + `phase2.spec.ts` + `sync.spec.ts` | 16 | pass |
 | `phase3.spec.ts` | 6 | pass |
 | `i18n.spec.ts` + `labels.spec.ts` | 5 | pass |
@@ -75,3 +76,18 @@ Things the tests found and that are now fixed:
   a real radio.
 - Long-running drift: a terminal offline for days, with the catalogue changing under it,
   is not simulated. The cursor and the price-freshness rule are in place for it.
+
+## Phase 5
+
+`tests/integrations.spec.ts`, four scenarios against the live deployment:
+
+1. **Both adapters off.** Two sales complete, a print job is accepted, both documents are
+   waiting in the queue, and draining an adapter that is off sends nothing and says so.
+2. **Adapter turned on.** The queue is sent, both documents end as sent with SBX- references,
+   and the earlier sale carries the smaller serial: the authority gets them in issue order.
+3. **Live adapter with no credentials.** The send fails with `missing_config`, the document
+   stays queued with that reason, and the sale is unaffected.
+4. **The two exports.** The audit CSV carries `sale.create` rows; the regulatory CSV carries a
+   column per item, batch, expiry, tax amount and invoice serial, with rows in it.
+
+Not covered: a real authority endpoint (no credentials from the owner), and a real printer.

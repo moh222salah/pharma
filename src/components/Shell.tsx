@@ -26,6 +26,7 @@ const NAV: NavItem[] = [
   { href: "transfers", key: "nav_transfers", icon: "returns", roles: ["owner", "manager"] },
   { href: "purchases", key: "nav_purchases", icon: "stock", roles: ["owner", "manager"] },
   { href: "reports", key: "nav_reports", icon: "reports", roles: ["owner", "manager"] },
+  { href: "integrations", key: "nav_integrations", icon: "audit", roles: ["owner", "manager"] },
   { href: "print", key: "nav_print", icon: "print", roles: ["owner", "manager", "cashier"] },
   { href: "labels", key: "nav_labels", icon: "print", roles: ["owner", "manager", "cashier"] },
   { href: "customers", key: "nav_customers", icon: "users", roles: ["owner", "manager", "cashier"] },

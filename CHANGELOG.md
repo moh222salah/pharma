@@ -1,5 +1,20 @@
 # Changelog
 
+## Phase 5 — integrations and compliance
+
+- The electronic invoice and the tracking system each get an adapter, a mode (off, sandbox,
+  live) and their own queue. Every sale drops both documents inside its own transaction, so a
+  document cannot be lost and an adapter cannot fail a sale or a print.
+- Sending happens in a separate drain, oldest first; a document that fails keeps its place and
+  its reason instead of being skipped.
+- The live adapter refuses with "the authority's credentials are not set" rather than inventing
+  a receipt number. The sandbox adapter marks its references SBX- so nothing pretends to be an
+  official document.
+- New integrations screen: mode per adapter, queued/sent/failed counts, the queue with each
+  document's status and reason, and the last run.
+- Audit log and regulatory log export as CSV (regulatory carries item, batch, expiry, tax and
+  invoice serial per line).
+
 ## Phase 4 — several branches and hard sync
 
 - Print jobs get a queue number and invoices get a serial, so a cashier can say "الوظيفة 22".

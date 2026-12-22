@@ -52,3 +52,14 @@ Defaults taken while building, each reversible with one word from the owner.
   price the shop already changed.
 - **Availability counts only sellable units.** Expired stock is reported next to it with its
   own number instead of being folded in, so nobody promises a customer an expired box.
+
+## Phase 5
+
+- **The queue is written inside the sale's transaction, and sending is separate.** The plan's
+  bar is that turning an adapter off stops neither a sale nor a print, which only holds if the
+  sale never waits on the authority. A failure while queueing is contained and recorded on the
+  sale rather than thrown, so a defect in this module can never take a sale down with it.
+- **No invented receipt numbers.** Without credentials the live adapter fails with a reason and
+  the document stays queued. The sandbox references are prefixed SBX- and the screen says so.
+- **A failed document keeps its place in the queue.** The authority must receive invoices in
+  the order they were issued, so a failure is retried in place, never skipped ahead.

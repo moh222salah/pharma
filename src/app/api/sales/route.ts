@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
 import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
+import { enqueueInvoice } from "@/lib/integrations";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
 
@@ -235,6 +236,15 @@ export async function POST(req: Request) {
         await c.query(`update sales set customer_id = $2 where id = $1`, [id, customerId]);
       }
       if (priceException) await c.query(`update sales set price_exception = true where id = $1`, [id]);
+      // The invoice and the tracking note are queued in the same transaction as the sale, so a
+      // document can never be lost. A defect in that queueing must never be able to fail a sale
+      // or a receipt, so it is contained here and reported instead of thrown.
+      try {
+        await enqueueInvoice(c, id);
+      } catch (queueErr: any) {
+        await c.query(`update sales set notes = coalesce(notes,'') || ' [integration_queue_failed]' where id = $1`, [id]);
+        console.error("integration queue failed for sale", id, String(queueErr?.message ?? queueErr));
+      }
       return id;
     });
 
