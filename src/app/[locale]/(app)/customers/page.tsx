@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { FilterBox } from "@/components/FilterBox";
+import { ListTools } from "@/components/ListTools";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty } from "@/components/ui";
@@ -30,7 +30,7 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
         subtitle={`${t(safe, "receivables")} ${egp(owing, safe)}`}
         actions={<CustomerPanel locale={safe} />}
       />
-            <FilterBox target="customers" placeholder={t(safe, "search_placeholder")} />
+            <ListTools target="customers" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card overflow-x-auto">
         {customers.length ? (
           <table data-table="customers" className="table min-w-[620px]">

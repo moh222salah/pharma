@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { FilterBox } from "@/components/FilterBox";
+import { ListTools } from "@/components/ListTools";
 import { fmtDateTime } from "@/lib/dates";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -32,7 +32,7 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
     <>
       <PageHeader title={t(safe, "returns_title")} subtitle={t(safe, "find_sale")} />
       <ReturnPanel locale={safe} sales={sales} />
-      <FilterBox target="returns" placeholder={t(safe, "search_placeholder")} />
+      <ListTools target="returns" placeholder={t(safe, "search_placeholder")} locale={safe} />
       {history.length ? (
         <div className="card mt-4 overflow-x-auto">
           <table data-table="returns" className="table">

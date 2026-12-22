@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { FilterBox } from "@/components/FilterBox";
+import { ListTools } from "@/components/ListTools";
 import { requirePage } from "@/lib/guard";
 import { can } from "@/lib/rbac";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -52,7 +52,7 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
           />
         ))}
       </div>
-            <FilterBox target="stock" placeholder={t(safe, "search_placeholder")} />
+            <ListTools target="stock" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card mt-4 overflow-x-auto">
         {batches.length ? (
           <table data-table="stock" className="table min-w-[720px]">

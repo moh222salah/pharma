@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { FilterBox } from "@/components/FilterBox";
+import { ListTools } from "@/components/ListTools";
 import { fmtDateTime } from "@/lib/dates";
 import { requireUser } from "@/lib/api";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -32,7 +32,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
     <>
       <PageHeader title={t(safe, "nav_shifts")} subtitle={`${t(safe, "expected_cash")} · ${t(safe, "variance")}`} />
       <ShiftPanel locale={safe} openShiftId={current[0]?.id ?? null} openingCash={current[0]?.opening_cash ?? "0"} />
-            <FilterBox target="shifts" placeholder={t(safe, "search_placeholder")} />
+            <ListTools target="shifts" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card mt-4 overflow-x-auto">
         {history.length ? (
           <table data-table="shifts" className="table min-w-[720px]">

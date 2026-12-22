@@ -1,5 +1,5 @@
 import { q } from "@/lib/db";
-import { FilterBox } from "@/components/FilterBox";
+import { ListTools } from "@/components/ListTools";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader } from "@/components/ui";
@@ -20,7 +20,7 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
   return (
     <>
       <PageHeader title={t(safe, "users_title")} actions={<UserForm locale={safe} branches={branches} />} />
-            <FilterBox target="users" placeholder={t(safe, "search_placeholder")} />
+            <ListTools target="users" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card overflow-x-auto">
         <table data-table="users" className="table min-w-[640px]">
           <thead><tr><th>{t(safe, "name")}</th><th>{t(safe, "email")}</th><th>{t(safe, "role")}</th><th>{t(safe, "branch")}</th><th>{t(safe, "status")}</th></tr></thead>

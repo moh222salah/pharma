@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FilterBox } from "@/components/FilterBox";
+import { ListTools } from "@/components/ListTools";
 import { fmtDateTime } from "@/lib/dates";
 import { q } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
@@ -26,7 +26,7 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
   return (
     <>
       <PageHeader title={t(safe, "sales_title")} />
-            <FilterBox target="sales" placeholder={t(safe, "search_placeholder")} />
+            <ListTools target="sales" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card overflow-hidden">
         {sales.length ? (
           <table data-table="sales" className="table">

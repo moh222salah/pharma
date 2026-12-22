@@ -92,3 +92,41 @@ test.describe("phase 3 modules", () => {
     expect(page.url()).not.toContain("/ar/users");
   });
 });
+
+test.describe("list tools", () => {
+  test("a list sorts by a column and pages through its rows", async ({ page }) => {
+    await login(page, OWNER, PASS);
+    await page.goto(`${BASE}/ar/stock`);
+    await page.waitForLoadState("networkidle");
+    const counter = page.getByTestId("count-stock");
+    const firstWindow = await counter.innerText();
+    expect(firstWindow).toMatch(/\d+–\d+ \/ \d+/);
+    const pageLabel = await page.getByTestId("page-stock").innerText();
+    expect(pageLabel).toMatch(/1 \/ \d+/);
+
+    const rowsBefore = await page.locator('tr[data-row]:visible').first().innerText();
+    const heads = page.locator("thead th");
+    const count = await heads.count();
+    let expiry = -1;
+    for (let i = 0; i < count; i += 1) {
+      if ((await heads.nth(i).innerText()).includes("الانتهاء")) expiry = i;
+    }
+    expect(expiry, "the expiry column exists").toBeGreaterThanOrEqual(0);
+    // The list already arrives nearest-expiry first, so the first click keeps that
+    // order and the second reverses it: the reverse is the one that must show.
+    await heads.nth(expiry).click();
+    await page.waitForTimeout(200);
+    await heads.nth(expiry).click();
+    await page.waitForTimeout(300);
+    const rowsAfter = await page.locator('tr[data-row]:visible').first().innerText();
+    expect(rowsAfter, "reversing the sort changes the first row").not.toBe(rowsBefore);
+
+    await page.getByTestId("next-stock").click();
+    await page.waitForTimeout(300);
+    expect(await page.getByTestId("page-stock").innerText()).toMatch(/2 \/ \d+/);
+
+    await page.getByTestId("filter-stock").fill("zzzznothing");
+    await page.waitForTimeout(300);
+    expect(await page.getByTestId("count-stock").innerText()).toContain("0");
+  });
+});

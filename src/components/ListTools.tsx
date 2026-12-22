@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { t, type Dict, type Locale } from "@/lib/i18n";
+
+type Row = HTMLTableRowElement;
+
+/**
+ * Everything a list needs: filter as you type, sort by any column, and page through
+ * the result. It works on the rows already in the page, so a few hundred rows answer
+ * as fast as the cashier types and no request is made.
+ */
+export function ListTools({
+  target, placeholder, locale, pageSize = 25,
+}: {
+  target: string;
+  placeholder: string;
+  locale: Locale;
+  pageSize?: number;
+}) {
+  const key = (k: keyof Dict) => t(locale, k);
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<{ col: number; dir: 1 | -1 } | null>(null);
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(pageSize);
+  const [total, setTotal] = useState(0);
+  const [shown, setShown] = useState(0);
+  const wired = useRef(false);
+
+  const rows = useMemo(() => {
+    const table = typeof document === "undefined" ? null : document.querySelector(`[data-table="${target}"]`);
+    return table ? ([...table.querySelectorAll<Row>("tbody tr[data-row]")] as Row[]) : [];
+  }, [target]);
+
+  // Headers sort on click. A column whose cells are mostly numbers or dates sorts by
+  // value, everything else sorts as text, so no screen has to declare its types.
+  useEffect(() => {
+    const table = document.querySelector(`[data-table="${target}"]`);
+    if (!table || wired.current) return;
+    const heads = [...table.querySelectorAll<HTMLTableCellElement>("thead th")];
+    heads.forEach((th, index) => {
+      if (!th.textContent?.trim()) return;
+      th.classList.add("cursor-pointer", "select-none");
+      th.dataset.col = String(index);
+      th.addEventListener("click", () => {
+        setSort((prev) => (prev?.col === index ? { col: index, dir: prev.dir === 1 ? -1 : 1 } : { col: index, dir: 1 }));
+      });
+    });
+    wired.current = true;
+  }, [target]);
+
+  useEffect(() => {
+    const table = document.querySelector(`[data-table="${target}"]`);
+    if (!table) return;
+    const body = table.querySelector("tbody");
+    const all = [...table.querySelectorAll<Row>("tbody tr[data-row]")] as Row[];
+    const needle = q.trim().toLowerCase();
+
+    const textOf = (row: Row, col: number) => (row.cells[col]?.textContent ?? "").trim();
+    const valueOf = (row: Row, col: number) => {
+      const raw = textOf(row, col).replace(/[^\d./:-]/g, "");
+      const asNumber = Number(raw.replace(/,/g, ""));
+      if (raw && !Number.isNaN(asNumber)) return asNumber;
+      const asDate = Date.parse(raw.replace(/(\d{2})\/(\d{2})\/(\d{4})/, "$3-$2-$1"));
+      return Number.isNaN(asDate) ? null : asDate;
+    };
+
+    let kept = all.filter((row) => !needle || (row.textContent ?? "").toLowerCase().includes(needle));
+    if (sort) {
+      const numeric = kept.filter((r) => valueOf(r, sort.col) !== null).length > kept.length * 0.7;
+      kept = [...kept].sort((a, b) => {
+        if (numeric) return ((valueOf(a, sort.col) ?? 0) - (valueOf(b, sort.col) ?? 0)) * sort.dir;
+        return textOf(a, sort.col).localeCompare(textOf(b, sort.col), locale === "ar" ? "ar" : "en") * sort.dir;
+      });
+    }
+    setTotal(kept.length);
+    const pages = Math.max(1, Math.ceil(kept.length / size));
+    const current = Math.min(page, pages - 1);
+    if (current !== page) setPage(current);
+    const start = current * size;
+    const slice = new Set(kept.slice(start, start + size));
+    for (const row of all) row.hidden = !slice.has(row);
+    setShown(slice.size);
+
+    // The sorted order has to reach the DOM too, not only the page slice.
+    if (body) for (const row of kept) body.appendChild(row);
+  }, [q, sort, page, size, target, locale, rows.length]);
+
+  const pages = Math.max(1, Math.ceil(total / size));
+  const from = total === 0 ? 0 : page * size + 1;
+  const to = Math.min(total, page * size + shown);
+
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2" data-testid={`tools-${target}`}>
+      <div className="relative min-w-[200px] flex-1">
+        <input
+          value={q}
+          onChange={(e) => { setQ(e.target.value); setPage(0); }}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          data-testid={`filter-${target}`}
+          className="input ps-9"
+        />
+        <svg viewBox="0 0 24 24" className="pointer-events-none absolute inset-y-0 start-3 my-auto h-4 w-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
+        </svg>
+      </div>
+      <span className="text-xs tabular-nums text-muted" data-testid={`count-${target}`}>
+        {from}–{to} / {total}
+      </span>
+      <select className="input w-auto py-1.5 text-xs" value={size} aria-label={key("rows_per_page")}
+              data-testid={`size-${target}`} onChange={(e) => { setSize(Number(e.target.value)); setPage(0); }}>
+        {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
+      </select>
+      <div className="flex items-center gap-1">
+        <button className="btn-ghost btn-sm px-2" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
+                aria-label={key("page_prev")} data-testid={`prev-${target}`}>‹</button>
+        <span className="text-xs tabular-nums text-muted" data-testid={`page-${target}`}>{page + 1} / {pages}</span>
+        <button className="btn-ghost btn-sm px-2" onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1}
+                aria-label={key("page_next")} data-testid={`next-${target}`}>›</button>
+      </div>
+    </div>
+  );
+}

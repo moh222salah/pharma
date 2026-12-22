@@ -1,6 +1,6 @@
 import { q } from "@/lib/db";
 import { actionLabel, anyLabel, roleLabel } from "@/lib/labels";
-import { FilterBox } from "@/components/FilterBox";
+import { ListTools } from "@/components/ListTools";
 import { fmtDateTime } from "@/lib/dates";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -19,7 +19,7 @@ export default async function AuditPage({ params }: { params: Promise<{ locale: 
   return (
     <>
       <PageHeader title={t(safe, "audit_title")} subtitle={t(safe, "when") + " · " + t(safe, "actor")} />
-            <FilterBox target="audit" placeholder={t(safe, "search_placeholder")} />
+            <ListTools target="audit" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card overflow-hidden">
         {rows.length ? (
           <table data-table="audit" className="table">

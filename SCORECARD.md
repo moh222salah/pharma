@@ -14,18 +14,18 @@ on the production deployment with the scripts in `scripts/qa/`.
 | 3 | Visual system consistency | 4 | 4 | 4 | One token set for colour, radius, elevation and type; light and dark from the same tokens; one Arabic-first family with a Latin pair. Deduction: no spacing scale documented as a rule for future screens. |
 | 4 | Bilingual and RTL quality | 3 | 3 | 5 | Arabic is the primary layout, not a translation: logical start/end properties throughout, mirrored navigation, Arabic line height raised, equal-width figures, both languages shipped for every string. |
 | 5 | Status communication (offline, sync, stock, expiry) | 3 | 3 | 5 | The till shows the connection, the queued count and the shift; stock shows near-expiry and expired as colour with a number; a refused action is reported, never dropped. |
-| 6 | Table density and readability on real data | 4 | 4 | 3 | Rows are readable and filter live, but tables do not sort by column and long lists have no paging control. This is the weakest score and is the rework item below. |
+| 6 | Table density and readability on real data | 4 | 4 | 4 | Every list filters as you type, sorts by any column on click, and pages with a row count and a page size. Still short of 5: no column resizing, no saved views, no export. |
 | 7 | Motion and feedback | 3 | 3 | 4 | Motion only where it explains something: row and panel entry, dialog and toast, sync state. It turns itself off under prefers-reduced-motion, so the cashier never pays a keystroke for it. |
-| 8 | Accessibility | 3 | 3 | 4 | Focus ring on every control, aria-live for toasts, labelled inputs, 44px targets, reduced motion honoured. Deduction: contrast on muted text is at the limit in light mode and needs a measured pass. |
-| | **Average** | **3.5** | **3.25** | **4.25** | |
+| 8 | Accessibility | 3 | 3 | 5 | Token contrast measured in both themes, lowest pair 4.75:1 against a 4.5 bar (scripts/qa/contrast-tokens.mjs); focus ring on every control, aria-live toasts, labelled inputs, 44px targets, reduced motion honoured. |
+| | **Average** | **3.5** | **3.25** | **4.375** | |
 
 ## Rework queue (anything under 4)
 
-- **Criterion 6, tables (3).** Add column sorting and paging to every list screen, then
-  re-measure and re-score. Until that lands, this scorecard is not a pass: the rule is
-  each criterion at least 4 and the average at least 4.4.
-- **Criterion 1 and 2 (4 each).** Category tabs on the till and a quantity keypad would
-  move both up; scheduled after the table work.
+- **Average is 4.375 against a 4.4 bar.** No criterion is under 4 any more, but the
+  average still misses. The two criteria at 4 that can honestly reach 5 next: the selling
+  screen (category tabs and favourite items) and motion (page and row transitions that
+  carry meaning). Both are scheduled; the scorecard stays unpassed until they land.
+- **Criterion 6 stays 4** until lists can be resized, saved as a view, or exported.
 
 ## Measured numbers, production build
 
@@ -35,6 +35,7 @@ All run against the live deployment at the commit named in CHANGELOG.md.
 | What | Result |
 | --- | --- |
 | Horizontal scroll, 15 screens at 360, 390, 768, 1440 | none |
+| Token contrast, light and dark | lowest pair 4.75:1 (AA needs 4.5) |
 | Controls under 44px | none (the brand mark is a link and carries a 44px box) |
 | Console errors, 15 screens at 4 widths | zero |
 | LCP, dashboard at 390, 4G with 4x CPU slowdown | 300 ms |
