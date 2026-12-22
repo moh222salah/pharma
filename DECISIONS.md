@@ -33,3 +33,10 @@ Defaults taken while building, each reversible with one word from the owner.
 - An on-account sale carries the customer's phone as the identity when the device has never seen the server list, so a first sale to a new customer works offline.
 - The batch stays chosen automatically (nearest expiry) unless the cashier names one on the cart line.
 - A refused sale is reported to the cashier on the spot; the till never silently drops an invoice.
+
+## Phase 3
+- One formatter prints every date and time, in the shop's timezone, with Western digits. The server and the browser must produce the same string or the page re-renders and a time changes under the user.
+- A customer's balance is the sum of the ledger, never a stored number, so it cannot drift from the invoices that made it.
+- A label carries a 2D code (the plan's ZXing choice) holding item code, batch and expiry, plus the human-readable digits, so it can be scanned or typed.
+- A list on a screen is a page, and the number that matters (stock on hand, invoice count, a customer's balance) is always summed in the database.
+- A refused action is reported to the person who took it, never dropped silently.
