@@ -29,7 +29,9 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         subtitle={t(safe, "vat_notice")}
         actions={can(user.role, "products.write") ? <ProductForm locale={safe} branches={branches} /> : null}
       />
-      <div className="card table-wrap overflow-x-auto">
+      <section className="card card-pad">
+        <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="h2">{t(safe, "products_title")}</h2><p className="form-hint">{t(safe, "stock_left")} · {t(safe, "tax_rate")}</p></div><span className="badge-muted">{products.length}</span></div>
+        <div className="table-wrap">
         {products.length ? (
           <table className="table min-w-[720px]">
             <thead>
@@ -61,7 +63,8 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
             </tbody>
           </table>
         ) : <div className="p-6"><Empty text={t(safe, "no_data")} /></div>}
-      </div>
+        </div>
+      </section>
     </>
   );
 }
