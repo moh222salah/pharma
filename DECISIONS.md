@@ -40,3 +40,15 @@ Defaults taken while building, each reversible with one word from the owner.
 - A label carries a 2D code (the plan's ZXing choice) holding item code, batch and expiry, plus the human-readable digits, so it can be scanned or typed.
 - A list on a screen is a page, and the number that matters (stock on hand, invoice count, a customer's balance) is always summed in the database.
 - A refused action is reported to the person who took it, never dropped silently.
+
+## Phase 4
+
+- **A conflict is closed by a person, not by a rerun.** The record keeps who closed it and
+  the note they left, because the next person to look at the item needs to know what was
+  decided, not only that something was.
+- **A stale terminal charges the price it quoted the customer.** The sale is not rejected
+  over a price difference the customer never saw; the difference is raised as a task. The
+  alternative — refusing the sale — leaves a customer at the counter holding cash for a
+  price the shop already changed.
+- **Availability counts only sellable units.** Expired stock is reported next to it with its
+  own number instead of being folded in, so nobody promises a customer an expired box.

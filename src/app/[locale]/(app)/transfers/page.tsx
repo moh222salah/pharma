@@ -6,15 +6,23 @@ import { TransferPanel } from "@/components/TransferPanel";
 
 export const dynamic = "force-dynamic";
 
-export default async function TransfersPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function TransfersPage({
+  params, searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ from?: string }>;
+}) {
   const { locale } = await params;
+  const { from: fromParam } = await searchParams;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "transfers.create");
 
   const branches = await q<{ id: string; name_ar: string; name_en: string }>(
     `select id, name_ar, name_en from branches where active order by code`,
   );
-  const fromBranch = user.branch_id ?? branches[0]?.id;
+  // Coming from the availability screen with a branch already chosen: that branch is the source.
+  const asked = fromParam && branches.some((b) => b.id === fromParam) ? fromParam : null;
+  const fromBranch = (user.role === "owner" || user.role === "manager") && asked ? asked : user.branch_id ?? branches[0]?.id;
   const stock = await q<any>(
     `select b.id as batch_id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand,
             p.name_ar, p.sku

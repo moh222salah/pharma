@@ -1,10 +1,10 @@
 import { q } from "@/lib/db";
-import { describeConflict } from "@/lib/conflicts";
-import { fmtDate, fmtDateTime } from "@/lib/dates";
+import { fmtDate } from "@/lib/dates";
 import { DateField } from "@/components/DateField";
 import { methodLabel } from "@/lib/labels";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
+import { ConflictTasks } from "@/components/ConflictTasks";
 import { PageHeader, Empty, Stat } from "@/components/ui";
 import { egp } from "@/lib/money";
 
@@ -64,12 +64,19 @@ export default async function ReportsPage({
     [from, to, branchId],
   );
   const conflicts = await q<any>(
-    `select c.client_id, c.kind, c.detail, c.created_at,
+    `select c.id, c.client_id, c.kind, c.detail, c.created_at, b.name_ar as branch_ar,
             p.name_ar as product_ar, p.name_en as product_en
        from sync_conflicts c
        left join products p on p.id::text = c.detail->>'product_id'
-      where ($1::uuid is null or c.branch_id = $1::uuid)
-      order by c.created_at desc limit 10`,
+       left join branches b on b.id = c.branch_id
+      where c.resolved_at is null and ($1::uuid is null or c.branch_id = $1::uuid)
+      order by c.created_at desc limit 50`,
+    [branchId],
+  );
+
+  const resolvedConflicts = await q<{ n: number }>(
+    `select count(*)::int as n from sync_conflicts c
+      where c.resolved_at is not null and ($1::uuid is null or c.branch_id = $1::uuid)`,
     [branchId],
   );
 
@@ -126,27 +133,7 @@ export default async function ReportsPage({
       <section className="card card-pad mt-4">
         <h2 className="h2 mb-1">{t(safe, "sync_conflicts")}</h2>
         <p className="muted mb-2">{t(safe, "conflict_note")}</p>
-        {conflicts.length ? (
-          <ul className="space-y-1 text-xs">
-            {conflicts.map((c, i) => {
-              const said = describeConflict(safe, c);
-              return (
-                <li key={i} className="rounded-lg border border-line p-2.5" data-testid="conflict-row">
-                  <div className="text-sm">{said.headline}</div>
-                  <div className="mt-1 text-xs text-muted">{said.action}</div>
-                  <details className="mt-1.5">
-                    <summary className="cursor-pointer text-[11px] text-muted">{t(safe, "details_full")}</summary>
-                    <div className="mt-1 space-y-0.5 font-mono text-[11px] text-muted">
-                      <div>{t(safe, "conflict_when")}: {fmtDateTime(c.created_at)}</div>
-                      <div>{t(safe, "invoice")}: {c.client_id.slice(0, 8)}</div>
-                      <pre className="whitespace-pre-wrap break-all">{JSON.stringify(c.detail, null, 2)}</pre>
-                    </div>
-                  </details>
-                </li>
-              );
-            })}
-          </ul>
-        ) : <Empty text={t(safe, "no_data")} />}
+        <ConflictTasks locale={safe} rows={conflicts} resolvedCount={resolvedConflicts[0]?.n ?? 0} />
       </section>
     </>
   );

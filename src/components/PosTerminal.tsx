@@ -391,7 +391,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-            {filtered.map((p) => {
+            {[...filtered.filter((p) => (stock[p.id] ?? 0) > 0), ...filtered.filter((p) => (stock[p.id] ?? 0) <= 0)].map((p) => {
               const left = stock[p.id] ?? 0;
               const near = p.batches.some((b) => {
                 const days = (new Date(b.expiry_date).getTime() - Date.now()) / 86400000;

@@ -148,9 +148,16 @@ test.describe("phone till", () => {
     const empty = await page.getByTestId("pos-bar-count").innerText();
     expect(empty.trim(), "an empty cart reads zero").toBe("0");
 
+    // Two different items, picked by code: adding one can reorder the grid (favourites first),
+    // so clicking by position could land on the same item twice.
+    // Two items that can actually be sold here: the till lists sellable items first, and an
+    // item whose whole shelf is expired cannot be added.
     const cards = page.locator('[data-testid^="pos-product-"]');
-    await cards.nth(0).click();
-    await cards.nth(1).click();
+    const ids: string[] = (await cards.evaluateAll((els) =>
+      Array.from(new Set(els.map((e) => e.getAttribute("data-testid")!))),
+    )).filter((id) => !id.includes("pos-stock")).slice(0, 2);
+    expect(ids.length).toBe(2);
+    for (const id of ids) await page.getByTestId(id).click();
     await page.waitForTimeout(300);
 
     const box = await bar.boundingBox();

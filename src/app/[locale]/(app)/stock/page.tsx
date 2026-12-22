@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { q } from "@/lib/db";
 import { ListTools } from "@/components/ListTools";
 import { requirePage } from "@/lib/guard";
@@ -43,7 +44,12 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
     <>
       <PageHeader
         title={t(safe, "stock_title")}
-        actions={can(user.role, "stock.receive") ? <ReceiveForm locale={safe} products={products} branches={branches} defaultBranch={branchId ?? branches[0]?.id} /> : null}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Link className="btn-ghost btn-sm" href={`/${safe}/availability`}>{t(safe, "nav_availability")}</Link>
+            {can(user.role, "stock.receive") ? <ReceiveForm locale={safe} products={products} branches={branches} defaultBranch={branchId ?? branches[0]?.id} /> : null}
+          </div>
+        }
       />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {totals.map((b) => (

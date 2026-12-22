@@ -1,5 +1,18 @@
 # Changelog
 
+## Phase 4 — several branches and hard sync
+
+- Print jobs get a queue number and invoices get a serial, so a cashier can say "الوظيفة 22".
+- Every sync conflict is now a task: a sentence with the item and both prices, one control
+  that closes it with the decision that settled it, and a count of what was closed.
+- New availability screen: where an item is right now, per branch, with valid and expired
+  units counted separately and the nearest expiry. Reachable from stock and from the menu.
+- Transfers accept a source branch in the link, so a transfer can start from availability.
+- The till lists sellable items first; an item whose shelf is entirely expired no longer
+  sits at the top of the grid.
+- The screen crawl now fails on a server error, not only on a broken link.
+- `TEST-REPORT.md` documents the five sync failure scenarios and their results.
+
 ## 1.1.0
 
 - Branch transfers: send from one branch, confirm receipt at the other, discrepancy kept on the record.
