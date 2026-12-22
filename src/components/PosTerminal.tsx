@@ -374,7 +374,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             {fromCache ? <span className="badge-muted">{key("install_note")}</span> : null}
           </div>
 
-          <div className="mt-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible" role="tablist" aria-label={key("all_items")} data-testid="pos-tabs">
+          <div className="edge-fade mt-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:[mask-image:none]" role="tablist" aria-label={key("all_items")} data-testid="pos-tabs">
             {[{ id: "fav", label: key("favourites") }, { id: "all", label: key("all_items") }].concat(
               tabs.map(([c]) => ({ id: c, label: c })),
             ).map((tItem) => (
@@ -392,7 +392,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             ))}
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <div className="stagger mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {[...filtered.filter((p) => (stock[p.id] ?? 0) > 0), ...filtered.filter((p) => (stock[p.id] ?? 0) <= 0)].map((p) => {
               const left = stock[p.id] ?? 0;
               const near = p.batches.some((b) => {
@@ -404,7 +404,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   key={p.id}
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
-                  className="group flex h-full flex-col justify-between rounded-xl border border-line bg-surface p-3 text-start transition hover:border-accent/40 hover:bg-accent-soft"
+                  className="press group flex h-full flex-col justify-between rounded-xl border border-line bg-surface p-3 text-start transition duration-150 hover:-translate-y-0.5 hover:border-accent/40 hover:bg-accent-soft hover:shadow-card"
                   style={{ minHeight: 92 }}
                 >
                   <span className="line-clamp-2 text-sm font-medium leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>

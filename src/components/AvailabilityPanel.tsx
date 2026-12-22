@@ -38,7 +38,7 @@ function BranchTable({
               <span>{t(locale, "nearest_expiry_label")}: <span dir="ltr">{b.nearest_expiry ? fmtDate(b.nearest_expiry) : "—"}</span></span>
             </div>
             {canTransfer && b.available > 0 && b.branch_id !== myBranch ? (
-              <Link className="btn-ghost btn-sm mt-2 inline-flex" href={`/${locale}/transfers?from=${b.branch_id}`}>
+              <Link className="btn-ghost btn-sm mt-2 inline-flex min-h-[44px]" href={`/${locale}/transfers?from=${b.branch_id}`}>
                 {t(locale, "request_transfer")}
               </Link>
             ) : null}
@@ -71,7 +71,7 @@ function BranchTable({
                 </td>
                 <td className="text-end">
                   {canTransfer && b.available > 0 && b.branch_id !== myBranch ? (
-                    <Link className="btn-ghost btn-sm whitespace-nowrap" href={`/${locale}/transfers?from=${b.branch_id}`}>
+                    <Link className="btn-ghost btn-sm whitespace-nowrap min-h-[44px]" href={`/${locale}/transfers?from=${b.branch_id}`}>
                       {t(locale, "request_transfer")}
                     </Link>
                   ) : null}
@@ -153,7 +153,7 @@ aria-label={t(locale, "availability_search")}             id="avail-q"
               return (
                 <li key={it.id} className="card card-pad min-w-0" data-testid={`availability-item-${it.sku}`}>
                   <button
-                    className="flex w-full items-start justify-between gap-3 text-start"
+                    className="press-soft flex min-h-[44px] w-full items-start justify-between gap-3 text-start"
                     onClick={() => setOpenId(open ? null : it.id)}
                     aria-expanded={open}
                   >
@@ -186,7 +186,7 @@ aria-label={t(locale, "availability_search")}             id="avail-q"
             <ul className="divide-y divide-line">
               {suggestions.map((s) => (
                 <li key={s.id} className="py-2">
-                  <button className="flex w-full items-start justify-between gap-2 text-start" onClick={() => { setTerm(s.sku); }}>
+                  <button className="press-soft flex min-h-[44px] w-full items-start justify-between gap-2 text-start" onClick={() => { setTerm(s.sku); }}>
                     <span className="min-w-0">
                       <span className="block truncate text-sm">{s.name_ar}</span>
                       <span className="block text-[11px] text-muted">

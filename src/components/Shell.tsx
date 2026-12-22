@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t, type Dict } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
@@ -48,6 +48,40 @@ export function Shell({
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  // The header earns its shadow only once something has scrolled under it.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        el.classList.toggle("is-scrolled", window.scrollY > 4);
+        frame = 0;
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // A drawer that is open should close on Escape and stop the page behind it from scrolling.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = previous; window.removeEventListener("keydown", onKey); };
+  }, [open]);
+
+  // Closing the drawer when the route changes keeps it from hanging over a new screen.
+  useEffect(() => { setOpen(false); }, [pathname]);
   const other = locale === "ar" ? "en" : "ar";
   const items = NAV.filter((n) => n.roles.includes(user.role));
 
@@ -66,7 +100,7 @@ export function Shell({
             key={item.href}
             href={href}
             onClick={() => setOpen(false)}
-            className={`nav-link ${active ? "nav-link-active" : ""}`}
+            className={`nav-link press-soft ${active ? "nav-link-active" : ""}`}
             aria-current={active ? "page" : undefined}
           >
             <Icon name={item.icon} className="h-[18px] w-[18px] opacity-70" />
@@ -97,7 +131,7 @@ export function Shell({
       </aside>
 
       <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line bg-bg/85 px-3 py-3 backdrop-blur sm:gap-3 sm:px-4 lg:px-8">
+        <header ref={headerRef} className="app-header sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line bg-bg/85 px-3 py-3 backdrop-blur sm:gap-3 sm:px-4 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button className="btn-ghost btn-sm min-w-11 shrink-0 lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="menu">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
@@ -119,12 +153,21 @@ export function Shell({
           </div>
         </header>
         {open ? (
-          <div className="animate-fade-up border-b border-line bg-surface-2 p-3 lg:hidden">
-            {nav}
-            <div className="mt-3 flex gap-2">
-              <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
-                {other === "ar" ? "العربية" : "English"}
-              </Link>
+          <div className="lg:hidden">
+            <button className="drawer-backdrop" aria-label={t(locale, "close")} onClick={() => setOpen(false)} />
+            <div className="drawer-panel scroll-y" role="dialog" aria-modal="true">
+              <div className="mb-3 flex items-center justify-between">
+                <Brand locale={locale} />
+                <button className="btn-ghost btn-sm min-w-11" onClick={() => setOpen(false)} aria-label={t(locale, "close")}>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
+              </div>
+              {nav}
+              <div className="mt-3 flex gap-2">
+                <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
+                  {other === "ar" ? "العربية" : "English"}
+                </Link>
+              </div>
             </div>
           </div>
         ) : null}

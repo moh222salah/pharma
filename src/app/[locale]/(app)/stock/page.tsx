@@ -107,7 +107,7 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
       {/* On a phone the row leads with the item, the quantity and the price. */}
       <div className="mt-3 space-y-2 md:hidden" data-list="stock">
         {batches.map((b) => (
-          <div key={b.id} data-row className="card p-3">
+          <div key={b.id} data-row className="card press-soft p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-sm font-medium leading-snug">{b.name_ar}</div>

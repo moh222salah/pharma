@@ -1,5 +1,5 @@
 import { chromium } from "@playwright/test";
-const BASE = "https://pharma-phi-three.vercel.app";
+const BASE = process.env.BASE || "http://127.0.0.1:3100";
 const PASS = process.env.P0_OWNER_PASS;
 const SCREENS = ["today","pos","sales","returns","products","stock","shifts","availability","transfers","purchases","reports","integrations","print","labels","customers","users","audit"];
 

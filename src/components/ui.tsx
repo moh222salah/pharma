@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CountUp } from "./Motion";
 
 export function PageHeader({
   title,
@@ -29,13 +30,9 @@ export function PageHeader({
 export function MoneyValue({ amount, locale }: { amount: number | string; locale: string }) {
   const n = typeof amount === "string" ? Number(amount) : amount;
   const safe = Number.isFinite(n) ? n : 0;
-  const formatted = new Intl.NumberFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-EG", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(safe);
   return (
     <span className="flex min-w-0 items-baseline justify-start gap-1">
-      <span className="min-w-0 truncate tabular-nums" dir="ltr">{formatted}</span>
+      <CountUp value={safe} locale={locale} decimals={2} className="min-w-0 truncate" />
       <span className="shrink-0 text-[0.62em] font-medium text-muted">{locale === "ar" ? "ج.م" : "EGP"}</span>
     </span>
   );
@@ -46,20 +43,27 @@ export function Stat({
   value,
   hint,
   tone = "default",
+  index,
 }: {
   label: string;
   value: ReactNode;
   hint?: string;
   tone?: "default" | "ok" | "warn" | "bad";
+  index?: number;
 }) {
   const ring =
     tone === "ok" ? "ring-accent/20" : tone === "warn" ? "ring-warn/25" : tone === "bad" ? "ring-danger/25" : "ring-line";
   return (
-    <div className={`card ring-1 ${ring} px-3 py-2.5 sm:card-pad`}>
+    <div
+      className={`card stagger-in ring-1 ${ring} px-3 py-2.5 sm:card-pad`}
+      style={index === undefined ? undefined : ({ "--i": index } as React.CSSProperties)}
+    >
       <div className="text-xs font-medium text-muted">{label}</div>
       {/* The value has to fit the card at 360 with a large amount, so the phone step is small
           and the text is allowed to shrink rather than run past the edge. */}
-      <div className="mt-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-semibold tabular-nums leading-tight tracking-tight sm:mt-1.5 sm:text-2xl">{value}</div>
+      <div className="mt-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-semibold tabular-nums leading-tight tracking-tight sm:mt-1.5 sm:text-2xl">
+        {typeof value === "number" ? <CountUp value={value} locale="ar" /> : value}
+      </div>
       {hint ? <div className="mt-1 text-xs text-muted">{hint}</div> : null}
     </div>
   );
@@ -68,7 +72,7 @@ export function Stat({
 export function Empty({ text, action }: { text: string; action?: ReactNode }) {
   return (
     <div className="animate-fade-up rounded-xl border border-dashed border-line px-4 py-10 text-center">
-      <svg viewBox="0 0 24 24" className="mx-auto mb-3 h-8 w-8 text-muted" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <svg viewBox="0 0 24 24" className="empty-icon mx-auto mb-3 h-8 w-8 text-muted" fill="none" stroke="currentColor" strokeWidth="1.5">
         <path d="M4 7h16M4 12h10M4 17h7" />
       </svg>
       <div className="text-sm text-muted">{text}</div>

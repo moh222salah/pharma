@@ -68,17 +68,22 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             <>
             <ul className="divide-y divide-line sm:hidden">
               {recent.map((s: any) => (
-                <li key={s.id} className="flex items-center justify-between gap-2 py-2">
-                  <div className="min-w-0">
-                    <Link className="font-mono text-sm text-accent" href={`/${safe}/receipt/${s.id}`} dir="ltr">
-                      #{s.serial_no ?? "—"}
-                    </Link>
-                    <div className="truncate text-[11px] text-muted">
-                      {s.branch_ar} · <span dir="ltr">{fmtTime(s.created_at)}</span>
-                      {s.created_offline ? <span className="ms-1 text-warn">· {t(safe, "offline_sale")}</span> : null}
-                    </div>
-                  </div>
-                  <span className="shrink-0 tabular-nums text-sm">{egp(s.total, safe)}</span>
+                <li key={s.id}>
+                  {/* The whole row is the target: a serial number on its own is a 34×16 box,
+                      which is not a thumb target, and a cashier taps the row anyway. */}
+                  <Link
+                    href={`/${safe}/receipt/${s.id}`}
+                    className="press-soft flex min-h-[44px] items-center justify-between gap-2 py-2 transition-colors hover:text-accent"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-mono text-sm text-accent" dir="ltr">#{s.serial_no ?? "—"}</span>
+                      <span className="block truncate text-[11px] text-muted">
+                        {s.branch_ar} · <span dir="ltr">{fmtTime(s.created_at)}</span>
+                        {s.created_offline ? <span className="ms-1 text-warn">· {t(safe, "offline_sale")}</span> : null}
+                      </span>
+                    </span>
+                    <span className="shrink-0 tabular-nums text-sm">{egp(s.total, safe)}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -113,9 +118,11 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             {nearExpiry.length ? (
               <ul className="space-y-1.5 text-sm">
                 {nearExpiry.map((r: any, i: number) => (
-                  <li key={i} className="flex items-center justify-between">
-                    <span className="truncate">{r.name_ar} <span className="text-xs text-muted">· {r.batch_no}</span></span>
-                    <span className={`text-xs tabular-nums ${Number(r.days_left) < 30 ? "text-danger" : "text-warn"}`}>
+                  /* On a phone the date and the quantity get their own line: squeezed onto one
+                     line with the name they wrap and the row reads as broken. */
+                  <li key={i} className="flex flex-col gap-0.5 py-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                    <span className="min-w-0 truncate">{r.name_ar} <span className="text-xs text-muted">· {r.batch_no}</span></span>
+                    <span className={`shrink-0 whitespace-nowrap text-xs tabular-nums ${Number(r.days_left) < 30 ? "text-danger" : "text-warn"}`}>
                       <span dir="ltr" className="tabular-nums">{fmtDate(r.expiry_date)} · {r.qty_on_hand}</span>
                     </span>
                   </li>
@@ -129,9 +136,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             {lowStock.length ? (
               <ul className="space-y-1.5 text-sm">
                 {lowStock.map((r: any, i: number) => (
-                  <li key={i} className="flex items-center justify-between">
-                    <span className="truncate">{r.name_ar}</span>
-                    <span className="text-xs tabular-nums text-danger">{r.stock} / {r.min_stock}</span>
+                  <li key={i} className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 truncate">{r.name_ar}</span>
+                    <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-danger" dir="ltr">{r.stock} / {r.min_stock}</span>
                   </li>
                 ))}
               </ul>
