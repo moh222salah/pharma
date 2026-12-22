@@ -33,7 +33,7 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
   const batches = await q<any>(
     `select b.id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, b.cost::text,
             p.name_ar, p.sku, br.name_ar as branch_ar, (b.expiry_date - current_date) as days_left
-       from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id and not br.is_test
+       from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id and ($1::uuid is not null or not br.is_test)
       where p.active and ($1::uuid is null or b.branch_id = $1::uuid)
       order by b.expiry_date asc limit 300`,
     [branchId],

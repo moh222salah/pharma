@@ -15,7 +15,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
   const user = await requireUser();
   const current = await q<any>(
     `select s.id, s.opening_cash::text, s.opened_at, b.name_ar as branch_ar
-       from shifts s join branches b on b.id = s.branch_id and not b.is_test
+       from shifts s join branches b on b.id = s.branch_id
       where s.user_id = $1 and s.status = 'open'`,
     [user.id],
   );

@@ -93,13 +93,13 @@ test("2. local stock decreases with a queued sale and stays down after reload", 
 
 test("3. a shift can be closed with no network and syncs later", async ({ page, context }) => {
   await login(page, ownerEmail, ownerPass);
-  // A shift must exist first; open one at the till if there is none.
-  await page.goto("/ar/pos");
-  await page.getByTestId("pos-search").waitFor();
-  const openShift = page.getByRole("button", { name: "فتح وردية" });
-  if (await openShift.isVisible().catch(() => false)) {
-    await openShift.click();
-    await expect(page.getByText("وردية مفتوحة").first()).toBeVisible();
+  // A shift must exist on this branch before it can be closed. It is opened through the API
+  // rather than by clicking the till: the till button only appears when the branch has none,
+  // and a previous run of this very test closes the one it opens, so clicking made the test
+  // depend on whatever the last run left behind.
+  const boot = await (await page.request.get("/api/bootstrap")).json();
+  if (!boot.shift?.id) {
+    await page.request.post("/api/shifts", { data: { action: "open", branch_id: boot.branch_id, opening_cash: 100 } });
   }
   await page.goto("/ar/shifts");
   await page.getByTestId("shift-counted").waitFor();
