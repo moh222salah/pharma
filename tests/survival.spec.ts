@@ -190,7 +190,16 @@ test("survival: a full offline day survives a device restart and syncs exactly o
 
   for (const [productId, qty] of expectedSold) {
     const delta = (stockBefore.get(productId) ?? 0) - (stockAfter.get(productId) ?? 0);
-    expect(delta, `stock moved by exactly the quantity sold for ${productId}`).toBe(qty);
+    // The failure message has to carry enough to tell a product bug from a test assumption:
+    // what the shelf was, what it is, what this run says it sold, and every line it created.
+    expect(
+      delta,
+      [
+        `stock moved by ${delta} where the run says it sold ${qty} for ${productId}`,
+        `before=${stockBefore.get(productId) ?? 0} after=${stockAfter.get(productId) ?? 0}`,
+        `sold=${JSON.stringify(sold.filter((x: any) => x.productId === productId))}`,
+      ].join(" | "),
+    ).toBe(qty);
   }
 
   const finalSales = await (await page.request.get(`${base}/api/sales?limit=200`)).json();
