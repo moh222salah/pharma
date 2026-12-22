@@ -21,6 +21,14 @@
   --warn: 180 83 9;
   --danger: 190 30 45;
   --offline: 146 64 14;
+  /* The shell is white by day and blue by night, from the same variables, so neither mode can
+     drift back to the old palette. */
+  --side-bg: 255 255 255;
+  --side-ink: 15 23 42;
+  --side-ink-muted: 100 116 139;
+  --side-active-bg: 239 246 255;
+  --side-active-ink: 29 78 216;
+  --side-border: 15 23 42;
   --shadow: 16 32 36;
   --border-alpha: .085;
   --ring: 29 78 216;
@@ -42,6 +50,12 @@
   --warn: 245 176 65;
   --danger: 248 113 113;
   --offline: 245 176 65;
+  --side-bg: 11 27 58;
+  --side-ink: 226 232 240;
+  --side-ink-muted: 148 163 184;
+  --side-active-bg: 37 99 235;
+  --side-active-ink: 255 255 255;
+  --side-border: 148 163 184;
   --shadow: 0 0 0;
   --border-alpha: .14;
 }
@@ -121,13 +135,13 @@
   .nav-link {
     @apply relative flex items-center gap-3 rounded-xl px-2.5 text-sm transition-all duration-200;
     min-height: 44px;
-    color: rgb(214 236 229 / .82);
+    color: rgb(var(--side-ink) / .82);
   }
-  .nav-link:hover { background: rgb(255 255 255 / .08); color: #fff; }
+  .nav-link:hover { background: rgb(var(--side-ink) / .05); color: rgb(var(--side-ink)); }
   .nav-link:hover .nav-icon { transform: scale(1.08); }
-  .nav-icon { @apply grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-transform duration-200; background: rgb(255 255 255 / .07); }
-  .nav-link-active { @apply font-semibold; color: #fff; background: rgb(255 255 255 / .13); }
-  .nav-link-active .nav-icon { background: linear-gradient(135deg, #93c5fd, #3b82f6); color: #04122e; box-shadow: 0 6px 16px -6px rgb(59 130 246 / .8); }
+  .nav-icon { @apply grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-transform duration-200; background: rgb(var(--side-ink) / .05); }
+  .nav-link-active { @apply font-semibold; color: rgb(var(--side-active-ink)); background: rgb(var(--side-active-bg)); }
+  .nav-link-active .nav-icon { background: rgb(var(--side-active-ink) / .14); color: rgb(var(--side-active-ink)); box-shadow: none; }
   .kbd { @apply rounded-md border bg-surface px-1.5 py-0.5 text-[11px] text-muted; border-color: rgb(var(--border) / var(--border-alpha)); }
   .skeleton { @apply animate-shimmer rounded-lg bg-surface-2; }
   /* Page arrival animates opacity only: a transform here would trap every fixed child
@@ -135,13 +149,13 @@
   .page-enter { animation: fade-in .22s cubic-bezier(.22,.61,.36,1); }
   @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
   /* The menu keeps one deep green in both themes, so the working area reads as the page. */
-  .side { color: #e8effb; background: radial-gradient(120% 60% at 100% 0%, rgb(59 130 246 / .28), transparent 60%), linear-gradient(180deg, #0b1b3a, #060f24); }
-  .side .muted, .side .text-muted { color: rgb(214 236 229 / .7); }
-  .side .text-ink { color: #fff; }
-  .side .btn-ghost { background: rgb(255 255 255 / .07); border-color: rgb(255 255 255 / .12); color: #eafaf5; }
-  .side-group { @apply px-2.5 pb-1.5 text-[11px] font-semibold; color: rgb(153 220 204 / .7); }
-  .side-card { @apply rounded-xl p-3 text-xs; background: rgb(255 255 255 / .07); }
-  .side-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .18) transparent; }
+  .side { color: rgb(var(--side-ink)); background: rgb(var(--side-bg)); border-inline-end: 1px solid rgb(var(--side-border) / .08); }
+  .side .muted, .side .text-muted { color: rgb(var(--side-ink-muted)); }
+  .side .text-ink { color: rgb(var(--side-ink)); }
+  .side .btn-ghost { background: rgb(var(--side-ink) / .05); border-color: rgb(var(--side-border) / .10); color: rgb(var(--side-ink)); }
+  .side-group { @apply px-2.5 pb-1.5 text-[11px] font-semibold; color: rgb(var(--side-ink-muted)); }
+  .side-card { @apply rounded-xl p-3 text-xs; background: rgb(var(--side-ink) / .05); }
+  .side-scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--side-ink) / .18) transparent; }
   .dock { @apply fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 items-stretch gap-1 rounded-2xl border border-line bg-surface/95 p-1.5 shadow-pop backdrop-blur; }
   .dock-item { @apply flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-muted transition-all duration-200; min-height: 48px; }
   .dock-active { @apply bg-accent-soft font-semibold text-accent; }
@@ -472,7 +486,7 @@
   [dir="rtl"] .metric-bar > span { transform-origin: right; background: linear-gradient(270deg, rgb(var(--accent)), rgb(var(--accent) / .5)); }
 
   /* Stat cards arrive in order, once, when the screen opens. */
-  .side.drawer-panel { background: linear-gradient(180deg, #0b3b32, #06211d); border: 0; }
+  .side.drawer-panel { background: rgb(var(--side-bg)); border: 0; }
   .stagger-in { animation: fade-up var(--t-base) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
 }
 

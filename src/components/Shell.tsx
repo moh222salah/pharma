@@ -181,18 +181,18 @@ export function Shell({
           </div>
         </header>
 
-        <header className="app-header sticky top-0 z-20 flex items-center gap-1 border-b border-line bg-bg/85 px-2 py-2 backdrop-blur lg:hidden">
+        <header className="app-header sticky top-0 z-20 flex items-center gap-1 border-b border-line bg-bg/85 px-2 py-2 backdrop-blur [&_svg]:h-[15px] [&_svg]:w-[15px] lg:hidden">
           <button className="btn-ghost btn-sm min-w-11 shrink-0" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
           <Brand locale={locale} compact />
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
           <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
           <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
-            <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
+            <span className="text-[11px] font-semibold">{other === "ar" ? "ع" : "EN"}</span>
           </Link>
-          <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")} data-testid="header-signout">
+          <button onClick={signOut} className="btn-ghost btn-sm min-w-11 [&_svg]:h-[15px] [&_svg]:w-[15px]" aria-label={t(locale, "sign_out")} data-testid="header-signout">
             <Icon name="signout" />
           </button>
         </header>
