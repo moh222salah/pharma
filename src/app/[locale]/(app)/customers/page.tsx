@@ -14,7 +14,7 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
   await requirePage(safe, "pos.sell");
 
   const customers = await q<any>(
-    `select c.id, c.name, c.phone,
+    `select c.id, c.name, c.phone, c.notes,
             coalesce((select sum(case when l.kind = 'charge' then l.amount else -l.amount end)
                         from customer_ledger l where l.customer_id = c.id), 0)::text as balance,
             (select count(*)::int from sales s where s.customer_id = c.id) as invoices,
@@ -53,8 +53,13 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
             </thead>
             <tbody>
               {customers.map((c) => (
-                <tr key={c.id} data-testid={`customer-${c.id}`}>
-                  <td className="font-medium">{c.name}</td>
+                <tr key={c.id} data-row data-testid={`customer-${c.id}`}>
+                  <td className="font-medium">
+                    <span className="inline-flex flex-wrap items-center gap-1">
+                      {c.name}
+                      {c.notes ? <span className="badge-muted">{t(safe, "demo_data")}</span> : null}
+                    </span>
+                  </td>
                   <td className="tabular-nums text-muted">{c.phone ?? "—"}</td>
                   <td className="text-end tabular-nums">{c.invoices}</td>
                   <td className={`text-end tabular-nums ${Number(c.balance) > 0 ? "font-semibold text-warn" : "text-muted"}`}>
@@ -75,7 +80,10 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
           <div key={c.id} className="card press-soft p-3" data-row>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-sm font-medium">{c.name}</div>
+                <div className="flex flex-wrap items-center gap-1 text-sm font-medium">
+                  {c.name}
+                  {c.notes ? <span className="badge-muted">{t(safe, "demo_data")}</span> : null}
+                </div>
                 <div className="mt-0.5 text-[11px] tabular-nums text-muted">{c.phone ?? "—"}</div>
               </div>
               <div className="shrink-0 text-end">
