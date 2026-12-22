@@ -17,7 +17,7 @@
   --warn: 180 83 9;
   --danger: 190 30 45;
   --offline: 146 64 14;
-  --shadow: 16 32 36;
+  --shadow: 10 35 66;
   --border-alpha: .085;
   --ring: 22 78 143;
 }
@@ -116,7 +116,7 @@
   .nav-link {
     @apply relative flex items-center gap-3 rounded-xl px-2.5 text-sm transition-all duration-200;
     min-height: 44px;
-    color: rgb(214 236 229 / .82);
+    color: rgb(219 231 246 / .84);
   }
   .nav-link:hover { background: rgb(255 255 255 / .08); color: #fff; }
   .nav-link:hover .nav-icon { transform: scale(1.08); }
@@ -133,7 +133,7 @@
   .side { color: #edf4ff; background: radial-gradient(120% 60% at 100% 0%, rgb(212 175 55 / .16), transparent 60%), linear-gradient(180deg, #0A2342, #07182E); }
   .side .muted, .side .text-muted { color: rgb(219 231 246 / .72); }
   .side .text-ink { color: #fff; }
-  .side .btn-ghost { background: rgb(255 255 255 / .07); border-color: rgb(255 255 255 / .12); color: #eafaf5; }
+  .side .btn-ghost { background: rgb(255 255 255 / .07); border-color: rgb(255 255 255 / .12); color: #edf4ff; }
   .side-group { @apply px-2.5 pb-1.5 text-[11px] font-semibold; color: rgb(171 194 222 / .76); }
   .side-card { @apply rounded-xl p-3 text-xs; background: rgb(255 255 255 / .07); }
   .side-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .18) transparent; }
@@ -481,11 +481,11 @@
 .notification-count, .notification-number { display: inline-grid; min-width: 20px; height: 20px; place-items: center; border-radius: 999px; padding-inline: 5px; background: #bd5548; color: #fff; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .notification-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgb(var(--border) / .1); padding: 10px 13px; color: rgb(var(--accent)); font-size: 11px; font-weight: 700; }
 .pos-terminal-shell > section > .card { border-radius: 18px; border-color: rgb(var(--border) / .12); box-shadow: 0 8px 28px rgb(var(--shadow) / .065); }
-.pos-terminal-shell .tile { min-height: 150px !important; border-radius: 15px; border-color: rgb(var(--border) / .13); background: linear-gradient(155deg, rgb(var(--surface)), rgb(var(--surface-2))); box-shadow: 0 3px 10px rgb(var(--shadow) / .04); }
+.pos-terminal-shell .tile { min-height: 150px; border-radius: 15px; border-color: rgb(var(--border) / .13); background: linear-gradient(155deg, rgb(var(--surface)), rgb(var(--surface-2))); box-shadow: 0 3px 10px rgb(var(--shadow) / .04); }
 .pos-terminal-shell .tile::before { height: 3px; background: linear-gradient(90deg, #164E8F, rgb(var(--brand-gold))); }
 .pos-terminal-shell .tile:hover { border-color: rgb(var(--accent) / .45); box-shadow: 0 14px 30px rgb(var(--shadow) / .13); }
 .pos-terminal-shell .tile-art { border-radius: 12px; background: rgb(var(--accent) / .045); }
 .pos-terminal-shell aside .card { border-radius: 16px; box-shadow: 0 5px 20px rgb(var(--shadow) / .06); }
 .pos-terminal-shell aside .cart-line { padding-block: 11px; }
-@media (max-width: 639px) { .hero { padding: 15px 14px; } .pos-terminal-shell .tile { min-height: 140px !important; padding: 10px; } }
+@media (max-width: 639px) { .hero { padding: 15px 14px; } .pos-terminal-shell .tile { min-height: 140px; padding: 10px; } }
 @media (min-width: 768px) { .dock { display: none; } }
