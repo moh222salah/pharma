@@ -21,6 +21,26 @@ export function PageHeader({
   );
 }
 
+/**
+ * A counter value in money. The number and the currency are separate spans, so a six-figure
+ * amount keeps its padding: the number shrinks with the card and the currency rides along as a
+ * small suffix instead of pushing the value past the border.
+ */
+export function MoneyValue({ amount, locale }: { amount: number | string; locale: string }) {
+  const n = typeof amount === "string" ? Number(amount) : amount;
+  const safe = Number.isFinite(n) ? n : 0;
+  const formatted = new Intl.NumberFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-EG", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(safe);
+  return (
+    <span className="flex min-w-0 items-baseline justify-start gap-1">
+      <span className="min-w-0 truncate tabular-nums" dir="ltr">{formatted}</span>
+      <span className="shrink-0 text-[0.62em] font-medium text-muted">{locale === "ar" ? "ج.م" : "EGP"}</span>
+    </span>
+  );
+}
+
 export function Stat({
   label,
   value,

@@ -3,7 +3,7 @@ import { fmtDate, fmtTime } from "@/lib/dates";
 import { q, one } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader, Stat, Empty } from "@/components/ui";
+import { PageHeader, Stat, Empty, MoneyValue } from "@/components/ui";
 import { egp } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
@@ -53,10 +53,10 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     <>
       <PageHeader title={t(safe, "today_title")} subtitle={t(safe, "demo_notice")} />
       <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <Stat label={t(safe, "today_sales")} value={egp(totals?.total ?? 0, safe)} tone="ok" />
+        <Stat label={t(safe, "today_sales")} value={<MoneyValue amount={totals?.total ?? 0} locale={safe} />} tone="ok" />
         <Stat label={t(safe, "today_count")} value={Number(totals?.count ?? 0)} />
-        <Stat label={t(safe, "today_cash")} value={egp(totals?.cash ?? 0, safe)} />
-        <Stat label={t(safe, "today_card")} value={egp(totals?.card ?? 0, safe)} />
+        <Stat label={t(safe, "today_cash")} value={<MoneyValue amount={totals?.cash ?? 0} locale={safe} />} />
+        <Stat label={t(safe, "today_card")} value={<MoneyValue amount={totals?.card ?? 0} locale={safe} />} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
