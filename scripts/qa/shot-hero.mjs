@@ -1,0 +1,21 @@
+import { chromium } from "@playwright/test";
+const b = await chromium.launch();
+// the hero exactly as it appears inside a 390 column
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+const page = await ctx.newPage();
+await page.goto("file:///tmp/pharma/readme-preview.html", { waitUntil: "load" });
+await page.waitForTimeout(2200);
+const hero = page.locator('img[src="docs/hero.svg"]').first();
+await hero.screenshot({ path: "/downloads/shots/hero-390.png" });
+const box = await hero.boundingBox();
+console.log("hero box at 390:", box && Math.round(box.width) + "x" + Math.round(box.height));
+await page.screenshot({ path: "/tmp/readme-390.png", fullPage: true });
+await ctx.close();
+const ctx2 = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+const p2 = await ctx2.newPage();
+await p2.goto("file:///tmp/pharma/readme-preview.html", { waitUntil: "load" });
+await p2.waitForTimeout(2200);
+await p2.screenshot({ path: "/tmp/readme-1440.png", fullPage: true });
+const info = await p2.evaluate(() => ({ over: document.documentElement.scrollWidth > window.innerWidth + 1, broken: [...document.images].filter((i) => !i.complete || i.naturalWidth === 0).length }));
+console.log("1440", JSON.stringify(info));
+await b.close();

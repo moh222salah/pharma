@@ -1,0 +1,569 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{color-scheme:light dark}
+body{margin:0;background:#fff;color:#1f2328;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.markdown-body{box-sizing:border-box;max-width:1012px;margin:0 auto;padding:32px;font-size:16px;line-height:1.6}
+.markdown-body h1,.markdown-body h2{border-bottom:1px solid #d8dee4;padding-bottom:.3em}
+.markdown-body table{border-collapse:collapse;margin:16px 0;display:block;overflow:auto}
+.markdown-body th,.markdown-body td{border:1px solid #d0d7de;padding:6px 13px}
+.markdown-body th{background:#f6f8fa}
+.markdown-body code{background:#f6f8fa;padding:.2em .4em;border-radius:6px;font-size:85%}
+.markdown-body pre{background:#f6f8fa;padding:16px;border-radius:6px;overflow:auto}
+.markdown-body img{max-width:100%}
+.markdown-body div[align=center]{text-align:center}
+.markdown-body sub{color:#59636e}
+@media (prefers-color-scheme:dark){body{background:#0d1117;color:#e6edf3}.markdown-body h1,.markdown-body h2{border-color:#30363d}.markdown-body th,.markdown-body td{border-color:#30363d}.markdown-body th,.markdown-body pre,.markdown-body code{background:#161b22}}
+</style></head><body><article class="markdown-body"><!-- PHARMA | English documentation | Bilingual Arabic RTL + English LTR application -->
+<div align="center">
+<h1>PHARMA</h1>
+<h3>A modern operating platform for pharmacy businesses</h3>
+<p><strong>Point of Sale · Inventory · Multi-Branch Operations · Offline Continuity · Business Intelligence</strong></p>
+<p><a href="https://pharma-phi-three.vercel.app/"><img src="https://img.shields.io/badge/LIVE-OPEN%20PHARMA-0A2342?style=for-the-badge&amp;logo=vercel&amp;logoColor=white" alt="Live Application" /></a>
+<a href="https://github.com/moh222salah/pharma"><img src="https://img.shields.io/badge/SOURCE-GITHUB-111827?style=for-the-badge&amp;logo=github" alt="GitHub" /></a>
+<img src="https://img.shields.io/badge/APP%20LANGUAGES-Arabic%20%2B%20English-164E8F?style=for-the-badge" alt="Languages" />
+<img src="https://img.shields.io/badge/CURRENCY-EGP-D4AF37?style=for-the-badge" alt="Currency" /></p>
+<p><img src="https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs" alt="Next.js" />
+<img src="https://img.shields.io/badge/React-19-149ECA?logo=react" alt="React" />
+<img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript" alt="TypeScript" />
+<img src="https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql" alt="PostgreSQL" />
+<img src="https://img.shields.io/badge/Playwright-E2E-2EAD33?logo=playwright" alt="Playwright" /></p>
+<p><em>Built for the realities of Egyptian pharmacy operations, with a foundation for dependable multi-branch growth.</em></p>
+</div>
+<div align="center">
+  <img src="docs/hero.svg" alt="Pharma — multi-branch pharmacy point of sale and stock" width="100%">
+</div>
+<hr />
+<h2>Product overview</h2>
+<p>PHARMA is a bilingual pharmacy management platform that brings essential pharmacy workflows into one connected workspace. It is designed to help pharmacy owners, branch managers and cashiers manage sales, products, inventory, batches, expiry dates, purchasing, transfers, shifts, returns and operational reporting.</p>
+<p>The product is guided by three principles:</p>
+<ul>
+<li><strong>Keep the pharmacy moving.</strong> The point of sale can record transactions locally when connectivity is interrupted and synchronize them when the connection returns.</li>
+<li><strong>Make every stock movement traceable.</strong> Batches, expiry dates, receiving, returns and branch transfers are represented as operational records.</li>
+<li><strong>Give teams clear control.</strong> Server-enforced permissions, branch scope and audit events support accountable day-to-day operations.</li>
+</ul>
+<blockquote>
+<p>This README is written entirely in English. The application is designed to support both Arabic (RTL) and English (LTR).</p>
+</blockquote>
+<h2>Screens</h2>
+<p>Real screens from the running system, Arabic and English, desktop and phone. Nothing here is a mockup.</p>
+<div align="center">
+  <img src="docs/screens/today-ar-1440.png" alt="اليوم — the day at a glance, Arabic, 1440" width="880">
+  <br>
+  <sub><b>اليوم</b> — takings, cash, cards, wallet and credit, sales by hour, and the latest invoices with their real serials.</sub>
+</div>
+<br>
+<div align="center">
+  <img src="docs/screens/pos-en-1440.png" alt="Till, English, 1440" width="880">
+  <br>
+  <sub><b>Till</b> — search by name or barcode, category tabs, stock on the tile, a cart with batch pick, and cash, card, wallet or credit.</sub>
+</div>
+<br>
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screens/today-ar-390-top.png" alt="اليوم on a phone" width="250"><br>
+      <sub>اليوم on a phone</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screens/pos-ar-390.png" alt="The cart as a sheet on a phone" width="250"><br>
+      <sub>The cart as a sheet, at 390</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screens/stock-ar-390.png" alt="المخزون on a phone" width="250"><br>
+      <sub>المخزون, per branch</sub>
+    </td>
+  </tr>
+</table>
+<div align="center">
+  <img src="docs/screens/reports-en-1440.png" alt="Reports, English, 1440" width="880">
+  <br>
+  <sub><b>Reports</b> — takings by branch and by payment method, refunds, stock value and the regulatory exports.</sub>
+</div>
+<hr />
+<h2>Platform at a glance</h2>
+<table>
+<thead>
+<tr>
+<th>Workspace</th>
+<th>Capabilities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Point of Sale</td>
+<td>Product search by name or barcode, cart, quantities, discounts, cash/card/wallet payments, change and receipts.</td>
+</tr>
+<tr>
+<td>Product management</td>
+<td>Product records, generic names, manufacturers, categories, registration metadata and dispensing classification fields.</td>
+</tr>
+<tr>
+<td>Inventory</td>
+<td>Branch-level stock, batches, expiry dates, stock movements and expiry reporting.</td>
+</tr>
+<tr>
+<td>Purchasing</td>
+<td>Suppliers, purchase orders and receiving against ordered lines.</td>
+</tr>
+<tr>
+<td>Branch transfers</td>
+<td>Dispatch, receipt confirmation, line-level quantities and discrepancy records.</td>
+</tr>
+<tr>
+<td>Returns</td>
+<td>Refund workflows and restocking against the original batch.</td>
+</tr>
+<tr>
+<td>Cash shifts</td>
+<td>Opening cash, expected cash, counted cash and variance.</td>
+</tr>
+<tr>
+<td>Reports</td>
+<td>Branch takings, payment methods, best sellers, shifts, expiry and synchronization conflicts.</td>
+</tr>
+<tr>
+<td>Users and access</td>
+<td>Owner, branch manager and cashier roles with server-side authorization.</td>
+</tr>
+<tr>
+<td>Audit trail</td>
+<td>Traceable records of important user and operational actions.</td>
+</tr>
+<tr>
+<td>Receipt operations</td>
+<td>80 mm browser printing, ESC/POS job queue, acknowledgement and reason-tracked reprints.</td>
+</tr>
+<tr>
+<td>Egyptian reference catalogue</td>
+<td>Searchable reference records; verification is required before products can be activated.</td>
+</tr>
+</tbody>
+</table>
+<h2>A closer look at core workflows</h2>
+<h3>1. Offline-first checkout</h3>
+<p>The point of sale is designed for unreliable internet connections:</p>
+<ol>
+<li>The till loads a branch-aware snapshot of products, prices, stock, tax settings and shift information.</li>
+<li>The browser stores the working snapshot in IndexedDB.</li>
+<li>A completed offline sale is persisted to the local outbox before a network request is attempted.</li>
+<li>Queued sales are synchronized when connectivity returns.</li>
+<li>Each sale has a unique client identifier. Server-side idempotency ensures that retrying the same sale does not create a duplicate.</li>
+<li>Stock differences discovered during synchronization are recorded as conflicts for review.</li>
+</ol>
+<p>The service worker caches the application shell and till resources after the first successful load. Offline support is not a claim that every management screen or every operation is available without a network connection.</p>
+<h3>2. Batch-aware inventory</h3>
+<ul>
+<li>Stock is maintained per branch and batch.</li>
+<li>Receiving captures batch number and expiry date.</li>
+<li>Sale allocation follows nearest-expiry-first logic.</li>
+<li>Returns can restock the original batch.</li>
+<li>Transfers separate dispatch from destination receipt.</li>
+<li>Receiving discrepancies are recorded rather than silently overwritten.</li>
+<li>Stock movements provide an operational history of quantity changes.</li>
+</ul>
+<h3>3. Purchasing and branch transfers</h3>
+<p>Purchase orders can be received against ordered lines. Each received line creates a batch and a stock movement. Branch transfers record dispatch and destination receipt independently, with received quantities and discrepancies retained for review.</p>
+<h3>4. Receipts and thermal printing</h3>
+<p>Receipt content is rendered in the browser and converted to ESC/POS raster data. The workflow supports 80 mm layouts, authorized WebUSB delivery where available, and queued jobs for a local bridge workflow. Reprints require a reason and are recorded in the audit trail.</p>
+<p>Direct printer delivery without WebUSB or a local bridge is not currently provided.</p>
+<h2>Bilingual experience and interface design</h2>
+<p>The application is intended for teams working in both Arabic and English.</p>
+<table>
+<thead>
+<tr>
+<th>Experience</th>
+<th>Arabic</th>
+<th>English</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Layout direction</td>
+<td>RTL</td>
+<td>LTR</td>
+</tr>
+<tr>
+<td>Currency</td>
+<td>EGP</td>
+<td>EGP</td>
+</tr>
+<tr>
+<td>Theme</td>
+<td>Light / Dark</td>
+<td>Light / Dark</td>
+</tr>
+<tr>
+<td>Navigation and workflows</td>
+<td>Localized interface</td>
+<td>Localized interface</td>
+</tr>
+</tbody>
+</table>
+<p>The ongoing interface refresh uses a consistent visual language across navigation, dashboards, forms, tables, status indicators and operational screens. Responsive behavior, touch-friendly controls, accessibility and reduced-motion preferences are important release requirements. A visual refresh does not imply that an unfinished business workflow is complete.</p>
+<h2>Egyptian pharmacy catalogue</h2>
+<p>The catalogue workspace is available at <code>/ar/catalog</code> and <code>/en/catalog</code> after the required database migration and reference-data import.</p>
+<p>Search supports Arabic and English product names, active ingredients, manufacturers, categories and barcodes.</p>
+<h3>Dataset provenance</h3>
+<p>The reference importer uses a pinned third-party dataset:</p>
+<ul>
+<li><strong>Dataset:</strong> <a href="https://github.com/mahmoudfalous/eg-drugs">mahmoudfalous/eg-drugs</a></li>
+<li><strong>Dataset license:</strong> <a href="https://github.com/mahmoudfalous/eg-drugs/blob/main/LICENSE-DATA">CC BY 4.0</a></li>
+<li><strong>Pinned revision:</strong> <code>64660b26950a13289d43107a42e4b075bbb73be5</code></li>
+<li><strong>Research report:</strong> <a href="docs/EGYPT_PHARMACY_CATALOG_REPORT.md">Egyptian Pharmacy Catalogue Report</a></li>
+</ul>
+<p><strong>Regulatory and dispensing safety:</strong> this third-party dataset is a reference source, not an official Egyptian Drug Authority (EDA) registration feed. It does not prove current registration, legal dispensing status, OTC/prescription classification, current availability, clinical suitability or current selling price.</p>
+<p>Imported records are created as disabled and unverified products. They receive no branch selling price, stock quantity or batch automatically. An authorized pharmacy professional must verify the exact product and pack against current EDA information, confirm its dispensing classification, enter the current commercial price and receive actual stock with batch and expiry details before activation.</p>
+<p>Official references:</p>
+<ul>
+<li><a href="https://eservices.edaegypt.gov.eg/EDASearch/SearchRegDrugs.aspx">Egyptian Drug Authority — Egyptian Drug Database</a></li>
+<li><a href="https://www.edaegypt.gov.eg/en/publications-reports-and-eda-in-numbers/eda-publications/periodic-lists/periodic-lists-of-the-central-administration-for-pharmaceutical-care/">EDA periodic publications and lists</a></li>
+</ul>
+<h2>Architecture</h2>
+<p>PHARMA is a single Next.js application. Management screens are rendered on the server, while the point of sale uses browser storage to support offline transactions.</p>
+<pre><code class="language-mermaid">flowchart LR
+    subgraph Device[&quot;Pharmacy device&quot;]
+        UI[&quot;Bilingual web application&quot;]
+        POS[&quot;Point of Sale&quot;]
+        IDB[(&quot;IndexedDB outbox&quot;)]
+        SW[&quot;Service worker&quot;]
+        UI --&gt; POS
+        POS &lt;--&gt; IDB
+        SW -. caches app shell .-&gt; UI
+    end
+
+    subgraph App[&quot;Next.js application&quot;]
+        AUTH[&quot;Session and permissions&quot;]
+        API[&quot;Application API&quot;]
+        SYNC[&quot;Idempotent synchronization&quot;]
+        AUTH --&gt; API
+        API --&gt; SYNC
+    end
+
+    DB[(&quot;PostgreSQL&quot;)]
+    POS --&gt;|&quot;Online requests / queued sync&quot;| AUTH
+    SYNC &lt;--&gt; DB
+</code></pre>
+<h3>Technology stack</h3>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Technology</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Framework</td>
+<td>Next.js 15 App Router</td>
+</tr>
+<tr>
+<td>UI</td>
+<td>React 19</td>
+</tr>
+<tr>
+<td>Language</td>
+<td>TypeScript</td>
+</tr>
+<tr>
+<td>Styling</td>
+<td>Tailwind CSS 3</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>PostgreSQL</td>
+</tr>
+<tr>
+<td>Database driver</td>
+<td><code>pg</code></td>
+</tr>
+<tr>
+<td>Schema management</td>
+<td>Versioned SQL migrations</td>
+</tr>
+<tr>
+<td>Offline persistence</td>
+<td>IndexedDB with <code>idb</code></td>
+</tr>
+<tr>
+<td>Offline application shell</td>
+<td>Service worker / PWA</td>
+</tr>
+<tr>
+<td>End-to-end testing</td>
+<td>Playwright</td>
+</tr>
+<tr>
+<td>Receipt encoding</td>
+<td>Browser canvas and ESC/POS raster commands</td>
+</tr>
+</tbody>
+</table>
+<h2>Security and access control</h2>
+<p>Current documented controls include:</p>
+<ul>
+<li>Scrypt password hashing with per-user random salts.</li>
+<li>Server-side sessions stored as hashes and secure, HTTP-only cookies in production.</li>
+<li>Server-side role and permission checks.</li>
+<li>Branch-scope checks for branch-limited users.</li>
+<li>Login attempt throttling.</li>
+<li>Parameterized SQL and request validation.</li>
+<li>Security response headers.</li>
+<li>Audit events for important authentication and operational actions.</li>
+<li>Environment-based secrets; credentials are not committed to the repository.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Intended scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Owner</td>
+<td>Organization-wide administration and control.</td>
+</tr>
+<tr>
+<td>Branch manager</td>
+<td>Management access limited to the assigned branch and permission matrix.</td>
+</tr>
+<tr>
+<td>Cashier</td>
+<td>Point-of-sale and permitted shift operations.</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="SECURITY.md">SECURITY.md</a> for implementation details and known gaps. Documented gaps include no two-factor authentication, no dedicated CSRF token, per-instance rather than globally shared rate limiting, and no database-enforced immutability for the audit log. A security review is required before treating the platform as production-hardened.</p>
+<h2>Getting started</h2>
+<h3>Prerequisites</h3>
+<ul>
+<li>Node.js compatible with the project toolchain.</li>
+<li>npm.</li>
+<li>A PostgreSQL database.</li>
+<li>A strong session secret.</li>
+<li>A modern browser.</li>
+</ul>
+<h3>1. Clone and install</h3>
+<pre><code class="language-bash">git clone https://github.com/moh222salah/pharma.git
+cd pharma
+npm install
+</code></pre>
+<h3>2. Configure environment variables</h3>
+<pre><code class="language-bash">cp .env.example .env.local
+</code></pre>
+<p>Set the required values in <code>.env.local</code>:</p>
+<pre><code class="language-dotenv">DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
+SESSION_SECRET=REPLACE_WITH_A_LONG_RANDOM_SECRET
+</code></pre>
+<h3>3. Migrate, seed and run</h3>
+<pre><code class="language-bash">npm run db:migrate
+SEED_OWNER_EMAIL=owner@example.com SEED_OWNER_PASSWORD='REPLACE_WITH_A_STRONG_PASSWORD' npm run db:seed
+npm run dev
+</code></pre>
+<p>Open <a href="http://localhost:3000">http://localhost:3000</a>.</p>
+<blockquote>
+<p>Use a dedicated development database. Do not run seed or migration commands against production unless the backup, release procedure and authorization have been confirmed.</p>
+</blockquote>
+<h3>Useful commands</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npm run dev</code></td>
+<td>Start the development server.</td>
+</tr>
+<tr>
+<td><code>npm run build</code></td>
+<td>Create a production build.</td>
+</tr>
+<tr>
+<td><code>npm run start</code></td>
+<td>Start the production server locally.</td>
+</tr>
+<tr>
+<td><code>npm run typecheck</code></td>
+<td>Run TypeScript checks.</td>
+</tr>
+<tr>
+<td><code>npm run db:migrate</code></td>
+<td>Apply pending SQL migrations.</td>
+</tr>
+<tr>
+<td><code>npm run db:seed</code></td>
+<td>Create the initial owner and seed data.</td>
+</tr>
+<tr>
+<td><code>npm run test:e2e</code></td>
+<td>Run Playwright end-to-end tests.</td>
+</tr>
+<tr>
+<td><code>npm run catalog:import</code></td>
+<td>Import the pinned Egyptian reference catalogue.</td>
+</tr>
+</tbody>
+</table>
+<h3>Import the Egyptian reference catalogue</h3>
+<p>After configuring the database:</p>
+<pre><code class="language-bash">npm run db:migrate
+npm run catalog:import
+</code></pre>
+<p>The importer is designed to be repeatable and records source provenance. Review the catalogue research report and verify every product before enabling it for sale.</p>
+<h2>Quality assurance</h2>
+<p>The repository includes Playwright specifications for critical operational flows.</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tests/offline.spec.ts</code></td>
+<td>The till remains available after network loss, completes an offline sale, reconnects and verifies that exactly one sale is stored on the server.</td>
+</tr>
+<tr>
+<td><code>tests/ops.spec.ts</code></td>
+<td>Branch transfer receipt, purchase receiving into a batch, ESC/POS job content, acknowledgement and reason-tracked reprint audit event.</td>
+</tr>
+</tbody>
+</table>
+<p>Run tests:</p>
+<pre><code class="language-bash">npm run test:e2e
+</code></pre>
+<p>For an environment-specific run:</p>
+<pre><code class="language-bash">PW_BASE_URL=http://localhost:3000 E2E_EMAIL=owner@example.com E2E_PASSWORD='YOUR_TEST_PASSWORD' npm run test:e2e
+</code></pre>
+<p>These specifications cover the listed flows only. They do not prove that every screen, browser, printer, device or production environment has been tested. Unit-test coverage and broader end-to-end coverage remain necessary.</p>
+<h2>Implementation status and boundaries</h2>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Current documented status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Core POS and offline sale queue</td>
+<td>Implemented; critical offline flow has an E2E specification.</td>
+</tr>
+<tr>
+<td>Idempotent sale synchronization</td>
+<td>Implemented for sales using a unique client identifier.</td>
+</tr>
+<tr>
+<td>Batch and expiry handling</td>
+<td>Implemented in receiving and sale allocation workflows.</td>
+</tr>
+<tr>
+<td>Returns and refunds</td>
+<td>Implemented with original-batch restocking behavior.</td>
+</tr>
+<tr>
+<td>Branch transfers</td>
+<td>Implemented; receipt and discrepancy flow has E2E coverage.</td>
+</tr>
+<tr>
+<td>Supplier purchase orders</td>
+<td>Implemented; receiving flow has E2E coverage.</td>
+</tr>
+<tr>
+<td>ESC/POS receipt jobs</td>
+<td>Queue and encoding flow implemented; delivery depends on WebUSB or a local bridge.</td>
+</tr>
+<tr>
+<td>Offline shift operations</td>
+<td>Implemented in the local queue and server operation handling; E2E verification remains pending.</td>
+</tr>
+<tr>
+<td>Complete offline operation coverage</td>
+<td>Partial; not every management operation is supported offline.</td>
+</tr>
+<tr>
+<td>Barcode scanner hardware</td>
+<td>Keyboard-wedge scanners can use the search field; dedicated hardware integration is not implemented.</td>
+</tr>
+<tr>
+<td>Direct printer delivery without a bridge</td>
+<td>Not implemented.</td>
+</tr>
+<tr>
+<td>Unit tests</td>
+<td>Not yet established.</td>
+</tr>
+<tr>
+<td>Full visual, accessibility and cross-device release verification</td>
+<td>Still required.</td>
+</tr>
+</tbody>
+</table>
+<h2>Project documentation</h2>
+<table>
+<thead>
+<tr>
+<th>Document</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="ARCHITECTURE.md">Architecture</a></td>
+<td>Application structure, offline model, data model and operational flows.</td>
+</tr>
+<tr>
+<td><a href="SECURITY.md">Security</a></td>
+<td>Authentication, authorization, security controls and known gaps.</td>
+</tr>
+<tr>
+<td><a href="DECISIONS.md">Decisions</a></td>
+<td>Recorded technical decisions.</td>
+</tr>
+<tr>
+<td><a href="CONTENT_NEEDS.md">Content requirements</a></td>
+<td>Business content and configuration requiring owner input.</td>
+</tr>
+<tr>
+<td><a href="CHANGELOG.md">Changelog</a></td>
+<td>Chronological implementation notes.</td>
+</tr>
+<tr>
+<td><a href="docs/EGYPT_PHARMACY_CATALOG_REPORT.md">Egyptian catalogue research</a></td>
+<td>Dataset provenance, data audit, categories and regulatory cautions.</td>
+</tr>
+</tbody>
+</table>
+<h2>Roadmap</h2>
+<p>The next development priorities are:</p>
+<ul>
+<li>Complete bilingual localization across workflows, validation, reports, print layouts and error states.</li>
+<li>Expand E2E coverage across roles, branches, purchasing, stock, returns, reports and shift operations.</li>
+<li>Strengthen offline synchronization, retry behavior and conflict resolution.</li>
+<li>Complete responsive and accessibility verification on real mobile and desktop devices.</li>
+<li>Improve catalogue governance with product-pack verification and controlled activation.</li>
+<li>Add operational observability, backup/restore drills and production release checks.</li>
+<li>Extend hardware integrations only after compatibility and security testing.</li>
+</ul>
+<p>Roadmap items are targets, not claims that the functionality has already shipped.</p>
+<h2>Contributing</h2>
+<ol>
+<li>Create a focused branch for each change.</li>
+<li>Preserve business rules and data integrity.</li>
+<li>Add or update tests for changed operational flows.</li>
+<li>Run type checking, relevant E2E tests and a production build.</li>
+<li>Document migrations, configuration changes, limitations and rollback steps.</li>
+<li>Never commit secrets, customer data or production database exports.</li>
+</ol>
+<h2>License and data attribution</h2>
+<p>The application's source-code license and the imported reference dataset license are separate matters. The Egyptian reference dataset identifies itself as <strong>CC BY 4.0</strong>. Retain required attribution and review the dataset license before redistributing derived catalogue data. Do not assume that the dataset license also licenses this application.</p>
+<hr />
+<div align="center">
+<p><strong>PHARMA</strong><br />
+<em>Reliable pharmacy operations. Clear inventory. Better control.</em></p>
+<p><a href="https://pharma-phi-three.vercel.app/">Open the application</a> · <a href="https://github.com/moh222salah/pharma/issues">Report an issue</a></p>
+</div>
+</article></body></html>
