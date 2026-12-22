@@ -33,18 +33,28 @@ export async function GET(req: Request) {
     }
 
     if (term.length < 2) return ok({ items: [] });
+    // The answer a pharmacist needs is per branch, so it comes with the item: how much can be
+    // sold at each branch, how much is expired there, and the nearest expiry on that shelf.
     const items = await q(
       `select p.id, p.sku, p.name_ar, p.name_en, p.category,
-              coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= current_date), 0)::int as total,
-              coalesce(json_agg(json_build_object('branch', br.name_ar, 'qty', agg.qty) order by br.code) filter (where br.id is not null), '[]') as by_branch
+              coalesce(sum(x.available), 0)::int as total,
+              coalesce(json_agg(json_build_object(
+                         'branch_id', br.id, 'branch', br.name_ar, 'code', br.code,
+                         'available', x.available, 'expired', x.expired,
+                         'nearest_expiry', x.nearest)
+                       order by x.available desc, br.code)
+                       filter (where x.available > 0 or x.expired > 0), '[]') as branches
          from products p
-         left join batches b on b.product_id = p.id and b.qty_on_hand > 0 and b.expiry_date >= current_date
-         left join branches br on br.id = b.branch_id
+         cross join branches br
          left join lateral (
-           select sum(x.qty_on_hand)::int as qty from batches x
-            where x.product_id = p.id and x.branch_id = br.id and x.expiry_date >= current_date
-         ) agg on true
-        where p.active and (p.name_ar ilike $1 or p.name_en ilike $1 or p.sku ilike $1 or coalesce(p.barcode,'') = $2)
+           select coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= current_date), 0)::int as available,
+                  coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < current_date), 0)::int as expired,
+                  min(b.expiry_date) filter (where b.qty_on_hand > 0 and b.expiry_date >= current_date) as nearest
+             from batches b
+            where b.product_id = p.id and b.branch_id = br.id
+         ) x on true
+        where p.active and br.active
+          and (p.name_ar ilike $1 or p.name_en ilike $1 or p.sku ilike $1 or coalesce(p.barcode,'') = $2)
         group by p.id
         order by total desc, p.name_ar
         limit 20`,
