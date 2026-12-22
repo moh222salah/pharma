@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 const BASE = process.env.PW_BASE_URL ?? "https://pharma-phi-three.vercel.app";
-const OWNER = process.env.P0_OWNER ?? "p0.owner@pharma.local";
+// The suite runs against the test branch by default, so a run can never land in the shop.
+const OWNER = process.env.P0_OWNER ?? "qa.owner@pharma.local";
 const PASS = process.env.P0_OWNER_PASS ?? "";
 
 test.setTimeout(240_000);
@@ -24,13 +25,13 @@ async function seedItem(page: any, qty: number, tag: string): Promise<Seed> {
   }
   const stamp = Date.now().toString().slice(-7);
   const sku = `CHAOS-${tag}-${stamp}`;
-  const created = await (await page.request.post(`${BASE}/api/products`, {
+  const madeProduct = await (await page.request.post(`${BASE}/api/products`, {
     data: {
       name_ar: `صنف اختبار التزامن ${tag}`, name_en: `Concurrency item ${tag}`, sku,
       tax_rate: 0, min_stock: 0, prices: { [boot.branch_id]: 25 },
     },
   })).json();
-  const productId = created.id ?? created.product?.id;
+  const productId = madeProduct.id ?? madeProduct.product?.id;
   const stock = await (await page.request.post(`${BASE}/api/stock`, {
     data: {
       branch_id: boot.branch_id, product_id: productId, batch_no: `CH-${stamp}-${tag}`,
@@ -38,7 +39,9 @@ async function seedItem(page: any, qty: number, tag: string): Promise<Seed> {
     },
   })).json();
   const batchId = stock.batch_id ?? stock.batch?.id ?? stock.id;
-  return { branchId: boot.branch_id, shiftId: boot.shift?.id ?? null, productId, batchId, sku };
+  const seed = { branchId: boot.branch_id, shiftId: boot.shift?.id ?? null, productId, batchId, sku };
+  createdSeeds.push(seed);
+  return seed;
 }
 
 
@@ -69,7 +72,18 @@ function salePayload(seed: Seed, clientId: string, qty = 1, price = 25, fetchedA
   };
 }
 
+// A failed assertion must not leave a test item on the owner's screens: whatever a test created
+// is retired, and any conflict it opened is closed, even when the test fails.
+const createdSeeds: Seed[] = [];
+
 test.describe("phase 4: multi-branch and hard sync", () => {
+  test.afterEach(async ({ page }) => {
+    for (const seed of createdSeeds) {
+      try { await retire(page, seed); } catch { /* the run is already failing */ }
+    }
+    createdSeeds.length = 0;
+  });
+
   test("a flapping network loses no sale and duplicates none", async ({ page }) => {
     await owner(page);
     const seed = await seedItem(page, 20, "flap");
@@ -92,7 +106,6 @@ test.describe("phase 4: multi-branch and hard sync", () => {
     const stock = await (await page.request.get(`${BASE}/api/stock?branch_id=${seed.branchId}`)).json();
     const row = stock.on_hand.find((r: any) => r.product_id === seed.productId);
     expect(Number(row.qty_on_hand), "five units left the shelf").toBe(15);
-    await retire(page, seed);
   });
 
   test("two devices selling the last unit leave stock honest and a conflict as a task", async ({ page }) => {
@@ -126,7 +139,6 @@ test.describe("phase 4: multi-branch and hard sync", () => {
     expect(closed.ok()).toBeTruthy();
     const after = await (await page.request.get(`${BASE}/api/conflicts`)).json();
     expect(after.open.some((c: any) => c.id === mine[0].id), "the task is gone from the open list").toBeFalsy();
-    await retire(page, seed);
   });
 
   test("a price changed on the server while a device was offline is charged at the device price and raised as a task", async ({ page }) => {
@@ -150,7 +162,6 @@ test.describe("phase 4: multi-branch and hard sync", () => {
     expect(price, "the price difference is an open task").toBeTruthy();
     expect(Number(price.detail.client_price)).toBe(25);
     expect(Number(price.detail.server_price)).toBe(30);
-    await retire(page, seed);
   });
 
   test("a device that dies mid-batch returns later and its work still lands once", async ({ page }) => {
@@ -180,7 +191,6 @@ test.describe("phase 4: multi-branch and hard sync", () => {
     const sales = await (await page.request.get(`${BASE}/api/sales?limit=300`)).json();
     const mine = sales.sales.filter((s: any) => s.client_id === early);
     expect(mine.length, "the sale that made it before the power cut is there once").toBe(1);
-    await retire(page, seed);
   });
 
 
@@ -218,6 +228,5 @@ test.describe("phase 4: multi-branch and hard sync", () => {
     const split = found.branches.filter((b: any) => b.available > 0);
     expect(split.reduce((s: number, b: any) => s + b.available, 0), "the branch split adds up to the total").toBe(6);
     expect(found.branches.some((b: any) => b.expired > 0), "the expired batch is on the branch line too").toBeTruthy();
-    await retire(page, seed);
   });
 });

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const BASE = process.env.PW_BASE_URL ?? "http://localhost:3000";
-const OWNER = process.env.P0_OWNER ?? "p0.owner@pharma.local";
+const OWNER = process.env.P0_OWNER ?? "qa.owner@pharma.local";
 const PASS = process.env.P0_OWNER_PASS ?? "";
 
 /**
