@@ -59,11 +59,12 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         <Stat label={t(safe, "today_card")} value={egp(totals?.card ?? 0, safe)} />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <section className="card card-pad">
           <h2 className="h2 mb-3">{t(safe, "recent_sales")}</h2>
           {recent.length ? (
-            <table className="table min-w-[420px]">
+            <div className="overflow-x-auto">
+            <table className="table w-full">
               <tbody>
                 {recent.map((s: any) => (
                   <tr key={s.id}>
@@ -73,7 +74,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                       </Link>
                     </td>
                     <td className="whitespace-nowrap tabular-nums text-xs text-muted" dir="ltr">{fmtTime(s.created_at)}</td>
-                    <td className="text-muted">{s.branch_ar}</td>
+                    <td className="hidden max-w-[120px] truncate text-muted sm:table-cell">{s.branch_ar}</td>
                     <td className="text-end tabular-nums">{egp(s.total, safe)}</td>
                     <td className="w-8 text-end">
                       {s.created_offline ? <span className="badge-warn whitespace-nowrap text-[10px]">{t(safe, "offline_sale")}</span> : null}
@@ -82,6 +83,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 ))}
               </tbody>
             </table>
+            </div>
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
 
