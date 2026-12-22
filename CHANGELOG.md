@@ -1,3 +1,9 @@
+## 1.3.0-alpha.2 — Operations workspace refinement
+
+- Refined purchase and inter-branch transfer workspaces with consistent section hierarchy, responsive table containers, empty states, accessible status feedback, and theme-aware receiving dialogs.
+- Improved shift history framing and responsive table presentation without changing operational queries, permissions, or API behavior.
+- Presentation-layer changes only; no database schema, production records, or API contracts changed.
+
 ## 1.3.0-alpha.1 — Premium interface foundation
 
 - Rebuilt the responsive application shell with a role-aware sidebar, sticky top bar, and mobile quick navigation.
