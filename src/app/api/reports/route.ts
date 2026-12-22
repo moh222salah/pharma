@@ -20,8 +20,8 @@ export async function GET(req: Request) {
               count(s.id) filter (where s.status <> 'void')::int as receipts,
               coalesce(sum(r.total),0)::text as refunds
          from branches b
-         left join sales s on s.branch_id = b.id and s.created_at::date between $1::date and $2::date
-         left join returns r on r.branch_id = b.id and r.created_at::date between $1::date and $2::date
+         left join sales s on s.branch_id = b.id and (s.created_at at time zone 'Africa/Cairo')::date between $1::date and $2::date
+         left join returns r on r.branch_id = b.id and (r.created_at at time zone 'Africa/Cairo')::date between $1::date and $2::date
         where ($3::uuid is null or b.id = $3::uuid) and not b.is_test
         group by b.id order by b.code`,
       [from, to, branchId],
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
     const byPayment = await q(
       `select sp.method, coalesce(sum(sp.amount),0)::text as amount, count(distinct s.id)::int as sales
          from sale_payments sp join sales s on s.id = sp.sale_id
-        where s.created_at::date between $1::date and $2::date and s.status <> 'void'
+        where (s.created_at at time zone 'Africa/Cairo')::date between $1::date and $2::date and s.status <> 'void'
           and ($3::uuid is null or s.branch_id = $3::uuid)
         group by sp.method order by amount desc`,
       [from, to, branchId],
@@ -41,7 +41,7 @@ export async function GET(req: Request) {
          from sale_lines sl
          join sales s on s.id = sl.sale_id
          join products p on p.id = sl.product_id
-        where s.created_at::date between $1::date and $2::date and s.status <> 'void'
+        where (s.created_at at time zone 'Africa/Cairo')::date between $1::date and $2::date and s.status <> 'void'
           and ($3::uuid is null or s.branch_id = $3::uuid)
         group by p.id order by qty desc limit 10`,
       [from, to, branchId],
@@ -61,7 +61,7 @@ export async function GET(req: Request) {
       `select p.name_ar, p.name_en, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date,
               b.qty_on_hand, br.name_ar as branch_ar, (b.expiry_date - current_date) as days_left
          from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id and not br.is_test
-        where b.qty_on_hand > 0 and b.expiry_date <= current_date + 180
+        where b.qty_on_hand > 0 and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 180
           and ($1::uuid is null or b.branch_id = $1::uuid)
         order by b.expiry_date asc limit 100`,
       [branchId],

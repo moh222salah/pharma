@@ -15,9 +15,9 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
   const asked = (await searchParams).period ?? "all";
   const period = ["today", "7", "30", "all"].includes(asked) ? asked : "all";
   const since =
-    period === "today" ? "and s.created_at::date = current_date"
-    : period === "7" ? "and s.created_at::date >= current_date - 6"
-    : period === "30" ? "and s.created_at::date >= current_date - 29"
+    period === "today" ? "and (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date"
+    : period === "7" ? "and (s.created_at at time zone 'Africa/Cairo')::date >= (now() at time zone 'Africa/Cairo')::date - 6"
+    : period === "30" ? "and (s.created_at at time zone 'Africa/Cairo')::date >= (now() at time zone 'Africa/Cairo')::date - 29"
     : "";
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "pos.sell");
@@ -39,7 +39,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
     await q<{ sales_total: string; receipts: number }>(
       `select coalesce(sum(s.total),0)::text as sales_total, count(*)::int as receipts
          from sales s join branches b on b.id = s.branch_id and not b.is_test
-        where s.created_at::date = current_date and s.status <> 'void'
+        where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date and s.status <> 'void'
           and ($1::uuid is null or s.branch_id = $1::uuid)`,
       [branchId],
     )
@@ -48,7 +48,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
     await q<{ refunds: string; count: number }>(
       `select coalesce(sum(r.total),0)::text as refunds, count(*)::int as count
          from returns r join branches b on b.id = r.branch_id and not b.is_test
-        where r.voided_at is null and r.created_at::date = current_date and ($1::uuid is null or r.branch_id = $1::uuid)`,
+        where r.voided_at is null and (r.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date and ($1::uuid is null or r.branch_id = $1::uuid)`,
       [branchId],
     )
   )[0];
