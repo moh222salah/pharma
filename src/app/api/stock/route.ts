@@ -22,7 +22,7 @@ export async function GET(req: Request) {
               (b.expiry_date - current_date) as days_left
          from batches b
          join products p on p.id = b.product_id
-         join branches br on br.id = b.branch_id and not br.is_test
+         join branches br on br.id = b.branch_id
         where ($1::uuid is null or b.branch_id = $1::uuid)
         order by b.expiry_date asc, b.id limit $2`,
       [branchId ?? null, limit],
@@ -33,7 +33,6 @@ export async function GET(req: Request) {
       `select b.product_id, coalesce(sum(b.qty_on_hand),0)::int as qty_on_hand
          from batches b
         where ($1::uuid is null or b.branch_id = $1::uuid)
-          and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)
         group by b.product_id`,
       [branchId ?? null],
     );
