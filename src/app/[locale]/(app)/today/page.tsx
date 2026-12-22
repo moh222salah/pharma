@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fmtTime } from "@/lib/dates";
 import { q, one } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -66,7 +67,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               <tbody>
                 {recent.map((s: any) => (
                   <tr key={s.id}>
-                    <td className="whitespace-nowrap tabular-nums text-xs text-ink/50">{new Date(s.created_at).toLocaleTimeString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
+                    <td className="whitespace-nowrap tabular-nums text-xs text-ink/50">{fmtTime(s.created_at)}</td>
                     <td>{s.branch_ar}</td>
                     <td className="text-ink/60">{s.cashier}</td>
                     <td className="text-end tabular-nums">{egp(s.total, safe)}</td>

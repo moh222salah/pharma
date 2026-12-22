@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { fmtDateTime } from "@/lib/dates";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty } from "@/components/ui";
@@ -23,7 +24,7 @@ export default async function AuditPage({ params }: { params: Promise<{ locale: 
             <tbody>
               {rows.map((r: any, i: number) => (
                 <tr key={i}>
-                  <td className="whitespace-nowrap text-xs text-ink/55">{new Date(r.created_at).toLocaleString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
+                  <td className="whitespace-nowrap text-xs text-ink/55">{fmtDateTime(r.created_at)}</td>
                   <td>{r.actor_name}</td>
                   <td className="text-xs text-ink/50">{r.role ?? "—"}</td>
                   <td className="font-mono text-xs">{r.action}</td>

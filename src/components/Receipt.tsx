@@ -1,4 +1,5 @@
 import type { PendingSale } from "@/lib/types";
+import { fmtDateTime } from "@/lib/dates";
 import { egp } from "@/lib/money";
 
 export function ReceiptBody({
@@ -20,7 +21,7 @@ export function ReceiptBody({
       <div className="text-center">
         <div className="text-sm font-bold">{header || "صيدلية"}</div>
         <div>{branchName}</div>
-        <div>{created.toLocaleString("ar-EG")}</div>
+        <div>{fmtDateTime(created)}</div>
         <div>كاشير: {cashier}</div>
         <div className="mt-1 text-[10px] opacity-70">{sale.client_id.slice(0, 8)}</div>
       </div>
@@ -74,7 +75,7 @@ export function receiptHtml(sale: PendingSale, header: string, footer: string, b
  .r { display: flex; justify-content: space-between; } .tot { font-weight: bold; font-size: 13px; }
 </style></head><body>
 <div class="c"><div style="font-weight:bold;font-size:13px">${escapeHtml(header)}</div><div>${escapeHtml(branchName)}</div>
-<div>${new Date(sale.created_at).toLocaleString("ar-EG")}</div><div>كاشير: ${escapeHtml(cashier)}</div>
+<div>${fmtDateTime(sale.created_at)}</div><div>كاشير: ${escapeHtml(cashier)}</div>
 <div style="font-size:9px;opacity:.7">${sale.client_id.slice(0, 8)}</div></div>
 <div class="b"></div>${rows}<div class="b"></div>
 <div class="r"><span>الإجمالي قبل الضريبة</span><span>${sale.subtotal.toFixed(2)}</span></div>

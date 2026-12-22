@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fmtDateTime } from "@/lib/dates";
 import { q } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -42,7 +43,7 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
               {sales.map((s: any) => (
                 <tr key={s.id}>
                   <td><Link className="font-mono text-xs text-teal-700" href={`/${safe}/receipt/${s.id}`}>{s.id.slice(0, 8)}</Link></td>
-                  <td className="whitespace-nowrap text-xs text-ink/60">{new Date(s.created_at).toLocaleString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
+                  <td className="whitespace-nowrap text-xs text-ink/60">{fmtDateTime(s.created_at)}</td>
                   <td>{s.branch_ar}</td>
                   <td className="text-ink/60">{s.cashier}</td>
                   <td className="tabular-nums">{s.lines}</td>

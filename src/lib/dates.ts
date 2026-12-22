@@ -1,0 +1,44 @@
+/**
+ * One clock for the whole app. The server and the browser must print the same
+ * string for the same instant, or the page re-renders on hydration and the number
+ * the user sees changes under them. Everything is rendered in the shop's timezone
+ * with Western digits, which also keeps an Arabic page from reversing a time.
+ */
+const TZ = "Africa/Cairo";
+
+const stamp = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", hour12: false,
+});
+const day = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+const clock = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
+
+function collect(fmt: Intl.DateTimeFormat, value: Date) {
+  const out: Record<string, string> = {};
+  for (const p of fmt.formatToParts(value)) if (p.type !== "literal") out[p.type] = p.value;
+  return out;
+}
+
+export function fmtDateTime(value: string | Date | null | undefined): string {
+  if (!value) return "—";
+  const d = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(d.getTime())) return "—";
+  const p = collect(stamp, d);
+  return `${p.year}-${p.month}-${p.day} ${p.hour === "24" ? "00" : p.hour}:${p.minute}`;
+}
+
+export function fmtDate(value: string | Date | null | undefined): string {
+  if (!value) return "—";
+  const d = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(d.getTime())) return "—";
+  const p = collect(day, d);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+export function fmtTime(value: string | Date | null | undefined): string {
+  if (!value) return "—";
+  const d = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(d.getTime())) return "—";
+  const p = collect(clock, d);
+  return `${p.hour === "24" ? "00" : p.hour}:${p.minute}`;
+}

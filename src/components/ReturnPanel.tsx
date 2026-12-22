@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fmtDateTime } from "@/lib/dates";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import { egp } from "@/lib/money";
@@ -51,7 +52,7 @@ export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }
           <select className="input" value={saleId} onChange={(e) => setSaleId(e.target.value)}>
             {sales.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.id.slice(0, 8)} · {new Date(s.created_at).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB")} · {egp(s.total, locale)}
+                {s.id.slice(0, 8)} · {fmtDateTime(s.created_at)} · {egp(s.total, locale)}
               </option>
             ))}
           </select>

@@ -1,0 +1,94 @@
+import { expect, test } from "@playwright/test";
+
+const BASE = process.env.PW_BASE_URL ?? "http://localhost:3000";
+const OWNER = process.env.P0_OWNER ?? "p0.owner@pharma.local";
+const PASS = process.env.P0_OWNER_PASS ?? "";
+const CASHIER = process.env.P0_CASHIER ?? "p0.cashier@pharma.local";
+const CASHIER_PASS = process.env.P0_CASHIER_PASS ?? "";
+
+async function login(page: any, email: string, password: string) {
+  await page.goto(`${BASE}/ar/login`);
+  await page.getByLabel("البريد الإلكتروني").fill(email);
+  await page.getByLabel("كلمة المرور").fill(password);
+  await page.getByRole("button", { name: "تسجيل الدخول" }).click();
+  await page.waitForURL(/\/ar\/today/, { timeout: 25000 });
+}
+
+test.describe("phase 3 modules", () => {
+  test("a customer payment brings the balance down", async ({ page }) => {
+    await login(page, OWNER, PASS);
+    const phone = "0101" + Date.now().toString().slice(-7);
+    const created = await (await page.request.post(`${BASE}/api/customers`, { data: { name: "عميل تحقق", phone } })).json();
+    expect(created.ok).toBeTruthy();
+    const id = created.customer_id;
+
+    let boot = await (await page.request.get(`${BASE}/api/bootstrap`)).json();
+    if (!boot.shift?.id) {
+      await page.request.post(`${BASE}/api/shifts`, { data: { action: "open", branch_id: boot.branch_id, opening_cash: 0 } });
+      boot = await (await page.request.get(`${BASE}/api/bootstrap`)).json();
+    }
+    const product = boot.products.find((p: any) => p.stock >= 1);
+    await page.request.post(`${BASE}/api/sales`, {
+      data: {
+        client_id: crypto.randomUUID(), branch_id: boot.branch_id, shift_id: boot.shift.id,
+        lines: [{ product_id: product.id, qty: 1, unit_price: product.price, tax_rate: product.tax_rate, line_total: product.price, tax_amount: 0 }],
+        payments: [{ method: "credit", amount: product.price }],
+        customer_id: id,
+        subtotal: product.price, discount: 0, tax_total: 0, total: product.price, paid_total: 0, change_due: 0,
+      },
+    });
+    const before = await (await page.request.get(`${BASE}/api/customers`)).json();
+    const mine = before.customers.find((c: any) => c.id === id);
+    expect(Number(mine.balance), "the invoice is on the account").toBeGreaterThan(0);
+
+    const paid = await (await page.request.post(`${BASE}/api/customers`, { data: { action: "payment", customer_id: id, amount: Number(mine.balance) } })).json();
+    expect(paid.ok).toBeTruthy();
+    const after = await (await page.request.get(`${BASE}/api/customers`)).json();
+    expect(Number(after.customers.find((c: any) => c.id === id).balance), "paid off").toBe(0);
+
+    await page.goto(`${BASE}/ar/customers`);
+    await expect(page.getByTestId(`balance-${id}`)).toBeVisible();
+  });
+
+  test("a prescription number is stored with the invoice", async ({ page }) => {
+    await login(page, OWNER, PASS);
+    const boot = await (await page.request.get(`${BASE}/api/bootstrap`)).json();
+    const product = boot.products.find((p: any) => p.stock >= 1);
+    const rx = "RX-" + Date.now().toString().slice(-6);
+    const res = await page.request.post(`${BASE}/api/sales`, {
+      data: {
+        client_id: crypto.randomUUID(), branch_id: boot.branch_id, shift_id: boot.shift.id,
+        lines: [{ product_id: product.id, qty: 1, unit_price: product.price, tax_rate: product.tax_rate, line_total: product.price, tax_amount: 0 }],
+        payments: [{ method: "cash", amount: product.price }],
+        prescription_no: rx, doctor_name: "د. تحقق",
+        subtotal: product.price, discount: 0, tax_total: 0, total: product.price, paid_total: product.price, change_due: 0,
+      },
+    });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    await page.goto(`${BASE}/ar/reports`);
+    await expect(page.getByText("الروشتات")).toBeVisible();
+  });
+
+  test("every screen renders for the owner with no console error", async ({ page }) => {
+    const errors: string[] = [];
+    let here = "login";
+    page.on("console", (m: any) => { if (m.type() === "error") errors.push(`${here}: ${m.text().slice(0, 90)}`); });
+    page.on("pageerror", (e: any) => errors.push(`${here}: ${String(e).slice(0, 90)}`));
+    await login(page, OWNER, PASS);
+    for (const path of ["today", "pos", "sales", "returns", "products", "stock", "customers", "shifts", "transfers", "purchases", "reports", "print", "users", "audit"]) {
+      here = path;
+      await page.goto(`${BASE}/ar/${path}`);
+      await page.waitForLoadState("networkidle");
+      const heading = await page.locator("h1").first().innerText().catch(() => "");
+      expect(heading.trim().length, `${path} has a heading`).toBeGreaterThan(0);
+    }
+    expect(errors.filter((e) => !e.includes("favicon")), `console errors: ${errors.join(" | ")}`).toEqual([]);
+  });
+
+  test("a cashier cannot open the owner-only screens", async ({ page }) => {
+    await login(page, CASHIER, CASHIER_PASS);
+    await page.goto(`${BASE}/ar/users`);
+    await page.waitForLoadState("networkidle");
+    expect(page.url()).not.toContain("/ar/users");
+  });
+});

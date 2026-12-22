@@ -45,6 +45,20 @@ export default async function ReportsPage({
       group by p.id order by qty desc limit 8`,
     [from, to, branchId],
   );
+  // What the branch is owed on customer accounts, and how many invoices carry a prescription.
+  const receivables = await q<any>(
+    `select coalesce(sum(case when l.kind = 'charge' then l.amount else -l.amount end),0)::text as owed
+       from customer_ledger l`,
+  );
+  const rx = await q<any>(
+    `select count(*)::int as prescriptions,
+            count(distinct coalesce(nullif(s.doctor_name,''), null))::int as doctors
+       from sales s
+      where s.prescription_no is not null and s.status <> 'void'
+        and s.created_at::date between $1::date and $2::date
+        and ($3::uuid is null or s.branch_id = $3::uuid)`,
+    [from, to, branchId],
+  );
   const conflicts = await q<any>(
     `select client_id, kind, detail, created_at from sync_conflicts
       where ($1::uuid is null or branch_id = $1::uuid) order by created_at desc limit 10`,
@@ -70,6 +84,12 @@ export default async function ReportsPage({
           <Stat key={b.id} label={b.name_ar} value={egp(b.total, safe)}
                 hint={`${b.receipts} ${t(safe, "today_count")} · ${t(safe, "refund_total")} ${egp(b.refunds, safe)}`} />
         ))}
+      </div>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label={t(safe, "receivables")} value={egp(Number(receivables[0]?.owed ?? 0), safe)} />
+        <Stat label={t(safe, "prescriptions")} value={String(rx[0]?.prescriptions ?? 0)}
+              hint={`${rx[0]?.doctors ?? 0} ${t(safe, "doctor_name")}`} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">

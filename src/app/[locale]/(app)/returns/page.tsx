@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { fmtDateTime } from "@/lib/dates";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader } from "@/components/ui";
@@ -37,7 +38,7 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
             <tbody>
               {history.map((r) => (
                 <tr key={r.id}>
-                  <td className="whitespace-nowrap text-xs text-ink/60">{new Date(r.created_at).toLocaleString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
+                  <td className="whitespace-nowrap text-xs text-ink/60">{fmtDateTime(r.created_at)}</td>
                   <td className="font-mono text-xs">{r.sale_id.slice(0, 8)}</td>
                   <td>{r.user_name}</td>
                   <td className="text-ink/60">{r.reason ?? "—"}</td>

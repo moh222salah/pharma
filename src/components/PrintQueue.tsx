@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fmtDateTime } from "@/lib/dates";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -83,7 +84,7 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
         <tbody>
           {jobs.map((job) => (
             <tr key={job.id}>
-              <td className="whitespace-nowrap text-xs text-ink/60">{new Date(job.created_at).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB")}</td>
+              <td className="whitespace-nowrap text-xs text-ink/60">{fmtDateTime(job.created_at)}</td>
               <td className="font-mono text-xs">
                 {job.kind}
                 <span className="text-ink/40"> · {job.ref_id?.slice(0, 8) ?? "—"}</span>

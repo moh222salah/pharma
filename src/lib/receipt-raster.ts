@@ -1,6 +1,7 @@
 "use client";
 
 import type { Bitmap } from "./escpos";
+import { fmtDateTime } from "@/lib/dates";
 import { buildRasterJob, toBase64 } from "./escpos";
 import type { PendingSale } from "./types";
 import { egp } from "./money";
@@ -75,7 +76,7 @@ export function saleLines(
   const lines: Line[] = [
     { text: header || "صيدلية", size: 30, bold: true, align: "center" },
     { text: branchName, size: 24, align: "center" },
-    { text: new Date(sale.created_at).toLocaleString("ar-EG"), size: 22, align: "center" },
+    { text: fmtDateTime(sale.created_at), size: 22, align: "center" },
     { text: `كاشير: ${cashier}`, size: 22, align: "center" },
     { text: `#${sale.client_id.slice(0, 8)}`, size: 20, align: "center" },
     { text: "--------------------------------", size: 22, align: "center" },

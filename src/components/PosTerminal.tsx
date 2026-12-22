@@ -25,6 +25,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [customerId, setCustomerId] = useState("");
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
   const [scan, setScan] = useState("");
+  const [rx, setRx] = useState({ no: "", doctor: "" });
   const [paid, setPaid] = useState("");
   const [discount, setDiscount] = useState("");
   const [online, setOnline] = useState(true);
@@ -234,6 +235,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       customer_id: method === "credit" ? (customerId || null) : null,
       customer_name: method === "credit" && !customerId ? newCustomer.name : null,
       customer_phone: method === "credit" && !customerId ? newCustomer.phone : null,
+      prescription_no: rx.no.trim() || null,
+      doctor_name: rx.doctor.trim() || null,
       subtotal: totals.subtotal, discount: totals.disc, tax_total: totals.tax,
       total: totals.total, paid_total: totals.paidNum, change_due: totals.change,
       status: "pending", attempts: 0,
@@ -247,6 +250,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     });
     setLastSale(sale);
     setCart([]); setDiscount(""); setPaid(""); setCustomerId(""); setNewCustomer({ name: "", phone: "" });
+    setRx({ no: "", doctor: "" });
     setPending(await pendingCount());
     if (navigator.onLine) { const result = await flushOutbox(); setPending(result.pending); }
     setToast(offlineNow ? key("sale_saved_offline") : key("sale_saved"));
@@ -451,6 +455,13 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               <span>{key("total")}</span>
               <span className="tabular-nums" data-testid="pos-total">{egp(totals.total, locale)}</span>
             </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <input className="input" value={rx.no} onChange={(e) => setRx({ ...rx, no: e.target.value })}
+                   placeholder={key("prescription_no")} aria-label={key("prescription_no")} data-testid="pos-rx-no" />
+            <input className="input" value={rx.doctor} onChange={(e) => setRx({ ...rx, doctor: e.target.value })}
+                   placeholder={key("doctor_name")} aria-label={key("doctor_name")} data-testid="pos-rx-doctor" />
           </div>
 
           <div className="mt-3 grid grid-cols-4 gap-2">

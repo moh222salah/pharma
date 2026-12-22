@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fmtDateTime } from "@/lib/dates";
 import { notFound } from "next/navigation";
 import { one, q } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
@@ -40,7 +41,7 @@ export default async function ReceiptPage({
         <div className="text-center">
           <div className="text-sm font-bold">{sale.branch_ar}</div>
           <div className="text-[11px]">{sale.address ?? ""} {sale.phone ?? ""}</div>
-          <div className="text-[11px]">{new Date(sale.created_at).toLocaleString("ar-EG")}</div>
+          <div className="text-[11px]">{fmtDateTime(sale.created_at)}</div>
           <div className="text-[11px]">كاشير: {sale.cashier ?? "—"}</div>
           <div className="mt-1 font-mono text-[10px] opacity-60">{sale.id.slice(0, 8)}</div>
         </div>

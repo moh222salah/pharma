@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { fmtDateTime } from "@/lib/dates";
 import { requireUser } from "@/lib/api";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty } from "@/components/ui";
@@ -44,7 +45,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
             <tbody>
               {history.map((s) => (
                 <tr key={s.id}>
-                  <td className="whitespace-nowrap text-xs text-ink/60">{new Date(s.opened_at).toLocaleString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
+                  <td className="whitespace-nowrap text-xs text-ink/60">{fmtDateTime(s.opened_at)}</td>
                   <td>{s.user_name}</td>
                   <td className="text-ink/60">{s.branch_ar}</td>
                   <td className="text-end tabular-nums">{egp(s.opening_cash, safe)}</td>
