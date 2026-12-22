@@ -187,3 +187,160 @@ html[dir="rtl"] .loading-shimmer::after { animation-direction: reverse; }
   .dialog-panel { border-radius: 1.1rem; }
 }
 html.dark .loading-shimmer::after { background: linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent); }
+
+
+/* PHARMA Clinical Premium System — shared visual language */
+:root {
+  --app-bg: #f3f7fb;
+  --surface: rgba(255,255,255,.92);
+  --surface-solid: #ffffff;
+  --surface-soft: #f0f5f9;
+  --surface-raised: #ffffff;
+  --ink: #142b40;
+  --muted: #6b8092;
+  --line: rgba(25,55,82,.085);
+  --line-strong: rgba(25,55,82,.15);
+  --brand: #087f86;
+  --brand-strong: #08636d;
+  --brand-soft: #e3f5f4;
+  --accent: #c69b55;
+  --ring: 8 127 134;
+  --shadow-card: 0 2px 5px rgba(19,48,72,.025), 0 15px 40px -26px rgba(19,48,72,.24);
+  --shadow-float: 0 24px 65px -28px rgba(19,48,72,.32);
+}
+html.dark {
+  --app-bg: #091724;
+  --surface: rgba(17,35,50,.92);
+  --surface-solid: #112536;
+  --surface-soft: #172f42;
+  --surface-raised: #1a3549;
+  --ink: #e8f2f8;
+  --muted: #91a8b8;
+  --line: rgba(213,232,244,.085);
+  --line-strong: rgba(213,232,244,.16);
+  --brand: #4bc2bc;
+  --brand-strong: #75d6d0;
+  --brand-soft: rgba(75,194,188,.13);
+  --accent: #d9b875;
+  --ring: 75 194 188;
+  --shadow-card: 0 2px 9px rgba(0,0,0,.14), 0 18px 44px -28px rgba(0,0,0,.62);
+  --shadow-float: 0 26px 68px -28px rgba(0,0,0,.68);
+}
+body { font-feature-settings: "ss01" on, "cv11" on; }
+.app-shell {
+  background:
+    radial-gradient(ellipse at 86% -8%, rgba(22,148,157,.105), transparent 32%),
+    radial-gradient(ellipse at 4% 35%, rgba(59,130,246,.045), transparent 28%),
+    var(--app-bg);
+}
+.app-sidebar {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(41,171,173,.24), transparent 34%),
+    linear-gradient(165deg,#102d43 0%,#0c2438 52%,#0b1d30 100%);
+  box-shadow: 16px 0 48px -38px rgba(8,31,50,.7);
+}
+.brand-mark {
+  background: linear-gradient(145deg,#28b7ae 0%,#087a88 55%,#155c82 100%);
+  border: 1px solid rgba(255,255,255,.2);
+  box-shadow: 0 10px 26px -12px rgba(40,183,174,.8), inset 0 1px 0 rgba(255,255,255,.28);
+}
+.nav-link {
+  min-height: 48px;
+  border: 1px solid transparent;
+  color: rgba(222,238,247,.68);
+  letter-spacing: -.01em;
+}
+.nav-link:hover {
+  color: #fff;
+  background: rgba(255,255,255,.075);
+  border-color: rgba(255,255,255,.07);
+  transform: translateX(-2px);
+}
+html[dir="ltr"] .nav-link:hover { transform: translateX(2px); }
+.nav-link-active {
+  color: #fff;
+  background: linear-gradient(100deg,rgba(33,173,171,.24),rgba(33,173,171,.08));
+  border-color: rgba(92,218,208,.17);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 8px 22px -18px rgba(0,0,0,.65);
+}
+.nav-link-active::before {
+  inset-block: 9px;
+  width: 3px;
+  background: #54d4c8;
+  box-shadow: 0 0 14px rgba(84,212,200,.65);
+}
+.topbar {
+  min-height: 76px;
+  background: color-mix(in srgb,var(--surface-solid) 82%,transparent);
+  box-shadow: 0 8px 28px -26px rgba(12,40,62,.35);
+  backdrop-filter: blur(22px) saturate(145%);
+}
+.card {
+  border-radius: 1.35rem;
+  box-shadow: var(--shadow-card);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.card:hover { border-color: color-mix(in srgb,var(--brand) 20%,var(--line)); }
+.card-pad { padding: 1.2rem; }
+.h1 { font-size: clamp(1.55rem,2.2vw,2.05rem); line-height: 1.25; letter-spacing: -.045em; }
+.h2 { font-size: .98rem; letter-spacing: -.02em; }
+.page-enter { animation: pharma-page-in .42s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes pharma-page-in { from { opacity:0; transform:translate3d(0,12px,0); filter:blur(2px); } to { opacity:1; transform:translate3d(0,0,0); filter:blur(0); } }
+.stat-card {
+  min-height: 154px;
+  padding: 1.2rem;
+  border-radius: 1.35rem;
+  background:
+    radial-gradient(circle at 100% 0%,color-mix(in srgb,var(--brand-soft) 76%,transparent),transparent 48%),
+    var(--surface-solid);
+}
+.stat-card::after {
+  width: 145px; height: 145px; inset-inline-end: -62px; inset-block-end: -80px;
+  border: 1px solid color-mix(in srgb,var(--brand) 10%,transparent);
+  background: color-mix(in srgb,var(--brand-soft) 68%,transparent);
+}
+.stat-card:hover { transform: translateY(-4px); }
+.table-wrap { border-radius: 1.15rem; box-shadow: var(--shadow-card); }
+.table th { font-size: 10px; letter-spacing: .055em; padding-block: .9rem; }
+.table td { padding-block: .88rem; }
+.table tbody tr:hover { background: color-mix(in srgb,var(--brand-soft) 52%,var(--surface-solid)); }
+.input {
+  border-radius: .9rem;
+  min-height: 48px;
+  box-shadow: 0 1px 2px rgba(18,42,60,.025);
+}
+.input:focus { box-shadow: 0 0 0 4px color-mix(in srgb,var(--brand) 12%,transparent); }
+.btn { border-radius: .9rem; letter-spacing: -.01em; }
+.btn-primary {
+  background: linear-gradient(135deg,#119b98 0%,#08717f 100%);
+  box-shadow: 0 10px 24px -15px rgba(8,127,134,.8), inset 0 1px 0 rgba(255,255,255,.22);
+}
+.btn-primary:hover { box-shadow: 0 14px 28px -15px rgba(8,127,134,.72); }
+.btn-ghost { box-shadow: 0 1px 2px rgba(18,42,60,.025); }
+.mobile-nav {
+  box-shadow: 0 -12px 34px -28px rgba(13,42,65,.35);
+  padding-inline: .55rem;
+}
+.mobile-nav a { min-height: 58px; }
+.mobile-nav a[aria-current="page"] { background: var(--brand-soft); }
+.form-section { border-radius: 1.2rem; padding: 1.15rem; }
+.dialog-panel { border-radius: 1.5rem; }
+.feedback-banner { border-radius: 1rem; }
+@media (min-width: 1024px) {
+  .app-shell { grid-template-columns: 264px minmax(0,1fr); }
+  .app-sidebar { padding: 1.25rem; }
+}
+@media (max-width: 639px) {
+  .card-pad { padding: 1rem; }
+  .stat-card { min-height: 138px; }
+  .topbar { min-height: 64px; }
+}
+html.dark .app-shell {
+  background:
+    radial-gradient(ellipse at 86% -8%,rgba(28,132,144,.14),transparent 32%),
+    radial-gradient(ellipse at 4% 35%,rgba(38,98,160,.08),transparent 28%),
+    var(--app-bg);
+}
+html.dark .table th { background: #1a3447; }
+html.dark .nav-link-active { color: #e9fffd; }
+html.dark .stat-card { background: radial-gradient(circle at 100% 0%,rgba(75,194,188,.1),transparent 48%),var(--surface-solid); }

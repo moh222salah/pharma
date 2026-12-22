@@ -96,14 +96,14 @@ export function Shell({
       <aside className="app-sidebar no-print sticky top-0 hidden h-screen flex-col p-4 lg:flex">
         <Brand locale={locale} />
         <div className="mt-8 flex items-center justify-between px-2">
-          <span className="text-[10px] font-bold uppercase tracking-[.18em] text-white/35">{locale === "ar" ? "مساحة العمل" : "WORKSPACE"}</span>
-          <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-1 text-[10px] font-semibold text-emerald-200">
+          <span className="text-[10px] font-bold uppercase tracking-[.18em] text-white/45">{locale === "ar" ? "مركز إدارة الصيدلية" : "PHARMACY COMMAND CENTER"}</span>
+          <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-200 shadow-[0_4px_16px_-10px_rgba(52,211,153,.8)]">
             <span className="me-1.5 inline-block h-1.5 w-1.5 animate-soft-pulse rounded-full bg-emerald-300" />
             {locale === "ar" ? "نشط" : "ACTIVE"}
           </span>
         </div>
-        <div className="sidebar-scroll mt-3 min-h-0 flex-1 overflow-y-auto pe-1">{nav}</div>
-        <div className="mt-4 rounded-2xl border border-white/10 bg-white/[.06] p-3.5">
+        <div className="sidebar-scroll mt-4 min-h-0 flex-1 overflow-y-auto pe-1">{nav}</div>
+        <div className="mt-4 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[.09] to-white/[.035] p-3.5 shadow-[0_18px_35px_-30px_rgba(0,0,0,.8)]">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-xs font-bold text-white">{user.name.trim().slice(0, 1).toUpperCase()}</span>
             <span className="min-w-0 flex-1">
