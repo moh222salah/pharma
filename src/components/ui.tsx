@@ -37,7 +37,9 @@ export function Stat({
   return (
     <div className={`card ring-1 ${ring} px-3 py-2.5 sm:card-pad`}>
       <div className="text-xs font-medium text-muted">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular-nums tracking-tight sm:mt-1.5 sm:text-2xl">{value}</div>
+      {/* The value has to fit the card at 360 with a large amount, so the phone step is small
+          and the text is allowed to shrink rather than run past the edge. */}
+      <div className="mt-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-semibold tabular-nums leading-tight tracking-tight sm:mt-1.5 sm:text-2xl">{value}</div>
       {hint ? <div className="mt-1 text-xs text-muted">{hint}</div> : null}
     </div>
   );
