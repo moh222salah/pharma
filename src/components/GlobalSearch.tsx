@@ -14,6 +14,7 @@ const GROUP_LABEL: Record<string, string> = {
   suppliers: "supplier",
   staff: "users_title",
   branches: "branch",
+  batches: "stock_title",
 };
 
 /**
@@ -54,20 +55,21 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
     const term = q.trim();
     if (!term) { setGroups([]); setBusy(false); return; }
     setBusy(true);
+    const controller = new AbortController();
     const id = window.setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { cache: "no-store" });
+        const res = await fetch(`/api/search?q=${encodeURIComponent(term)}&locale=${locale}`, { cache: "no-store", signal: controller.signal });
         const data = await res.json();
         setGroups(Array.isArray(data.groups) ? data.groups : []);
         setActive(0);
       } catch {
-        setGroups([]);
+        if (!controller.signal.aborted) setGroups([]);
       } finally {
-        setBusy(false);
+        if (!controller.signal.aborted) setBusy(false);
       }
     }, 130);
-    return () => window.clearTimeout(id);
-  }, [q]);
+    return () => { window.clearTimeout(id); controller.abort(); };
+  }, [q, locale]);
 
   const go = useCallback((href: string) => {
     setOpen(false);
