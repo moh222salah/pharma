@@ -18,7 +18,9 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
     [branchId],
   );
   const products = await q<any>(
-    `select p.id, p.sku, p.name_ar, p.name_en, p.tax_rate::text, p.min_stock, p.active,
+    `select p.id, p.sku, p.name_ar, p.name_en, p.generic_name, p.manufacturer, p.category,
+            p.product_type, p.registration_no, p.regulatory_status, p.prescription_class,
+            p.tax_rate::text, p.min_stock, p.active,
             (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id) as prices,
             (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)) as stock_total
        from products p order by p.name_ar`,
@@ -36,11 +38,13 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="h2">{t(safe, "products_title")}</h2><p className="form-hint">{t(safe, "stock_left")} · {t(safe, "tax_rate")}</p></div><span className="badge-muted">{products.length}</span></div>
         <div className="table-wrap">
         {products.length ? (
-          <table className="table min-w-[720px]">
+          <table className="table min-w-[920px]">
             <thead>
               <tr>
                 <th>{safe === "ar" ? "اسم الصنف" : "Product"}</th>
                 <th>{t(safe, "sku")}</th>
+                <th>{safe === "ar" ? "المادة الفعالة / التصنيف" : "Ingredient / category"}</th>
+                <th>{safe === "ar" ? "حالة الاعتماد" : "Regulatory status"}</th>
                 <th>{t(safe, "tax_rate")}</th>
                 {branches.map((b) => <th key={b.id} className="text-end">{safe === "ar" ? b.name_ar : b.name_en}</th>)}
                 <th className="text-end">{t(safe, "stock_left")}</th>
@@ -54,6 +58,8 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
                     <div className="text-xs text-ink/45">{safe === "ar" ? p.name_en : p.name_ar}</div>
                   </td>
                   <td className="font-mono text-xs">{p.sku}</td>
+                  <td><div className="text-xs">{p.generic_name || "—"}</div><div className="text-[10px] text-ink/45">{p.category || p.product_type}</div></td>
+                  <td><span className="badge-muted">{p.regulatory_status === "verified" ? (safe === "ar" ? "متحقق" : "Verified") : t(safe, "regulatory_unverified")}</span><div className="mt-1 text-[10px]">{p.active ? (safe === "ar" ? "نشط" : "Active") : (safe === "ar" ? "موقوف" : "Disabled")}</div></td>
                   <td className="tabular-nums">{Number(p.tax_rate)}%</td>
                   {branches.map((b) => (
                     <td key={b.id} className="text-end tabular-nums">
