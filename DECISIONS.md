@@ -27,3 +27,9 @@ Defaults taken while building, each reversible with one word from the owner.
 - The device queue is ordered by a per-device sequence number. The server keeps it unique per device, so two different invoices can never share a slot, and an op whose id is already stored is answered as a duplicate instead of running again.
 - An op the server refuses is stored as an exception and dropped from the device queue, so one bad invoice cannot block the till forever. Refused ops are listed in the sync log for the owner to review.
 - Stock on hand is summed in the database per product, and the batch list is capped for the screen only. A capped list never feeds a total.
+
+## Phase 2
+- A barcode is read from the physical key, not the character, so an Arabic keyboard layout cannot break scanning. A slow key in a text field stays typing; only a fast burst counts as a scan.
+- An on-account sale carries the customer's phone as the identity when the device has never seen the server list, so a first sale to a new customer works offline.
+- The batch stays chosen automatically (nearest expiry) unless the cashier names one on the cart line.
+- A refused sale is reported to the cashier on the spot; the till never silently drops an invoice.
