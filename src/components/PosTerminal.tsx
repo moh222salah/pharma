@@ -1,6 +1,6 @@
 "use client";
 
-import { FormArt, formHue } from "./FormArt";
+import { FormArt } from "./FormArt";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { fmtDate } from "@/lib/dates";
 import { egp, round2 } from "@/lib/money";
@@ -181,15 +181,27 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     return () => window.removeEventListener("keydown", onKey, true);
   }, [catalog, stock, cart]);
 
+  // The search box takes the caret on a laptop, where it is the scanner's landing place.
+  // On a phone it must not, or the keyboard rises over the shelf before he has touched anything.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      searchRef.current?.focus({ preventScroll: true });
+    }
+  }, []);
+
   function scanIntoCart(code: string): boolean {
     if (!catalog) return false;
     const product = catalog.products.find((p) => (p.barcode ?? "") === code || p.sku === code);
     if (!product) { setToast(`${key("item_not_found")} — ${code}`); return false; }
-    addToCart(product);
+    addToCart(product, true);
     return true;
   }
 
-  function addToCart(product: CatalogProduct) {
+  /* A tap on a card is a selection, not a scan. The search box keeps what the cashier typed
+     and the phone's keyboard stays down; only a barcode scan or Enter in the search field
+     puts the caret back where the next scan lands. */
+  function addToCart(product: CatalogProduct, refocusSearch = false) {
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter((l) => l.product_id === product.id).reduce((s, l) => s + l.qty, 0);
     if (available - inCart <= 0) { setToast(`${key("out_of_stock")} — ${locale === "ar" ? product.name_ar : product.name_en}`); return; }
@@ -204,8 +216,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         qty: 1, unit_price: product.price, tax_rate: product.tax_rate,
       }];
     });
-    setQuery("");
-    searchRef.current?.focus();
+    if (refocusSearch) {
+      setQuery("");
+      searchRef.current?.focus();
+    }
   }
 
   function pickBatch(lineKey: string, batchId: string) {
@@ -367,7 +381,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;
 
   return (
-    <div className="grid gap-4 pb-24 lg:grid-cols-[1fr_380px] lg:pb-0">
+    <div className="grid gap-4 pb-24 min-[1440px]:grid-cols-[1fr_320px] min-[1440px]:pb-0">
       <section className="min-w-0">
         <div className="card card-pad min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -379,8 +393,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 placeholder={key("search_placeholder")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && filtered[0]) addToCart(filtered[0]); }}
-                autoFocus
+                onKeyDown={(e) => { if (e.key === "Enter" && filtered[0]) addToCart(filtered[0], true); }}
               />
               <span className="pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-muted">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -424,7 +437,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </div>
           </div>
 
-          <div key={`${tab}|${query}`} className="stagger mt-3 grid grid-cols-2 gap-2 xl:grid-cols-4">
+          <div key={`${tab}|${query}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
             {[...filtered.filter((p) => (stock[p.id] ?? 0) > 0), ...filtered.filter((p) => (stock[p.id] ?? 0) <= 0)].map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
@@ -437,35 +450,36 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   key={p.id}
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
-                  style={{ "--cat-h": formHue(p.name_en, p.name_ar) } as React.CSSProperties}
-                  className={`press group relative flex h-full min-h-[118px] flex-col overflow-hidden rounded-2xl border p-2.5 pt-3 text-start transition-[border-color,box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card active:translate-y-0 active:scale-[.98] ${
+                  className={`press group relative flex h-full min-h-[140px] flex-col overflow-hidden rounded-2xl border p-2.5 text-start transition-[border-color,box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card active:translate-y-0 active:scale-[.98] ${
                     left <= 0 ? "border-line bg-surface opacity-55" : inCart > 0 ? "border-accent bg-accent-soft" : "border-line bg-surface"
                   }`}
                 >
-                  {/* The card's one colour cue: a line keyed to the category, so a pharmacist reads
-                      the shelf by colour before reading a word. */}
+                  {/* Six cards in a row must read as one shelf, so the card carries no category
+                      colour: the line across the top stops only when the shelf is empty, and a
+                      batch that is running out is a dot on the count, not a painted card. */}
                   <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]"
-                        style={{ background: "hsl(var(--cat-h) 78% 52%)" }} />
+                        style={{ background: left <= 0 ? "rgb(var(--danger) / .6)" : "transparent" }} />
                   {inCart > 0 ? (
                     <span className="animate-pop-in absolute end-1.5 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10.5px] font-semibold tabular-nums text-accent-ink"
                           aria-label={`${inCart}`}>{inCart}</span>
                   ) : null}
-                  <span className="flex items-start gap-2">
-                    <FormArt names={[p.name_en, p.name_ar]} className="h-8 w-8 shrink-0 rounded-lg" />
-                    <span className="line-clamp-2 min-w-0 text-[12.5px] font-semibold leading-[1.45]">{locale === "ar" ? p.name_ar : p.name_en}</span>
-                  </span>
-                  {near && left > 0 ? (
-                    <span className="mt-1.5 self-start rounded-full bg-warn/10 px-1.5 py-0.5 text-[9.5px] font-medium text-warn">{key("expiry_near")}</span>
-                  ) : null}
-                  <span className="mt-auto flex min-w-0 items-center justify-between gap-1 pt-2">
-                    <span data-testid={`pos-stock-${p.sku}`} className={`whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums ${
+                  {/* Every card carries the same four slots in the same order — icon, title,
+                      count, price — so each one lands on the same baseline across the row, at
+                      two across or six. The icon sits above the title because a six-up card is
+                      ~110px wide and a title beside an icon would be cut to four letters. */}
+                  <FormArt names={[p.name_en, p.name_ar]} className="h-6 w-6 rounded-md" />
+                  <span className="mt-1.5 line-clamp-2 min-h-[2.6em] min-w-0 text-[12px] font-semibold leading-[1.3]">{locale === "ar" ? p.name_ar : p.name_en}</span>
+                  <span className="mt-auto flex min-w-0 flex-col items-start gap-1 pt-2">
+                    <span data-testid={`pos-stock-${p.sku}`} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums ${
                       left <= 0 ? "bg-danger/10 text-danger" : "bg-surface-2 text-muted"
                     }`}>
+                      {near && left > 0 ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn" /> : null}
                       {left <= 0
                         ? (p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock"))
                         : `${left} ${key("stock_left")}`}
                     </span>
-                    <span className="min-w-0 truncate whitespace-nowrap text-[14.5px] font-bold tabular-nums tracking-tight">{egp(p.price, locale)}</span>
+                    <span className="w-full truncate whitespace-nowrap text-[12.5px] font-bold tabular-nums leading-tight tracking-tight">{egp(p.price, locale)}</span>
+                    {near && left > 0 ? <span className="sr-only">{key("expiry_near")}</span> : null}
                   </span>
                 </button>
               );
@@ -475,13 +489,13 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         </div>
       </section>
 
-      {cartOpen ? <div className="cart-backdrop lg:hidden" onClick={() => setCartOpen(false)} aria-hidden data-testid="pos-cart-backdrop" /> : null}
+      {cartOpen ? <div className="cart-backdrop min-[1440px]:hidden" onClick={() => setCartOpen(false)} aria-hidden data-testid="pos-cart-backdrop" /> : null}
       <aside
         role={cartOpen ? "dialog" : undefined}
         aria-modal={cartOpen ? true : undefined}
         aria-label={key("cart")}
         data-open={cartOpen ? "1" : undefined}
-        className={`${cartOpen ? "cart-sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-t-3xl border-t border-line bg-bg shadow-pop lg:static lg:z-auto lg:block lg:max-h-none lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none" : "hidden lg:block"}`}
+        className={`${cartOpen ? "cart-sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-t-3xl border-t border-line bg-bg shadow-pop min-[1440px]:static min-[1440px]:z-auto min-[1440px]:block min-[1440px]:max-h-none min-[1440px]:overflow-visible min-[1440px]:rounded-none min-[1440px]:border-0 min-[1440px]:bg-transparent min-[1440px]:shadow-none" : "hidden min-[1440px]:block"}`}
       >
         <div className={cartOpen ? "scroll-y min-h-0 flex-1 space-y-3 overflow-y-auto p-3" : "space-y-3"}>
         {!shift ? (
@@ -502,7 +516,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         <div className="card card-pad">
           {/* The grab handle is the sheet's own edge: it says the panel came up from
               the bottom and can go back down. It is not a control on a desktop. */}
-          <div className="mx-auto -mt-1 mb-2 h-1.5 w-11 rounded-full bg-ink/15 lg:hidden" aria-hidden />
+          <div className="mx-auto -mt-1 mb-2 h-1.5 w-11 rounded-full bg-ink/15 min-[1440px]:hidden" aria-hidden />
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2 className="h2 flex items-center gap-2">
               {key("cart")}
@@ -514,7 +528,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </h2>
             <div className="flex items-center gap-1">
               {cart.length ? <button className="btn-ghost btn-sm" onClick={() => setCart([])} data-testid="pos-clear-cart">{key("clear_cart")}</button> : null}
-              <button className="btn-ghost btn-sm px-3 lg:hidden" onClick={() => setCartOpen(false)} aria-label={key("close")} data-testid="pos-close-cart">✕</button>
+              <button className="btn-ghost btn-sm px-3 min-[1440px]:hidden" onClick={() => setCartOpen(false)} aria-label={key("close")} data-testid="pos-close-cart">✕</button>
             </div>
           </div>
 
@@ -668,7 +682,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       </aside>
 
       {/* On a phone the cart is always one tap away, with what is owed on the bar. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-3 py-2.5 lg:hidden" data-testid="pos-mobile-bar">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-3 py-2.5 min-[1440px]:hidden" data-testid="pos-mobile-bar">
         <button
           onClick={() => setCartOpen((v) => !v)}
           className="btn-primary w-full justify-between"

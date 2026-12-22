@@ -524,8 +524,9 @@
   .stagger-in { animation: fade-up var(--t-base) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
 }
 
-/* The phone dock belongs to the phone. This rule is the belt to the utility's braces: a
-   laptop window never shows it, whatever order the utility classes resolve in. */
-@media (min-width: 1024px) {
+/* The phone dock belongs to the phone. This rule is the belt to the utility's braces: from the
+   same 768px where the laptop header and the sidebar take over, the dock is gone, so the two
+   can never share a screen whatever order the utility classes resolve in. */
+@media (min-width: 768px) {
   .dock { display: none !important; }
 }

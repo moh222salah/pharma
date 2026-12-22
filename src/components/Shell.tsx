@@ -128,8 +128,8 @@ export function Shell({
   const showDock = !pathname.startsWith(`/${locale}/pos`);
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="side hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+    <div className="min-h-screen md:grid md:grid-cols-[240px_minmax(0,1fr)]">
+      <aside className="side hidden p-4 md:sticky md:top-0 md:flex md:h-screen md:flex-col">
         <Brand locale={locale} />
         <div className="side-scroll mt-5 min-h-0 flex-1 overflow-y-auto">{nav}</div>
         <div className="side-card mt-3">
@@ -153,7 +153,7 @@ export function Shell({
             language and sign out, and notifications live in the sheet. */}
         <header
           ref={headerRef}
-          className="app-header sticky top-0 z-20 hidden items-center gap-3 border-b border-line bg-bg/85 px-6 py-2.5 backdrop-blur lg:grid lg:grid-cols-[auto_minmax(0,1fr)_auto]"
+          className="app-header sticky top-0 z-20 hidden items-center gap-3 border-b border-line bg-bg/85 px-4 py-2.5 backdrop-blur md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] xl:px-6"
         >
           <div className="flex min-w-0 items-center gap-3">
             <Brand locale={locale} />
@@ -181,7 +181,7 @@ export function Shell({
           </div>
         </header>
 
-        <header className="app-header sticky top-0 z-20 flex items-center gap-1 border-b border-line bg-bg/85 px-2 py-2 backdrop-blur [&_svg]:h-[15px] [&_svg]:w-[15px] lg:hidden">
+        <header className="app-header sticky top-0 z-20 flex items-center gap-1 border-b border-line bg-bg/85 px-2 py-2 backdrop-blur [&_svg]:h-[15px] [&_svg]:w-[15px] md:hidden">
           <button className="btn-ghost btn-sm min-w-11 shrink-0" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
             <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
@@ -197,7 +197,7 @@ export function Shell({
           </button>
         </header>
         {open ? (
-          <div className="lg:hidden">
+          <div className="md:hidden">
             <button className="drawer-backdrop" aria-label={t(locale, "close")} onClick={() => setOpen(false)} />
             <div className="side drawer-panel flex flex-col" role="dialog" aria-modal="true">
               <div className="mb-3 flex shrink-0 items-center justify-between">
@@ -232,9 +232,9 @@ export function Shell({
             </div>
           </div>
         ) : null}
-        <main className={`flex-1 px-4 py-5 lg:px-8 lg:py-7 ${showDock ? "pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
+        <main className={`flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
         {showDock ? (
-          <div className="dock no-print lg:hidden">
+          <div className="dock no-print md:hidden">
             {items.filter((i) => DOCK.includes(i.href)).map((item) => {
               const href = `/${locale}/${item.href}`;
               return (

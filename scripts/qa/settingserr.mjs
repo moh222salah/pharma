@@ -1,0 +1,17 @@
+import { chromium, devices } from "playwright";
+const BASE="http://127.0.0.1:3100"; const PASS=process.env.P0_OWNER_PASS;
+const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:1024,height:900}});
+const p=await ctx.newPage();
+await p.goto(`${BASE}/ar/login`,{waitUntil:"domcontentloaded"});
+await p.getByLabel("البريد الإلكتروني").fill("p0.owner@pharma.local");
+await p.getByLabel("كلمة المرور").fill(PASS);
+await p.getByRole("button",{name:"تسجيل الدخول"}).click();
+await p.waitForURL(/\/ar\/(today|pos|shifts)/,{timeout:30000});
+const errs=[];
+p.on("console",m=>{if(m.type()==="error")errs.push(m.text().slice(0,300));});
+p.on("pageerror",e=>errs.push("PAGEERROR "+e.message.slice(0,300)));
+await p.goto(`${BASE}/ar/settings`,{waitUntil:"networkidle"});
+await p.waitForTimeout(1500);
+console.log(JSON.stringify(errs,null,1));
+await b.close();
