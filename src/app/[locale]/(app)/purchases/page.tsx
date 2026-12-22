@@ -42,11 +42,11 @@ export default async function PurchasesPage({ params }: { params: Promise<{ loca
     <>
       <PageHeader title={t(safe, "purchases_title")} subtitle={t(safe, "low_stock_list")} />
       <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
-        <Stat label={t(safe, "purchases_title")} value={num(purchases.length, safe)} hint={t(safe, "shown_total")} icon="stock" index={0} />
+        <Stat label={t(safe, "purchase_orders")} value={num(purchases.length, safe)} hint={t(safe, "shown_total")} icon="purchases" index={0} />
         <Stat label={t(safe, "order_qty")} value={num(ordered, safe)} hint={`${t(safe, "received_qty")} ${num(received, safe)}`}
               tone={received < ordered ? "warn" : "ok"} index={1} />
         <Stat label={t(safe, "low_stock_list")} value={num(shortages.length, safe)} tone={shortages.length ? "warn" : "ok"} index={2} />
-        <Stat label={t(safe, "supplier")} value={num(suppliers.length, safe)} index={3} />
+        <Stat label={t(safe, "suppliers")} value={num(suppliers.length, safe)} icon="customers" index={3} />
       </div>
       <PurchasePanel
         locale={safe}

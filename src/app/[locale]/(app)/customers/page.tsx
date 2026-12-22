@@ -48,7 +48,7 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
                 <th>{t(safe, "customer_phone")}</th>
                 <th className="text-end">{t(safe, "today_count")}</th>
                 <th className="text-end">{t(safe, "balance")}</th>
-                <th><span className="sr-only">{t(safe, "action")}</span></th>
+                <th>{t(safe, "action")}</th>
               </tr>
             </thead>
             <tbody>
@@ -87,6 +87,7 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
                 <div className="mt-0.5 text-[11px] tabular-nums text-muted">{c.phone ?? "—"}</div>
               </div>
               <div className="shrink-0 text-end">
+                <div className="text-[11px] text-muted">{t(safe, "balance")}</div>
                 <div className={`text-sm font-semibold tabular-nums ${Number(c.balance) > 0 ? "text-warn" : "text-muted"}`}>
                   {egp(Number(c.balance), safe)}
                 </div>
