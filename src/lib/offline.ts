@@ -165,8 +165,9 @@ export async function patchSale(clientId: string, patch: Partial<PendingSale>) {
 
 export async function pendingCount(): Promise<number> {
   const all = await listOutbox();
+  const returns = await listReturns();
   const operations = await listPendingOperations();
-  return all.filter((sale) => sale.status !== "synced").length + operations.length;
+  return all.filter((sale) => sale.status !== "synced").length + returns.length + operations.length;
 }
 
 export async function queueReturn(payload: any) {
