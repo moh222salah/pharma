@@ -23,7 +23,7 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
             <li>• {t(safe, "vat_notice")}</li>
           </ul>
         </div>
-        <div className="text-xs text-accent-ink/50">EGP</div>
+        <div className="text-xs text-accent-ink/60">{t(safe, "currency_note")}</div>
         <div aria-hidden className="pointer-events-none absolute -bottom-24 end-[-80px] h-72 w-72 rounded-full bg-accent-hover/30 blur-3xl" />
       </div>
       <div className="flex flex-col items-center justify-center p-6">
@@ -42,7 +42,7 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
           <p className="muted mb-6">{t(safe, "app_tag")}</p>
           <LoginForm locale={safe} />
           <div className="mt-8 flex items-center justify-between text-xs text-muted">
-            <span>EGP</span>
+            <span>{t(safe, "currency_note")}</span>
             <a className="btn-ghost btn-sm" href={safe === "ar" ? "/en/login" : "/ar/login"}>
               {safe === "ar" ? "English" : "العربية"}
             </a>

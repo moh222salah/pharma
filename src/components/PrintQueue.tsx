@@ -11,6 +11,7 @@ import { sendViaUsb } from "@/lib/receipt-raster";
 
 type Job = {
   id: string; kind: string; ref_type: string | null; ref_id: string | null; status: string;
+  queue_no?: string | number; sale_serial?: string | number;
   attempts: number; reason: string | null; created_at: string; printed_at: string | null;
   payload_len: number; branch_ar: string; created_by_name: string | null;
 };
@@ -89,7 +90,10 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between gap-2">
-            <span className="font-mono text-[11px] text-muted">#{job.ref_id?.slice(0, 8) ?? "—"}</span>
+            <span className="text-[11px] text-muted">
+              {t(locale, "job_number")} <span dir="ltr">{job.queue_no ?? "—"}</span>
+              {job.sale_serial ? <span> · {t(locale, "invoice")} <span dir="ltr">#{job.sale_serial}</span></span> : null}
+            </span>
             <button className="btn-ghost btn-sm" onClick={() => { setReprintFor(job.id); setReason(""); }}>{t(locale, "reprint_action")}</button>
           </div>
         </div>
@@ -109,7 +113,8 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
               <td className="whitespace-nowrap text-xs text-muted" dir="ltr">{fmtDateTime(job.created_at)}</td>
               <td className="font-mono text-xs">
                 {printKindLabel(locale, job.kind)}
-                <span className="text-muted"> · {job.ref_id?.slice(0, 8) ?? "—"}</span>
+                <span className="text-muted"> · {t(locale, "job_number")} <span dir="ltr">{job.queue_no ?? "—"}</span></span>
+                {job.sale_serial ? <span className="text-muted"> · {t(locale, "invoice")} <span dir="ltr">#{job.sale_serial}</span></span> : null}
                 {job.reason ? <span className="block text-[11px] text-warn">{job.reason}</span> : null}
               </td>
               <td className="text-muted">{job.branch_ar}</td>
