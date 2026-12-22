@@ -184,6 +184,13 @@ export async function dropReturn(clientId: string) {
   await d.delete("returns", clientId);
 }
 
+export async function patchReturn(clientId: string, patch: Record<string, unknown>) {
+  const d = await db();
+  const existing = await d.get("returns", clientId) as Record<string, unknown> | undefined;
+  if (!existing) return;
+  await d.put("returns", { ...existing, ...patch, client_id: clientId });
+}
+
 export async function setMeta(key: string, value: unknown) {
   const d = await db();
   await d.put("meta", value, key);
