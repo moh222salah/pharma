@@ -77,8 +77,11 @@ for (const [i, [nameAr, nameEn, sku, price, cost, monthsToExpiry]] of items.entr
        on conflict (product_id, branch_id) do update set price = excluded.price`,
       [productId, branch.id, price],
     );
-    const expiry = new Date(today);
-    expiry.setMonth(expiry.getMonth() + monthsToExpiry + (branch.code === "BR2" ? 2 : 0));
+    // Each item gets its own day: a spread from already expired to well over a year,
+    // so the shelf looks like a shelf and the near-expiry flag means something.
+    const offsetDays = [-21, -6, 9, 24, 38, 51, 73, 96, 118, 140, 163, 187, 214, 240, 268, 296, 325, 356, 390, 430, 470, 510, 560, 610, 660, 720, 780, 840][i % 28]
+      + (branch.code === "BR2" ? 17 : 0);
+    const expiry = new Date(today.getTime() + offsetDays * 86400000 + monthsToExpiry * 0);
     const batchNo = `${sku}-${String(expiry.getFullYear()).slice(2)}${String(expiry.getMonth() + 1).padStart(2, "0")}`;
     await client.query(
       `insert into batches (product_id, branch_id, batch_no, expiry_date, qty_on_hand, cost)

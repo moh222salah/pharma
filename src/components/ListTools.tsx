@@ -27,6 +27,9 @@ export function ListTools({
   const [shown, setShown] = useState(0);
   const wired = useRef(false);
 
+  const cardsOf = () =>
+    [...document.querySelectorAll<HTMLElement>(`[data-list="${target}"] [data-row]`)];
+
   const rows = useMemo(() => {
     const table = typeof document === "undefined" ? null : document.querySelector(`[data-table="${target}"]`);
     return table ? ([...table.querySelectorAll<Row>("tbody tr[data-row]")] as Row[]) : [];
@@ -81,6 +84,14 @@ export function ListTools({
     const slice = new Set(kept.slice(start, start + size));
     for (const row of all) row.hidden = !slice.has(row);
     setShown(slice.size);
+
+    // The same window applies to the card list a phone shows instead of the table.
+    const cards = cardsOf();
+    if (cards.length) {
+      const matched = cards.filter((c) => !needle || (c.textContent ?? "").toLowerCase().includes(needle));
+      const window = matched.slice(start, start + size);
+      for (const card of cards) card.hidden = !window.includes(card);
+    }
 
     // The sorted order has to reach the DOM too, not only the page slice.
     if (body) for (const row of kept) body.appendChild(row);

@@ -63,7 +63,7 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
         ) : null}
       </div>
             <ListTools target="stock" placeholder={t(safe, "search_placeholder")} locale={safe} />
-<div className="card mt-4 overflow-x-auto">
+<div className="card mt-4 hidden overflow-x-auto md:block">
         {batches.length ? (
           <table data-table="stock" className="table min-w-[720px]">
             <thead>
@@ -96,6 +96,35 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
             </tbody>
           </table>
         ) : <div className="p-6"><Empty text={t(safe, "no_data")} /></div>}
+      </div>
+
+      {/* On a phone the row leads with the item, the quantity and the price. */}
+      <div className="mt-3 space-y-2 md:hidden" data-list="stock">
+        {batches.map((b) => (
+          <div key={b.id} data-row className="card p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-medium leading-snug">{b.name_ar}</div>
+                <div className="mt-0.5 text-[11px] text-muted">{b.branch_ar}</div>
+              </div>
+              <div className="text-end">
+                <div className="text-base font-semibold tabular-nums">{b.qty_on_hand}</div>
+                <div className="text-[11px] tabular-nums text-muted">
+                  {can(user.role, "reports.branch") && b.cost ? egp(b.cost, safe) : ""}
+                </div>
+              </div>
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <span className={Number(b.days_left) < 30 ? "badge-bad" : Number(b.days_left) <= 90 ? "badge-warn" : "badge-muted"}>
+                {fmtDate(b.expiry_date)}
+              </span>
+              <details className="text-[11px] text-muted">
+                <summary className="cursor-pointer">{t(safe, "details_full")}</summary>
+                <div className="mt-1 font-mono">{b.sku} · {b.batch_no}</div>
+              </details>
+            </div>
+          </div>
+        ))}
       </div>
     </>
   );
