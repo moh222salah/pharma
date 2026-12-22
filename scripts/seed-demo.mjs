@@ -91,5 +91,11 @@ for (const [i, [nameAr, nameEn, sku, price, cost, monthsToExpiry]] of items.entr
     );
   }
 }
+// A shelf a pharmacist can navigate: a category per item, and the ones reached for all day.
+const categories = {'AMX500': 'مضادات حيوية', 'AUG1G': 'مضادات حيوية', 'CIP500': 'مضادات حيوية', 'AMX250S': 'مضادات حيوية', 'PCM500': 'مسكنات وخوافض حرارة', 'CNG': 'أدوية برد', 'VLT50': 'مسكنات وخوافض حرارة', 'BRF100': 'مسكنات وخوافض حرارة', 'LSC20': 'الجهاز الهضمي', 'PNT40': 'الجهاز الهضمي', 'GLP500': 'الجهاز الهضمي', 'MTF850': 'الجهاز الهضمي', 'ORS500': 'الجهاز الهضمي', 'ZRT10': 'حساسية', 'CLR10': 'حساسية', 'VNT100': 'جهاز تنفسي', 'BTD120': 'عناية ومطهرات', 'DSN1L': 'عناية ومطهرات', 'RVO400': 'فيتامينات ومكملات', 'VD50K': 'فيتامينات ومكملات', 'FRG': 'فيتامينات ومكملات', 'CTR': 'فيتامينات ومكملات', 'OMG3': 'فيتامينات ومكملات', 'BTM30': 'عناية ومطهرات', 'GSZ10': 'مستلزمات طبية', 'GLV-M': 'مستلزمات طبية', 'SRG5': 'مستلزمات طبية', 'MSK3': 'مستلزمات طبية'};
+const favourites = new Set(['SRG5', 'VITD', 'ZRT10', 'PCM500', 'BTD120', 'ORS500', 'VNT100', 'CNG', 'GLP500', 'AMX500']);
+for (const [sku, category] of Object.entries(categories)) {
+  await client.query(`update products set category = $2, favourite = $3 where sku = $1`, [sku, category, favourites.has(sku)]);
+}
 console.log(`demo shelf ready: ${made} new items across ${branches.length} branches`);
 await client.end();

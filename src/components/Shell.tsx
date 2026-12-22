@@ -10,6 +10,7 @@ import { SyncBadge } from "./SyncBadge";
 import { ThemeToggle } from "./ThemeToggle";
 import { CommandSearch } from "./CommandSearch";
 import { ToastHost } from "./ToastHost";
+import { PageTransition } from "./PageTransition";
 
 type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[] };
 
@@ -125,7 +126,7 @@ export function Shell({
             </div>
           </div>
         ) : null}
-        <main className="flex-1 px-4 py-5 lg:px-8 lg:py-7">{children}</main>
+        <main className="flex-1 px-4 py-5 lg:px-8 lg:py-7"><PageTransition>{children}</PageTransition></main>
         <CommandSearch locale={locale} items={items.map((i) => ({ href: i.href, key: i.key }))} />
         <ToastHost />
       </div>

@@ -44,7 +44,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
       <span className="badge-warn" data-testid="offline-badge">
         <Icon name="wifi_off" className="h-3.5 w-3.5" />
         {t(locale, "offline_badge")}
-        {pending > 0 ? <span className="tabular-nums">· {pending}</span> : null}
+        {pending > 0 ? <span className="tabular-nums">· <span dir="ltr">{pending}</span></span> : null}
       </span>
     );
   }
@@ -53,7 +53,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
 
   if (pending > 0) {
     return (
-      <span className="badge-warn" data-testid="pending-badge">
+      <span className="badge-warn animate-shimmer" data-testid="pending-badge">
         <Icon name="wifi" className="h-3.5 w-3.5" />
         {t(locale, "pending_badge")} · <span dir="ltr">{pending}</span>
       </span>

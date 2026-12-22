@@ -10,6 +10,8 @@ export type Branch = {
 };
 
 export type CatalogProduct = {
+  category?: string | null;
+  favourite?: boolean;
   id: string;
   sku: string;
   barcode: string | null;

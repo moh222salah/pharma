@@ -89,8 +89,17 @@
   .table th { @apply px-3 py-2 text-start text-xs font-medium uppercase tracking-wide text-muted; }
   .table td { @apply border-t px-3 py-2.5; border-color: rgb(var(--border) / var(--border-alpha)); }
   .table tbody tr { @apply transition-colors hover:bg-surface-2; }
+  /* Rows settle in, but only the first few: a long list must not ripple for a second. */
+  .table tbody tr:nth-child(-n+8) { animation: fade-up .22s cubic-bezier(.22,.61,.36,1) both; }
+  .table tbody tr:nth-child(2) { animation-delay: .02s; }
+  .table tbody tr:nth-child(3) { animation-delay: .04s; }
+  .table tbody tr:nth-child(4) { animation-delay: .06s; }
+  .table tbody tr:nth-child(5) { animation-delay: .08s; }
+  .table tbody tr:nth-child(6) { animation-delay: .1s; }
+  .table tbody tr:nth-child(7) { animation-delay: .12s; }
+  .table tbody tr:nth-child(8) { animation-delay: .14s; }
   /* A link inside a row is still a touch target: it keeps a 44px box without widening the row. */
-  .table td a, .table td button { display: inline-flex; align-items: center; min-height: 44px; }
+  .table td a, .table td button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
   .nav-link {
     @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted transition-colors
            hover:bg-surface hover:text-ink;

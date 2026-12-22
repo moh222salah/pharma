@@ -124,10 +124,10 @@ export function ListTools({
         {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
       </select>
       <div className="flex items-center gap-1">
-        <button className="btn-ghost btn-sm px-2" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
+        <button className="btn-ghost btn-sm min-w-[44px] px-2" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
                 aria-label={key("page_prev")} data-testid={`prev-${target}`}>‹</button>
         <span className="text-xs tabular-nums text-muted" data-testid={`page-${target}`} dir="ltr">{page + 1} / {pages}</span>
-        <button className="btn-ghost btn-sm px-2" onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1}
+        <button className="btn-ghost btn-sm min-w-[44px] px-2" onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1}
                 aria-label={key("page_next")} data-testid={`next-${target}`}>›</button>
       </div>
     </div>

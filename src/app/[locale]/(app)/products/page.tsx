@@ -19,7 +19,8 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
   const products = await q<any>(
     `select p.id, p.sku, p.name_ar, p.name_en, p.tax_rate::text, p.min_stock, p.active,
             (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id) as prices,
-            (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id) as stock_total
+            (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id) as stock_total,
+            p.category, p.favourite
        from products p order by p.name_ar`,
   );
 
@@ -38,6 +39,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
               <tr>
                 <th>{t(safe, "name_ar")}</th>
                 <th>{t(safe, "sku")}</th>
+                <th>{t(safe, "category")}</th>
                 <th>{t(safe, "tax_rate")}</th>
                 {branches.map((b) => <th key={b.id} className="text-end">{b.name_ar}</th>)}
                 <th className="text-end">{t(safe, "stock_left")}</th>

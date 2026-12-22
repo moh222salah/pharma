@@ -8,6 +8,7 @@ type Row = {
   id: string; sku: string; barcode: string | null; name_ar: string; name_en: string;
   form: string | null; unit: string | null; tax_rate: string; min_stock: number;
   price: string | null; stock: string; expired_qty: string; batches: any;
+  category: string | null; favourite: boolean;
 };
 
 export async function GET(req: Request) {
@@ -26,7 +27,7 @@ export async function GET(req: Request) {
 
     const branch = await one(`select id, code, name_ar, name_en from branches where id = $1`, [branchId]);
     const rows = await q<Row>(
-      `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit,
+      `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category, p.favourite,
               p.tax_rate::text, p.min_stock,
               pp.price::text as price,
               coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= current_date), 0)::text as stock,
@@ -65,6 +66,7 @@ export async function GET(req: Request) {
       receipt: map.receipt ?? { header_ar: "", header_en: "", footer_ar: "", footer_en: "" },
       products: rows.map((r) => ({
         id: r.id, sku: r.sku, barcode: r.barcode, name_ar: r.name_ar, name_en: r.name_en,
+        category: r.category, favourite: r.favourite,
         form: r.form, unit: r.unit, tax_rate: Number(r.tax_rate), min_stock: r.min_stock,
         price: Number(r.price ?? 0), stock: Number(r.stock), expired_qty: Number(r.expired_qty ?? 0),
         batches: (r.batches as any[]).map((b) => ({ ...b, qty_on_hand: Number(b.qty_on_hand) })),

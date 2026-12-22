@@ -27,6 +27,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
   const [scan, setScan] = useState("");
   const [rx, setRx] = useState({ no: "", doctor: "" });
+  const [tab, setTab] = useState<string>("all");
   const [paid, setPaid] = useState("");
   const [discount, setDiscount] = useState("");
   const [online, setOnline] = useState(true);
@@ -88,12 +89,25 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     if (toast) { const id = window.setTimeout(() => setToast(null), 2600); return () => window.clearTimeout(id); }
   }, [toast]);
 
+  const tabs = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of catalog?.products ?? []) {
+      const c = p.category ?? "";
+      if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [catalog]);
+
   const filtered = useMemo(() => {
-    const list = catalog?.products ?? [];
+    const all = catalog?.products ?? [];
+    const byTab =
+      tab === "all" ? all
+      : tab === "fav" ? all.filter((p) => p.favourite)
+      : all.filter((p) => (p.category ?? "") === tab);
     const q = query.trim().toLowerCase();
-    if (!q) return list.slice(0, 24);
-    return list.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q))).slice(0, 30);
-  }, [catalog, query]);
+    if (!q) return byTab.slice(0, 30);
+    return byTab.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q))).slice(0, 40);
+  }, [catalog, query, tab]);
 
   const totals = useMemo(() => {
     const subtotal = round2(cart.reduce((s, l) => s + l.qty * l.unit_price, 0));
@@ -334,8 +348,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
-      <section>
-        <div className="card card-pad">
+      <section className="min-w-0">
+        <div className="card card-pad min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[240px] flex-1">
               <input
@@ -355,7 +369,25 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             {fromCache ? <span className="badge-muted">{key("install_note")}</span> : null}
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label={key("all_items")} data-testid="pos-tabs">
+            {[{ id: "all", label: key("all_items") }, { id: "fav", label: key("favourites") }].concat(
+              tabs.map(([c]) => ({ id: c, label: c })),
+            ).map((tItem) => (
+              <button
+                key={tItem.id}
+                role="tab"
+                aria-selected={tab === tItem.id}
+                data-testid={`pos-tab-${tItem.id}`}
+                onClick={() => setTab(tItem.id)}
+                className={`btn btn-sm shrink-0 border ${tab === tItem.id ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
+              >
+                {tItem.id === "fav" ? <span aria-hidden>★</span> : null}
+                {tItem.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {filtered.map((p) => {
               const left = stock[p.id] ?? 0;
               const near = p.batches.some((b) => {

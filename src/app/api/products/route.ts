@@ -84,6 +84,14 @@ export async function PATCH(req: Request) {
       assertCan(user, "products.write");
       values.push(body.active); fields.push(`active = $${values.length}`);
     }
+    if (typeof body.favourite === "boolean") {
+      assertCan(user, "products.write");
+      values.push(body.favourite); fields.push(`favourite = $${values.length}`);
+    }
+    if (body.category !== undefined) {
+      assertCan(user, "products.write");
+      values.push(str(body.category, 60)); fields.push(`category = $${values.length}`);
+    }
     if (body.tax_rate !== undefined) {
       assertCan(user, "products.write");
       values.push(num(body.tax_rate)); fields.push(`tax_rate = $${values.length}`);
