@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { t, type Locale } from "@/lib/i18n";
 
 type Hit = { id: string; label: string; sub: string; href: string };
@@ -28,10 +29,13 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(0);
+  const [mounted, setMounted] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const flat = groups.flatMap((g) => g.items);
+
+  useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -45,10 +49,26 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
     const onClick = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
     };
+    const onPop = () => setOpen(false);
     window.addEventListener("keydown", onKey);
     window.addEventListener("mousedown", onClick);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("mousedown", onClick); };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onClick);
+      window.removeEventListener("popstate", onPop);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    // One entry behind the sheet: the phone's back gesture closes it instead of leaving
+    // the screen the person was reading.
+    window.history.pushState({ search: true }, "");
+    return () => {
+      if (window.history.state && (window.history.state as any).search) window.history.back();
+    };
+  }, [open]);
 
   useEffect(() => {
     const term = q.trim();
@@ -82,9 +102,42 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
   }
 
   let index = -1;
+
+  const results = !q.trim() ? (
+    <p className="px-3 py-6 text-center text-xs text-muted">{t(locale, "search_hint")}</p>
+  ) : busy && !groups.length ? (
+    <p className="px-3 py-6 text-center text-xs text-muted">{t(locale, "loading")}…</p>
+  ) : !groups.length ? (
+    <p className="px-3 py-6 text-center text-xs text-muted">{t(locale, "no_results")}</p>
+  ) : (
+    groups.map((g) => (
+      <div key={g.key} className="mb-1">
+        <div className="px-3 pb-1 pt-2 text-[11px] font-semibold text-muted">{t(locale, GROUP_LABEL[g.key] as any)}</div>
+        <ul>
+          {g.items.map((hit) => {
+            index += 1;
+            const i = index;
+            return (
+              <li key={hit.id}>
+                <button
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => go(hit.href)}
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start text-sm ${i === active ? "bg-accent-soft text-ink" : "hover:bg-surface-2"}`}
+                >
+                  <span className="min-w-0 truncate">{hit.label}</span>
+                  {hit.sub ? <span className="shrink-0 text-[11px] text-muted" dir="ltr">{hit.sub}</span> : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))
+  );
+
   return (
     <div ref={boxRef} className="relative w-full">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-end gap-2 md:justify-start">
         {/* On a laptop the box is the header's centre; on a phone it is one icon that opens
             the same panel over the page. */}
         <div className="relative hidden w-full md:block">
@@ -112,9 +165,19 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
         </button>
       </div>
 
-      {open ? (
-        <div className="fixed inset-x-3 top-[4.5rem] z-[60] md:absolute md:inset-x-0 md:top-[calc(100%+0.5rem)]">
-          <div className="md:hidden">
+      {open && mounted ? createPortal(
+        <>
+          {/* The sheet owns the phone: a scrim under it, and nothing of the page showing
+              through the results. It lives on the body, not inside the bar, so the header's
+              blur cannot trap it and the full width is real. */}
+          <div className="fixed inset-0 z-[58] bg-ink/35 backdrop-blur-[1px] md:hidden" onClick={() => setOpen(false)} aria-hidden />
+          <div data-search-sheet className="fixed inset-x-0 top-16 z-[60] rounded-b-3xl border-b border-line bg-bg p-3 shadow-pop md:hidden">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm font-semibold">{t(locale, "search_everything")}</span>
+              <button onClick={() => setOpen(false)} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "close")} data-testid="search-sheet-close">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            </div>
             <input
               autoFocus
               value={q}
@@ -125,42 +188,18 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
               data-testid="global-search-mobile-input"
               className="input"
             />
+            <div className="mt-2 max-h-[calc(100dvh-11rem)] overflow-y-auto">{results}</div>
           </div>
-          <div className="mt-2 max-h-[60vh] overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-pop">
-            {!q.trim() ? (
-              <p className="px-3 py-6 text-center text-xs text-muted">{t(locale, "search_hint")}</p>
-            ) : busy && !groups.length ? (
-              <p className="px-3 py-6 text-center text-xs text-muted">{t(locale, "loading")}…</p>
-            ) : !groups.length ? (
-              <p className="px-3 py-6 text-center text-xs text-muted">{t(locale, "no_results")}</p>
-            ) : (
-              groups.map((g) => (
-                <div key={g.key} className="mb-1">
-                  <div className="px-3 pb-1 pt-2 text-[11px] font-semibold text-muted">{t(locale, GROUP_LABEL[g.key] as any)}</div>
-                  <ul>
-                    {g.items.map((hit) => {
-                      index += 1;
-                      const i = index;
-                      return (
-                        <li key={hit.id}>
-                          <button
-                            onMouseEnter={() => setActive(i)}
-                            onClick={() => go(hit.href)}
-                            className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start text-sm ${i === active ? "bg-accent-soft text-ink" : "hover:bg-surface-2"}`}
-                          >
-                            <span className="min-w-0 truncate">{hit.label}</span>
-                            {hit.sub ? <span className="shrink-0 text-[11px] text-muted" dir="ltr">{hit.sub}</span> : null}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))
-            )}
-          </div>
+        </>,
+        document.body
+      ) : null}
+
+      {open ? (
+        <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-[60] hidden rounded-2xl border border-line bg-surface p-2 shadow-pop md:block">
+          <div className="max-h-[60vh] overflow-y-auto">{results}</div>
         </div>
       ) : null}
     </div>
   );
 }
+

@@ -151,7 +151,7 @@ export function Shell({
           className="app-header sticky top-0 z-20 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line bg-bg/85 px-3 py-2.5 backdrop-blur sm:gap-3 sm:px-4 lg:px-6"
         >
           <div className="flex min-w-0 items-center gap-2">
-            <button className="btn-ghost btn-sm min-w-11 shrink-0 lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="menu">
+            <button className="btn-ghost btn-sm min-w-11 shrink-0 lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
             </button>
             <div className="min-w-0 lg:hidden"><Brand locale={locale} compact /></div>
@@ -163,15 +163,14 @@ export function Shell({
             </div>
           </div>
 
-          <div className="mx-auto w-full max-w-xl"><GlobalSearch locale={locale} /></div>
+          {/* One bar, not three islands: on a phone the search is the single icon on the
+              far side of the brand; on a laptop it stretches to meet the control cluster. */}
+          <div className="w-full"><GlobalSearch locale={locale} /></div>
 
-          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-            <Link
-              href={`/${locale}/audit`}
-              className="btn-ghost btn-sm relative min-w-11"
-              aria-label={t(locale, "notifications")}
-              data-testid="header-notifications"
-            >
+          {/* On a laptop the bar carries its four controls. On a phone it carries one icon
+              for search; language, theme, notifications and sign out live in the menu. */}
+          <div className="hidden shrink-0 items-center gap-1 lg:flex">
+            <Link href={`/${locale}/audit`} className="btn-ghost btn-sm relative min-w-11" aria-label={t(locale, "notifications")} data-testid="header-notifications">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
               <span className="absolute end-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
             </Link>
@@ -187,18 +186,35 @@ export function Shell({
         {open ? (
           <div className="lg:hidden">
             <button className="drawer-backdrop" aria-label={t(locale, "close")} onClick={() => setOpen(false)} />
-            <div className="side drawer-panel scroll-y" role="dialog" aria-modal="true">
-              <div className="mb-3 flex items-center justify-between">
+            <div className="side drawer-panel flex flex-col" role="dialog" aria-modal="true">
+              <div className="mb-3 flex shrink-0 items-center justify-between">
                 <Brand locale={locale} />
                 <button className="btn-ghost btn-sm min-w-11" onClick={() => setOpen(false)} aria-label={t(locale, "close")}>
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
                 </button>
               </div>
-              {nav}
-              <div className="mt-3 flex gap-2">
-                <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
-                  {other === "ar" ? "العربية" : "English"}
+              {/* The destinations scroll; the account block sits on the floor of the sheet,
+                  where a thumb reaches it without hunting through a long list. */}
+              <div className="scroll-y min-h-0 flex-1 overflow-y-auto">{nav}</div>
+              <div className="mt-3 shrink-0 space-y-2 border-t border-white/10 pt-3">
+                <Link href={`/${locale}/audit`} className="btn-ghost btn-sm w-full justify-start gap-2" onClick={() => setOpen(false)}>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
+                  {t(locale, "notifications")}
                 </Link>
+                <div className="flex items-center gap-2">
+                  <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
+                    {other === "ar" ? "العربية" : "English"}
+                  </Link>
+                  <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
+                </div>
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs">
+                  <span>{t(locale, "sync_state")}</span>
+                  <SyncBadge locale={locale} />
+                </div>
+                <button onClick={signOut} className="btn-ghost btn-sm w-full justify-start gap-2">
+                  <Icon name="signout" />
+                  {t(locale, "sign_out")}
+                </button>
               </div>
             </div>
           </div>
