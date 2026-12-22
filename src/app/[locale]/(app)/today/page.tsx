@@ -49,9 +49,12 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       group by 1 order by 1`,
     [branchId],
   );
-  const first = hourly[0]?.hour ?? 9;
-  const last = Math.max(hourly[hourly.length - 1]?.hour ?? 17, first + 8);
-  const hours = Array.from({ length: Math.min(last, 23) - first + 1 }, (_, i) => {
+  // Ten columns is what a phone can show without a bar dropping below a readable
+  // width, so a long day shows its most recent ten hours rather than all of them.
+  const lastHour = Math.min(Math.max(hourly[hourly.length - 1]?.hour ?? 17, (hourly[0]?.hour ?? 9) + 8), 23);
+  const first = Math.max(hourly[0]?.hour ?? 9, lastHour - 9);
+  const last = lastHour;
+  const hours = Array.from({ length: last - first + 1 }, (_, i) => {
     const hour = first + i;
     const row = hourly.find((h) => h.hour === hour);
     return { hour, value: Number(row?.total ?? 0), title: `${hour}:00 · ${egp(row?.total ?? 0, safe)} · ${row?.count ?? 0}` };

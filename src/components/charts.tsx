@@ -17,14 +17,22 @@ export function ShareBars({ rows }: { rows: { label: string; value: number; text
   );
 }
 
-/** Hours run left to right in both languages, the way a clock axis is read. */
+/**
+ * Hours run left to right in both languages, the way a clock axis is read.
+ *
+ * The scale is the square root of the share, not the share itself. One busy hour in a
+ * pharmacy day can be twenty times a quiet one, and on a linear scale every quiet hour
+ * collapses into a line the eye reads as an empty chart. The square root keeps a slow
+ * hour visible while the busy hour still stands tallest, and the exact figure is on the
+ * bar's title for anyone who wants the number.
+ */
 export function HourColumns({ rows }: { rows: { hour: number; value: number; title: string }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
-    <div className="flex h-44 items-stretch gap-1 sm:gap-2" dir="ltr">
+    <div className="flex h-36 items-stretch gap-1 overflow-hidden border-b border-line sm:h-44 sm:gap-2" dir="ltr">
       {rows.map((r, i) => (
-        <div key={r.hour} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1" title={r.title}>
-          <div className="col-bar" style={{ height: `${(r.value / max) * 85}%`, minHeight: r.value ? 4 : 1, animationDelay: `${i * 0.03}s` }} />
+        <div key={r.hour} className="flex min-w-0 flex-1 basis-0 flex-col items-center justify-end gap-1" title={r.title}>
+          <div className="col-bar" style={{ height: `${Math.sqrt(Math.max(0, r.value) / max) * 88}%`, minHeight: r.value ? 4 : 1, animationDelay: `${i * 0.03}s` }} />
           <span className="text-[10px] tabular-nums text-muted">{r.hour}</span>
         </div>
       ))}
