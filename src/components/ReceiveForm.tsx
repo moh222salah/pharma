@@ -9,8 +9,8 @@ export function ReceiveForm({
   locale, products, branches, defaultBranch,
 }: {
   locale: Locale;
-  products: { id: string; name_ar: string }[];
-  branches: { id: string; name_ar: string }[];
+  products: { id: string; name_ar: string; name_en: string }[];
+  branches: { id: string; name_ar: string; name_en: string }[];
   defaultBranch?: string;
 }) {
   const router = useRouter();
@@ -44,15 +44,15 @@ export function ReceiveForm({
     <form onSubmit={submit} className="card card-pad w-full max-w-2xl">
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label className="label">{t(locale, "name_ar")}</label>
+          <label className="label">{locale === "ar" ? "الصنف" : "Product"}</label>
           <select className="input" value={form.product_id} onChange={(e) => setForm({ ...form, product_id: e.target.value })}>
-            {products.map((p) => <option key={p.id} value={p.id}>{p.name_ar}</option>)}
+            {products.map((p) => <option key={p.id} value={p.id}>{locale === "ar" ? p.name_ar : p.name_en}</option>)}
           </select>
         </div>
         <div>
           <label className="label">{t(locale, "branch")}</label>
           <select className="input" value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })}>
-            {branches.map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
+            {branches.map((b) => <option key={b.id} value={b.id}>{locale === "ar" ? b.name_ar : b.name_en}</option>)}
           </select>
         </div>
         <div><label className="label">{t(locale, "batch_no")}</label><input className="input" required value={form.batch_no} onChange={(e) => setForm({ ...form, batch_no: e.target.value })} dir="ltr" /></div>

@@ -12,7 +12,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requireUser();
   const current = await q<any>(
-    `select s.id, s.opening_cash::text, s.opened_at, b.name_ar as branch_ar
+    `select s.id, s.opening_cash::text, s.opened_at, b.name_ar as branch_ar, b.name_en as branch_en
        from shifts s join branches b on b.id = s.branch_id
       where s.user_id = $1 and s.status = 'open'`,
     [user.id],
@@ -48,7 +48,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
                 <tr key={s.id}>
                   <td className="whitespace-nowrap text-xs text-ink/60">{new Date(s.opened_at).toLocaleString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
                   <td>{s.user_name}</td>
-                  <td className="text-ink/60">{s.branch_ar}</td>
+                  <td className="text-ink/60">{safe === "ar" ? s.branch_ar : s.branch_en}</td>
                   <td className="text-end tabular-nums">{egp(s.opening_cash, safe)}</td>
                   <td className="text-end tabular-nums">{s.expected_cash ? egp(s.expected_cash, safe) : "—"}</td>
                   <td className="text-end tabular-nums">{s.counted_cash ? egp(s.counted_cash, safe) : "—"}</td>

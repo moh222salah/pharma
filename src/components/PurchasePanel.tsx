@@ -6,8 +6,8 @@ import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
 type Supplier = { id: string; name: string };
-type Product = { id: string; name_ar: string; sku: string };
-type Purchase = { id: string; number: string; invoice_no: string | null; status: string; created_at: string; supplier: string | null; branch_ar: string; ordered: number; received: number };
+type Product = { id: string; name_ar: string; name_en: string; sku: string };
+type Purchase = { id: string; number: string; invoice_no: string | null; status: string; created_at: string; supplier: string | null; branch_ar: string; branch_en: string; ordered: number; received: number };
 
 export function PurchasePanel({
   locale, suppliers, products, branches, purchases, shortages, defaultBranch, isOwner,
@@ -15,9 +15,9 @@ export function PurchasePanel({
   locale: Locale;
   suppliers: Supplier[];
   products: Product[];
-  branches: { id: string; name_ar: string }[];
+  branches: { id: string; name_ar: string; name_en: string }[];
   purchases: Purchase[];
-  shortages: { name_ar: string; min_stock: number; stock: number }[];
+  shortages: { name_ar: string; name_en: string; min_stock: number; stock: number }[];
   defaultBranch: string;
   isOwner: boolean;
 }) {
@@ -128,7 +128,7 @@ export function PurchasePanel({
             <div>
               <label className="label">{t(locale, "branch")}</label>
               <select className="input" value={branch} onChange={(e) => setBranch(e.target.value)}>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
+                {branches.map((b) => <option key={b.id} value={b.id}>{locale === "ar" ? b.name_ar : b.name_en}</option>)}
               </select>
             </div>
           ) : null}
@@ -139,7 +139,7 @@ export function PurchasePanel({
             <div key={i} className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr]">
               <select className="input" value={line.product_id}
                       onChange={(e) => { const next = [...lines]; next[i] = { ...line, product_id: e.target.value }; setLines(next); }}>
-                {products.map((p) => <option key={p.id} value={p.id}>{p.name_ar}</option>)}
+                {products.map((p) => <option key={p.id} value={p.id}>{locale === "ar" ? p.name_ar : p.name_en}</option>)}
               </select>
               <input className="input" inputMode="numeric" value={line.qty_ordered} aria-label={t(locale, "order_qty")}
                      onChange={(e) => { const next = [...lines]; next[i] = { ...line, qty_ordered: Math.max(1, Number(e.target.value) || 1) }; setLines(next); }} />
@@ -162,7 +162,7 @@ export function PurchasePanel({
           <h2 className="h2 mb-2">{t(locale, "low_stock_list")}</h2>
           <ul className="grid gap-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
             {shortages.map((s, i) => (
-              <li key={i} className="flex justify-between gap-2"><span className="truncate">{s.name_ar}</span><span className="tabular-nums text-red-600">{s.stock}/{s.min_stock}</span></li>
+              <li key={i} className="flex justify-between gap-2"><span className="truncate">{locale === "ar" ? s.name_ar : s.name_en}</span><span className="tabular-nums text-red-600">{s.stock}/{s.min_stock}</span></li>
             ))}
           </ul>
         </section>
@@ -177,7 +177,7 @@ export function PurchasePanel({
               <tr key={p.id}>
                 <td className="font-mono text-xs">{p.number}</td>
                 <td>{p.supplier ?? "—"}</td>
-                <td className="text-ink/60">{p.branch_ar}</td>
+                <td className="text-ink/60">{locale === "ar" ? p.branch_ar : p.branch_en}</td>
                 <td className="text-end tabular-nums">{p.ordered}</td>
                 <td className="text-end tabular-nums">{p.received}</td>
                 <td>
