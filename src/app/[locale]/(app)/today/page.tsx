@@ -30,7 +30,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   );
 
   const recent = await q(
-    `select s.id, s.total::text, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar
+    `select s.id, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
       order by s.created_at desc limit 8`,
@@ -82,7 +82,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                     <td>{s.branch_ar}</td>
                     <td className="text-ink/60">{s.cashier}</td>
                     <td className="text-end tabular-nums">{egp(s.total, safe)}</td>
-                    <td>{s.created_offline ? <span className="badge-warn whitespace-nowrap text-[10px]">{t(safe, "offline_sale")}</span> : <span className="badge-ok whitespace-nowrap text-[10px]">{t(safe, "status_completed")}</span>}</td>
+                    <td><span className={s.status === "completed" ? "badge-ok" : s.status === "void" ? "badge-bad" : "badge-warn"}>{t(safe, `status_${s.status}` as any)}</span>{s.created_offline ? <span className="badge-muted ms-1 whitespace-nowrap text-[10px]">{t(safe, "offline_sale")}</span> : null}</td>
                     <td className="text-end"><Link className="text-xs font-semibold text-teal-700 hover:underline" href={`/${safe}/receipt/${s.id}`}>{t(safe, "invoice")}</Link></td>
                   </tr>
                 ))}
