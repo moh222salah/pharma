@@ -65,7 +65,7 @@ export function ShiftPanel({ locale, openShiftId, openingCash, otherOpen }: {
             <span className="mt-1 block text-xs text-muted">{t(locale, "shift_other_open_hint")}</span>
           </p>
         ) : null}
-        <p className="mt-1 text-xs text-muted">{t(locale, "no_shift_warning")}</p>
+        {otherOpen ? null : <p className="mt-1 text-xs text-muted">{t(locale, "no_shift_warning")}</p>}
       </div>
     );
   }

@@ -39,9 +39,9 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
       />
             <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <Stat label={t(safe, "products_title")} value={num(active.length, safe)} hint={t(safe, "active")} icon="stock" index={0} />
-        <Stat label={t(safe, "low_stock_list")} value={num(belowMin.length, safe)} tone={belowMin.length ? "warn" : "ok"} index={1} />
-        <Stat label={t(safe, "category")} value={num(categories.size, safe)} index={2} />
-        <Stat label={t(safe, "favourites")} value={num(favourites.length, safe)} index={3} />
+        <Stat label={t(safe, "low_stock_list")} value={num(belowMin.length, safe)} tone={belowMin.length ? "warn" : "ok"} icon="stock" index={1} />
+        <Stat label={t(safe, "category")} value={num(categories.size, safe)} icon="products" index={2} />
+        <Stat label={t(safe, "favourites")} value={num(favourites.length, safe)} icon="labels" index={3} />
       </div>
       <ListTools target="products" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card hidden overflow-x-auto md:block">
@@ -70,6 +70,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
                     </div>
                   </td>
                   <td className="font-mono text-xs">{p.sku}</td>
+                  <td className="text-xs">{p.category ? <span className="badge-muted">{p.category}</span> : <span className="text-ink/25">—</span>}</td>
                   <td className="tabular-nums">{Number(p.tax_rate)}%</td>
                   {branches.map((b) => (
                     <td key={b.id} className="text-end tabular-nums">

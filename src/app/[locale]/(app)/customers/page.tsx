@@ -34,9 +34,9 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
       />
       <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <Stat label={t(safe, "customers_title")} value={num(customers.length, safe)} icon="sales" index={0} />
-        <Stat label={t(safe, "receivables")} value={egp(owing, safe)} tone={owing > 0 ? "warn" : "ok"} index={1} />
-        <Stat label={t(safe, "balance")} value={num(debtors.length, safe)} hint={t(safe, "customers_title")} index={2} />
-        <Stat label={t(safe, "today_count")} value={num(customers.reduce((n, c) => n + Number(c.invoices), 0), safe)} index={3} />
+        <Stat label={t(safe, "receivables")} value={egp(owing, safe)} tone={owing > 0 ? "warn" : "ok"} icon="sales" index={1} />
+        <Stat label={t(safe, "balance")} value={num(debtors.length, safe)} hint={t(safe, "customers_title")} icon="customers" index={2} />
+        <Stat label={t(safe, "today_count")} value={num(customers.reduce((n, c) => n + Number(c.invoices), 0), safe)} icon="sales" index={3} />
       </div>
             <ListTools target="customers" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card hidden overflow-x-auto md:block">
@@ -48,7 +48,7 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
                 <th>{t(safe, "customer_phone")}</th>
                 <th className="text-end">{t(safe, "today_count")}</th>
                 <th className="text-end">{t(safe, "balance")}</th>
-                <th />
+                <th><span className="sr-only">{t(safe, "action")}</span></th>
               </tr>
             </thead>
             <tbody>
