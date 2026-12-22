@@ -20,7 +20,8 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             coalesce(sum(case when sp.method='card' then sp.amount end),0)::text as card
        from sales s left join sale_payments sp on sp.sale_id = s.id
       where s.created_at::date = current_date and s.status <> 'void'
-        and ($1::uuid is null or s.branch_id = $1::uuid)`,
+        and ($1::uuid is null or s.branch_id = $1::uuid)
+        and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
     [branchId],
   );
 
@@ -28,6 +29,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     `select s.id, s.serial_no, s.total::text, s.created_at, s.created_offline, b.name_ar as branch_ar
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
+        and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
       order by s.created_at desc limit 8`,
     [branchId],
   );
