@@ -110,3 +110,11 @@ total stops counting it. `scripts/tidy-shelf.mjs` and `scripts/tidy-returns.mjs`
 this (the second also retires shifts and purchase orders the checks left behind); both are
 safe to run again. A test branch (`is_test`) is hidden from shop-wide
 views and totals. This stands unless the owner says otherwise.
+
+## Pass 1 conflict with Claude's TableCards commit (58191c1)
+
+Claude landed «tables become labelled cards on a phone» while pass 1 was in flight.
+The conflict was one block in `src/components/Shell.tsx`: his `<TableCards />` mount
+against the `CommandSearch` line this pass removed. Resolution per the standing order:
+his `<TableCards />` is kept and runs, and the old command palette stays removed because
+the header's instant search replaces it. Nothing of his was reverted.
