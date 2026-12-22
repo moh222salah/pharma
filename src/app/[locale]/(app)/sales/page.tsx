@@ -13,7 +13,7 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
   const user = await requirePage(safe, "pos.sell");
   const branchId = user.role === "owner" ? null : user.branch_id;
   const sales = await q(
-    `select s.id, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar,
+    `select s.id, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar, b.name_en as branch_en,
             (select count(*)::int from sale_lines sl where sl.sale_id = s.id) as lines
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
@@ -56,7 +56,7 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
                   <tr key={s.id}>
                     <td><Link className="rounded-md font-mono text-xs font-bold text-teal-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" href={`/${safe}/receipt/${s.id}`}>{s.id.slice(0, 8)}</Link></td>
                     <td className="whitespace-nowrap text-xs text-ink/60">{new Date(s.created_at).toLocaleString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
-                    <td>{s.branch_ar}</td>
+                    <td>{safe === "ar" ? s.branch_ar : s.branch_en}</td>
                     <td className="text-ink/60">{s.cashier}</td>
                     <td className="tabular-nums">{s.lines}</td>
                     <td>

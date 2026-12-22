@@ -12,7 +12,7 @@ export function TransferPanel({
   locale, branches, stock, transfers, defaultFrom, myBranch, isOwner,
 }: {
   locale: Locale;
-  branches: { id: string; name_ar: string }[];
+  branches: { id: string; name_ar: string; name_en: string }[];
   stock: Batch[];
   transfers: Transfer[];
   defaultFrom: string;

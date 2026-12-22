@@ -1,3 +1,11 @@
+## 1.3.0-alpha.5 — Bilingual operational registers
+
+- Displayed product and branch names in the selected language across dashboard, product, stock, purchase, receiving, transfer, shift, and user workspaces.
+- Kept the alternate product name visible in the product register for quick cross-language identification.
+- Localized branch labels and payment method labels in operational reports.
+- Changed transfer receipt eligibility to compare the stable destination branch ID rather than a translated branch name.
+- No schema migrations, database writes, or API contract changes.
+
 ## 1.3.0-alpha.4 — Live dashboard intelligence
 
 - Replaced the misleading demo-data banner with a bilingual live-data description on the Today dashboard.

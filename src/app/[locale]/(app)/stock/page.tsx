@@ -30,8 +30,8 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
       order by b.expiry_date asc limit 300`,
     [branchId],
   );
-  const products = await q<{ id: string; name_ar: string }>(`select id, name_ar from products where active order by name_ar`);
-  const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active order by code`);
+  const products = await q<{ id: string; name_ar: string; name_en: string }>(`select id, name_ar, name_en from products where active order by name_ar`);
+  const branches = await q<{ id: string; name_ar: string; name_en: string }>(`select id, name_ar, name_en from branches where active order by code`);
 
   return (
     <>
