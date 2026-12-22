@@ -131,7 +131,7 @@ test.describe("list tools", () => {
 
     await page.getByTestId("filter-stock").fill("zzzznothing");
     await page.waitForTimeout(300);
-    expect(await page.getByTestId("count-stock").innerText()).toContain("0");
+    await expect(page.getByTestId("noresults-stock")).toBeVisible();
   });
 });
 

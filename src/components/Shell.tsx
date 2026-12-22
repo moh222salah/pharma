@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TableCards } from "./TableCards";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { t, type Dict } from "@/lib/i18n";
@@ -204,6 +205,7 @@ export function Shell({
             </Link>
           </div>
         ) : null}
+        <TableCards />
         <CommandSearch locale={locale} items={items.map((i) => ({ href: i.href, key: i.key }))} />
         <ToastHost />
       </div>
