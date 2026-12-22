@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { egp, round2 } from "@/lib/money";
 import { t, type Dict } from "@/lib/i18n";
 import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
-import { getMeta, loadCatalog, pendingCount, queueSale, setMeta } from "@/lib/offline";
+import { getMeta, loadCatalog, pendingCount, queueOperation, queueSale, setMeta } from "@/lib/offline";
 import { deviceId } from "@/lib/device";
 import { flushOutbox, refreshCatalog } from "@/lib/sync-client";
 import { ReceiptBody, receiptHtml } from "./Receipt";
@@ -21,6 +21,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [stock, setStock] = useState<Record<string, number>>({});
   const [shift, setShift] = useState<{ id: string; opened_at?: string; opening_cash?: number; local?: boolean } | null>(null);
   const [openingCash, setOpeningCash] = useState("0");
+  const [countedCash, setCountedCash] = useState("");
   const [method, setMethod] = useState<"cash" | "card" | "wallet">("cash");
   const [paid, setPaid] = useState("");
   const [discount, setDiscount] = useState("");
@@ -130,15 +131,57 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       });
       if (res.ok) {
         const data = await res.json();
-        setShift({ id: data.shift_id, opening_cash: cash, opened_at: new Date().toISOString() });
+        const opened = { id: data.shift_id, opening_cash: cash, opened_at: new Date().toISOString(), branch_id: branchId };
+        await setMeta("shift", opened);
+        setShift(opened);
         setToast(key("shift_open"));
       } else setToast(key("error_generic"));
     } catch {
       // Offline: the shift opens on the device and travels with the first sale.
-      const local = { id: crypto.randomUUID(), opened_at: new Date().toISOString(), opening_cash: cash };
+      const local = { id: crypto.randomUUID(), opened_at: new Date().toISOString(), opening_cash: cash, branch_id: branchId };
       await setMeta("shift", local);
+      await queueOperation({ branch_id: branchId, type: "shift.open", occurred_at: local.opened_at, payload: { shift_id: local.id, opening_cash: cash, opened_at: local.opened_at } });
       setShift({ ...local, local: true });
       setToast(key("shift_open"));
+    } finally { setBusy(false); }
+  }
+
+  async function closeShift() {
+    if (!shift) return;
+    const counted = Number(countedCash);
+    if (!Number.isFinite(counted) || counted < 0) { setToast(key("error_generic")); return; }
+    setBusy(true);
+    const closedAt = new Date().toISOString();
+    try {
+      if (!navigator.onLine || shift.local) {
+        await queueOperation({ branch_id: branchId, type: "shift.close", occurred_at: closedAt,
+          payload: { shift_id: shift.id, counted_cash: round2(counted), notes: "Closed from POS terminal" } });
+        if (navigator.onLine) await flushOutbox();
+        await setMeta("shift", null);
+        setShift(null);
+        setCountedCash("");
+        setPending(await pendingCount());
+        setToast(key("shift_closed"));
+        return;
+      }
+      const res = await fetch("/api/shifts", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "close", counted_cash: counted }),
+      });
+      if (!res.ok) throw new Error("shift_close_failed");
+      await setMeta("shift", null);
+      setShift(null);
+      setCountedCash("");
+      setToast(key("shift_closed"));
+    } catch {
+      if (!navigator.onLine) {
+        await queueOperation({ branch_id: branchId, type: "shift.close", occurred_at: closedAt,
+          payload: { shift_id: shift.id, counted_cash: round2(counted), notes: "Closed from POS terminal" } });
+        await setMeta("shift", null);
+        setShift(null);
+        setCountedCash("");
+        setToast(key("shift_closed"));
+      } else setToast(key("error_generic"));
     } finally { setBusy(false); }
   }
 
@@ -276,9 +319,17 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </div>
           </div>
         ) : (
-          <div className="card flex items-center justify-between px-4 py-2.5 text-xs">
-            <span className="badge-ok">{key("shift_open")}</span>
-            <span className="tabular-nums text-ink/50">{shift.id.slice(0, 8)}</span>
+          <div className="card card-pad space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="badge-ok">{key("shift_open")}</span>
+              <span className="tabular-nums text-ink/50">{shift.id.slice(0, 8)}</span>
+            </div>
+            <label className="label" htmlFor="shift-counted-cash">{key("counted_cash")}</label>
+            <input id="shift-counted-cash" className="input" inputMode="decimal" value={countedCash}
+              onChange={(e) => setCountedCash(e.target.value)} placeholder="0.00" />
+            <button className="btn-ghost w-full border border-black/10" onClick={closeShift} disabled={busy || countedCash.trim() === ""}>
+              {key("close_shift")}
+            </button>
           </div>
         )}
 
