@@ -1,0 +1,32 @@
+import { one } from "@/lib/db";
+import { assertCan } from "@/lib/rbac";
+import { handleError, ok, requireUser } from "@/lib/api";
+
+export const dynamic = "force-dynamic";
+
+/** Live operational alert counts, scoped to the user's permitted branch. */
+export async function GET() {
+  try {
+    const user = await requireUser();
+    assertCan(user, "products.read");
+    const branchId = user.role === "owner" ? null : user.branch_id ?? null;
+    const [expiry, lowStock] = await Promise.all([
+      one<{ count: number }>(
+        `select count(*)::int as count
+           from batches b join products p on p.id = b.product_id and p.active
+           join branches br on br.id = b.branch_id and not br.is_test
+          where b.qty_on_hand > 0 and b.expiry_date between current_date and current_date + 90
+            and ($1::uuid is null or b.branch_id = $1::uuid)`, [branchId]),
+      one<{ count: number }>(
+        `select count(*)::int as count from (
+           select p.id from products p
+             left join batches b on b.product_id = p.id
+               and ($1::uuid is null or b.branch_id = $1::uuid)
+               and exists (select 1 from branches br where br.id = b.branch_id and not br.is_test)
+            where p.active and p.min_stock > 0
+            group by p.id having coalesce(sum(b.qty_on_hand),0) <= p.min_stock
+         ) low_stock`, [branchId]),
+    ]);
+    return ok({ expiry: Number(expiry?.count ?? 0), low_stock: Number(lowStock?.count ?? 0) });
+  } catch (error) { return handleError(error); }
+}
