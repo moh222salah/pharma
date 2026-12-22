@@ -187,7 +187,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
 
         <div className="space-y-4">
           <section className="card card-pad">
-            <h2 className="h2 mb-2">{t(safe, "near_expiry_list")}</h2>
+            <h2 className="h2 mb-2">{safe === "ar" ? "دفعات قرب انتهاء الصلاحية أو منتهية" : "Near-expiry and expired batches"}</h2>
             {nearExpiry.length ? (
               <ul className="space-y-1.5 text-sm">
                 {nearExpiry.map((r: any, i: number) => (

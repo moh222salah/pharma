@@ -20,7 +20,9 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
             coalesce(sum(b.qty_on_hand),0)::int as units,
             count(*) filter (where b.qty_on_hand > 0 and b.expiry_date <= current_date + 90)::int as near_expiry
        from branches br left join batches b on b.branch_id = br.id
+      where ($1::uuid is null or br.id = $1::uuid)
       group by br.id order by br.code`,
+    [branchId],
   );
   const batches = await q<any>(
     `select b.id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, b.cost::text,
@@ -31,7 +33,7 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
     [branchId],
   );
   const products = await q<{ id: string; name_ar: string; name_en: string }>(`select id, name_ar, name_en from products where active order by name_ar`);
-  const branches = await q<{ id: string; name_ar: string; name_en: string }>(`select id, name_ar, name_en from branches where active order by code`);
+  const branches = await q<{ id: string; name_ar: string; name_en: string }>(`select id, name_ar, name_en from branches where active and ($1::uuid is null or id = $1::uuid) order by code`, [branchId]);
 
   return (
     <>

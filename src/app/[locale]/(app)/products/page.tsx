@@ -12,14 +12,17 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "products.read");
+  const branchId = user.role === "owner" ? null : user.branch_id;
   const branches = await q<{ id: string; code: string; name_ar: string; name_en: string }>(
-    `select id, code, name_ar, name_en from branches where active order by code`,
+    `select id, code, name_ar, name_en from branches where active and ($1::uuid is null or id = $1::uuid) order by code`,
+    [branchId],
   );
   const products = await q<any>(
     `select p.id, p.sku, p.name_ar, p.name_en, p.tax_rate::text, p.min_stock, p.active,
             (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id) as prices,
-            (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id) as stock_total
+            (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)) as stock_total
        from products p order by p.name_ar`,
+    [branchId],
   );
 
   return (

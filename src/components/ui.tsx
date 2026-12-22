@@ -45,9 +45,6 @@ export function Stat({
       </div>
       <div className="relative z-[1] mt-3 text-[1.75rem] font-extrabold tabular-nums tracking-tight sm:text-3xl" style={{ color: "var(--ink)" }}>{value}</div>
       {hint ? <div className="relative z-[1] mt-1.5 text-[11px] font-medium" style={{ color: "var(--muted)" }}>{hint}</div> : null}
-      <div className="relative z-[1] mt-4 h-1 overflow-hidden rounded-full" style={{ background: "var(--surface-soft)" }}>
-        <div className="h-full w-1/3 rounded-full" style={{ background: accent, opacity: .75 }} />
-      </div>
     </div>
   );
 }

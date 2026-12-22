@@ -1,3 +1,11 @@
+## 1.3.0-alpha.7 — Role-aware stock visibility
+
+- Scoped product-register stock totals and product price branch selectors to the signed-in user's branch unless the user is the owner.
+- Scoped stock summary cards and receiving branch selectors to the user's permitted branch, while preserving owner-wide visibility.
+- Clarified that the dashboard expiry alert includes both near-expiry and already-expired batches.
+- Removed the static decorative KPI progress strip so the dashboard does not imply an unmeasured percentage.
+- Read-only query and presentation changes; no database writes, migrations, or API contract changes.
+
 ## 1.3.0-alpha.6 — Bilingual POS and print experience
 
 - POS receipt preview, HTML print, and raster print now use the selected language's receipt header, footer, and branch name.
