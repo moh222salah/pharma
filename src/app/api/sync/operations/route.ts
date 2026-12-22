@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { one, tx } from "@/lib/db";
-import { assertBranch } from "@/lib/rbac";
+import { assertBranch, assertCan } from "@/lib/rbac";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
 
@@ -28,6 +28,7 @@ type StoredOperation = {
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    assertCan(user, "shifts.own");
     const body = await readJson(req);
     const opId = str(body.op_id, 64);
     const deviceId = str(body.device_id, 120);
@@ -85,7 +86,9 @@ export async function POST(req: Request) {
 
       let businessResult: Record<string, unknown> | null = null;
       if (operationType === "shift.open") {
-        const openingCash = round2(num(body.payload.opening_cash));
+        const openingCashRaw = body.payload.opening_cash === undefined ? 0 : Number(body.payload.opening_cash);
+        if (!Number.isFinite(openingCashRaw) || openingCashRaw < 0) throw new Error("invalid_shift_open_payload");
+        const openingCash = round2(openingCashRaw);
         const openedAt = str(body.payload.opened_at, 40) ?? occurredAt;
         const shiftId = str(body.payload.shift_id, 64);
         if (!shiftId || !Number.isFinite(Date.parse(openedAt))) throw new Error("invalid_shift_open_payload");
@@ -110,8 +113,9 @@ export async function POST(req: Request) {
         }
       } else if (operationType === "shift.close") {
         const shiftId = str(body.payload.shift_id, 64);
-        const countedCash = round2(num(body.payload.counted_cash));
-        if (!shiftId || countedCash < 0) throw new Error("invalid_shift_close_payload");
+        const countedCashRaw = Number(body.payload.counted_cash);
+        if (!shiftId || !Number.isFinite(countedCashRaw) || countedCashRaw < 0) throw new Error("invalid_shift_close_payload");
+        const countedCash = round2(countedCashRaw);
         const shift = await client.query(
           `select id, branch_id, user_id, opening_cash::text, status
              from shifts where id = $1 for update`, [shiftId],
