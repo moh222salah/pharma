@@ -59,7 +59,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section className="card card-pad">
+        <section className="card card-pad table-wrap">
           <h2 className="h2 mb-3">{t(safe, "recent_sales")}</h2>
           {recent.length ? (
             <table className="table">
