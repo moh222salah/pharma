@@ -367,7 +367,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;
 
   return (
-    <div className="grid gap-4 pb-24 lg:grid-cols-[1fr_380px] lg:pb-0">
+    <div className="pos-terminal-shell grid gap-4 pb-24 lg:grid-cols-[1fr_380px] lg:pb-0">
       <section className="min-w-0">
         <div className="card card-pad min-w-0">
           <div className="flex flex-wrap items-center gap-2">
