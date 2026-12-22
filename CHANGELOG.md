@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0-alpha.2
+
+- Authenticated idempotent sync endpoint applies offline shift open/close operations in a database transaction.
+- POS can queue shift opening and closing locally and sync the operation after reconnect.
+- Pending operation queue is flushed after queued sales, preserving offline-created shift dependencies.
+
 ## 1.2.0-alpha.1
 
 - IndexedDB v2 additive upgrade with a dedicated durable business-operation outbox.
