@@ -35,7 +35,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const nearExpiry = await q(
     `select p.name_ar, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, (b.expiry_date - current_date) as days_left
        from batches b join products p on p.id = b.product_id
-      where b.qty_on_hand > 0 and b.expiry_date <= current_date + 90
+      where p.active and b.qty_on_hand > 0 and b.expiry_date <= current_date + 90
         and ($1::uuid is null or b.branch_id = $1::uuid)
       order by b.expiry_date asc limit 6`,
     [branchId],
@@ -52,7 +52,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   return (
     <>
       <PageHeader title={t(safe, "today_title")} subtitle={t(safe, "demo_notice")} />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <Stat label={t(safe, "today_sales")} value={egp(totals?.total ?? 0, safe)} tone="ok" />
         <Stat label={t(safe, "today_count")} value={Number(totals?.count ?? 0)} />
         <Stat label={t(safe, "today_cash")} value={egp(totals?.cash ?? 0, safe)} />
@@ -63,7 +63,24 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         <section className="card card-pad">
           <h2 className="h2 mb-3">{t(safe, "recent_sales")}</h2>
           {recent.length ? (
-            <div className="overflow-x-auto">
+            <>
+            <ul className="divide-y divide-line sm:hidden">
+              {recent.map((s: any) => (
+                <li key={s.id} className="flex items-center justify-between gap-2 py-2">
+                  <div className="min-w-0">
+                    <Link className="font-mono text-sm text-accent" href={`/${safe}/receipt/${s.id}`} dir="ltr">
+                      #{s.serial_no ?? "—"}
+                    </Link>
+                    <div className="truncate text-[11px] text-muted">
+                      {s.branch_ar} · <span dir="ltr">{fmtTime(s.created_at)}</span>
+                      {s.created_offline ? <span className="ms-1 text-warn">· {t(safe, "offline_sale")}</span> : null}
+                    </div>
+                  </div>
+                  <span className="shrink-0 tabular-nums text-sm">{egp(s.total, safe)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto sm:block">
             <table className="table w-full">
               <tbody>
                 {recent.map((s: any) => (
@@ -74,7 +91,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                       </Link>
                     </td>
                     <td className="whitespace-nowrap tabular-nums text-xs text-muted" dir="ltr">{fmtTime(s.created_at)}</td>
-                    <td className="hidden max-w-[120px] truncate text-muted sm:table-cell">{s.branch_ar}</td>
+                    <td className="max-w-[140px] truncate text-muted">{s.branch_ar}</td>
                     <td className="text-end tabular-nums">{egp(s.total, safe)}</td>
                     <td className="w-8 text-end">
                       {s.created_offline ? <span className="badge-warn whitespace-nowrap text-[10px]">{t(safe, "offline_sale")}</span> : null}
@@ -84,6 +101,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               </tbody>
             </table>
             </div>
+            </>
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
 

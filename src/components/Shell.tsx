@@ -97,15 +97,15 @@ export function Shell({
       </aside>
 
       <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-bg/85 px-4 py-3 backdrop-blur lg:px-8">
-          <div className="flex items-center gap-3">
-            <button className="btn-ghost btn-sm min-w-11 lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="menu">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line bg-bg/85 px-3 py-3 backdrop-blur sm:gap-3 sm:px-4 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <button className="btn-ghost btn-sm min-w-11 shrink-0 lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="menu">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
             </button>
-            <div className="lg:hidden"><Brand locale={locale} compact /></div>
+            <div className="min-w-0 lg:hidden"><Brand locale={locale} compact /></div>
             <div className="hidden text-sm text-muted lg:block">{branchLabel}</div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }))}
                     className="btn-ghost btn-sm hidden gap-2 sm:inline-flex" aria-label={t(locale, "search_placeholder")}>
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>

@@ -61,7 +61,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
   }
 
   return (
-    <span className="badge-ok">
+    <span className="badge-ok whitespace-nowrap">
       <Icon name="check" className="h-3.5 w-3.5" />
       {t(locale, "synced_all")}
     </span>

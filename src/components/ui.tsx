@@ -35,9 +35,9 @@ export function Stat({
   const ring =
     tone === "ok" ? "ring-accent/20" : tone === "warn" ? "ring-warn/25" : tone === "bad" ? "ring-danger/25" : "ring-line";
   return (
-    <div className={`card card-pad ring-1 ${ring}`}>
+    <div className={`card ring-1 ${ring} px-3 py-2.5 sm:card-pad`}>
       <div className="text-xs font-medium text-muted">{label}</div>
-      <div className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">{value}</div>
+      <div className="mt-1 text-xl font-semibold tabular-nums tracking-tight sm:mt-1.5 sm:text-2xl">{value}</div>
       {hint ? <div className="mt-1 text-xs text-muted">{hint}</div> : null}
     </div>
   );
