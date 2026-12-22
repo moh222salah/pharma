@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FilterBox } from "@/components/FilterBox";
 import { fmtDateTime } from "@/lib/dates";
 import { q } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
@@ -25,9 +26,10 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
   return (
     <>
       <PageHeader title={t(safe, "sales_title")} />
-      <div className="card overflow-hidden">
+            <FilterBox target="sales" placeholder={t(safe, "search_placeholder")} />
+<div className="card overflow-hidden">
         {sales.length ? (
-          <table className="table">
+          <table data-table="sales" className="table">
             <thead>
               <tr>
                 <th>{t(safe, "invoice")}</th>
@@ -41,7 +43,7 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
             </thead>
             <tbody>
               {sales.map((s: any) => (
-                <tr key={s.id}>
+                <tr key={s.id} data-row>
                   <td><Link className="font-mono text-xs text-accent" href={`/${safe}/receipt/${s.id}`}>{s.id.slice(0, 8)}</Link></td>
                   <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(s.created_at)}</td>
                   <td>{s.branch_ar}</td>

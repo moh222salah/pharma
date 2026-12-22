@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { FilterBox } from "@/components/FilterBox";
 import { requirePage } from "@/lib/guard";
 import { can } from "@/lib/rbac";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -51,9 +52,10 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
           />
         ))}
       </div>
-      <div className="card mt-4 overflow-x-auto">
+            <FilterBox target="stock" placeholder={t(safe, "search_placeholder")} />
+<div className="card mt-4 overflow-x-auto">
         {batches.length ? (
-          <table className="table min-w-[720px]">
+          <table data-table="stock" className="table min-w-[720px]">
             <thead>
               <tr>
                 <th>{t(safe, "name_ar")}</th><th>{t(safe, "batch_no")}</th><th>{t(safe, "expiry")}</th>
@@ -63,7 +65,7 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
             </thead>
             <tbody>
               {batches.map((b) => (
-                <tr key={b.id}>
+                <tr key={b.id} data-row>
                   <td>{b.name_ar} <span className="text-xs text-muted">{b.sku}</span></td>
                   <td className="font-mono text-xs">{b.batch_no}</td>
                   <td>

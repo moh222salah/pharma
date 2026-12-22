@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { FilterBox } from "@/components/FilterBox";
 import { fmtDateTime } from "@/lib/dates";
 import { requireUser } from "@/lib/api";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -31,9 +32,10 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
     <>
       <PageHeader title={t(safe, "nav_shifts")} subtitle={`${t(safe, "expected_cash")} · ${t(safe, "variance")}`} />
       <ShiftPanel locale={safe} openShiftId={current[0]?.id ?? null} openingCash={current[0]?.opening_cash ?? "0"} />
-      <div className="card mt-4 overflow-x-auto">
+            <FilterBox target="shifts" placeholder={t(safe, "search_placeholder")} />
+<div className="card mt-4 overflow-x-auto">
         {history.length ? (
-          <table className="table min-w-[720px]">
+          <table data-table="shifts" className="table min-w-[720px]">
             <thead>
               <tr>
                 <th>{t(safe, "when")}</th><th>{t(safe, "actor")}</th><th>{t(safe, "branch")}</th>
@@ -44,7 +46,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
             </thead>
             <tbody>
               {history.map((s) => (
-                <tr key={s.id}>
+                <tr key={s.id} data-row>
                   <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(s.opened_at)}</td>
                   <td>{s.user_name}</td>
                   <td className="text-muted">{s.branch_ar}</td>

@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { FilterBox } from "@/components/FilterBox";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty } from "@/components/ui";
@@ -29,9 +30,10 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
         subtitle={`${t(safe, "receivables")} ${egp(owing, safe)}`}
         actions={<CustomerPanel locale={safe} />}
       />
-      <div className="card overflow-x-auto">
+            <FilterBox target="customers" placeholder={t(safe, "search_placeholder")} />
+<div className="card overflow-x-auto">
         {customers.length ? (
-          <table className="table min-w-[620px]">
+          <table data-table="customers" className="table min-w-[620px]">
             <thead>
               <tr>
                 <th>{t(safe, "name")}</th>

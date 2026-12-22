@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { FilterBox } from "@/components/FilterBox";
 import { requirePage } from "@/lib/guard";
 import { can } from "@/lib/rbac";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -29,9 +30,10 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         subtitle={t(safe, "vat_notice")}
         actions={can(user.role, "products.write") ? <ProductForm locale={safe} branches={branches} /> : null}
       />
-      <div className="card overflow-x-auto">
+            <FilterBox target="products" placeholder={t(safe, "search_placeholder")} />
+<div className="card overflow-x-auto">
         {products.length ? (
-          <table className="table min-w-[720px]">
+          <table data-table="products" className="table min-w-[720px]">
             <thead>
               <tr>
                 <th>{t(safe, "name_ar")}</th>
@@ -43,7 +45,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
             </thead>
             <tbody>
               {products.map((p) => (
-                <tr key={p.id}>
+                <tr key={p.id} data-row>
                   <td>
                     <div className="font-medium">{p.name_ar}</div>
                     <div className="text-xs text-muted">{p.name_en}</div>

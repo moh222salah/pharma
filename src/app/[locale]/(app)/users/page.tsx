@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { FilterBox } from "@/components/FilterBox";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader } from "@/components/ui";
@@ -19,12 +20,13 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
   return (
     <>
       <PageHeader title={t(safe, "users_title")} actions={<UserForm locale={safe} branches={branches} />} />
-      <div className="card overflow-x-auto">
-        <table className="table min-w-[640px]">
+            <FilterBox target="users" placeholder={t(safe, "search_placeholder")} />
+<div className="card overflow-x-auto">
+        <table data-table="users" className="table min-w-[640px]">
           <thead><tr><th>{t(safe, "name")}</th><th>{t(safe, "email")}</th><th>{t(safe, "role")}</th><th>{t(safe, "branch")}</th><th>{t(safe, "status")}</th></tr></thead>
           <tbody>
             {users.map((u) => (
-              <tr key={u.id}>
+              <tr key={u.id} data-row>
                 <td>{u.name}</td>
                 <td className="font-mono text-xs" dir="ltr">{u.email}</td>
                 <td><span className="badge-muted">{t(safe, `role_${u.role}` as any)}</span></td>

@@ -43,8 +43,16 @@ export function Stat({
   );
 }
 
-export function Empty({ text }: { text: string }) {
-  return <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">{text}</div>;
+export function Empty({ text, action }: { text: string; action?: ReactNode }) {
+  return (
+    <div className="animate-fade-up rounded-xl border border-dashed border-line px-4 py-10 text-center">
+      <svg viewBox="0 0 24 24" className="mx-auto mb-3 h-8 w-8 text-muted/60" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <path d="M4 7h16M4 12h10M4 17h7" />
+      </svg>
+      <div className="text-sm text-muted">{text}</div>
+      {action ? <div className="mt-3 flex justify-center">{action}</div> : null}
+    </div>
+  );
 }
 
 export function LinkButton({ href, children, kind = "ghost" }: { href: string; children: ReactNode; kind?: "ghost" | "primary" }) {

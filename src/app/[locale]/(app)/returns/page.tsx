@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { FilterBox } from "@/components/FilterBox";
 import { fmtDateTime } from "@/lib/dates";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -31,13 +32,14 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
     <>
       <PageHeader title={t(safe, "returns_title")} subtitle={t(safe, "find_sale")} />
       <ReturnPanel locale={safe} sales={sales} />
+      <FilterBox target="returns" placeholder={t(safe, "search_placeholder")} />
       {history.length ? (
         <div className="card mt-4 overflow-x-auto">
-          <table className="table">
+          <table data-table="returns" className="table">
             <thead><tr><th>{t(safe, "when")}</th><th>{t(safe, "invoice")}</th><th>{t(safe, "actor")}</th><th>{t(safe, "return_reason")}</th><th className="text-end">{t(safe, "refund_total")}</th></tr></thead>
             <tbody>
               {history.map((r) => (
-                <tr key={r.id}>
+                <tr key={r.id} data-row>
                   <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(r.created_at)}</td>
                   <td className="font-mono text-xs">{r.sale_id.slice(0, 8)}</td>
                   <td>{r.user_name}</td>

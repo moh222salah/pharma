@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { FilterBox } from "@/components/FilterBox";
 import { fmtDateTime } from "@/lib/dates";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -17,13 +18,14 @@ export default async function AuditPage({ params }: { params: Promise<{ locale: 
   return (
     <>
       <PageHeader title={t(safe, "audit_title")} subtitle={t(safe, "when") + " · " + t(safe, "actor")} />
-      <div className="card overflow-hidden">
+            <FilterBox target="audit" placeholder={t(safe, "search_placeholder")} />
+<div className="card overflow-hidden">
         {rows.length ? (
-          <table className="table">
+          <table data-table="audit" className="table">
             <thead><tr><th>{t(safe, "when")}</th><th>{t(safe, "actor")}</th><th>{t(safe, "role")}</th><th>{t(safe, "action")}</th><th>—</th></tr></thead>
             <tbody>
               {rows.map((r: any, i: number) => (
-                <tr key={i}>
+                <tr key={i} data-row>
                   <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(r.created_at)}</td>
                   <td>{r.actor_name}</td>
                   <td className="text-xs text-muted">{r.role ?? "—"}</td>
