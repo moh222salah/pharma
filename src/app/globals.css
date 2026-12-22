@@ -354,6 +354,30 @@
 }
 
 @layer components {
+
+  /* The till's cart: on a phone a sheet that comes up from the bottom edge over a
+     dimmed shelf, and goes back down the way it came. On a desktop it is a column
+     and none of this runs. */
+  .cart-backdrop {
+    position: fixed; inset: 0; z-index: 45;
+    background: rgb(var(--shadow) / .42);
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+    animation: fade-in var(--t-base) var(--ease-out) both;
+  }
+  .cart-sheet { animation: sheet-up var(--t-slow) var(--ease-out) both; }
+  @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+
+  /* A line arrives where it belongs: it rises a few pixels and its background
+     passes through the accent tint once, so a scanned item is seen landing. */
+  .cart-line { animation: line-in 220ms var(--ease-out) both, line-flash 900ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 22ms), 0ms; }
+  @keyframes line-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes line-flash { from { background-color: rgb(var(--accent) / .13); } to { background-color: transparent; } }
+
+  /* A number that changes says so: it grows a hair and settles. */
+  .qty-pop, .amount-pop { animation: qty-pop 200ms var(--ease-spring) both; }
+  @keyframes qty-pop { 0% { transform: scale(.86); } 60% { transform: scale(1.08); } 100% { transform: none; } }
+  .amount-pop { display: inline-block; }
+
   /* Stat cards arrive in order, once, when the screen opens. */
   .side.drawer-panel { background: linear-gradient(180deg, #0b3b32, #06211d); border: 0; }
   .stagger-in { animation: fade-up var(--t-base) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
