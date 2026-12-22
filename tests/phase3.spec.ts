@@ -77,8 +77,12 @@ test.describe("phase 3 modules", () => {
     await login(page, OWNER, PASS);
     for (const path of ["today", "pos", "sales", "returns", "products", "stock", "customers", "labels", "shifts", "transfers", "purchases", "reports", "print", "users", "audit"]) {
       here = path;
-      await page.goto(`${BASE}/ar/${path}`);
+      const response = await page.goto(`${BASE}/ar/${path}`);
       await page.waitForLoadState("networkidle");
+      // A screen that server-errors has no broken link, so the status is checked here.
+      expect(response?.status(), `${path} answered with a page`).toBeLessThan(400);
+      const body = await page.locator("body").innerText();
+      expect(body, `${path} did not render an error page`).not.toContain("Application error");
       const heading = await page.locator("h1").first().innerText().catch(() => "");
       expect(heading.trim().length, `${path} has a heading`).toBeGreaterThan(0);
     }
