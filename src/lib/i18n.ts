@@ -8,6 +8,9 @@ const ar = {
   app: "صيدلية",
   app_tag: "نظام كاشير ومخزون متعدد الفروع",
   // nav
+  nav_group_sell: "البيع",
+  nav_group_stock: "المخزون",
+  nav_group_admin: "الإدارة",
   nav_today: "اليوم",
   nav_pos: "الكاشير",
   nav_sales: "المبيعات",
@@ -333,6 +336,9 @@ const ar = {
 const en: typeof ar = {
   app: "Pharma",
   app_tag: "Multi-branch pharmacy POS and stock",
+  nav_group_sell: "Selling",
+  nav_group_stock: "Stock",
+  nav_group_admin: "Management",
   nav_today: "Today",
   nav_pos: "Till",
   nav_sales: "Sales",

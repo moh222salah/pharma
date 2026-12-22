@@ -12,26 +12,26 @@ import { CommandSearch } from "./CommandSearch";
 import { ToastHost } from "./ToastHost";
 import { PageTransition } from "./PageTransition";
 
-type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[] };
+type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[]; group: "sell" | "stock" | "admin" };
 
 const NAV: NavItem[] = [
-  { href: "today", key: "nav_today", icon: "today", roles: ["owner", "manager", "cashier"] },
-  { href: "pos", key: "nav_pos", icon: "pos", roles: ["owner", "manager", "cashier"] },
-  { href: "sales", key: "nav_sales", icon: "sales", roles: ["owner", "manager", "cashier"] },
-  { href: "returns", key: "nav_returns", icon: "returns", roles: ["owner", "manager"] },
-  { href: "products", key: "nav_products", icon: "products", roles: ["owner", "manager", "cashier"] },
-  { href: "stock", key: "nav_stock", icon: "stock", roles: ["owner", "manager", "cashier"] },
-  { href: "shifts", key: "nav_shifts", icon: "shifts", roles: ["owner", "manager", "cashier"] },
-  { href: "availability", key: "nav_availability", icon: "stock", roles: ["owner", "manager", "cashier"] },
-  { href: "transfers", key: "nav_transfers", icon: "returns", roles: ["owner", "manager"] },
-  { href: "purchases", key: "nav_purchases", icon: "stock", roles: ["owner", "manager"] },
-  { href: "reports", key: "nav_reports", icon: "reports", roles: ["owner", "manager"] },
-  { href: "integrations", key: "nav_integrations", icon: "audit", roles: ["owner", "manager"] },
-  { href: "print", key: "nav_print", icon: "print", roles: ["owner", "manager", "cashier"] },
-  { href: "labels", key: "nav_labels", icon: "print", roles: ["owner", "manager", "cashier"] },
-  { href: "customers", key: "nav_customers", icon: "users", roles: ["owner", "manager", "cashier"] },
-  { href: "users", key: "nav_users", icon: "users", roles: ["owner"] },
-  { href: "audit", key: "nav_audit", icon: "audit", roles: ["owner", "manager"] },
+  { href: "today", key: "nav_today", icon: "today", roles: ["owner", "manager", "cashier"], group: "sell" },
+  { href: "pos", key: "nav_pos", icon: "pos", roles: ["owner", "manager", "cashier"], group: "sell" },
+  { href: "sales", key: "nav_sales", icon: "sales", roles: ["owner", "manager", "cashier"], group: "sell" },
+  { href: "returns", key: "nav_returns", icon: "returns", roles: ["owner", "manager"], group: "sell" },
+  { href: "products", key: "nav_products", icon: "products", roles: ["owner", "manager", "cashier"], group: "stock" },
+  { href: "stock", key: "nav_stock", icon: "stock", roles: ["owner", "manager", "cashier"], group: "stock" },
+  { href: "shifts", key: "nav_shifts", icon: "shifts", roles: ["owner", "manager", "cashier"], group: "admin" },
+  { href: "availability", key: "nav_availability", icon: "stock", roles: ["owner", "manager", "cashier"], group: "stock" },
+  { href: "transfers", key: "nav_transfers", icon: "returns", roles: ["owner", "manager"], group: "stock" },
+  { href: "purchases", key: "nav_purchases", icon: "stock", roles: ["owner", "manager"], group: "stock" },
+  { href: "reports", key: "nav_reports", icon: "reports", roles: ["owner", "manager"], group: "admin" },
+  { href: "integrations", key: "nav_integrations", icon: "audit", roles: ["owner", "manager"], group: "admin" },
+  { href: "print", key: "nav_print", icon: "print", roles: ["owner", "manager", "cashier"], group: "stock" },
+  { href: "labels", key: "nav_labels", icon: "print", roles: ["owner", "manager", "cashier"], group: "stock" },
+  { href: "customers", key: "nav_customers", icon: "users", roles: ["owner", "manager", "cashier"], group: "admin" },
+  { href: "users", key: "nav_users", icon: "users", roles: ["owner"], group: "admin" },
+  { href: "audit", key: "nav_audit", icon: "audit", roles: ["owner", "manager"], group: "admin" },
 ];
 
 export function Shell({
@@ -91,8 +91,14 @@ export function Shell({
   }
 
   const nav = (
-    <nav className="space-y-1">
-      {items.map((item) => {
+    <nav className="space-y-4">
+      {(["sell", "stock", "admin"] as const).map((group) => (
+        <div key={group}>
+          <div className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wide text-muted/80">
+            {t(locale, (`nav_group_${group}`) as keyof Dict)}
+          </div>
+          <div className="space-y-1">
+      {items.filter((i) => i.group === group).map((item) => {
         const href = `/${locale}/${item.href}`;
         const active = pathname === href || pathname.startsWith(href + "/");
         return (
@@ -108,6 +114,9 @@ export function Shell({
           </Link>
         );
       })}
+          </div>
+        </div>
+      ))}
     </nav>
   );
 
