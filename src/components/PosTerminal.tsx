@@ -437,7 +437,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
                   className={`press group flex h-full min-h-[104px] flex-col rounded-2xl border bg-surface p-2.5 text-start transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card active:translate-y-0 active:scale-[.98] ${
-                    left <= 0 ? "border-line opacity-55" : near ? "border-warn/45" : "border-line"
+                    left <= 0 ? "border-line opacity-55" : "border-line"
                   }`}
                 >
                   <span className="flex items-start justify-between gap-1.5">
@@ -451,9 +451,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     </span>
                   </span>
                   <span className="mt-2 line-clamp-2 text-[13px] font-semibold leading-[1.5]">{locale === "ar" ? p.name_ar : p.name_en}</span>
-                  <span className="mt-auto flex items-baseline justify-between gap-1 pt-2">
-                    <span className="whitespace-nowrap text-[15px] font-bold tabular-nums tracking-tight">{egp(p.price, locale)}</span>
-                    {near && left > 0 ? <span className="whitespace-nowrap text-[10px] font-medium text-warn">{key("expiry_near")}</span> : null}
+                  <span className="mt-auto flex min-w-0 items-baseline justify-between gap-1 pt-2">
+                    <span className="min-w-0 truncate whitespace-nowrap text-[15px] font-bold tabular-nums tracking-tight">{egp(p.price, locale)}</span>
+                    {near && left > 0 ? <span className="shrink-0 whitespace-nowrap rounded-full bg-warn/10 px-1 py-0.5 text-[9.5px] font-medium text-warn">{key("expiry_near")}</span> : null}
                   </span>
                 </button>
               );
