@@ -100,8 +100,11 @@ export async function POST(req: Request) {
           await q(`delete from sync_ops where op_id = $1`, [op.op_id]);
           results.push({ op_id: op.op_id, status: "retry", code: "server_error" });
         } else {
-          await q(`update sync_ops set result = 'exception' where op_id = $1`, [op.op_id]);
-          results.push({ op_id: op.op_id, status: "exception", code: data.error ?? `http_${res.status}` });
+          // The reason is kept on the op row, not only in this response: the device may never
+          // ask again, and 'exception' alone cannot be told apart from a bug months later.
+          const reason = String(data.error ?? `http_${res.status}`).slice(0, 120);
+          await q(`update sync_ops set result = $2 where op_id = $1`, [op.op_id, `exception:${reason}`]);
+          results.push({ op_id: op.op_id, status: "exception", code: reason });
         }
       } catch {
         await q(`delete from sync_ops where op_id = $1`, [op.op_id]);

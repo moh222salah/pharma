@@ -1,0 +1,27 @@
+import { chromium } from "@playwright/test";
+const BASE = process.env.BASE || "http://127.0.0.1:3100";
+const b = await chromium.launch();
+const ctx = await b.newContext();
+const page = await ctx.newPage();
+await page.goto(BASE + "/ar/login");
+await page.getByLabel("البريد الإلكتروني").fill("qa.owner@pharma.local");
+await page.getByLabel("كلمة المرور").fill(process.env.P0_OWNER_PASS);
+await page.getByRole("button", { name: "تسجيل الدخول" }).click();
+await page.waitForURL(/\/ar\/today/);
+const boot = await (await page.request.get(BASE + "/api/bootstrap")).json();
+if (!boot.shift?.id) await page.request.post(BASE + "/api/shifts", { data: { action: "open", branch_id: boot.branch_id, opening_cash: 100 } });
+const stamp = Date.now().toString().slice(-6);
+const made = await (await page.request.post(BASE + "/api/products", { data: { name_ar: "صنف مرتجع", name_en: "Return probe", sku: `RET-${stamp}`, tax_rate: 0, min_stock: 0, prices: { [boot.branch_id]: 10 } } })).json();
+const productId = made.id ?? made.product?.id;
+await page.request.post(BASE + "/api/stock", { data: { branch_id: boot.branch_id, product_id: productId, batch_no: `RET-${stamp}`, expiry_date: "2028-12-31", qty: 5, cost: 5 } });
+const clientId = crypto.randomUUID();
+const sale = await (await page.request.post(BASE + "/api/sales", { data: { client_id: clientId, branch_id: boot.branch_id, shift_id: boot.shift?.id, lines: [{ product_id: productId, qty: 1, unit_price: 10 }], payments: [{ method: "cash", amount: 10 }], subtotal: 10, discount: 0, tax_total: 0, total: 10, paid_total: 10, change_due: 0 } })).json();
+const before = await (await page.request.get(`${BASE}/api/stock?branch_id=${boot.branch_id}`)).json();
+const beforeQty = before.on_hand.find((r) => r.product_id === productId)?.qty_on_hand;
+// exactly what the till queues offline for a return
+const ret = await page.request.post(BASE + "/api/returns", { data: { client_id: crypto.randomUUID(), sale_client_id: clientId, lines: [{ product_id: productId, qty: 1 }], reason: "customer return", created_offline: true } });
+const body = await ret.json().catch(() => ({}));
+const after = await (await page.request.get(`${BASE}/api/stock?branch_id=${boot.branch_id}`)).json();
+const afterQty = after.on_hand.find((r) => r.product_id === productId)?.qty_on_hand;
+console.log(JSON.stringify({ sale, status: ret.status(), body, beforeQty, afterQty }, null, 1));
+await b.close();
