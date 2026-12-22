@@ -93,6 +93,9 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
                 <div className="text-[11px] text-muted">{num(c.invoices, safe)} {t(safe, "today_count")}</div>
               </div>
             </div>
+            <div className="mt-2 flex justify-end">
+              <CustomerPanel locale={safe} customer={{ id: c.id, name: c.name, balance: Number(c.balance) }} />
+            </div>
           </div>
         ))}
       </div>

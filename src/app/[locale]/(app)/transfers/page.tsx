@@ -54,9 +54,9 @@ export default async function TransfersPage({
       <PageHeader title={t(safe, "transfers_title")} subtitle={t(safe, "receive_transfer")} />
       <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <Stat label={t(safe, "transfers_title")} value={num(transfers.length, safe)} hint={t(safe, "shown_total")} icon="stock" index={0} />
-        <Stat label={t(safe, "status_sent")} value={num(inFlight, safe)} tone={inFlight ? "warn" : "ok"} index={1} />
-        <Stat label={t(safe, "status_received")} value={num(received, safe)} tone="ok" index={2} />
-        <Stat label={t(safe, "discrepancy")} value={num(gaps, safe)} tone={gaps ? "bad" : "ok"} index={3} />
+        <Stat label={t(safe, "status_sent")} value={num(inFlight, safe)} tone={inFlight ? "warn" : "ok"} icon="transfers" index={1} />
+        <Stat label={t(safe, "status_received")} value={num(received, safe)} tone="ok" icon="check" index={2} />
+        <Stat label={t(safe, "discrepancy")} value={num(gaps, safe)} tone={gaps ? "bad" : "ok"} icon="audit" index={3} />
       </div>
       <TransferPanel
         locale={safe}
