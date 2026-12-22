@@ -123,7 +123,11 @@ export function ListTools({
           <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
         </svg>
       </div>
-      {/* One row under the search: the range and the page size on one side, the pager on the other. */}
+      {/* Nothing to page through: a range of 0–0 and a pager of 1/1 reads as a fault, so the
+          row is replaced by one plain line. */}
+      {total === 0 ? (
+        <div className="mt-2 text-xs text-muted" data-testid={`noresults-${target}`}>{key("no_results")}</div>
+      ) : (
       <div className="mt-2 flex items-center justify-between gap-2">
         <div className="flex shrink-0 items-center gap-1">
           <button className="btn-ghost btn-sm min-w-[44px] px-2" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
@@ -145,6 +149,7 @@ export function ListTools({
           </select>
         </div>
       </div>
+      )}
     </div>
   );
 }

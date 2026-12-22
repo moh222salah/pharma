@@ -1,8 +1,9 @@
 import { q } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, Stat } from "@/components/ui";
 import { PurchasePanel } from "@/components/PurchasePanel";
+import { num } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +32,21 @@ export default async function PurchasesPage({ params }: { params: Promise<{ loca
     [user.role === "owner" ? null : user.branch_id],
   );
 
+  // Ordered and received are counted from the rows the list shows, side by side, so a
+  // shortfall is visible without opening a single order.
+  const ordered = purchases.reduce((sum, p) => sum + Number(p.ordered ?? 0), 0);
+  const received = purchases.reduce((sum, p) => sum + Number(p.received ?? 0), 0);
+
   return (
     <>
       <PageHeader title={t(safe, "purchases_title")} subtitle={t(safe, "low_stock_list")} />
+      <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+        <Stat label={t(safe, "purchases_title")} value={num(purchases.length, safe)} hint={t(safe, "shown_total")} icon="stock" index={0} />
+        <Stat label={t(safe, "order_qty")} value={num(ordered, safe)} hint={`${t(safe, "received_qty")} ${num(received, safe)}`}
+              tone={received < ordered ? "warn" : "ok"} index={1} />
+        <Stat label={t(safe, "low_stock_list")} value={num(shortages.length, safe)} tone={shortages.length ? "warn" : "ok"} index={2} />
+        <Stat label={t(safe, "supplier")} value={num(suppliers.length, safe)} index={3} />
+      </div>
       <PurchasePanel
         locale={safe}
         suppliers={suppliers}

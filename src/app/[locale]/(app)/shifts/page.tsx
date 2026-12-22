@@ -3,8 +3,8 @@ import { ListTools } from "@/components/ListTools";
 import { fmtDateTime } from "@/lib/dates";
 import { requireUser } from "@/lib/api";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader, Empty } from "@/components/ui";
-import { egp } from "@/lib/money";
+import { PageHeader, Empty, Stat } from "@/components/ui";
+import { egp, num } from "@/lib/money";
 import { ShiftPanel } from "@/components/ShiftPanel";
 
 export const dynamic = "force-dynamic";
@@ -28,9 +28,23 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
     [user.role === "owner" ? null : user.branch_id],
   );
 
+  // The drawer's own figures, from the same rows the table draws. A variance is counted
+  // cash minus expected cash, and the note says which way it points.
+  const openCount = history.filter((s) => s.status === "open").length;
+  const closedCount = history.filter((s) => s.status !== "open").length;
+  const varianceTotal = history.reduce((sum, s) => sum + Number(s.variance ?? 0), 0);
+
   return (
     <>
       <PageHeader title={t(safe, "nav_shifts")} subtitle={t(safe, "shifts_sub")} />
+      <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+        <Stat label={t(safe, "shift_open")} value={num(openCount, safe)} index={0} icon="shifts" />
+        <Stat label={t(safe, "shift_closed")} value={num(closedCount, safe)} index={1} />
+        <Stat label={t(safe, "variance")} value={egp(varianceTotal, safe)}
+              hint={`${t(safe, "counted_cash")} − ${t(safe, "expected_cash")}`}
+              tone={varianceTotal < 0 ? "bad" : varianceTotal > 0 ? "warn" : "ok"} index={2} />
+        <Stat label={t(safe, "shown_total")} value={num(history.length, safe)} index={3} />
+      </div>
       <ShiftPanel locale={safe} openShiftId={current[0]?.id ?? null} openingCash={current[0]?.opening_cash ?? "0"} />
             <ListTools target="shifts" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card mt-4 overflow-x-auto">
@@ -62,6 +76,33 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
             </tbody>
           </table>
         ) : <div className="p-6"><Empty text={t(safe, "empty_checked")} /></div>}
+      </div>
+
+      <div className="mt-3 space-y-2 md:hidden" data-list="shifts">
+        {history.map((s) => (
+          <div key={s.id} data-row className="card press-soft p-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-sm font-medium">{s.user_name}</div>
+                <div className="mt-0.5 text-[11px] text-muted">{s.branch_ar} · {fmtDateTime(s.opened_at)}</div>
+              </div>
+              {s.status === "open"
+                ? <span className="badge-ok shrink-0">{t(safe, "shift_open")}</span>
+                : <span className="badge-muted shrink-0">{t(safe, "shift_closed")}</span>}
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+              <div><div className="text-muted">{t(safe, "opening_cash")}</div><div className="font-semibold tabular-nums">{egp(s.opening_cash, safe)}</div></div>
+              <div><div className="text-muted">{t(safe, "expected_cash")}</div><div className="font-semibold tabular-nums">{s.expected_cash ? egp(s.expected_cash, safe) : "—"}</div></div>
+              <div><div className="text-muted">{t(safe, "counted_cash")}</div><div className="font-semibold tabular-nums">{s.counted_cash ? egp(s.counted_cash, safe) : "—"}</div></div>
+              <div>
+                <div className="text-muted">{t(safe, "variance")}</div>
+                <div className={`font-semibold tabular-nums ${Number(s.variance) < 0 ? "text-danger" : Number(s.variance) > 0 ? "text-warn" : ""}`}>
+                  {s.variance ? egp(s.variance, safe) : "—"}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </>
   );

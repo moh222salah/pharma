@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { q } from "@/lib/db";
 import { ListTools } from "@/components/ListTools";
 import { fmtDateTime } from "@/lib/dates";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, Empty } from "@/components/ui";
 import { ReturnPanel } from "@/components/ReturnPanel";
 import { egp, num } from "@/lib/money";
 
@@ -15,7 +16,7 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
   const user = await requirePage(safe, "returns.create");
   const branchId = user.role === "owner" ? null : user.branch_id;
   const sales = await q<any>(
-    `select s.id, s.total::text, s.created_at, s.status, u.name as cashier
+    `select s.id, s.serial_no, s.total::text, s.created_at, s.status, u.name as cashier
        from sales s left join users u on u.id = s.cashier_id
       where ($1::uuid is null or s.branch_id = $1::uuid) and s.status <> 'void'
       order by s.created_at desc limit 20`,
@@ -32,7 +33,8 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
 
   // A retired return keeps its row and its reason; it sits behind a fold, not in the day's list.
   const retired = await q<any>(
-    `select r.id, r.total::text, r.reason, r.void_reason, r.created_at, u.name as user_name, s.id as sale_id
+    `select r.id, r.total::text, r.reason, r.void_reason, r.created_at, u.name as user_name, s.id as sale_id,
+            count(*) over ()::int as total_retired
        from returns r left join users u on u.id = r.user_id join sales s on s.id = r.sale_id
        join branches b on b.id = r.branch_id and not b.is_test
       where ($1::uuid is null or r.branch_id = $1::uuid) and r.voided_at is not null
@@ -65,11 +67,21 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
             </tbody>
           </table>
         </div>
-      ) : null}
+      ) : (
+        <div className="card mt-4">
+          <Empty
+            text={t(safe, "no_live_returns")}
+            action={<Link className="btn-primary" href={`/${safe}/pos`}>{t(safe, "nav_pos")}</Link>}
+          />
+        </div>
+      )}
       {retired.length ? (
         <details className="card card-pad mt-3 text-sm">
           <summary className="cursor-pointer text-xs text-muted">
-            {t(safe, "voided")} · {num(retired.length, safe)}
+            {t(safe, "voided")} · {num(retired[0]?.total_retired ?? retired.length, safe)}
+            {Number(retired[0]?.total_retired ?? 0) > retired.length
+              ? ` · ${t(safe, "shown_total")} ${num(retired.length, safe)}`
+              : ""}
           </summary>
           <ul className="mt-3 divide-y divide-line">
             {retired.map((r) => (
