@@ -19,8 +19,9 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
   return (
     <>
       <PageHeader title={t(safe, "users_title")} actions={<UserForm locale={safe} branches={branches} />} />
-      <div className="card overflow-x-auto">
-        <table className="table min-w-[640px]">
+      <section className="card card-pad">
+        <div className="mb-3 flex items-center justify-between gap-2"><h2 className="h2">{t(safe, "users_title")}</h2><span className="badge-muted">{users.length}</span></div>
+        {users.length ? <div className="table-wrap"><table className="table min-w-[640px]">
           <thead><tr><th>{t(safe, "name")}</th><th>{t(safe, "email")}</th><th>{t(safe, "role")}</th><th>{t(safe, "branch")}</th><th>{t(safe, "status")}</th></tr></thead>
           <tbody>
             {users.map((u) => (
@@ -33,8 +34,8 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </table></div> : <div className="py-8 text-center text-sm" style={{ color: "var(--muted)" }}>{t(safe, "no_data")}</div>}
+      </section>
     </>
   );
 }
