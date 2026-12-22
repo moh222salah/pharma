@@ -186,17 +186,17 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               <div className="hero-dash-fig-value" dir="ltr">{todayCount}</div>
             </div>
           </div>
-          <div className="flex items-center justify-between gap-3 sm:hidden">
-            <div>
-              <div className="hero-dash-fig-label">{t(safe, "today_sales")}</div>
-              <div className="flex items-baseline gap-2">
-                <span className="hero-dash-fig-value" dir="ltr">{egp(todayTotal, safe)}</span>
-                <span className="text-[12px] font-semibold tabular-nums" dir="ltr">{delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta}%`}</span>
-              </div>
-            </div>
-            <div className="text-end">
-              <div className="hero-dash-fig-label">{t(safe, "invoices_plural")}</div>
-              <div className="text-[12px] font-semibold tabular-nums" dir="ltr">{todayCount}</div>
+          {/* On a phone the figures stay one group: the primary number, then its delta and the
+              invoice count on one line under it, each with the label it needs to be read. */}
+          <div className="sm:hidden">
+            <div className="hero-dash-fig-label">{t(safe, "today_sales")}</div>
+            <div className="hero-dash-fig-value" dir="ltr">{egp(todayTotal, safe)}</div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
+              <span className="hero-dash-fig-label">{t(safe, "vs_yesterday_short")}</span>
+              <span className="font-semibold tabular-nums" dir="ltr">{delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta}%`}</span>
+              <span aria-hidden className="mx-1 h-3 w-px bg-white/25" />
+              <span className="hero-dash-fig-label">{t(safe, "invoices_plural")}</span>
+              <span className="font-semibold tabular-nums" dir="ltr">{todayCount}</span>
             </div>
           </div>
           <Link href={`/${safe}/sales`} className="hero-dash-action w-fit self-start sm:self-auto">
