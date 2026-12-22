@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { LoginForm } from "@/components/LoginForm";
+import { Icon } from "@/components/Icon";
 
 export const dynamic = "force-dynamic";
 
@@ -13,18 +14,22 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-accent p-10 text-accent-ink lg:flex lg:flex-col lg:justify-between">
-        <div className="text-sm font-semibold tracking-wide opacity-80">{t(safe, "app")}</div>
+      <div className="side relative hidden overflow-hidden p-10 lg:flex lg:flex-col lg:justify-between">
+        <div aria-hidden className="orb orb-a" />
+        <div aria-hidden className="orb orb-b" />
+        <div className="relative z-10 text-sm font-semibold tracking-wide opacity-80">{t(safe, "app")}</div>
         <div className="relative z-10">
-          <h1 className="max-w-sm text-3xl font-semibold leading-snug">{t(safe, "app_tag")}</h1>
-          <ul className="mt-6 space-y-3 text-sm text-accent-ink/75">
-            <li>• {t(safe, "install_note")}</li>
-            <li>• {t(safe, "fefo_note")}</li>
-            <li>• {t(safe, "vat_notice")}</li>
+          <h1 className="max-w-md text-4xl font-semibold leading-snug">{t(safe, "app_tag")}</h1>
+          <ul className="mt-8 max-w-md space-y-3 text-sm">
+            {([["wifi_off", "login_offline"], ["shifts", "login_fefo"], ["availability", "login_branches"]] as const).map(([icon, label], i) => (
+              <li key={icon} className="glass animate-fade-up" style={{ animationDelay: `${0.15 + i * 0.1}s` }}>
+                <span className="nav-icon"><Icon name={icon} className="h-[18px] w-[18px]" /></span>
+                {t(safe, label)}
+              </li>
+            ))}
           </ul>
         </div>
-        <div className="text-xs text-accent-ink/60">{t(safe, "currency_note")}</div>
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 end-[-80px] h-72 w-72 rounded-full bg-accent-hover/30 blur-3xl" />
+        <div className="relative z-10 text-xs opacity-60">{t(safe, "currency_note")}</div>
       </div>
       <div className="flex flex-col items-center justify-center p-6">
         <div className="w-full max-w-sm">

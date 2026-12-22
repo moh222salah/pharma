@@ -15,7 +15,7 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
   const user = await requirePage(safe, "pos.sell");
   const branchId = user.role === "owner" ? null : user.branch_id;
   const sales = await q(
-    `select s.id, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar,
+    `select s.id, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_${safe} as branch_ar,
             (select count(*)::int from sale_lines sl where sl.sale_id = s.id) as lines
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)

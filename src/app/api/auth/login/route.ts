@@ -21,8 +21,8 @@ export async function POST(req: Request) {
     );
     if (Number(recent?.count ?? 0) >= 10) return fail(429, "too_many_attempts");
 
-    const user = await one<{ id: string; password_hash: string; active: boolean }>(
-      `select id, password_hash, active from users where lower(email) = $1`,
+    const user = await one<{ id: string; password_hash: string; active: boolean; role: string; name: string }>(
+      `select id, password_hash, active, role, name from users where lower(email) = $1`,
       [email],
     );
     const good = !!user && user.active && verifyPassword(password, user.password_hash);
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     if (!good || !user) return fail(401, "bad_credentials");
 
     await createSession(user.id, req.headers.get("user-agent"));
-    await audit({ user: { id: user.id, name: email, role: "cashier" } as any, action: "auth.login", entity: "user", entityId: user.id, ip });
+    await audit({ user: { id: user.id, name: user.name, role: user.role } as any, action: "auth.login", entity: "user", entityId: user.id, ip });
     return ok({ ok: true });
   } catch (err) {
     return handleError(err);

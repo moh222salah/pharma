@@ -12,27 +12,31 @@ import { CommandSearch } from "./CommandSearch";
 import { ToastHost } from "./ToastHost";
 import { PageTransition } from "./PageTransition";
 
-type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[] };
+type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[]; group: keyof Dict };
 
 const NAV: NavItem[] = [
-  { href: "today", key: "nav_today", icon: "today", roles: ["owner", "manager", "cashier"] },
-  { href: "pos", key: "nav_pos", icon: "pos", roles: ["owner", "manager", "cashier"] },
-  { href: "sales", key: "nav_sales", icon: "sales", roles: ["owner", "manager", "cashier"] },
-  { href: "returns", key: "nav_returns", icon: "returns", roles: ["owner", "manager"] },
-  { href: "products", key: "nav_products", icon: "products", roles: ["owner", "manager", "cashier"] },
-  { href: "stock", key: "nav_stock", icon: "stock", roles: ["owner", "manager", "cashier"] },
-  { href: "shifts", key: "nav_shifts", icon: "shifts", roles: ["owner", "manager", "cashier"] },
-  { href: "availability", key: "nav_availability", icon: "stock", roles: ["owner", "manager", "cashier"] },
-  { href: "transfers", key: "nav_transfers", icon: "returns", roles: ["owner", "manager"] },
-  { href: "purchases", key: "nav_purchases", icon: "stock", roles: ["owner", "manager"] },
-  { href: "reports", key: "nav_reports", icon: "reports", roles: ["owner", "manager"] },
-  { href: "integrations", key: "nav_integrations", icon: "audit", roles: ["owner", "manager"] },
-  { href: "print", key: "nav_print", icon: "print", roles: ["owner", "manager", "cashier"] },
-  { href: "labels", key: "nav_labels", icon: "print", roles: ["owner", "manager", "cashier"] },
-  { href: "customers", key: "nav_customers", icon: "users", roles: ["owner", "manager", "cashier"] },
-  { href: "users", key: "nav_users", icon: "users", roles: ["owner"] },
-  { href: "audit", key: "nav_audit", icon: "audit", roles: ["owner", "manager"] },
+  { href: "today", key: "nav_today", icon: "today", group: "group_sell", roles: ["owner", "manager", "cashier"] },
+  { href: "pos", key: "nav_pos", icon: "pos", group: "group_sell", roles: ["owner", "manager", "cashier"] },
+  { href: "sales", key: "nav_sales", icon: "sales", group: "group_sell", roles: ["owner", "manager", "cashier"] },
+  { href: "returns", key: "nav_returns", icon: "returns", group: "group_sell", roles: ["owner", "manager"] },
+  { href: "shifts", key: "nav_shifts", icon: "shifts", group: "group_sell", roles: ["owner", "manager", "cashier"] },
+  { href: "customers", key: "nav_customers", icon: "customers", group: "group_sell", roles: ["owner", "manager", "cashier"] },
+  { href: "products", key: "nav_products", icon: "products", group: "group_stock", roles: ["owner", "manager", "cashier"] },
+  { href: "stock", key: "nav_stock", icon: "stock", group: "group_stock", roles: ["owner", "manager", "cashier"] },
+  { href: "availability", key: "nav_availability", icon: "availability", group: "group_stock", roles: ["owner", "manager", "cashier"] },
+  { href: "transfers", key: "nav_transfers", icon: "transfers", group: "group_stock", roles: ["owner", "manager"] },
+  { href: "purchases", key: "nav_purchases", icon: "purchases", group: "group_stock", roles: ["owner", "manager"] },
+  { href: "labels", key: "nav_labels", icon: "labels", group: "group_stock", roles: ["owner", "manager", "cashier"] },
+  { href: "reports", key: "nav_reports", icon: "reports", group: "group_manage", roles: ["owner", "manager"] },
+  { href: "integrations", key: "nav_integrations", icon: "integrations", group: "group_manage", roles: ["owner", "manager"] },
+  { href: "print", key: "nav_print", icon: "print", group: "group_manage", roles: ["owner", "manager", "cashier"] },
+  { href: "users", key: "nav_users", icon: "users", group: "group_manage", roles: ["owner"] },
+  { href: "audit", key: "nav_audit", icon: "audit", group: "group_manage", roles: ["owner", "manager"] },
 ];
+
+const GROUPS: (keyof Dict)[] = ["group_sell", "group_stock", "group_manage"];
+/** The four screens a phone needs under the thumb. */
+const DOCK = ["today", "stock", "sales", "shifts"];
 
 export function Shell({
   locale,
@@ -57,36 +61,46 @@ export function Shell({
   }
 
   const nav = (
-    <nav className="space-y-1">
-      {items.map((item) => {
-        const href = `/${locale}/${item.href}`;
-        const active = pathname === href || pathname.startsWith(href + "/");
-        return (
-          <Link
-            key={item.href}
-            href={href}
-            onClick={() => setOpen(false)}
-            className={`nav-link ${active ? "nav-link-active" : ""}`}
-            aria-current={active ? "page" : undefined}
-          >
-            <Icon name={item.icon} className="h-[18px] w-[18px] opacity-70" />
-            <span>{t(locale, item.key)}</span>
-          </Link>
-        );
-      })}
+    <nav className="space-y-4">
+      {GROUPS.map((group) => (
+        <div key={group}>
+          <div className="side-group">{t(locale, group)}</div>
+          <div className="space-y-0.5">
+            {items.filter((i) => i.group === group).map((item) => {
+              const href = `/${locale}/${item.href}`;
+              const active = pathname === href || pathname.startsWith(href + "/");
+              return (
+                <Link
+                  key={item.href}
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  className={`nav-link ${active ? "nav-link-active" : ""}`}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <span className="nav-icon"><Icon name={item.icon} className="h-[18px] w-[18px]" /></span>
+                  <span>{t(locale, item.key)}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </nav>
   );
 
+  // The till has its own bottom bar for the cart, so the dock stays off that screen.
+  const showDock = !pathname.startsWith(`/${locale}/pos`);
+
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="hidden border-e border-line bg-surface-2 p-4 lg:block">
+      <aside className="side hidden p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         <Brand locale={locale} />
-        <div className="mt-6">{nav}</div>
-        <div className="mt-6 rounded-xl bg-surface/60 p-3 text-xs text-muted">
-          <div className="font-semibold text-ink">{branchLabel}</div>
+        <div className="side-scroll mt-5 min-h-0 flex-1 overflow-y-auto">{nav}</div>
+        <div className="side-card mt-3">
+          <div className="font-semibold">{branchLabel}</div>
           <div className="mt-0.5">{user.name} · {t(locale, `role_${user.role}` as keyof Dict)}</div>
         </div>
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-3 flex items-center gap-2">
           <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
             {other === "ar" ? "العربية" : "English"}
           </Link>
@@ -119,7 +133,7 @@ export function Shell({
           </div>
         </header>
         {open ? (
-          <div className="animate-fade-up border-b border-line bg-surface-2 p-3 lg:hidden">
+          <div className="side animate-fade-up max-h-[75vh] overflow-y-auto p-3 lg:hidden">
             {nav}
             <div className="mt-3 flex gap-2">
               <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
@@ -128,7 +142,25 @@ export function Shell({
             </div>
           </div>
         ) : null}
-        <main className="flex-1 px-4 py-5 lg:px-8 lg:py-7"><PageTransition>{children}</PageTransition></main>
+        <main className={`flex-1 px-4 py-5 lg:px-8 lg:py-7 ${showDock ? "pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
+        {showDock ? (
+          <div className="dock no-print lg:hidden">
+            {items.filter((i) => DOCK.includes(i.href)).map((item) => {
+              const href = `/${locale}/${item.href}`;
+              return (
+                <Link key={item.href} href={href} onClick={() => setOpen(false)}
+                      className={`dock-item ${pathname.startsWith(href) ? "dock-active" : ""}`}>
+                  <Icon name={item.icon} className="h-5 w-5" />
+                  <span>{t(locale, item.key)}</span>
+                </Link>
+              );
+            })}
+            <Link href={`/${locale}/pos`} className="dock-item dock-pos">
+              <Icon name="pos" className="h-5 w-5" />
+              <span>{t(locale, "nav_pos")}</span>
+            </Link>
+          </div>
+        ) : null}
         <CommandSearch locale={locale} items={items.map((i) => ({ href: i.href, key: i.key }))} />
         <ToastHost />
       </div>

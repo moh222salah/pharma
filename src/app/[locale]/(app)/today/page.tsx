@@ -5,6 +5,7 @@ import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat, Empty, MoneyValue } from "@/components/ui";
 import { egp } from "@/lib/money";
+import { HourColumns, ShareBars } from "@/components/charts";
 
 export const dynamic = "force-dynamic";
 
@@ -19,14 +20,33 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             coalesce(sum(case when sp.method='cash' then sp.amount end),0)::text as cash,
             coalesce(sum(case when sp.method='card' then sp.amount end),0)::text as card
        from sales s left join sale_payments sp on sp.sale_id = s.id
-      where s.created_at::date = current_date and s.status <> 'void'
+      where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
     [branchId],
   );
 
+  const hourly = await q<{ hour: number; total: string; count: number }>(
+    `select extract(hour from s.created_at at time zone 'Africa/Cairo')::int as hour,
+            sum(s.total)::text as total, count(*)::int as count
+       from sales s
+      where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date and s.status <> 'void'
+        and ($1::uuid is null or s.branch_id = $1::uuid)
+        and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
+      group by 1 order by 1`,
+    [branchId],
+  );
+  const first = hourly[0]?.hour ?? 9;
+  const last = Math.max(hourly[hourly.length - 1]?.hour ?? 17, first + 8);
+  const hours = Array.from({ length: Math.min(last, 23) - first + 1 }, (_, i) => {
+    const hour = first + i;
+    const row = hourly.find((h) => h.hour === hour);
+    return { hour, value: Number(row?.total ?? 0), title: `${hour}:00 · ${egp(row?.total ?? 0, safe)} · ${row?.count ?? 0}` };
+  });
+  const other = Math.max(0, Number(totals?.total ?? 0) - Number(totals?.cash ?? 0) - Number(totals?.card ?? 0));
+
   const recent = await q(
-    `select s.id, s.serial_no, s.total::text, s.created_at, s.created_offline, b.name_ar as branch_ar
+    `select s.id, s.serial_no, s.total::text, s.created_at, s.created_offline, b.name_${safe} as branch_ar
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
@@ -35,7 +55,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   );
 
   const nearExpiry = await q(
-    `select p.name_ar, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, (b.expiry_date - current_date) as days_left
+    `select p.name_${safe} as name_ar, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, (b.expiry_date - current_date) as days_left
        from batches b join products p on p.id = b.product_id
       where p.active and b.qty_on_hand > 0 and b.expiry_date <= current_date + 90
         and ($1::uuid is null or b.branch_id = $1::uuid)
@@ -44,7 +64,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   );
 
   const lowStock = await q(
-    `select p.name_ar, p.min_stock, coalesce(sum(b.qty_on_hand),0)::int as stock
+    `select p.name_${safe} as name_ar, p.min_stock, coalesce(sum(b.qty_on_hand),0)::int as stock
        from products p left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
       where p.active group by p.id having coalesce(sum(b.qty_on_hand),0) <= p.min_stock
       order by stock asc limit 6`,
@@ -59,6 +79,23 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         <Stat label={t(safe, "today_count")} value={Number(totals?.count ?? 0)} />
         <Stat label={t(safe, "today_cash")} value={<MoneyValue amount={totals?.cash ?? 0} locale={safe} />} />
         <Stat label={t(safe, "today_card")} value={<MoneyValue amount={totals?.card ?? 0} locale={safe} />} />
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
+        <section className="card card-pad lg:col-span-2">
+          <h2 className="h2 mb-3">{t(safe, "sales_by_hour")}</h2>
+          {hourly.length ? <HourColumns rows={hours} /> : <Empty text={t(safe, "empty_checked")} />}
+        </section>
+        <section className="card card-pad">
+          <h2 className="h2 mb-3">{t(safe, "by_payment")}</h2>
+          <ShareBars
+            rows={[
+              { label: t(safe, "today_cash"), value: Number(totals?.cash ?? 0), text: egp(totals?.cash ?? 0, safe) },
+              { label: t(safe, "today_card"), value: Number(totals?.card ?? 0), text: egp(totals?.card ?? 0, safe) },
+              { label: t(safe, "other_methods"), value: other, text: egp(other, safe) },
+            ]}
+          />
+        </section>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">

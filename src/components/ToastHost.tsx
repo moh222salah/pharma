@@ -22,7 +22,7 @@ export function ToastHost() {
 
   if (!items.length) return null;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-0 bottom-24 lg:bottom-4 z-[60] flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
       {items.map((t) => (
         <div key={t.id}
              className={`pointer-events-auto animate-pop-in rounded-xl px-4 py-2.5 text-sm shadow-pop ${

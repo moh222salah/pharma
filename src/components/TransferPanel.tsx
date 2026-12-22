@@ -108,8 +108,8 @@ export function TransferPanel({
 
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <div className="min-w-[220px] flex-1">
-            <label className="label">{t(locale, "return_reason")}</label>
-            <input aria-label={t(locale, "return_reason")} className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <label className="label">{t(locale, "notes")}</label>
+            <input aria-label={t(locale, "notes")} className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
           <button className="btn-primary" onClick={send} disabled={busy}>{t(locale, "send_transfer")}</button>
         </div>

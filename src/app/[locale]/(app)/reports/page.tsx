@@ -7,6 +7,7 @@ import { isLocale, t, type Locale } from "@/lib/i18n";
 import { ConflictTasks } from "@/components/ConflictTasks";
 import { PageHeader, Empty, Stat } from "@/components/ui";
 import { egp } from "@/lib/money";
+import { ShareBars } from "@/components/charts";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export default async function ReportsPage({
   const to = sp.to || from;
 
   const byBranch = await q<any>(
-    `select b.id, b.name_ar,
+    `select b.id, b.name_${safe} as name_ar,
             coalesce((select sum(s.total) from sales s where s.branch_id = b.id and s.created_at::date between $1::date and $2::date and s.status <> 'void'),0)::text as total,
             coalesce((select count(*) from sales s where s.branch_id = b.id and s.created_at::date between $1::date and $2::date and s.status <> 'void'),0)::int as receipts,
             coalesce((select sum(r.total) from returns r where r.branch_id = b.id and r.created_at::date between $1::date and $2::date),0)::text as refunds
@@ -42,7 +43,7 @@ export default async function ReportsPage({
     [from, to, branchId],
   );
   const top = await q<any>(
-    `select p.name_ar, sum(sl.qty)::int as qty, sum(sl.line_total)::text as total
+    `select p.name_${safe} as name_ar, sum(sl.qty)::int as qty, sum(sl.line_total)::text as total
        from sale_lines sl join sales s on s.id = sl.sale_id join products p on p.id = sl.product_id
       where s.created_at::date between $1::date and $2::date and s.status <> 'void'
         and ($3::uuid is null or s.branch_id = $3::uuid)
@@ -64,8 +65,8 @@ export default async function ReportsPage({
     [from, to, branchId],
   );
   const conflicts = await q<any>(
-    `select c.id, c.client_id, c.kind, c.detail, c.created_at, b.name_ar as branch_ar,
-            p.name_ar as product_ar, p.name_en as product_en
+    `select c.id, c.client_id, c.kind, c.detail, c.created_at, b.name_${safe} as branch_ar,
+            p.name_${safe} as product_ar, p.name_en as product_en
        from sync_conflicts c
        left join products p on p.id::text = c.detail->>'product_id'
        left join branches b on b.id = c.branch_id
@@ -89,7 +90,7 @@ export default async function ReportsPage({
           <form className="flex flex-wrap items-end gap-2">
             <div className="w-[10.5rem]"><DateField name="from" defaultValue={from} label={t(safe, "date_from")} locale={safe} /></div>
             <div className="w-[10.5rem]"><DateField name="to" defaultValue={to} label={t(safe, "date_to")} locale={safe} /></div>
-            <button className="btn-ghost">{t(safe, "save")}</button>
+            <button className="btn-primary">{t(safe, "show")}</button>
           </form>
         }
       />
@@ -111,21 +112,13 @@ export default async function ReportsPage({
         <section className="card card-pad">
           <h2 className="h2 mb-2">{t(safe, "by_payment")}</h2>
           {byPayment.length ? (
-            <ul className="space-y-1.5 text-sm">
-              {byPayment.map((p) => (
-                <li key={p.method} className="flex justify-between"><span>{methodLabel(safe, p.method)}</span><span className="tabular-nums">{egp(p.amount, safe)}</span></li>
-              ))}
-            </ul>
+            <ShareBars rows={byPayment.map((p) => ({ label: methodLabel(safe, p.method), value: Number(p.amount), text: egp(p.amount, safe) }))} />
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
         <section className="card card-pad">
           <h2 className="h2 mb-2">{t(safe, "top_products")}</h2>
           {top.length ? (
-            <ul className="space-y-1.5 text-sm">
-              {top.map((p, i) => (
-                <li key={i} className="flex justify-between"><span className="truncate">{p.name_ar}</span><span className="tabular-nums text-muted">{p.qty} · {egp(p.total, safe)}</span></li>
-              ))}
-            </ul>
+            <ShareBars rows={top.map((p) => ({ label: p.name_ar, value: p.qty, text: `${p.qty} · ${egp(p.total, safe)}` }))} />
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
       </div>

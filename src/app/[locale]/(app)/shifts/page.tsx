@@ -14,14 +14,14 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requireUser();
   const current = await q<any>(
-    `select s.id, s.opening_cash::text, s.opened_at, b.name_ar as branch_ar
+    `select s.id, s.opening_cash::text, s.opened_at, b.name_${safe} as branch_ar
        from shifts s join branches b on b.id = s.branch_id
       where s.user_id = $1 and s.status = 'open'`,
     [user.id],
   );
   const history = await q<any>(
     `select s.id, s.opening_cash::text, s.counted_cash::text, s.expected_cash::text, s.variance::text,
-            s.opened_at, s.closed_at, s.status, u.name as user_name, b.name_ar as branch_ar
+            s.opened_at, s.closed_at, s.status, u.name as user_name, b.name_${safe} as branch_ar
        from shifts s join users u on u.id = s.user_id join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
       order by s.opened_at desc limit 30`,
@@ -30,7 +30,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
 
   return (
     <>
-      <PageHeader title={t(safe, "nav_shifts")} subtitle={`${t(safe, "expected_cash")} · ${t(safe, "variance")}`} />
+      <PageHeader title={t(safe, "nav_shifts")} subtitle={t(safe, "shifts_sub")} />
       <ShiftPanel locale={safe} openShiftId={current[0]?.id ?? null} openingCash={current[0]?.opening_cash ?? "0"} />
             <ListTools target="shifts" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card mt-4 overflow-x-auto">

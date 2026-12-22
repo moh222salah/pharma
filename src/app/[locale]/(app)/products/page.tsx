@@ -41,7 +41,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
                 <th>{t(safe, "sku")}</th>
                 <th>{t(safe, "category")}</th>
                 <th>{t(safe, "tax_rate")}</th>
-                {branches.map((b) => <th key={b.id} className="text-end">{b.name_ar}</th>)}
+                {branches.map((b) => <th key={b.id} className="text-end">{safe === "en" ? b.name_en : b.name_ar}</th>)}
                 <th className="text-end">{t(safe, "stock_left")}</th>
               </tr>
             </thead>

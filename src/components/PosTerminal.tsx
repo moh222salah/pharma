@@ -404,7 +404,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   key={p.id}
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
-                  className="group flex h-full flex-col justify-between rounded-xl border border-line bg-surface p-3 text-start transition hover:border-accent/40 hover:bg-accent-soft"
+                  className={`tile ${left <= 0 ? "tile-out" : near ? "tile-warn" : ""} group flex h-full flex-col justify-between rounded-xl border border-line bg-surface p-3 text-start hover:border-accent/40 hover:bg-accent-soft`}
                   style={{ minHeight: 92 }}
                 >
                   <span className="line-clamp-2 text-sm font-medium leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>

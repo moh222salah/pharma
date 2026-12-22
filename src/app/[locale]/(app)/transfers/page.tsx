@@ -18,14 +18,14 @@ export default async function TransfersPage({
   const user = await requirePage(safe, "transfers.create");
 
   const branches = await q<{ id: string; name_ar: string; name_en: string }>(
-    `select id, name_ar, name_en from branches where active order by code`,
+    `select id, name_${safe} as name_ar, name_en from branches where active order by code`,
   );
   // Coming from the availability screen with a branch already chosen: that branch is the source.
   const asked = fromParam && branches.some((b) => b.id === fromParam) ? fromParam : null;
   const fromBranch = (user.role === "owner" || user.role === "manager") && asked ? asked : user.branch_id ?? branches[0]?.id;
   const stock = await q<any>(
     `select b.id as batch_id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand,
-            p.name_ar, p.sku
+            p.name_${safe} as name_ar, p.sku
        from batches b join products p on p.id = b.product_id
       where p.active and b.branch_id = $1::uuid and b.qty_on_hand > 0 and b.expiry_date >= current_date
       order by p.name_ar, b.expiry_date`,
@@ -33,7 +33,7 @@ export default async function TransfersPage({
   );
   const transfers = await q<any>(
     `select t.id, t.number, t.status, t.sent_at, t.received_at, t.discrepancy,
-            fb.name_ar as from_ar, tb.name_ar as to_ar,
+            fb.name_${safe} as from_ar, tb.name_${safe} as to_ar,
             (select coalesce(sum(l.qty),0)::int from transfer_lines l where l.transfer_id = t.id) as qty
        from transfers t join branches fb on fb.id = t.from_branch join branches tb on tb.id = t.to_branch
       where ($1::uuid is null or t.from_branch = $1::uuid or t.to_branch = $1::uuid)

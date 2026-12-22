@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PageIcon } from "./PageIcon";
 
 export function PageHeader({
   title,
@@ -12,9 +13,12 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="h1">{title}</h1>
-        {subtitle ? <p className="muted mt-1">{subtitle}</p> : null}
+      <div className="flex min-w-0 items-center gap-3">
+        <PageIcon />
+        <div className="min-w-0">
+          <h1 className="h1">{title}</h1>
+          {subtitle ? <p className="muted mt-0.5">{subtitle}</p> : null}
+        </div>
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </div>
@@ -55,7 +59,7 @@ export function Stat({
   const ring =
     tone === "ok" ? "ring-accent/20" : tone === "warn" ? "ring-warn/25" : tone === "bad" ? "ring-danger/25" : "ring-line";
   return (
-    <div className={`card ring-1 ${ring} px-3 py-2.5 sm:card-pad`}>
+    <div className={`card card-lift stat stat-${tone} ring-1 ${ring} px-3 py-2.5 sm:card-pad`}>
       <div className="text-xs font-medium text-muted">{label}</div>
       {/* The value has to fit the card at 360 with a large amount, so the phone step is small
           and the text is allowed to shrink rather than run past the edge. */}
@@ -68,9 +72,11 @@ export function Stat({
 export function Empty({ text, action }: { text: string; action?: ReactNode }) {
   return (
     <div className="animate-fade-up rounded-xl border border-dashed border-line px-4 py-10 text-center">
-      <svg viewBox="0 0 24 24" className="mx-auto mb-3 h-8 w-8 text-muted" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="M4 7h16M4 12h10M4 17h7" />
-      </svg>
+      <span className="empty-icon" aria-hidden>
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 13l2-8h12l2 8 M4 13v6h16v-6 M4 13h5l1 2h4l1-2h5" />
+        </svg>
+      </span>
       <div className="text-sm text-muted">{text}</div>
       {action ? <div className="mt-3 flex justify-center">{action}</div> : null}
     </div>
