@@ -33,15 +33,14 @@
 - Added `db/migrations/002_sync_operations.sql` with unique constraints on `op_id` and `(device_id, device_seq)`.
 - Added authenticated `POST /api/sync/operations`, enforcing branch access, supported operation types, schema version, timestamp, and payload shape.
 - The endpoint stores an immutable payload hash and returns the prior acknowledgement for an identical retry; a reused operation ID or device sequence with different content returns HTTP 409.
-- This is a durable **receipt/inbox**, not a business command processor. Status remains `received` until a separately tested processor applies the business operation. No sales, cash, or shift totals are changed by this endpoint.
+- The endpoint applies `shift.open` and `shift.close` in the same transaction as the durable inbox write, and returns a stable stored result on retries. Other allowed operation types are currently receipt-only and remain `received`; no stock or financial effects are applied for them.
 
 ## Required next implementation gates
 
-1. Connect shift open/close and cash movements to this queue; keep the current online API path as the acknowledgement path.
-2. Add a separately authorized processor for received operations, with durable results, business invariants, and exception handling.
-3. Make shift close calculate and persist the local expected/counted cash snapshot, then reconcile against server totals without silently rewriting the cashier's submitted count.
-4. Add reconnect, reload, duplicate-send, lost-response, reverse-order, and device-restart tests.
-5. Prove the full eight-step Offline Survival Test from the project plan on a clean test database and record evidence.
+1. Add safe processors for cash movements, returns, counts, and receiving with full business invariants before enabling them in the client.
+2. Reconcile expected/counted cash with all payment and refund types and validate the submitted snapshot against server totals.
+3. Add reconnect, reload, duplicate-send, lost-response, reverse-order, and device-restart tests.
+4. Prove the full eight-step Offline Survival Test from the project plan on a clean test database and record evidence.
 
 ## Verification status
 
