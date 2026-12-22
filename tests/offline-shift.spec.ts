@@ -34,7 +34,7 @@ test("offline shift open and close sync exactly once", async ({ page, context })
 
   await page.locator("#shift-counted-cash").fill("150");
   await page.getByRole("button", { name: "إغلاق الوردية" }).click();
-  await expect(page.getByText("لا توجد وردية مفتوحة")).toBeVisible();
+  await expect(page.getByRole("button", { name: "فتح وردية" })).toBeVisible();
 
   await context.setOffline(false);
   let closed: any = null;
