@@ -2,6 +2,7 @@
 
 import { openDB, type IDBPDatabase } from "idb";
 import type { Catalog, PendingSale } from "./types";
+import { deviceId as getBrowserDeviceId } from "./device";
 
 const DB_NAME = "pharma-offline";
 const VERSION = 2;
@@ -65,7 +66,7 @@ export async function getDeviceIdentity(): Promise<string> {
   const d = await db();
   const existing = await d.get("meta", DEVICE_ID_KEY) as string | undefined;
   if (existing) return existing;
-  const created = crypto.randomUUID();
+  const created = getBrowserDeviceId();
   const tx = d.transaction("meta", "readwrite");
   const current = await tx.store.get(DEVICE_ID_KEY) as string | undefined;
   const identity = current ?? created;
@@ -91,12 +92,12 @@ export async function queueOperation(input: {
   const meta = tx.objectStore("meta");
   const operations = tx.objectStore("operations");
   const device = (await meta.get(DEVICE_ID_KEY)) as string | undefined;
-  const deviceId = device ?? crypto.randomUUID();
+  const operationDeviceId = device ?? getBrowserDeviceId();
   const previous = Number((await meta.get(DEVICE_SEQ_KEY)) ?? 0);
   const seq = previous + 1;
   const operation: PendingOperation = {
     op_id: crypto.randomUUID(),
-    device_id: deviceId,
+    device_id: operationDeviceId,
     seq,
     branch_id: input.branch_id,
     type: input.type,
@@ -106,7 +107,7 @@ export async function queueOperation(input: {
     status: "pending",
     attempts: 0,
   };
-  await meta.put(deviceId, DEVICE_ID_KEY);
+  await meta.put(operationDeviceId, DEVICE_ID_KEY);
   await meta.put(seq, DEVICE_SEQ_KEY);
   await operations.put(operation);
   await tx.done;
