@@ -29,10 +29,10 @@ Arabic (RTL) first, English second, EGP. Live: **https://pharma-phi-three.vercel
 | PWA install / offline app shell | Works after the first load |
 | Server-side E2E coverage of every screen | Partial: two specs cover the offline sale, transfers, purchases and the print queue. The remaining screens are only checked by loading them |
 | Direct ESC/POS delivery to a physical printer without a bridge | Not built: bytes are produced and queued, delivery is WebUSB or a local agent polling the queue |
-| Shift closing while offline | Not built: closing needs the server |
-| Offline sync queue with per-device sequence, signatures and backoff schedule (plan §5) | Not built: idempotent client id and oldest-first only |
-| Local durable operation envelope with device identity and sequence | Implemented as IndexedDB v2 primitives; shift UI integration pending |
-| Idempotent server inbox for device operations | Implemented: authenticated receipt endpoint, unique operation/device sequence, payload hash; business processing pending |
+| Shift opening and closing while offline | Implemented in POS local queue; server applies shift.open/shift.close idempotently on reconnect (E2E verification pending) |
+| Offline sync queue with per-device sequence, signatures and backoff schedule (plan §5) | Partial: per-device sequence + idempotent server inbox; signing, exponential backoff, and full operation coverage remain pending |
+| Local durable operation envelope with device identity and sequence | Implemented in IndexedDB v2 with transactional per-device sequencing |
+| Idempotent server sync for shift open/close | Implemented: authenticated endpoint, durable idempotency, shift operations applied transactionally; other operation types remain receipt-only |
 | Unit tests | Not yet |
 | Transfers between branches | Not built |
 | Supplier purchase orders / invoicing | Not built |
