@@ -31,7 +31,7 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
       <PageHeader title={t(safe, "returns_title")} subtitle={t(safe, "find_sale")} />
       <ReturnPanel locale={safe} sales={sales} />
       {history.length ? (
-        <div className="card mt-4 overflow-x-auto">
+        <div className="card table-wrap mt-4 overflow-x-auto">
           <table className="table">
             <thead><tr><th>{t(safe, "when")}</th><th>{t(safe, "invoice")}</th><th>{t(safe, "actor")}</th><th>{t(safe, "return_reason")}</th><th className="text-end">{t(safe, "refund_total")}</th></tr></thead>
             <tbody>
