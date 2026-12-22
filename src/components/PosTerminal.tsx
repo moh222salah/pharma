@@ -420,7 +420,6 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
                   className={`tile press ${left <= 0 ? "tile-out" : near ? "tile-warn" : ""} group flex h-full flex-col justify-between rounded-xl border border-line bg-surface p-3 text-start hover:border-accent/40 hover:bg-accent-soft`}
-                  style={{ minHeight: 92 }}
                 >
                   <FormArt names={[p.name_en, p.name_ar]} className="tile-art mb-2 h-16 w-full" />
                   <span className="line-clamp-2 text-sm font-medium leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
