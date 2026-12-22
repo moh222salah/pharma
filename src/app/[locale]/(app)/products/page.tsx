@@ -58,7 +58,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
                     <div className="text-xs text-ink/45">{safe === "ar" ? p.name_en : p.name_ar}</div>
                   </td>
                   <td className="font-mono text-xs">{p.sku}</td>
-                  <td><div className="text-xs">{p.generic_name || "—"}</div><div className="text-[10px] text-ink/45">{p.category || p.product_type}</div></td>
+                  <td><div className="text-xs">{p.generic_name || "—"}</div><div className="text-[10px] text-ink/45">{p.category || p.product_type}</div><div className="text-[10px] text-ink/40">{p.registration_no || ""}</div></td>
                   <td><span className="badge-muted">{p.regulatory_status === "verified" ? (safe === "ar" ? "متحقق" : "Verified") : t(safe, "regulatory_unverified")}</span><div className="mt-1 text-[10px]">{p.active ? (safe === "ar" ? "نشط" : "Active") : (safe === "ar" ? "موقوف" : "Disabled")}</div></td>
                   <td className="tabular-nums">{Number(p.tax_rate)}%</td>
                   {branches.map((b) => (
