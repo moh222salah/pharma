@@ -159,8 +159,9 @@ The reference dataset is **Egyptian Drug Database (eg-drugs)** by Mahmoud Mohame
 
 ---
 
-## Related engineering guide
+## Related engineering guides
 
-For the broader explanation of Egypt's pharmaceutical ecosystem and how to translate it into a scalable pharmacy platform, see the companion report:
+For the broader explanation of Egypt's pharmaceutical ecosystem and how to translate it into a scalable pharmacy platform, see the companion reports:
 
-- [A Practical Engineering Guide to Egypt's Pharmaceutical System](./EGYPT_PHARMACEUTICAL_SYSTEM_REPORT_EN.md)
+- [الدليل الهندسي العملي لمنظومة الأدوية في مصر — النسخة العربية](./EGYPT_PHARMACEUTICAL_SYSTEM_REPORT_AR.md)
+- [A Practical Engineering Guide to Egypt's Pharmaceutical System — English](./EGYPT_PHARMACEUTICAL_SYSTEM_REPORT_EN.md)
