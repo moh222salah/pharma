@@ -4,6 +4,7 @@ const PATHS: Record<string, string> = {
   sales: "M6 3h9l3 3v15H6z M9 8h6 M9 12h6 M9 16h4",
   returns: "M9 14l-4-4 4-4 M5 10h9a5 5 0 010 10H9",
   products: "M4 8l8-4 8 4-8 4-8-4z M4 8v8l8 4 8-4V8",
+  catalog: "M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5",
   stock: "M4 6h16v4H4z M6 10v8h12v-8 M10 14h4",
   purchases: "M4 5h16v15H4z M8 5V3h8v2 M8 10h8 M8 14h5",
   transfers: "M4 8h15l-3-3 M20 16H5l3 3 M19 8l-3-3 M5 16l3 3",
