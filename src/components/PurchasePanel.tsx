@@ -114,7 +114,7 @@ export function PurchasePanel({
             <label className="label">{t(locale, "new_supplier")}</label>
             <div className="flex gap-1">
               <input aria-label={t(locale, "new_supplier")} className="input" value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} />
-              <button type="button" className="btn-ghost btn-sm min-w-11" onClick={addSupplier}>+</button>
+              <button type="button" className="btn-ghost btn-sm min-h-11 whitespace-nowrap" onClick={addSupplier}>{t(locale, "add_supplier")}</button>
             </div>
           </div>
           <div>

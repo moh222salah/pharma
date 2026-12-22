@@ -32,7 +32,11 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
   // cash minus expected cash, and the note says which way it points.
   const openCount = history.filter((s) => s.status === "open").length;
   const closedCount = history.filter((s) => s.status !== "open").length;
-  const varianceTotal = history.reduce((sum, s) => sum + Number(s.variance ?? 0), 0);
+  // Only counted shifts have a variance; an open shift has none, and summing it as 0 made the
+  // KPI say 0.00 while the row said "—".
+  const counted = history.filter((s) => s.variance !== null && s.variance !== undefined);
+  const varianceTotal = counted.reduce((sum, s) => sum + Number(s.variance ?? 0), 0);
+  const otherOpenRow = current[0] ? null : history.find((s) => s.status === "open");
 
   return (
     <>
@@ -40,12 +44,13 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
       <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <Stat label={t(safe, "shift_open")} value={num(openCount, safe)} index={0} icon="shifts" />
         <Stat label={t(safe, "shift_closed")} value={num(closedCount, safe)} index={1} />
-        <Stat label={t(safe, "variance")} value={egp(varianceTotal, safe)}
+        <Stat label={t(safe, "variance")} value={counted.length ? egp(varianceTotal, safe) : "—"}
               hint={`${t(safe, "counted_cash")} − ${t(safe, "expected_cash")}`}
               tone={varianceTotal < 0 ? "bad" : varianceTotal > 0 ? "warn" : "ok"} index={2} />
         <Stat label={t(safe, "shown_total")} value={num(history.length, safe)} index={3} />
       </div>
-      <ShiftPanel locale={safe} openShiftId={current[0]?.id ?? null} openingCash={current[0]?.opening_cash ?? "0"} />
+      <ShiftPanel locale={safe} openShiftId={current[0]?.id ?? null} openingCash={current[0]?.opening_cash ?? "0"}
+        otherOpen={otherOpenRow ? { name: otherOpenRow.user_name, branch: otherOpenRow.branch_ar } : null} />
       <div className="card mb-3 p-3">
         <ListTools target="shifts" placeholder={t(safe, "search_placeholder")} locale={safe} />
       </div>

@@ -7,7 +7,12 @@ import { egp } from "@/lib/money";
 import { queueShiftClose } from "@/lib/offline";
 import type { Locale } from "@/lib/types";
 
-export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Locale; openShiftId: string | null; openingCash: string }) {
+export function ShiftPanel({ locale, openShiftId, openingCash, otherOpen }: {
+  locale: Locale; openShiftId: string | null; openingCash: string;
+  // An open shift that belongs to someone else. Without it the panel said "no open shift for
+  // you" directly above a card showing an open shift, which reads as the screen arguing.
+  otherOpen?: { name: string; branch: string } | null;
+}) {
   const router = useRouter();
   const [counted, setCounted] = useState("");
   const [notes, setNotes] = useState("");
@@ -54,6 +59,12 @@ export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Local
     return (
       <div className="card card-pad">
         <p className="muted">{t(locale, "no_shift_for_you")}</p>
+        {otherOpen ? (
+          <p className="mt-1 text-sm">
+            {t(locale, "shift_other_open")}: <b>{otherOpen.name}</b> · {otherOpen.branch}
+            <span className="mt-1 block text-xs text-muted">{t(locale, "shift_other_open_hint")}</span>
+          </p>
+        ) : null}
         <p className="mt-1 text-xs text-muted">{t(locale, "no_shift_warning")}</p>
       </div>
     );
