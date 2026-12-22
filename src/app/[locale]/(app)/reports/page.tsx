@@ -31,7 +31,7 @@ export default async function ReportsPage({
     `select b.id, b.name_${safe} as name_ar,
             coalesce((select sum(s.total) from sales s where s.branch_id = b.id and s.created_at::date between $1::date and $2::date and s.status <> 'void'),0)::text as total,
             coalesce((select count(*) from sales s where s.branch_id = b.id and s.created_at::date between $1::date and $2::date and s.status <> 'void'),0)::int as receipts,
-            coalesce((select sum(r.total) from returns r where r.branch_id = b.id and r.created_at::date between $1::date and $2::date),0)::text as refunds
+            coalesce((select sum(r.total) from returns r where r.branch_id = b.id and r.voided_at is null and r.created_at::date between $1::date and $2::date),0)::text as refunds
        from branches b where ($3::uuid is null or b.id = $3::uuid) and not b.is_test order by b.code`,
     [from, to, branchId],
   );

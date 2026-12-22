@@ -39,7 +39,7 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
     await q<{ refunds: string; count: number }>(
       `select coalesce(sum(r.total),0)::text as refunds, count(*)::int as count
          from returns r join branches b on b.id = r.branch_id and not b.is_test
-        where r.created_at::date = current_date and ($1::uuid is null or r.branch_id = $1::uuid)`,
+        where r.voided_at is null and r.created_at::date = current_date and ($1::uuid is null or r.branch_id = $1::uuid)`,
       [branchId],
     )
   )[0];
@@ -52,7 +52,7 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
     <>
       <PageHeader title={t(safe, "sales_title")} />
 
-      <div className="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <Stat label={t(safe, "sales_title")} value={egp(salesTotal, safe)} hint={t(safe, "nav_today")} icon="sales" index={0} />
         <Stat label={t(safe, "today_count")} value={String(day?.receipts ?? 0)} hint={t(safe, "nav_today")} index={1} />
         <Stat label={t(safe, "refund_total")} value={egp(refundsTotal, safe)}

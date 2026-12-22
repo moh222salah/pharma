@@ -19,7 +19,7 @@ async function cashTotals(shiftId: string) {
        coalesce((select sum(sp.amount) from sale_payments sp
                   join sales s on s.id = sp.sale_id
                  where s.shift_id = $1 and sp.method = 'cash' and s.status <> 'void'), 0)::text as cash_sales,
-       coalesce((select sum(r.total) from returns r where r.branch_id is not null and r.created_at >=
+       coalesce((select sum(r.total) from returns r where r.branch_id is not null and r.voided_at is null and r.created_at >=
                   (select opened_at from shifts where id = $1) and r.branch_id =
                   (select branch_id from shifts where id = $1)), 0)::text as cash_refunds`,
     [shiftId],

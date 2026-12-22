@@ -99,3 +99,13 @@ recovered from a force-push.
 
 **Consequence.** A conflict is not a blocker and is not reported as one. It is resolved in
 their favour, the outcome is written here, and the lane keeps moving.
+
+## Demo data is tidied, never deleted (standing default)
+
+The shelf, the suppliers, the customers and the returns the build's own checks leave
+behind are retired, not removed: a product or a supplier is set inactive, a return is
+marked voided with a stated reason, a batch the checks opened on a real branch is
+emptied. Every row keeps its invoice, its stock movement and its audit entry, and every
+total stops counting it. `scripts/tidy-shelf.mjs` and `scripts/tidy-returns.mjs` apply
+this; both are safe to run again. A test branch (`is_test`) is hidden from shop-wide
+views and totals. This stands unless the owner says otherwise.

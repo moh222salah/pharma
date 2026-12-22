@@ -5,6 +5,7 @@ import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader } from "@/components/ui";
 import { ReturnPanel } from "@/components/ReturnPanel";
+import { egp, num } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +22,20 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
     [branchId],
   );
   const history = await q<any>(
-    `select r.id, r.total::text, r.reason, r.created_at, u.name as user_name, s.id as sale_id
+    `select r.id, r.total::text, r.reason, r.created_at, r.voided_at, u.name as user_name, s.id as sale_id
        from returns r left join users u on u.id = r.user_id join sales s on s.id = r.sale_id
-      where ($1::uuid is null or r.branch_id = $1::uuid)
+       join branches b on b.id = r.branch_id and not b.is_test
+      where ($1::uuid is null or r.branch_id = $1::uuid) and r.voided_at is null
+      order by r.created_at desc limit 20`,
+    [branchId],
+  );
+
+  // A retired return keeps its row and its reason; it sits behind a fold, not in the day's list.
+  const retired = await q<any>(
+    `select r.id, r.total::text, r.reason, r.void_reason, r.created_at, u.name as user_name, s.id as sale_id
+       from returns r left join users u on u.id = r.user_id join sales s on s.id = r.sale_id
+       join branches b on b.id = r.branch_id and not b.is_test
+      where ($1::uuid is null or r.branch_id = $1::uuid) and r.voided_at is not null
       order by r.created_at desc limit 20`,
     [branchId],
   );
@@ -44,12 +56,31 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
                   <td className="font-mono text-xs">{r.sale_id.slice(0, 8)}</td>
                   <td>{r.user_name}</td>
                   <td className="text-muted">{r.reason ?? "—"}</td>
-                  <td className="text-end tabular-nums">{r.total}</td>
+                  <td className="text-end tabular-nums">
+                    <span className={r.voided_at ? "text-muted line-through" : ""}>{r.total}</span>
+                    {r.voided_at ? <span className="badge-muted ms-1">{t(safe, "voided")}</span> : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+      ) : null}
+      {retired.length ? (
+        <details className="card card-pad mt-3 text-sm">
+          <summary className="cursor-pointer text-xs text-muted">
+            {t(safe, "voided")} · {num(retired.length, safe)}
+          </summary>
+          <ul className="mt-3 divide-y divide-line">
+            {retired.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0 text-xs text-muted">{fmtDateTime(r.created_at)}</span>
+                <span className="min-w-0 flex-1 truncate text-xs text-muted">{r.void_reason ?? r.reason ?? "—"}</span>
+                <span className="text-xs tabular-nums text-muted line-through">{egp(r.total, safe)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
       ) : null}
     </>
   );
