@@ -35,7 +35,7 @@ export function LabelSheet({ locale, labels }: { locale: Locale; labels: Label[]
       <div className="card card-pad flex flex-wrap items-end gap-2 print:hidden">
         <div className="min-w-[260px] flex-1">
           <label className="label">{key("batch")}</label>
-          <select className="input" value={pick} onChange={(e) => setPick(e.target.value)} data-testid="label-batch">
+          <select aria-label={key("batch")} className="input" value={pick} onChange={(e) => setPick(e.target.value)} data-testid="label-batch">
             {labels.map((l) => (
               <option key={l.id} value={l.id}>{l.product} · {l.batch} · {fmtDate(l.expiry)}</option>
             ))}
@@ -43,7 +43,7 @@ export function LabelSheet({ locale, labels }: { locale: Locale; labels: Label[]
         </div>
         <div>
           <label className="label">{key("amount")}</label>
-          <input className="input w-20 text-end" inputMode="numeric" value={count} data-testid="label-count"
+          <input aria-label={key("amount")} className="input w-20 text-end" inputMode="numeric" value={count} data-testid="label-count"
                  onChange={(e) => setCount(Number(e.target.value) || 1)} />
         </div>
         <button className="btn-primary" onClick={() => window.print()} data-testid="label-print">{key("print_labels")}</button>

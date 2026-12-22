@@ -45,21 +45,21 @@ export function ReceiveForm({
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label className="label">{t(locale, "name_ar")}</label>
-          <select className="input" value={form.product_id} onChange={(e) => setForm({ ...form, product_id: e.target.value })}>
+          <select aria-label={t(locale, "name_ar")} className="input" value={form.product_id} onChange={(e) => setForm({ ...form, product_id: e.target.value })}>
             {products.map((p) => <option key={p.id} value={p.id}>{p.name_ar}</option>)}
           </select>
         </div>
         <div>
           <label className="label">{t(locale, "branch")}</label>
-          <select className="input" value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })}>
+          <select aria-label={t(locale, "branch")} className="input" value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })}>
             {branches.map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
           </select>
         </div>
-        <div><label className="label">{t(locale, "batch_no")}</label><input className="input" required value={form.batch_no} onChange={(e) => setForm({ ...form, batch_no: e.target.value })} dir="ltr" /></div>
-        <div><label className="label">{t(locale, "expiry_date")}</label><input className="input" type="date" required value={form.expiry_date} onChange={(e) => setForm({ ...form, expiry_date: e.target.value })} /></div>
-        <div><label className="label">{t(locale, "quantity")}</label><input className="input" inputMode="numeric" required value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} /></div>
-        <div><label className="label">{t(locale, "cost")}</label><input className="input" inputMode="decimal" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} /></div>
-        <div><label className="label">{t(locale, "supplier")}</label><input className="input" value={form.supplier} onChange={(e) => setForm({ ...form, supplier: e.target.value })} /></div>
+        <div><label className="label">{t(locale, "batch_no")}</label><input aria-label={t(locale, "batch_no")} className="input" required value={form.batch_no} onChange={(e) => setForm({ ...form, batch_no: e.target.value })} dir="ltr" /></div>
+        <div><label className="label">{t(locale, "expiry_date")}</label><input aria-label={t(locale, "expiry_date")} className="input" type="date" required value={form.expiry_date} onChange={(e) => setForm({ ...form, expiry_date: e.target.value })} /></div>
+        <div><label className="label">{t(locale, "quantity")}</label><input aria-label={t(locale, "quantity")} className="input" inputMode="numeric" required value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} /></div>
+        <div><label className="label">{t(locale, "cost")}</label><input aria-label={t(locale, "cost")} className="input" inputMode="decimal" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} /></div>
+        <div><label className="label">{t(locale, "supplier")}</label><input aria-label={t(locale, "supplier")} className="input" value={form.supplier} onChange={(e) => setForm({ ...form, supplier: e.target.value })} /></div>
       </div>
       <div className="mt-3 flex items-center gap-2">
         <button className="btn-primary" disabled={busy}>{t(locale, "save")}</button>

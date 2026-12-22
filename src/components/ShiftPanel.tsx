@@ -61,11 +61,11 @@ export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Local
         </div>
         <div className="min-w-[160px] flex-1">
           <label className="label">{t(locale, "counted_cash")}</label>
-          <input className="input" inputMode="decimal" data-testid="shift-counted" value={counted} onChange={(e) => setCounted(e.target.value)} />
+          <input aria-label={t(locale, "counted_cash")} className="input" inputMode="decimal" data-testid="shift-counted" value={counted} onChange={(e) => setCounted(e.target.value)} />
         </div>
         <div className="min-w-[200px] flex-1">
           <label className="label">{t(locale, "return_reason")}</label>
-          <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <input aria-label={t(locale, "return_reason")} className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
         <button className="btn-primary" data-testid="shift-close" onClick={close} disabled={busy}>{t(locale, "close_shift")}</button>
       </div>

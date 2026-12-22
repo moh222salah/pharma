@@ -30,11 +30,11 @@ export function UserForm({ locale, branches }: { locale: Locale; branches: { id:
   return (
     <form onSubmit={submit} className="card card-pad w-full max-w-xl">
       <div className="grid gap-2 sm:grid-cols-2">
-        <div><label className="label">{t(locale, "name")}</label><input className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-        <div><label className="label">{t(locale, "email")}</label><input className="input" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} dir="ltr" /></div>
+        <div><label className="label">{t(locale, "name")}</label><input aria-label={t(locale, "name")} className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+        <div><label className="label">{t(locale, "email")}</label><input aria-label={t(locale, "email")} className="input" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} dir="ltr" /></div>
         <div>
           <label className="label">{t(locale, "role")}</label>
-          <select className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+          <select aria-label={t(locale, "role")} className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
             <option value="cashier">{t(locale, "role_cashier")}</option>
             <option value="manager">{t(locale, "role_manager")}</option>
             <option value="owner">{t(locale, "role_owner")}</option>
@@ -42,13 +42,13 @@ export function UserForm({ locale, branches }: { locale: Locale; branches: { id:
         </div>
         <div>
           <label className="label">{t(locale, "branch")}</label>
-          <select className="input" value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })}>
+          <select aria-label={t(locale, "branch")} className="input" value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })}>
             {branches.map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
           </select>
         </div>
         <div className="sm:col-span-2">
           <label className="label">{t(locale, "password")}</label>
-          <input className="input" type="password" minLength={10} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} dir="ltr" />
+          <input aria-label={t(locale, "password")} className="input" type="password" minLength={10} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} dir="ltr" />
           <p className="mt-1 text-[11px] text-muted">10+ characters</p>
         </div>
       </div>

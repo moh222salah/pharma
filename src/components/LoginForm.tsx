@@ -40,12 +40,12 @@ export function LoginForm({ locale }: { locale: Locale }) {
     <form onSubmit={submit} className="space-y-3">
       <div>
         <label className="label" htmlFor="email">{t(locale, "email")}</label>
-        <input id="email" className="input" type="email" autoComplete="username" required
+        <input aria-label={t(locale, "email")} id="email" className="input" type="email" autoComplete="username" required
                value={email} onChange={(e) => setEmail(e.target.value)} dir="ltr" />
       </div>
       <div>
         <label className="label" htmlFor="password">{t(locale, "password")}</label>
-        <input id="password" className="input" type="password" autoComplete="current-password" required
+        <input aria-label={t(locale, "password")} id="password" className="input" type="password" autoComplete="current-password" required
                value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
       </div>
       {error ? <p className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">{error}</p> : null}

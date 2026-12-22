@@ -134,7 +134,7 @@ export function AvailabilityPanel({
         <section className="card card-pad">
           <label className="label" htmlFor="avail-q">{t(locale, "availability_search")}</label>
           <input
-            id="avail-q"
+aria-label={t(locale, "availability_search")}             id="avail-q"
             className="input"
             value={term}
             autoComplete="off"

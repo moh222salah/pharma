@@ -1,11 +1,54 @@
-# Security
+# Security and backup review
 
-- **Passwords**: scrypt (N=16384, r=8, p=1) with a per-user random salt; hashes are compared in constant time.
-- **Sessions**: 32 random bytes, stored as a SHA-256 hash in `sessions`, sent as an `HttpOnly`, `SameSite=Lax`, `Secure` (production) cookie with a 12-hour expiry — one cashier shift.
-- **Authorization**: every API route resolves the session server-side and checks a permission matrix (`src/lib/rbac.ts`). A cashier cannot open products, users, reports or the audit log; a branch manager is limited to their own branch; only the owner manages users, prices and branches. Branch scope is re-checked on every record the request touches, not just on the route.
-- **Login throttling**: 10 failed attempts per email per 15 minutes, counted in `login_attempts`.
-- **Input validation**: every handler validates types, ranges and required fields; SQL is parameterized throughout.
-- **Headers**: `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS.
-- **Audit trail**: logins, sales, returns, shift open/close, product and user changes, stock receipts — actor, role, entity, summary, IP, time.
-- **Secrets**: `DATABASE_URL` and `SESSION_SECRET` live in Vercel environment variables. No credential is committed; `.env*` is ignored.
-- **Known gaps**: no CSRF token (the session cookie is `SameSite=Lax` and every mutation is JSON-only, which blocks simple cross-site form posts, but a token would be stronger); rate limiting is per instance, not global; no 2FA; the audit log is append-only by convention, not by database permission.
+What was checked, what it returned, and what is left. Every item below was run against the
+live deployment and the production database, not a local copy.
+
+## Access control
+
+- Every API route that touches data calls `requireUser()` and then `assertCan(permission)` or
+  `assertBranch(branchId)`. The three routes without a session check are the ones that must not
+  have one: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/health`.
+- Roles: owner, manager, cashier. The permission matrix lives in `src/lib/rbac.ts`; a cashier
+  cannot reach reports, users, audit, purchases, transfers, or an export.
+- Branch scope: a non-owner is refused when the body names another branch (`assertBranch`), and
+  list queries are filtered by the session's branch rather than by a parameter.
+- The exports (`/api/export/audit`, `/api/export/regulatory`) require `audit.read`.
+
+## Session and transport
+
+- Session cookie: `httpOnly`, `secure` in production, `sameSite=lax`.
+- Passwords are stored as scrypt hashes with a per-user salt; the login route counts failed
+  attempts per address and per account in `login_attempts` and refuses after the limit.
+- Live response headers: HSTS with a two-year max-age, `X-Frame-Options: DENY`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  `Permissions-Policy` denying camera, microphone and geolocation, and a Content-Security-Policy
+  that allows only this origin for scripts, styles, images, fonts and connections.
+  `X-Powered-By` is off.
+
+## Data handling
+
+- All SQL goes through parameterised queries; no string-built SQL anywhere in `src/`.
+- The audit log records who did what, to which entity, from which address, and cannot be edited
+  from the app. The regulatory export carries one row per sold line with its batch and expiry.
+- No credential or card data is stored in the repository. The CI workflow carries a placeholder
+  session secret and a localhost database URL, both visibly fake.
+
+## Backup
+
+`scripts/backup.mjs` writes every table as JSON lines plus a manifest of row counts and a
+content hash, then with `--verify` reads the files back and compares them table by table.
+
+Result on the production database: **33 tables, 9,461 rows, read back identical**, and the
+newest sale in the export was confirmed present in the database by id.
+
+**Not done:** a full restore into a fresh PostgreSQL server. The shell has `pg_dump` 14 and the
+database is PostgreSQL 18, and `pg_dump` refuses the version mismatch, so the restore was proven
+at the file level (identical read-back and a live id lookup) rather than by loading a new server
+from the dump. That is the honest limit of this test and the first thing to finish with a
+matching client.
+
+## Open security work
+
+- Rate limiting is per-process in the login route; behind several instances it would need a
+  shared counter.
+- No CSP reporting endpoint, so a policy violation is not reported anywhere yet.

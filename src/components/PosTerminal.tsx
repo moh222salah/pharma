@@ -359,7 +359,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             <div className="relative min-w-[240px] flex-1">
               <input
                 ref={searchRef}
-                data-testid="pos-search"
+                data-testid="pos-search" aria-label={key("availability_search")}
                 className="input ps-10"
                 placeholder={key("search_placeholder")}
                 value={query}

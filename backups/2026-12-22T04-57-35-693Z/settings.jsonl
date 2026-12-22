@@ -1,0 +1,5 @@
+{"key":"vat_default","value":0,"updated_at":"2026-12-21T23:06:09.287Z"}
+{"key":"expiry_warn_days","value":90,"updated_at":"2026-12-21T23:06:09.346Z"}
+{"key":"receipt","value":{"footer_ar":"شكراً لتعاملكم معنا","footer_en":"Thank you","header_ar":"صيدلية — بيانات عرض","header_en":"Pharmacy — demo"},"updated_at":"2026-12-21T23:06:09.403Z"}
+{"key":"tracking","value":{"mode":"off"},"updated_at":"2026-12-22T04:47:03.116Z"}
+{"key":"einvoice","value":{"mode":"off"},"updated_at":"2026-12-22T04:47:08.594Z"}

@@ -74,13 +74,13 @@ export function TransferPanel({
         <div className="grid gap-2 sm:grid-cols-2">
           <div>
             <label className="label">{t(locale, "from_branch")}</label>
-            <select className="input" value={from} onChange={(e) => { setFrom(e.target.value); setPicked({}); }} disabled={!isOwner && !!myBranch}>
+            <select aria-label={t(locale, "from_branch")} className="input" value={from} onChange={(e) => { setFrom(e.target.value); setPicked({}); }} disabled={!isOwner && !!myBranch}>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
             </select>
           </div>
           <div>
             <label className="label">{t(locale, "to_branch")}</label>
-            <select className="input" value={to} onChange={(e) => setTo(e.target.value)}>
+            <select aria-label={t(locale, "to_branch")} className="input" value={to} onChange={(e) => setTo(e.target.value)}>
               {branches.filter((b) => b.id !== from).map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
             </select>
           </div>
@@ -97,7 +97,7 @@ export function TransferPanel({
                   <td className="whitespace-nowrap text-xs text-muted">{fmtDate(b.expiry_date)}</td>
                   <td className="text-end tabular-nums">{b.qty_on_hand}</td>
                   <td className="text-end">
-                    <input className="input w-20 py-1 text-end" inputMode="numeric" value={picked[b.batch_id] ?? ""}
+                    <input className="input w-20 py-1 text-end" inputMode="numeric" aria-label={`${t(locale, "quantity")} ${b.name_ar} ${b.batch_no}`} value={picked[b.batch_id] ?? ""}
                            onChange={(e) => setPicked({ ...picked, [b.batch_id]: Math.min(b.qty_on_hand, Math.max(0, Number(e.target.value) || 0)) })} />
                   </td>
                 </tr>
@@ -109,7 +109,7 @@ export function TransferPanel({
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <div className="min-w-[220px] flex-1">
             <label className="label">{t(locale, "return_reason")}</label>
-            <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <input aria-label={t(locale, "return_reason")} className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
           <button className="btn-primary" onClick={send} disabled={busy}>{t(locale, "send_transfer")}</button>
         </div>
@@ -155,7 +155,7 @@ export function TransferPanel({
                     <td>{l.name_ar}</td>
                     <td className="font-mono text-xs">{l.batch_no} <span className="text-muted">{fmtDate(l.expiry_date)}</span></td>
                     <td className="text-end">
-                      <input className="input w-20 py-1 text-end" inputMode="numeric" value={l.input}
+                      <input className="input w-20 py-1 text-end" inputMode="numeric" aria-label={`${t(locale, "quantity")} ${l.name_ar ?? ""}`} value={l.input}
                              onChange={(e) => {
                                const next = [...receiving.lines];
                                next[i] = { ...l, input: Math.max(0, Number(e.target.value) || 0) };

@@ -105,7 +105,7 @@ export function PurchasePanel({
         <div className="grid gap-2 sm:grid-cols-3">
           <div>
             <label className="label">{t(locale, "supplier")}</label>
-            <select className="input" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+            <select aria-label={t(locale, "supplier")} className="input" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
               <option value="">—</option>
               {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
@@ -113,18 +113,18 @@ export function PurchasePanel({
           <div>
             <label className="label">{t(locale, "new_supplier")}</label>
             <div className="flex gap-1">
-              <input className="input" value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} />
-              <button type="button" className="btn-ghost btn-sm" onClick={addSupplier}>+</button>
+              <input aria-label={t(locale, "new_supplier")} className="input" value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} />
+              <button type="button" className="btn-ghost btn-sm min-w-11" onClick={addSupplier}>+</button>
             </div>
           </div>
           <div>
             <label className="label">{t(locale, "invoice_no")}</label>
-            <input className="input" value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} dir="ltr" />
+            <input aria-label={t(locale, "invoice_no")} className="input" value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} dir="ltr" />
           </div>
           {isOwner ? (
             <div>
               <label className="label">{t(locale, "branch")}</label>
-              <select className="input" value={branch} onChange={(e) => setBranch(e.target.value)}>
+              <select aria-label={t(locale, "branch")} className="input" value={branch} onChange={(e) => setBranch(e.target.value)}>
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
               </select>
             </div>
@@ -134,18 +134,18 @@ export function PurchasePanel({
         <div className="mt-3 space-y-2">
           {lines.map((line, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr]">
-              <select className="input" value={line.product_id}
+              <select aria-label={t(locale, "products_title")} className="input" value={line.product_id}
                       onChange={(e) => { const next = [...lines]; next[i] = { ...line, product_id: e.target.value }; setLines(next); }}>
                 {products.map((p) => <option key={p.id} value={p.id}>{p.name_ar}</option>)}
               </select>
               <input className="input" inputMode="numeric" value={line.qty_ordered} aria-label={t(locale, "order_qty")}
                      onChange={(e) => { const next = [...lines]; next[i] = { ...line, qty_ordered: Math.max(1, Number(e.target.value) || 1) }; setLines(next); }} />
-              <input className="input" inputMode="decimal" placeholder={t(locale, "cost")} value={line.cost}
+              <input className="input" inputMode="decimal" aria-label={t(locale, "cost")} placeholder={t(locale, "cost")} value={line.cost}
                      onChange={(e) => { const next = [...lines]; next[i] = { ...line, cost: e.target.value }; setLines(next); }} />
             </div>
           ))}
           <div className="flex gap-2">
-            <button type="button" className="btn-ghost btn-sm" onClick={() => setLines([...lines, { product_id: products[0]?.id ?? "", qty_ordered: 1, cost: "" }])}>
+            <button type="button" className="btn-ghost btn-sm min-w-11" onClick={() => setLines([...lines, { product_id: products[0]?.id ?? "", qty_ordered: 1, cost: "" }])}>
               + {t(locale, "add_line")}
             </button>
             <button className="btn-primary" onClick={createOrder} disabled={busy}>{t(locale, "new_purchase")}</button>
@@ -183,7 +183,7 @@ export function PurchasePanel({
                 </td>
                 <td className="text-end">
                   {p.status !== "received" && p.status !== "cancelled" ? (
-                    <button className="btn-ghost btn-sm" onClick={() => openReceive(p.id)}>{t(locale, "receive_now")}</button>
+                    <button className="btn-ghost btn-sm min-w-11" onClick={() => openReceive(p.id)}>{t(locale, "receive_now")}</button>
                   ) : null}
                 </td>
               </tr>
@@ -202,7 +202,7 @@ export function PurchasePanel({
                 {receiving.lines.map((l, i) => (
                   <tr key={l.id}>
                     <td>{l.name_ar}</td>
-                    <td><input className="input w-28 py-1" value={l.batch_no} dir="ltr"
+                    <td><input className="input w-28 py-1" aria-label={t(locale, "batch_no")} value={l.batch_no} dir="ltr"
                                onChange={(e) => { const n = [...receiving.lines]; n[i] = { ...l, batch_no: e.target.value }; setReceiving({ ...receiving, lines: n }); }} /></td>
                     <td><input className="input w-36 py-1" type="date" value={l.expiry_date}
                                onChange={(e) => { const n = [...receiving.lines]; n[i] = { ...l, expiry_date: e.target.value }; setReceiving({ ...receiving, lines: n }); }} /></td>

@@ -49,7 +49,7 @@ export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[260px] flex-1">
           <label className="label">{t(locale, "find_sale")}</label>
-          <select className="input" value={saleId} onChange={(e) => setSaleId(e.target.value)}>
+          <select aria-label={t(locale, "find_sale")} className="input" value={saleId} onChange={(e) => setSaleId(e.target.value)}>
             {sales.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.id.slice(0, 8)} · {fmtDateTime(s.created_at)} · {egp(s.total, locale)}
@@ -83,7 +83,7 @@ export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <div className="min-w-[220px] flex-1">
               <label className="label">{t(locale, "return_reason")}</label>
-              <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <input aria-label={t(locale, "return_reason")} className="input" value={reason} onChange={(e) => setReason(e.target.value)} />
             </div>
             <button className="btn-primary" onClick={submit} disabled={busy}>{t(locale, "confirm_return")}</button>
           </div>
