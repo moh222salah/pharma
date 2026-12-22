@@ -60,6 +60,11 @@ export async function queueShiftClose(payload: any) {
   await d.put("returns", { ...payload, kind: "shift.close" });
 }
 
+export async function queueCashMove(payload: any) {
+  const d = await db();
+  await d.put("returns", { ...payload, kind: "cash" });
+}
+
 export async function queueReturn(payload: any) {
   const d = await db();
   await d.put("returns", payload);

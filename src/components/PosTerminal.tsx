@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { egp, round2 } from "@/lib/money";
 import { t, type Dict } from "@/lib/i18n";
 import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
-import { getMeta, listOutbox, loadCatalog, pendingCount, queueSale, setMeta } from "@/lib/offline";
+import { getMeta, listOutbox, loadCatalog, pendingCount, queueCashMove, queueReturn, queueSale, setMeta } from "@/lib/offline";
 import { deviceId } from "@/lib/device";
 import { flushOutbox, refreshCatalog } from "@/lib/sync-client";
 import { ReceiptBody, receiptHtml } from "./Receipt";
@@ -29,6 +29,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [lastSale, setLastSale] = useState<PendingSale | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [expense, setExpense] = useState<{ open: boolean; amount: string; reason: string }>({ open: false, amount: "", reason: "" });
   const searchRef = useRef<HTMLInputElement>(null);
 
   const applyCatalog = useCallback(async (data: Catalog) => {
@@ -192,6 +193,46 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     if (navigator.onLine) { const result = await flushOutbox(); setPending(result.pending); }
     setToast(offlineNow ? key("sale_saved_offline") : key("sale_saved"));
     setBusy(false);
+  }
+
+  async function recordExpense() {
+    const amount = Number(expense.amount);
+    if (!(amount > 0)) return;
+    await queueCashMove({
+      client_id: crypto.randomUUID(),
+      branch_id: branchId,
+      shift_id: shift?.id ?? null,
+      kind: "expense",
+      amount,
+      reason: expense.reason,
+      device_id: deviceId(),
+    });
+    setExpense({ open: false, amount: "", reason: "" });
+    setPending(await pendingCount());
+    if (navigator.onLine) {
+      const result = await flushOutbox();
+      setPending(result.pending);
+    }
+    setToast(key("cash_saved"));
+  }
+
+  async function returnLastSale() {
+    if (!lastSale) return;
+    const line = lastSale.lines[0];
+    if (!line) return;
+    await queueReturn({
+      client_id: crypto.randomUUID(),
+      sale_client_id: lastSale.client_id,
+      lines: [{ product_id: line.product_id, qty: 1 }],
+      reason: "customer return",
+      created_offline: !navigator.onLine,
+    });
+    setPending(await pendingCount());
+    if (navigator.onLine) {
+      const result = await flushOutbox();
+      setPending(result.pending);
+    }
+    setToast(key("return_queued"));
   }
 
   async function printLast() {
@@ -363,6 +404,27 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           <p className="mt-2 text-center text-[11px] text-ink/40">{key("fefo_note")}</p>
         </div>
 
+        <div className="card card-pad">
+          {expense.open ? (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input className="input" inputMode="decimal" placeholder={key("amount")} value={expense.amount}
+                       onChange={(e) => setExpense({ ...expense, amount: e.target.value })} />
+                <input className="input" placeholder={key("return_reason")} value={expense.reason}
+                       onChange={(e) => setExpense({ ...expense, reason: e.target.value })} />
+              </div>
+              <div className="flex gap-2">
+                <button className="btn-primary btn-sm flex-1" data-testid="expense-save" onClick={recordExpense}>{key("save")}</button>
+                <button className="btn-ghost btn-sm" onClick={() => setExpense({ open: false, amount: "", reason: "" })}>{key("cancel")}</button>
+              </div>
+            </div>
+          ) : (
+            <button className="btn-ghost btn-sm w-full" onClick={() => setExpense({ ...expense, open: true })} data-testid="cash-expense">
+              {key("cash_expense")}
+            </button>
+          )}
+        </div>
+
         <div className="flex items-center justify-between px-1 text-xs text-ink/45">
           <span>{online ? key("online_badge") : key("offline_badge")}</span>
           <span data-testid="pos-pending">{pending > 0 ? `${key("pending_badge")} · ${pending}` : key("synced_all")}</span>
@@ -386,6 +448,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </div>
             <div className="mt-3 flex gap-2">
               <button className="btn-ghost flex-1" onClick={printLast}><Icon name="print" />{key("print_receipt")}</button>
+              <button className="btn-ghost flex-1" onClick={returnLastSale} data-testid="return-last">{key("returns_title")}</button>
               <button className="btn-primary flex-1" onClick={() => setLastSale(null)}>{key("new_sale")}</button>
             </div>
           </div>

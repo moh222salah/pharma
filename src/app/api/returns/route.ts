@@ -13,7 +13,11 @@ export async function POST(req: Request) {
     assertCan(user, "returns.create");
     const body = await readJson(req);
     const clientId = str(body.client_id, 120);
-    const saleId = str(body.sale_id, 64);
+    let saleId = str(body.sale_id, 64);
+    if (!saleId) {
+      const byClient = await one<{ id: string }>(`select id from sales where client_id = $1`, [str(body.sale_client_id, 120)]);
+      saleId = byClient?.id ?? null;
+    }
     const lines = Array.isArray(body.lines) ? body.lines : [];
     if (!clientId || !saleId || !lines.length) return fail(400, "missing_fields");
 
@@ -37,8 +41,11 @@ export async function POST(req: Request) {
         const { rows: lineRows } = await c.query(
           `select sl.id, sl.product_id, sl.batch_id, sl.qty, sl.refunded_qty, sl.unit_price::text,
                   coalesce(sl.net_total, sl.line_total)::text as net_total, sl.name_snapshot
-             from sale_lines sl where sl.id = $1 and sl.sale_id = $2 for update`,
-          [l.sale_line_id, saleId],
+             from sale_lines sl
+            where sl.sale_id = $2
+              and (($1::uuid is not null and sl.id = $1::uuid) or ($1::uuid is null and sl.product_id = $3::uuid))
+            order by sl.id limit 1 for update`,
+          [str(l.sale_line_id, 64), saleId, str(l.product_id, 64)],
         );
         const line = lineRows[0];
         if (!line) continue;

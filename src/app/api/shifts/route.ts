@@ -8,6 +8,12 @@ import { round2 } from "@/lib/money";
 export const dynamic = "force-dynamic";
 
 async function cashTotals(shiftId: string) {
+  const movements = await one<{ expenses: string; deposits: string }>(
+    `select coalesce(sum(amount) filter (where kind = 'expense'),0)::text as expenses,
+            coalesce(sum(amount) filter (where kind = 'deposit'),0)::text as deposits
+       from cash_movements where shift_id = $1`,
+    [shiftId],
+  );
   const row = await one<{ cash_sales: string; cash_refunds: string }>(
     `select
        coalesce((select sum(sp.amount) from sale_payments sp
@@ -18,7 +24,12 @@ async function cashTotals(shiftId: string) {
                   (select branch_id from shifts where id = $1)), 0)::text as cash_refunds`,
     [shiftId],
   );
-  return { cashSales: Number(row?.cash_sales ?? 0), cashRefunds: Number(row?.cash_refunds ?? 0) };
+  return {
+    cashSales: Number(row?.cash_sales ?? 0),
+    cashRefunds: Number(row?.cash_refunds ?? 0),
+    expenses: Number(movements?.expenses ?? 0),
+    deposits: Number(movements?.deposits ?? 0),
+  };
 }
 
 export async function GET() {
@@ -42,7 +53,7 @@ export async function GET() {
         ...totals,
         salesTotal: Number(sales?.total ?? 0),
         salesCount: Number(sales?.count ?? 0),
-        expectedCash: round2(Number((current as any).opening_cash) + totals.cashSales),
+        expectedCash: round2(Number((current as any).opening_cash) + totals.cashSales + totals.deposits - totals.expenses),
       };
     }
     const history = await q(
@@ -87,7 +98,7 @@ export async function POST(req: Request) {
       );
       if (!shift) return fail(400, "no_open_shift");
       const totals = await cashTotals(shift.id);
-      const expected = round2(Number(shift.opening_cash) + totals.cashSales);
+      const expected = round2(Number(shift.opening_cash) + totals.cashSales + totals.deposits - totals.expenses);
       const counted = round2(num(body.counted_cash));
       await tx(async (c) => {
         await c.query(

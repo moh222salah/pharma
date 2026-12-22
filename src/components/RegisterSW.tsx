@@ -33,10 +33,12 @@ export function RegisterSW() {
         if (res.ok) await cache.put(window.location.href, res.clone());
 
         // The till screen is the one that has to open with no connection at all.
-        const till = new URL(`/${document.documentElement.lang || "ar"}/pos`, window.location.origin).toString();
-        if (till !== window.location.href) {
-          const tillRes = await fetch(till, { cache: "reload" });
-          if (tillRes.ok) await cache.put(till, tillRes.clone());
+        const lang = document.documentElement.lang || "ar";
+        for (const route of ["pos", "shifts"]) {
+          const url = new URL(`/${lang}/${route}`, window.location.origin).toString();
+          if (url === window.location.href) continue;
+          const res2 = await fetch(url, { cache: "reload" });
+          if (res2.ok) await cache.put(url, res2.clone());
         }
         document.documentElement.dataset.shellCached = "1";
       } catch {
