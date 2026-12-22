@@ -1,0 +1,14 @@
+import { chromium } from "@playwright/test";
+const BASE = "http://127.0.0.1:3100";
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+await p.goto(BASE + "/ar/login");
+await p.getByLabel("البريد الإلكتروني").fill("p0.owner@pharma.local");
+await p.getByLabel("كلمة المرور").fill(process.env.P0_OWNER_PASS);
+await p.getByRole("button", { name: "تسجيل الدخول" }).click();
+await p.waitForURL(/\/ar\/today/);
+await p.goto(BASE + "/ar/availability", { waitUntil: "load" });
+await p.waitForTimeout(1600);
+const lines = await p.evaluate(() => [...document.querySelectorAll("li, td, div")].map((e) => (e.innerText || "").replace(/\s+/g, " ").trim()).filter((t) => t.includes("متاح") && t.length < 120));
+console.log("MATCHES:", JSON.stringify([...new Set(lines)].slice(0, 8)));
+await b.close();

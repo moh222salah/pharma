@@ -31,10 +31,11 @@ function BranchTable({
                 {b.branch}
                 {b.branch_id === myBranch ? <span className="ms-1 text-[11px] text-muted">({t(locale, "my_branch")})</span> : null}
               </span>
-              <span className="shrink-0 tabular-nums" dir="ltr">{b.available}</span>
             </div>
+            {/* The number above is the answer; this line says what it is and what else the
+                shelf holds. A label with no value beside it reads as a second, empty figure. */}
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-              <span>{t(locale, "available")}</span>
+              <span>{t(locale, "available")}: <span dir="ltr" className="tabular-nums text-ink">{b.available}</span></span>
               <span className={b.expired > 0 ? "text-danger" : ""}>{t(locale, "branch_expired")}: <span dir="ltr">{b.expired}</span></span>
               <span>{t(locale, "nearest_expiry_label")}: <span dir="ltr">{b.nearest_expiry ? fmtDate(b.nearest_expiry) : "—"}</span></span>
             </div>

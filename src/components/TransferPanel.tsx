@@ -86,7 +86,29 @@ export function TransferPanel({
           </div>
         </div>
 
-        <div className="mt-3 max-h-72 overflow-y-auto rounded-xl border border-line">
+        {/* A phone picks an item from a card, not from a five-column table it has to drag. */}
+        <div className="mt-3 max-h-72 space-y-2 overflow-y-auto rounded-xl border border-line p-2 md:hidden">
+          {stock.map((b) => (
+            <div key={b.batch_id} className="rounded-lg border border-line p-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="truncate text-sm">{b.name_ar}</div>
+                  <div className="mt-0.5 text-[11px] text-muted">
+                    <span dir="ltr" className="font-mono">{b.batch_no}</span> · {fmtDate(b.expiry_date)}
+                  </div>
+                </div>
+                <div className="shrink-0 text-end text-xs">
+                  <div className="font-semibold tabular-nums">{b.qty_on_hand}</div>
+                  <div className="text-[11px] text-muted">{t(locale, "stock_left")}</div>
+                </div>
+              </div>
+              <input className="input mt-2 py-1 text-end" inputMode="numeric" aria-label={`${t(locale, "quantity")} ${b.name_ar} ${b.batch_no}`} value={picked[b.batch_id] ?? ""}
+                     onChange={(e) => setPicked({ ...picked, [b.batch_id]: Math.min(b.qty_on_hand, Math.max(0, Number(e.target.value) || 0)) })} />
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-3 hidden max-h-72 overflow-y-auto rounded-xl border border-line md:block">
           <table className="table">
             <thead><tr><th>{t(locale, "name_ar")}</th><th>{t(locale, "batch_no")}</th><th>{t(locale, "expiry")}</th><th className="text-end">{t(locale, "stock_left")}</th><th className="text-end">{t(locale, "quantity")}</th></tr></thead>
             <tbody>
@@ -116,7 +138,34 @@ export function TransferPanel({
         {msg ? <p className="mt-2 text-sm text-accent">{msg}</p> : null}
       </section>
 
-      <section className="card overflow-x-auto">
+      {/* The history is a card list on a phone; the table is for a wide screen. */}
+      <div className="space-y-2 md:hidden">
+        {transfers.map((tr) => (
+          <div key={tr.id} className="card press-soft p-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1 font-mono text-xs">
+                  {tr.number}
+                  {tr.notes ? <span className="badge-muted font-sans">{t(locale, "demo_data")}</span> : null}
+                </div>
+                <div className="mt-1 text-[11px] text-muted">{tr.from_ar} ← {tr.to_ar}</div>
+              </div>
+              <span className={`shrink-0 ${tr.status === "received" ? "badge-ok" : tr.status === "cancelled" ? "badge-bad" : "badge-warn"}`}>
+                {t(locale, `status_${tr.status}` as any)}
+              </span>
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+              <span className="text-muted">{t(locale, "quantity")}: <span className="tabular-nums text-ink">{tr.qty}</span></span>
+              {tr.discrepancy ? <span className="text-warn">{t(locale, "discrepancy")}</span> : null}
+              {canReceive(tr) ? (
+                <button className="btn-ghost btn-sm" onClick={() => openReceive(tr.id)}>{t(locale, "receive_transfer")}</button>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <section className="card hidden overflow-x-auto md:block">
         <table className="table min-w-[640px]">
           <thead><tr><th>{t(locale, "invoice")}</th><th>{t(locale, "from_branch")}</th><th>{t(locale, "to_branch")}</th><th className="text-end">{t(locale, "quantity")}</th><th>{t(locale, "status")}</th><th /></tr></thead>
           <tbody>
