@@ -187,7 +187,13 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       <div className="mt-4 grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <section className="card card-pad lg:col-span-2">
           <h2 className="h2 mb-3">{t(safe, "sales_by_hour")}</h2>
-          {hourly.length ? <HourColumns rows={hours} /> : <Empty text={t(safe, "empty_checked")} />}
+          {hourly.length ? (
+            <HourColumns
+              rows={hours}
+              peakLabel={t(safe, "peak_hour")}
+              peakText={`${hours.reduce((a, b) => (b.value > a.value ? b : a), hours[0]).hour}:00 · ${egp(hours.reduce((a, b) => (b.value > a.value ? b : a), hours[0]).value, safe)}`}
+            />
+          ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
         <section className="card card-pad">
           <h2 className="h2 mb-3">{t(safe, "by_payment")}</h2>
@@ -205,13 +211,13 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         <section className="card card-pad">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "top_items")}</h2>
-            <span className="text-xs text-muted">{t(safe, "today_title")}</span>
+            <span className="text-xs text-muted">{t(safe, "share_of_day")}</span>
           </div>
           {topItems.length ? (
             <ShareBars rows={topItems.map((r) => ({
               label: r.name,
               value: Number(r.rev),
-              text: `${r.qty} × · ${egp(r.rev, safe)}`,
+              text: `${todayTotal > 0 ? Math.round((Number(r.rev) / todayTotal) * 100) : 0}% · ${r.qty} × · ${egp(r.rev, safe)}`,
             }))} />
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>

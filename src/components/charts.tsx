@@ -26,16 +26,33 @@ export function ShareBars({ rows }: { rows: { label: string; value: number; text
  * hour visible while the busy hour still stands tallest, and the exact figure is on the
  * bar's title for anyone who wants the number.
  */
-export function HourColumns({ rows }: { rows: { hour: number; value: number; title: string }[] }) {
+export function HourColumns({ rows, peakLabel, peakText }: {
+  rows: { hour: number; value: number; title: string }[];
+  peakLabel?: string;
+  peakText?: string;
+}) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
-    <div className="flex h-36 items-stretch gap-1 overflow-hidden border-b border-line sm:h-44 sm:gap-2" dir="ltr">
-      {rows.map((r, i) => (
-        <div key={r.hour} className="flex min-w-0 flex-1 basis-0 flex-col items-center justify-end gap-1" title={r.title}>
-          <div className="col-bar" style={{ height: `${Math.sqrt(Math.max(0, r.value) / max) * 88}%`, minHeight: r.value ? 4 : 1, animationDelay: `${i * 0.03}s` }} />
-          <span className="text-[10px] tabular-nums text-muted">{r.hour}</span>
+    <div>
+      {/* A bar on its own says "busy", not "how much". The tallest hour carries its amount
+          above the chart, and a dashed line marks that height so the rest are read against it. */}
+      {peakText ? (
+        <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[11px] text-muted">
+          <span>{peakLabel}</span>
+          <span className="tabular-nums" dir="ltr">{peakText}</span>
         </div>
-      ))}
+      ) : null}
+      <div className="relative flex h-36 items-stretch gap-1 overflow-hidden border-b border-line sm:h-44 sm:gap-2" dir="ltr">
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-[12%] z-10 border-t border-dashed border-line" />
+        {rows.map((r, i) => (
+          <div key={r.hour} className="flex min-w-0 flex-1 basis-0 flex-col items-center justify-end gap-1" title={r.title}>
+            {r.value > 0
+              ? <div className="col-bar" style={{ height: `${Math.sqrt(r.value / max) * 88}%`, minHeight: 4, animationDelay: `${i * 0.03}s` }} />
+              : <span aria-hidden className="h-[2px] w-3/5 rounded-full bg-line" />}
+            <span className="text-[10px] tabular-nums text-muted">{r.hour}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
