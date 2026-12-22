@@ -20,7 +20,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     if (user.role !== "owner" && user.branch_id !== purchase.branch_id) return fail(403, "branch_forbidden");
     const lines = await q(
       `select l.id, l.product_id, l.qty_ordered, l.qty_received, l.cost::text,
-              p.name_ar, p.sku
+              p.name_ar, p.name_en, p.sku
          from purchase_lines l join products p on p.id = l.product_id
         where l.purchase_id = $1 order by p.name_ar`,
       [id],

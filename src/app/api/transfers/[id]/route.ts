@@ -22,7 +22,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     }
     const lines = await q(
       `select l.id, l.qty, l.received_qty, l.batch_no, to_char(l.expiry_date,'YYYY-MM-DD') as expiry_date,
-              p.name_ar, p.sku
+              p.name_ar, p.name_en, p.sku
          from transfer_lines l join products p on p.id = l.product_id
         where l.transfer_id = $1 order by p.name_ar`,
       [id],

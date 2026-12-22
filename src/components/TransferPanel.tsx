@@ -152,7 +152,7 @@ export function TransferPanel({
               <tbody>
                 {receiving.lines.map((l, i) => (
                   <tr key={l.id}>
-                    <td>{l.name_ar}</td>
+                    <td>{locale === "ar" ? l.name_ar : l.name_en}</td>
                     <td className="font-mono text-xs">{l.batch_no} <span className="text-ink/40">{l.expiry_date}</span></td>
                     <td className="text-end">
                       <input className="input w-20 py-1 text-end" inputMode="numeric" value={l.input}

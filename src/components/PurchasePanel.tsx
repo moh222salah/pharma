@@ -205,7 +205,7 @@ export function PurchasePanel({
               <tbody>
                 {receiving.lines.map((l, i) => (
                   <tr key={l.id}>
-                    <td>{l.name_ar}</td>
+                    <td>{locale === "ar" ? l.name_ar : l.name_en}</td>
                     <td><input className="input w-28 py-1" value={l.batch_no} dir="ltr"
                                onChange={(e) => { const n = [...receiving.lines]; n[i] = { ...l, batch_no: e.target.value }; setReceiving({ ...receiving, lines: n }); }} /></td>
                     <td><input className="input w-36 py-1" type="date" value={l.expiry_date}
