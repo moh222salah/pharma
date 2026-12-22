@@ -92,6 +92,7 @@ export async function flushOutbox(): Promise<SyncResult> {
   }
 
   const pending = (await listOutbox()).filter((s) => s.status !== "synced").length +
+    (await listReturns()).length +
     (await listPendingOperations()).length;
   return { synced, pending, failed, unauthorized };
 }
