@@ -90,6 +90,21 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     [branchId],
   );
 
+  const popular = await q(
+    `select sl.product_id, coalesce(p.name_${safe}, sl.name_snapshot) as name,
+            sum(sl.qty - sl.refunded_qty)::int as units,
+            sum((sl.qty - sl.refunded_qty) * sl.unit_price)::text as revenue
+       from sale_lines sl join sales s on s.id = sl.sale_id
+       left join products p on p.id = sl.product_id
+      where s.status <> 'void' and s.created_at >= now() - interval '30 days'
+        and (sl.qty - sl.refunded_qty) > 0
+        and ($1::uuid is null or s.branch_id = $1::uuid)
+        and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
+      group by sl.product_id, p.name_${safe}, sl.name_snapshot
+      order by units desc limit 5`,
+    [branchId],
+  );
+
   const quick = ([
     ["pos", "nav_pos"],
     ["stock", "nav_stock"],
@@ -185,6 +200,16 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
 
         <div className="space-y-4">
           <section className="card card-pad">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div><h2 className="h2">{safe === "ar" ? "الأصناف الأكثر مبيعًا" : "Top-selling products"}</h2>
+                <p className="mt-0.5 text-[11px] text-muted">{safe === "ar" ? "آخر 30 يومًا" : "Last 30 days"}</p></div>
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent-soft text-accent"><Icon name="products" /></span>
+            </div>
+            {popular.length ? <ShareBars rows={popular.map((p: any) => ({
+              label: p.name, value: Number(p.units ?? 0), text: `${p.units} · ${egp(p.revenue ?? 0, safe)}`,
+            }))} /> : <Empty text={t(safe, "empty_checked")} />}
+          </section>
+          <section id="expiry-alerts" className="card card-pad">
             <h2 className="h2 mb-2">{t(safe, "near_expiry_list")}</h2>
             {nearExpiry.length ? (
               <ul className="space-y-1.5 text-sm">
@@ -202,7 +227,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             ) : <Empty text={t(safe, "empty_checked")} />}
           </section>
 
-          <section className="card card-pad">
+          <section id="low-stock-alerts" className="card card-pad">
             <h2 className="h2 mb-2">{t(safe, "low_stock_list")}</h2>
             {lowStock.length ? (
               <ul className="space-y-1.5 text-sm">
