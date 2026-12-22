@@ -30,7 +30,9 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
     <>
       <PageHeader title={t(safe, "nav_shifts")} subtitle={`${t(safe, "expected_cash")} · ${t(safe, "variance")}`} />
       <ShiftPanel locale={safe} openShiftId={current[0]?.id ?? null} openingCash={current[0]?.opening_cash ?? "0"} />
-      <div className="card mt-4 overflow-x-auto">
+      <section className="card card-pad mt-4">
+        <div className="mb-3 flex items-center justify-between gap-2"><h2 className="h2">{t(safe, "nav_shifts")}</h2><span className="badge-muted">{history.length}</span></div>
+        <div className="table-wrap">
         {history.length ? (
           <table className="table min-w-[720px]">
             <thead>
@@ -59,7 +61,8 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
             </tbody>
           </table>
         ) : <div className="p-6"><Empty text={t(safe, "no_data")} /></div>}
-      </div>
+        </div>
+      </section>
     </>
   );
 }
