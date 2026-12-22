@@ -156,7 +156,42 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
 
   return (
     <>
-      <PageHeader title={t(safe, "today_title")} subtitle={t(safe, "demo_notice")} />
+      {/* The hero carries the day's own figures, so the first screen answers "how is today going"
+          before a single card is read. The numbers are the same rows the cards below use. */}
+      <section className="hero-dash mb-4" data-hero="dashboard">
+        <span aria-hidden className="hero-dash-light" />
+        <span aria-hidden className="hero-dash-arc" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <span className="hero-dash-eyebrow">{t(safe, "demo_notice")}</span>
+            <h1 className="hero-dash-title">{t(safe, "today_title")}</h1>
+            <p className="hero-dash-sub">
+              {new Intl.DateTimeFormat(safe === "ar" ? "ar-EG-u-nu-latn" : "en-GB",
+                { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Cairo" }).format(new Date())}
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-3 sm:gap-6">
+            <div className="hero-dash-fig">
+              <div className="hero-dash-fig-label">{t(safe, "today_sales")}</div>
+              <div className="hero-dash-fig-value" dir="ltr">{egp(todayTotal, safe)}</div>
+            </div>
+            <div className="hero-dash-fig">
+              <div className="hero-dash-fig-label">{t(safe, "vs_yesterday_short")}</div>
+              <div className="hero-dash-fig-value" dir="ltr">
+                {delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta}%`}
+              </div>
+            </div>
+            <div className="hero-dash-fig">
+              <div className="hero-dash-fig-label">{t(safe, "invoices_plural")}</div>
+              <div className="hero-dash-fig-value" dir="ltr">{todayCount}</div>
+            </div>
+          </div>
+          <Link href={`/${safe}/sales`} className="hero-dash-action">
+            {t(safe, "nav_sales")}
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
+          </Link>
+        </div>
+      </section>
       <nav className="mb-4 grid grid-cols-4 gap-2 sm:gap-3">
         {quick.map(([href, key], i) => (
           <Link key={href} href={`/${safe}/${href}`} className={`quick hue-${href} stagger-in`} style={{ "--i": i } as React.CSSProperties}>
