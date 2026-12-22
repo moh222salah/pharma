@@ -105,7 +105,7 @@ export function ListTools({
           <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
         </svg>
       </div>
-      <span className="text-xs tabular-nums text-muted" data-testid={`count-${target}`}>
+      <span className="text-xs tabular-nums text-muted" data-testid={`count-${target}`} dir="ltr">
         {from}–{to} / {total}
       </span>
       <select className="input w-auto py-1.5 text-xs" value={size} aria-label={key("rows_per_page")}
@@ -115,7 +115,7 @@ export function ListTools({
       <div className="flex items-center gap-1">
         <button className="btn-ghost btn-sm px-2" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
                 aria-label={key("page_prev")} data-testid={`prev-${target}`}>‹</button>
-        <span className="text-xs tabular-nums text-muted" data-testid={`page-${target}`}>{page + 1} / {pages}</span>
+        <span className="text-xs tabular-nums text-muted" data-testid={`page-${target}`} dir="ltr">{page + 1} / {pages}</span>
         <button className="btn-ghost btn-sm px-2" onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1}
                 aria-label={key("page_next")} data-testid={`next-${target}`}>›</button>
       </div>

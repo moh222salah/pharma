@@ -55,7 +55,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
     return (
       <span className="badge-warn" data-testid="pending-badge">
         <Icon name="wifi" className="h-3.5 w-3.5" />
-        {t(locale, "pending_badge")} · {pending}
+        {t(locale, "pending_badge")} · <span dir="ltr">{pending}</span>
       </span>
     );
   }

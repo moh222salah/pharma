@@ -5,6 +5,7 @@ import { can } from "@/lib/rbac";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty, Stat } from "@/components/ui";
 import { egp } from "@/lib/money";
+import { fmtDate } from "@/lib/dates";
 import { ReceiveForm } from "@/components/ReceiveForm";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +21,10 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
             coalesce(sum(b.qty_on_hand * coalesce(b.cost,0)),0)::text as stock_value,
             coalesce(sum(b.qty_on_hand),0)::int as units,
             count(*) filter (where b.qty_on_hand > 0 and b.expiry_date <= current_date + 90)::int as near_expiry
-       from branches br left join batches b on b.branch_id = br.id
-      where ($1::uuid is null or br.id = $1::uuid)
+       from branches br
+       left join batches b on b.branch_id = br.id
+       left join products p on p.id = b.product_id and p.active
+      where ($1::uuid is null or br.id = $1::uuid) and (b.id is null or p.id is not null)
       group by br.id order by br.code`,
     [branchId],
   );
@@ -29,7 +32,7 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
     `select b.id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, b.cost::text,
             p.name_ar, p.sku, br.name_ar as branch_ar, (b.expiry_date - current_date) as days_left
        from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id
-      where ($1::uuid is null or b.branch_id = $1::uuid)
+      where p.active and ($1::uuid is null or b.branch_id = $1::uuid)
       order by b.expiry_date asc limit 300`,
     [branchId],
   );
@@ -51,6 +54,13 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
             hint={`${b.units} ${t(safe, "quantity")} · ${b.near_expiry} ${t(safe, "near_expiry")}`}
           />
         ))}
+        {user.role === "owner" && totals.length > 1 ? (
+          <Stat
+            label={t(safe, "all_branches")}
+            value={egp(totals.reduce((sum, b) => sum + Number(b.stock_value), 0), safe)}
+            hint={`${totals.reduce((sum, b) => sum + Number(b.units), 0)} ${t(safe, "quantity")} · ${totals.reduce((sum, b) => sum + Number(b.near_expiry), 0)} ${t(safe, "near_expiry")}`}
+          />
+        ) : null}
       </div>
             <ListTools target="stock" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card mt-4 overflow-x-auto">
@@ -66,11 +76,14 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
             <tbody>
               {batches.map((b) => (
                 <tr key={b.id} data-row>
-                  <td>{b.name_ar} <span className="text-xs text-muted">{b.sku}</span></td>
+                  <td>
+                    <div className="font-medium leading-snug">{b.name_ar}</div>
+                    <div className="font-mono text-[11px] text-muted">{b.sku}</div>
+                  </td>
                   <td className="font-mono text-xs">{b.batch_no}</td>
                   <td>
                     <span className={Number(b.days_left) < 30 ? "badge-bad" : Number(b.days_left) <= 90 ? "badge-warn" : "badge-muted"}>
-                      {b.expiry_date}
+                      {fmtDate(b.expiry_date)}
                     </span>
                   </td>
                   <td className="text-muted">{b.branch_ar}</td>

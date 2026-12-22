@@ -10,3 +10,9 @@ Facts that must come from the owner. Nothing here is invented in the product.
 6. **Return policy window** (how many days a customer may return an item) — not enforced in code yet, needs the real rule.
 7. **Receipt footer text** the pharmacy wants printed (warranty line, phone for complaints).
 8. **Whether prices include tax** in the shelf price the cashier sees, or are added at the till. The till currently adds the product's tax rate on top of the price.
+
+## Demo catalogue
+`scripts/seed-demo.mjs` fills the shelf with 28 common Egyptian pharmacy items so the
+screens can be judged on realistic data. Names, prices and barcodes are demo values for
+a demonstration branch, not a price list and not clinical guidance. The owner's real
+catalogue replaces them by import; nothing here should be quoted to a customer.

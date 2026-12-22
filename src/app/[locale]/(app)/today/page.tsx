@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fmtTime } from "@/lib/dates";
+import { fmtDate, fmtTime } from "@/lib/dates";
 import { q, one } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
@@ -91,7 +91,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                   <li key={i} className="flex items-center justify-between">
                     <span className="truncate">{r.name_ar} <span className="text-xs text-muted">· {r.batch_no}</span></span>
                     <span className={`text-xs tabular-nums ${Number(r.days_left) < 30 ? "text-danger" : "text-warn"}`}>
-                      {r.expiry_date} · {r.qty_on_hand}
+                      <span dir="ltr" className="tabular-nums">{fmtDate(r.expiry_date)} · {r.qty_on_hand}</span>
                     </span>
                   </li>
                 ))}

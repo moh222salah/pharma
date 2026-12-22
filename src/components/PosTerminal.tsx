@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fmtDate } from "@/lib/dates";
 import { egp, round2 } from "@/lib/money";
 import { t, type Dict } from "@/lib/i18n";
 import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
@@ -426,7 +427,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                                 value={l.batch_id ?? ""} aria-label={key("batch")} data-testid={`pos-batch-${l.product_id}`}
                                 onChange={(e) => pickBatch(l.key, e.target.value)}>
                           {batches.map((b) => (
-                            <option key={b.id} value={b.id}>{b.batch_no.slice(-8)} · {b.expiry_date.slice(0, 7)} · {b.qty_on_hand}</option>
+                            <option key={b.id} value={b.id}>{b.batch_no.slice(-8)} · {fmtDate(b.expiry_date)} · {b.qty_on_hand}</option>
                           ))}
                         </select>
                       );
