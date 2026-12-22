@@ -148,6 +148,16 @@ Official reference:
 - [Egyptian Drug Authority — Egyptian Drug Database (EDDB)](https://eservices.edaegypt.gov.eg/EDASearch/SearchRegDrugs.aspx)
 - [EDA publications and periodic lists](https://www.edaegypt.gov.eg/en/publications-reports-and-eda-in-numbers/eda-publications/periodic-lists/periodic-lists-of-the-central-administration-for-pharmaceutical-care/)
 
+## Egyptian pharmaceutical system guide
+
+A practical Arabic engineering guide explaining Egypt's pharmaceutical ecosystem, medicine lifecycle, regulatory references, pharmacy workflows, database design, APIs, compliance controls and phased implementation roadmap.
+
+- **Arabic:** [الدليل الهندسي العملي لمنظومة الأدوية في مصر](docs/EGYPT_PHARMACEUTICAL_SYSTEM_REPORT_AR.md)
+- **English:** [A Practical Engineering Guide to Egypt's Pharmaceutical System](docs/EGYPT_PHARMACEUTICAL_SYSTEM_REPORT_EN.md)
+- **Catalogue research:** [Egyptian Pharmacy Market Catalogue — Research & Data Audit](docs/EGYPT_PHARMACY_CATALOG_REPORT.md)
+
+---
+
 ## Architecture
 
 PHARMA is a single Next.js application. Management screens are rendered on the server, while the point of sale uses client-side storage to support offline transactions.
