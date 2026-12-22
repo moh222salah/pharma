@@ -181,10 +181,11 @@ export function Shell({
           </div>
         </header>
 
-        <header className="app-header sticky top-0 z-20 flex items-center gap-1.5 border-b border-line bg-bg/85 px-2.5 py-2 backdrop-blur lg:hidden">
+        <header className="app-header sticky top-0 z-20 flex items-center gap-1 border-b border-line bg-bg/85 px-2 py-2 backdrop-blur lg:hidden">
           <button className="btn-ghost btn-sm min-w-11 shrink-0" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
+          <Brand locale={locale} compact />
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
           <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
@@ -259,14 +260,17 @@ export function Shell({
 
 function Brand({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
   return (
-    <Link href={`/${locale}/today`} className="flex min-h-[44px] items-center gap-2.5">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-accent-ink shadow-sm">
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-      </span>
+    <Link href={`/${locale}/today`} aria-label={t(locale, "app")}
+          className={`flex min-h-[44px] items-center ${compact ? "min-w-11 justify-center px-1" : "gap-2.5"}`}>
+      {compact ? null : (
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-accent-ink shadow-sm">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </span>
+      )}
       <span className="leading-tight">
-        <span className="block text-sm font-semibold">{t(locale, "app")}</span>
+        <span className={`block font-semibold ${compact ? "text-[13px] tracking-tight" : "text-sm"}`}>{t(locale, "app")}</span>
         {!compact ? <span className="block text-[11px] text-muted">{t(locale, "app_tag")}</span> : null}
       </span>
     </Link>
