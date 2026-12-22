@@ -24,7 +24,8 @@ export function fmtDateTime(value: string | Date | null | undefined): string {
   const d = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(d.getTime())) return "—";
   const p = collect(stamp, d);
-  return `${p.year}-${p.month}-${p.day} ${p.hour === "24" ? "00" : p.hour}:${p.minute}`;
+  // Day first, the same order as every other date, and wrapped so RTL cannot flip it.
+  return `\u2066${p.day}/${p.month}/${p.year} ${p.hour === "24" ? "00" : p.hour}:${p.minute}\u2069`;
 }
 
 export function fmtDate(value: string | Date | null | undefined): string {

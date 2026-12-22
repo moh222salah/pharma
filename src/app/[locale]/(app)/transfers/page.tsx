@@ -19,7 +19,7 @@ export default async function TransfersPage({ params }: { params: Promise<{ loca
     `select b.id as batch_id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand,
             p.name_ar, p.sku
        from batches b join products p on p.id = b.product_id
-      where b.branch_id = $1::uuid and b.qty_on_hand > 0 and b.expiry_date >= current_date
+      where p.active and b.branch_id = $1::uuid and b.qty_on_hand > 0 and b.expiry_date >= current_date
       order by p.name_ar, b.expiry_date`,
     [fromBranch],
   );

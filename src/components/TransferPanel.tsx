@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { fmtDate } from "@/lib/dates";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -93,7 +94,7 @@ export function TransferPanel({
                 <tr key={b.batch_id}>
                   <td>{b.name_ar}</td>
                   <td className="font-mono text-xs">{b.batch_no}</td>
-                  <td className="text-xs text-muted">{b.expiry_date}</td>
+                  <td className="whitespace-nowrap text-xs text-muted">{fmtDate(b.expiry_date)}</td>
                   <td className="text-end tabular-nums">{b.qty_on_hand}</td>
                   <td className="text-end">
                     <input className="input w-20 py-1 text-end" inputMode="numeric" value={picked[b.batch_id] ?? ""}
@@ -152,7 +153,7 @@ export function TransferPanel({
                 {receiving.lines.map((l, i) => (
                   <tr key={l.id}>
                     <td>{l.name_ar}</td>
-                    <td className="font-mono text-xs">{l.batch_no} <span className="text-muted">{l.expiry_date}</span></td>
+                    <td className="font-mono text-xs">{l.batch_no} <span className="text-muted">{fmtDate(l.expiry_date)}</span></td>
                     <td className="text-end">
                       <input className="input w-20 py-1 text-end" inputMode="numeric" value={l.input}
                              onChange={(e) => {

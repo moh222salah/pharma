@@ -74,7 +74,28 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
   }
 
   return (
-    <div className="card overflow-x-auto">
+    <>
+    <div className="space-y-2 md:hidden" data-list="print">
+      {jobs.map((job) => (
+        <div key={job.id} className="card p-3" data-row>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-sm font-medium">{printKindLabel(locale, job.kind)}</div>
+              <div className="mt-0.5 text-[11px] text-muted" dir="ltr">{fmtDateTime(job.created_at)}</div>
+              <div className="text-[11px] text-muted">{job.branch_ar}</div>
+            </div>
+            <span className={job.status === "printed" ? "badge-ok" : job.status === "failed" ? "badge-bad" : "badge-warn"}>
+              {t(locale, `job_${job.status}` as any)}
+            </span>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <span className="font-mono text-[11px] text-muted">#{job.ref_id?.slice(0, 8) ?? "—"}</span>
+            <button className="btn-ghost btn-sm" onClick={() => { setReprintFor(job.id); setReason(""); }}>{t(locale, "reprint_action")}</button>
+          </div>
+        </div>
+      ))}
+    </div>
+    <div className="card hidden overflow-x-auto md:block">
       <table className="table min-w-[820px]">
         <thead>
           <tr>
@@ -85,7 +106,7 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
         <tbody>
           {jobs.map((job) => (
             <tr key={job.id}>
-              <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(job.created_at)}</td>
+              <td className="whitespace-nowrap text-xs text-muted" dir="ltr">{fmtDateTime(job.created_at)}</td>
               <td className="font-mono text-xs">
                 {printKindLabel(locale, job.kind)}
                 <span className="text-muted"> · {job.ref_id?.slice(0, 8) ?? "—"}</span>
@@ -124,5 +145,6 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
       </table>
       {msg ? <p className="p-3 text-sm text-accent">{msg}</p> : null}
     </div>
+    </>
   );
 }

@@ -58,6 +58,18 @@ await client.query(
        or name_ar like 'صنف باركود%' or name_ar like 'صنف تحقق%' or name_ar like 'صنف يوم%'`,
 );
 
+// Believable distributors, so the purchases screen does not read as test data.
+const suppliers = ["ابن سينا فارما", "المتحدة للأدوية", "فارما أوفرسيز", "الأهرام للأدوية"];
+for (const name of suppliers) {
+  await client.query(
+    `insert into suppliers (name) select $1 where not exists (select 1 from suppliers where name = $1)`,
+    [name],
+  );
+}
+
+// Suppliers created by the build's own checks are retired from the picker.
+await client.query(`update suppliers set active = false where name like 'مورد تحقق%' or name like 'Test supplier%'`);
+
 let made = 0;
 for (const [i, [nameAr, nameEn, sku, price, cost, monthsToExpiry]] of items.entries()) {
   const existing = await client.query(`select id from products where sku = $1`, [sku]);

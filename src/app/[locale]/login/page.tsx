@@ -26,11 +26,27 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
         <div className="text-xs text-accent-ink/50">EGP</div>
         <div aria-hidden className="pointer-events-none absolute -bottom-24 end-[-80px] h-72 w-72 rounded-full bg-accent-hover/30 blur-3xl" />
       </div>
-      <div className="flex items-center justify-center p-6">
+      <div className="flex flex-col items-center justify-center p-6">
         <div className="w-full max-w-sm">
+          {/* The brand carries the screen on a phone, where the panel is hidden. */}
+          <div className="mb-8 flex items-center gap-3 lg:hidden">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-accent text-accent-ink shadow-sm">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+            </span>
+            <div>
+              <div className="text-base font-semibold leading-tight">{t(safe, "app")}</div>
+              <div className="text-[11px] text-muted">{t(safe, "app_tag")}</div>
+            </div>
+          </div>
           <h2 className="h1 mb-1">{t(safe, "sign_in")}</h2>
           <p className="muted mb-6">{t(safe, "app_tag")}</p>
           <LoginForm locale={safe} />
+          <div className="mt-8 flex items-center justify-between text-xs text-muted">
+            <span>EGP</span>
+            <a className="btn-ghost btn-sm" href={safe === "ar" ? "/en/login" : "/ar/login"}>
+              {safe === "ar" ? "English" : "العربية"}
+            </a>
+          </div>
         </div>
       </div>
     </div>
