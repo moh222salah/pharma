@@ -4,8 +4,8 @@ import { fmtDateTime } from "@/lib/dates";
 import { q } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader, Empty } from "@/components/ui";
-import { egp } from "@/lib/money";
+import { PageHeader, Empty, Stat } from "@/components/ui";
+import { egp, num } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +24,45 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
     [branchId],
   );
 
+  // The day's own figures, from the same two sources the rows come from, so the strip
+  // and the list can never disagree about which branches they mean.
+  const day = (
+    await q<{ sales_total: string; receipts: number }>(
+      `select coalesce(sum(s.total),0)::text as sales_total, count(*)::int as receipts
+         from sales s join branches b on b.id = s.branch_id and not b.is_test
+        where s.created_at::date = current_date and s.status <> 'void'
+          and ($1::uuid is null or s.branch_id = $1::uuid)`,
+      [branchId],
+    )
+  )[0];
+  const dayReturns = (
+    await q<{ refunds: string; count: number }>(
+      `select coalesce(sum(r.total),0)::text as refunds, count(*)::int as count
+         from returns r join branches b on b.id = r.branch_id and not b.is_test
+        where r.created_at::date = current_date and ($1::uuid is null or r.branch_id = $1::uuid)`,
+      [branchId],
+    )
+  )[0];
+  const salesTotal = Number(day?.sales_total ?? 0);
+  const refundsTotal = Number(dayReturns?.refunds ?? 0);
+  const netTotal = Math.round((salesTotal - refundsTotal) * 100) / 100;
+  const listed = sales.reduce((sum: number, s: any) => sum + Number(s.total), 0);
+
   return (
     <>
       <PageHeader title={t(safe, "sales_title")} />
-            <ListTools target="sales" placeholder={t(safe, "search_placeholder")} locale={safe} />
+
+      <div className="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label={t(safe, "sales_title")} value={egp(salesTotal, safe)} hint={t(safe, "nav_today")} icon="sales" index={0} />
+        <Stat label={t(safe, "today_count")} value={String(day?.receipts ?? 0)} hint={t(safe, "nav_today")} index={1} />
+        <Stat label={t(safe, "refund_total")} value={egp(refundsTotal, safe)}
+              hint={`${t(safe, "returns_title")} ${num(dayReturns?.count ?? 0, safe)}`}
+              tone={refundsTotal > 0 ? "warn" : "default"} index={2} />
+        <Stat label={t(safe, "net_sales")} value={egp(netTotal, safe)}
+              hint={`${t(safe, "sales_title")} − ${t(safe, "refund_total")}`} tone="ok" index={3} />
+      </div>
+
+      <ListTools target="sales" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card overflow-hidden">
         {sales.length ? (
           <table data-table="sales" className="table">
@@ -60,6 +95,14 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={6} className="text-xs text-muted">
+                  {t(safe, "shown_total")} · {num(sales.length, safe)} {t(safe, "today_count")}
+                </td>
+                <td className="text-end font-semibold tabular-nums" data-testid="sales-listed-total">{egp(listed, safe)}</td>
+              </tr>
+            </tfoot>
           </table>
         ) : <div className="p-6"><Empty text={t(safe, "empty_checked")} /></div>}
       </div>
