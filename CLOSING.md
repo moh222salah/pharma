@@ -5,7 +5,7 @@
    FEFO, per-branch stock and prices, shifts and cash closing, returns, 80 mm receipts, server-side
    roles and an audit trail.
 2. **Where it runs.** https://pharma-phi-three.vercel.app — repository
-   https://github.com/moh222salah/pharma (private), branch `main`, commit `33537ef`. CI
+   https://github.com/moh222salah/pharma (private), branch `main`, commit `edf0251`. CI
    (`.github/workflows/ci.yml`: typecheck and build) is green on that commit.
 3. **Tests, all against the live deployment, all green on 33537ef.** 40 checks in nine files:
    phase 0 (8), sync (4), phase 2 (4), phase 3 (6, including the screen crawl that fails on a
