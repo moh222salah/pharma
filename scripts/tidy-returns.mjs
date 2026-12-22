@@ -65,6 +65,18 @@ const customers = await client.query(
 );
 console.log(`retired ${customers.rowCount} customers the checks created`);
 
+// The checks' own transfers: retired from the list, the rows kept.
+const moves = await client.query(
+  `update transfers t set voided_at = now(), void_reason = $1
+     from branches f, branches tt
+    where f.id = t.from_branch and tt.id = t.to_branch
+      and (not f.is_test or not tt.is_test)
+      and t.voided_at is null
+    returning t.id`,
+  [REASON],
+);
+console.log(`retired ${moves.rowCount} transfers the checks raised`);
+
 // The seeded accounts read as roles, not as build labels.
 const names = [
   ["admin@pharma.local", "مدير النظام"],

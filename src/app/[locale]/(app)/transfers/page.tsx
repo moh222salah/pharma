@@ -1,8 +1,9 @@
 import { q } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, Stat } from "@/components/ui";
 import { TransferPanel } from "@/components/TransferPanel";
+import { num } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
@@ -37,13 +38,26 @@ export default async function TransfersPage({
             (select coalesce(sum(l.qty),0)::int from transfer_lines l where l.transfer_id = t.id) as qty
        from transfers t join branches fb on fb.id = t.from_branch join branches tb on tb.id = t.to_branch
       where ($1::uuid is null or t.from_branch = $1::uuid or t.to_branch = $1::uuid)
+        and t.voided_at is null
       order by t.sent_at desc limit 40`,
     [user.role === "owner" ? null : user.branch_id],
   );
 
+  // What the list below adds up to, counted from the same rows it draws: how many are in
+  // flight, how many landed, and the discrepancies that need a person.
+  const inFlight = transfers.filter((t) => t.status === "sent").length;
+  const received = transfers.filter((t) => t.status === "received").length;
+  const gaps = transfers.filter((t) => Number(t.discrepancy ?? 0) !== 0).length;
+
   return (
     <>
       <PageHeader title={t(safe, "transfers_title")} subtitle={t(safe, "receive_transfer")} />
+      <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+        <Stat label={t(safe, "transfers_title")} value={num(transfers.length, safe)} hint={t(safe, "shown_total")} icon="stock" index={0} />
+        <Stat label={t(safe, "status_sent")} value={num(inFlight, safe)} tone={inFlight ? "warn" : "ok"} index={1} />
+        <Stat label={t(safe, "status_received")} value={num(received, safe)} tone="ok" index={2} />
+        <Stat label={t(safe, "discrepancy")} value={num(gaps, safe)} tone={gaps ? "bad" : "ok"} index={3} />
+      </div>
       <TransferPanel
         locale={safe}
         branches={branches}

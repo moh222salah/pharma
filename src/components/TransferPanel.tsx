@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
 type Batch = { batch_id: string; batch_no: string; expiry_date: string; qty_on_hand: number; name_ar: string; sku: string };
-type Transfer = { id: string; number: string; status: string; sent_at: string; from_ar: string; to_ar: string; qty: number; discrepancy: string | null };
+type Transfer = { id: string; number: string; status: string; sent_at: string; from_ar: string; to_ar: string; qty: number; discrepancy: string | null; notes?: string | null };
 
 export function TransferPanel({
   locale, branches, stock, transfers, defaultFrom, myBranch, isOwner,
@@ -122,7 +122,12 @@ export function TransferPanel({
           <tbody>
             {transfers.map((tr) => (
               <tr key={tr.id}>
-                <td className="font-mono text-xs">{tr.number}</td>
+                <td className="font-mono text-xs">
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    {tr.number}
+                    {tr.notes ? <span className="badge-muted font-sans">{t(locale, "demo_data")}</span> : null}
+                  </span>
+                </td>
                 <td>{tr.from_ar}</td>
                 <td>{tr.to_ar}</td>
                 <td className="text-end tabular-nums">{tr.qty}</td>

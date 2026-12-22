@@ -46,7 +46,7 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
               <tr>
                 <th>{t(safe, "name")}</th>
                 <th>{t(safe, "customer_phone")}</th>
-                <th className="text-end">{t(safe, "prescriptions")}</th>
+                <th className="text-end">{t(safe, "today_count")}</th>
                 <th className="text-end">{t(safe, "balance")}</th>
                 <th />
               </tr>

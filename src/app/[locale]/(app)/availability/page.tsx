@@ -1,8 +1,9 @@
 import { q } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, Stat } from "@/components/ui";
 import { AvailabilityPanel } from "@/components/AvailabilityPanel";
+import { num } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
@@ -64,9 +65,17 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
       limit 12`,
   );
 
+  const expiredHere = lowHere.reduce((n, p) => n + Number(p.expired ?? 0), 0);
+
   return (
     <>
       <PageHeader title={t(safe, "availability_title")} subtitle={t(safe, "availability_sub")} />
+      <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+        <Stat label={t(safe, "low_stock_list")} value={num(lowHere.length, safe)} tone={lowHere.length ? "warn" : "ok"} icon="availability" index={0} />
+        <Stat label={t(safe, "branch_expired")} value={num(expiredHere, safe)} tone={expiredHere ? "bad" : "ok"} index={1} />
+        <Stat label={t(safe, "branch")} value={num(branches.length, safe)} index={2} />
+        <Stat label={t(safe, "availability_title")} value={num(initial.length, safe)} hint={t(safe, "shown_total")} index={3} />
+      </div>
       <AvailabilityPanel
         locale={safe}
         branches={branches}
