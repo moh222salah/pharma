@@ -39,6 +39,19 @@ Arabic (RTL) first, English second, EGP. Live: **https://pharma-phi-three.vercel
 | Barcode scanner hardware integration | Not built (keyboard-wedge scanners work through the search field) |
 | Thermal printer driver (ESC/POS direct) | Not built; printing goes through the browser |
 
+## Egyptian pharmacy reference catalogue
+
+The Egyptian catalogue workspace is available to owner and branch-manager roles at /ar/catalog or /en/catalog after applying migrations and importing the reference dataset.
+
+- Apply migrations: npm run db:migrate
+- Import the pinned 27,617-record CC BY 4.0 reference dataset: npm run catalog:import
+- Search Arabic/English product names, active ingredients, manufacturers, categories and barcodes.
+- Reference records are not EDA-verified. Importing one creates a disabled product with no branch price, stock or batch.
+- Verify the exact product/pack and its EDA registration and dispensing classification before activation. Enter current supplier price and receive real batch/expiry data through the existing purchase workflow.
+- Dataset prices and uses are not used as live price or clinical advice.
+
+Research and provenance: docs/EGYPT_PHARMACY_CATALOG_REPORT.md
+
 ## Premium interface refresh
 
 The active UI refresh branch introduces a cohesive design system across the existing application screens:
