@@ -5,6 +5,7 @@ import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat, Empty, MoneyValue } from "@/components/ui";
 import { egp } from "@/lib/money";
+import { Icon } from "@/components/Icon";
 import { HourColumns, ShareBars } from "@/components/charts";
 
 export const dynamic = "force-dynamic";
@@ -86,14 +87,29 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     [branchId],
   );
 
+  const quick = ([
+    ["pos", "nav_pos"],
+    ["stock", "nav_stock"],
+    ["availability", "nav_availability"],
+    ["shifts", "nav_shifts"],
+  ] as const);
+
   return (
     <>
       <PageHeader title={t(safe, "today_title")} subtitle={t(safe, "demo_notice")} />
+      <nav className="mb-4 grid grid-cols-4 gap-2 sm:gap-3">
+        {quick.map(([href, key], i) => (
+          <Link key={href} href={`/${safe}/${href}`} className={`quick hue-${href} stagger-in`} style={{ "--i": i } as React.CSSProperties}>
+            <span className="quick-icon"><Icon name={href} className="h-6 w-6" /></span>
+            <span className="text-center text-[12px] font-semibold leading-tight sm:text-sm">{t(safe, key)}</span>
+          </Link>
+        ))}
+      </nav>
       <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <Stat index={0} label={t(safe, "today_sales")} value={<MoneyValue amount={totals?.total ?? 0} locale={safe} />} hint={notCashOrCard(safe, totals)} tone="ok" />
-        <Stat index={1} label={t(safe, "today_count")} value={Number(totals?.count ?? 0)} />
-        <Stat index={2} label={t(safe, "today_cash")} value={<MoneyValue amount={totals?.cash ?? 0} locale={safe} />} />
-        <Stat index={3} label={t(safe, "today_card")} value={<MoneyValue amount={totals?.card ?? 0} locale={safe} />} />
+        <Stat index={0} icon="reports" label={t(safe, "today_sales")} value={<MoneyValue amount={totals?.total ?? 0} locale={safe} />} hint={notCashOrCard(safe, totals)} tone="ok" />
+        <Stat index={1} icon="sales" label={t(safe, "today_count")} value={Number(totals?.count ?? 0)} />
+        <Stat index={2} icon="shifts" label={t(safe, "today_cash")} value={<MoneyValue amount={totals?.cash ?? 0} locale={safe} />} />
+        <Stat index={3} icon="pos" label={t(safe, "today_card")} value={<MoneyValue amount={totals?.card ?? 0} locale={safe} />} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">

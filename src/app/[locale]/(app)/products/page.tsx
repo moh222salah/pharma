@@ -1,3 +1,4 @@
+import { FormArt } from "@/components/FormArt";
 import { q } from "@/lib/db";
 import { ListTools } from "@/components/ListTools";
 import { requirePage } from "@/lib/guard";
@@ -49,8 +50,13 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
               {products.map((p) => (
                 <tr key={p.id} data-row>
                   <td>
-                    <div className="font-medium">{p.name_ar}</div>
-                    <div className="text-xs text-muted">{p.name_en}</div>
+                    <div className="flex items-center gap-3">
+                      <FormArt names={[p.name_en, p.name_ar]} />
+                      <div className="min-w-0">
+                        <div className="font-medium">{safe === "en" ? p.name_en : p.name_ar}</div>
+                        <div className="text-xs text-muted">{safe === "en" ? p.name_ar : p.name_en}</div>
+                      </div>
+                    </div>
                   </td>
                   <td className="font-mono text-xs">{p.sku}</td>
                   <td className="tabular-nums">{Number(p.tax_rate)}%</td>

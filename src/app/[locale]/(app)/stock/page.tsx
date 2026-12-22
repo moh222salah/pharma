@@ -1,3 +1,4 @@
+import { FormArt } from "@/components/FormArt";
 import Link from "next/link";
 import { q } from "@/lib/db";
 import { ListTools } from "@/components/ListTools";
@@ -83,8 +84,13 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
               {batches.map((b) => (
                 <tr key={b.id} data-row>
                   <td>
-                    <div className="font-medium leading-snug">{b.name_ar}</div>
-                    <div className="font-mono text-[11px] text-muted">{b.sku}</div>
+                    <div className="flex items-center gap-3">
+                      <FormArt names={[b.name_ar]} />
+                      <div className="min-w-0">
+                        <div className="font-medium leading-snug">{b.name_ar}</div>
+                        <div className="font-mono text-[11px] text-muted">{b.sku}</div>
+                      </div>
+                    </div>
                   </td>
                   <td className="font-mono text-xs">{b.batch_no}</td>
                   <td>
@@ -109,7 +115,8 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
         {batches.map((b) => (
           <div key={b.id} data-row className="card press-soft p-3">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
+              <FormArt names={[b.name_ar]} />
+              <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium leading-snug">{b.name_ar}</div>
                 <div className="mt-0.5 text-[11px] text-muted">{b.branch_ar}</div>
               </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { FormArt } from "./FormArt";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { fmtDate } from "@/lib/dates";
@@ -157,7 +158,8 @@ aria-label={t(locale, "availability_search")}             id="avail-q"
                     onClick={() => setOpenId(open ? null : it.id)}
                     aria-expanded={open}
                   >
-                    <span className="min-w-0">
+                    <FormArt names={[it.name_ar]} />
+                    <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{it.name_ar}</span>
                       <span className="block truncate text-xs text-muted" dir="ltr">{it.sku}</span>
                     </span>

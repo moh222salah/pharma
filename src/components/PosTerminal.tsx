@@ -1,5 +1,6 @@
 "use client";
 
+import { FormArt } from "./FormArt";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fmtDate } from "@/lib/dates";
 import { egp, round2 } from "@/lib/money";
@@ -407,6 +408,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   className={`tile press ${left <= 0 ? "tile-out" : near ? "tile-warn" : ""} group flex h-full flex-col justify-between rounded-xl border border-line bg-surface p-3 text-start hover:border-accent/40 hover:bg-accent-soft`}
                   style={{ minHeight: 92 }}
                 >
+                  <FormArt names={[p.name_en, p.name_ar]} className="tile-art mb-2 h-16 w-full" />
                   <span className="line-clamp-2 text-sm font-medium leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
                   <span className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-0.5 pt-2">
                     <span className="whitespace-nowrap text-[15px] font-bold tabular-nums tracking-tight">{egp(p.price, locale)}</span>

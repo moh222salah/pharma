@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Icon } from "./Icon";
 import { PageIcon } from "./PageIcon";
 import { CountUp } from "./Motion";
 
@@ -13,16 +14,27 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className="hero mb-5 flex flex-wrap items-center justify-between gap-3">
+      <HeroArt />
+      <div className="relative flex min-w-0 items-center gap-3">
         <PageIcon />
         <div className="min-w-0">
           <h1 className="h1">{title}</h1>
-          {subtitle ? <p className="muted mt-0.5">{subtitle}</p> : null}
+          {subtitle ? <p className="hero-sub mt-0.5 text-sm">{subtitle}</p> : null}
         </div>
       </div>
-      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className="hero-actions relative flex flex-wrap items-end gap-2">{actions}</div> : null}
     </div>
+  );
+}
+
+/** Capsules and crosses drifting behind a page title. */
+export function HeroArt() {
+  return (
+    <svg aria-hidden className="hero-art" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice">
+      <g className="drift-a" opacity=".22"><rect x="40" y="18" width="58" height="24" rx="12" fill="#fff" transform="rotate(-28 69 30)" /><circle cx="250" cy="86" r="17" fill="none" stroke="#fff" strokeWidth="7" /></g>
+      <g className="drift-b" opacity=".16" fill="#fff"><path d="M150 62h12V50h14v12h12v14h-12v12h-14V76h-12z" /><circle cx="292" cy="24" r="11" /><rect x="6" y="84" width="46" height="18" rx="9" transform="rotate(18 29 93)" /></g>
+    </svg>
   );
 }
 
@@ -48,12 +60,14 @@ export function Stat({
   hint,
   tone = "default",
   index,
+  icon,
 }: {
   label: string;
   value: ReactNode;
   hint?: string;
   tone?: "default" | "ok" | "warn" | "bad";
   index?: number;
+  icon?: string;
 }) {
   const ring =
     tone === "ok" ? "ring-accent/20" : tone === "warn" ? "ring-warn/25" : tone === "bad" ? "ring-danger/25" : "ring-line";
@@ -62,6 +76,7 @@ export function Stat({
       className={`card card-lift stat stat-${tone} stagger-in ring-1 ${ring} px-3 py-2.5 sm:card-pad`}
       style={index === undefined ? undefined : ({ "--i": index } as React.CSSProperties)}
     >
+      {icon ? <span className={`stat-icon hue-${icon}`} aria-hidden><Icon name={icon} className="h-5 w-5" /></span> : null}
       <div className="text-xs font-medium text-muted">{label}</div>
       {/* The value has to fit the card at 360 with a large amount, so the phone step is small
           and the text is allowed to shrink rather than run past the edge. */}
