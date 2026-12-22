@@ -98,16 +98,18 @@ export async function drain(channel: Channel, limit = 50): Promise<DrainResult> 
   );
   if (mode === "off") {
     const left = await one<{ n: number }>(
-      `select count(*)::int as n from integration_queue where channel = $1 and status = 'queued'`,
+      `select count(*)::int as n from integration_queue where channel = $1 and status in ('queued','failed')`,
       [channel],
     );
     await q(`update integration_runs set finished_at = now(), note = 'adapter_off' where id = $1`, [run!.id]);
     return { channel, mode, sent: 0, failed: 0, remaining: left?.n ?? 0 };
   }
 
+  // A document that already failed is retried in its original place, so the authority still
+  // receives the documents in issue order even after an outage.
   const rows = await q<any>(
-    `select id, payload from integration_queue
-      where channel = $1 and status = 'queued'
+    `select id, payload, status from integration_queue
+      where channel = $1 and status in ('queued','failed')
       order by created_at, id limit $2`,
     [channel, limit],
   );
@@ -124,15 +126,16 @@ export async function drain(channel: Channel, limit = 50): Promise<DrainResult> 
       );
     } else {
       failed += 1;
+      // Attempted and refused: that is failed, with the reason, not still waiting.
       await q(
-        `update integration_queue set attempts = attempts + 1, last_error = $2 where id = $1`,
+        `update integration_queue set status = 'failed', attempts = attempts + 1, last_error = $2 where id = $1`,
         [row.id, result.error],
       );
     }
   }
   await q(`update integration_runs set finished_at = now(), sent = $2, failed = $3 where id = $1`, [run!.id, sent, failed]);
   const left = await one<{ n: number }>(
-    `select count(*)::int as n from integration_queue where channel = $1 and status = 'queued'`,
+    `select count(*)::int as n from integration_queue where channel = $1 and status in ('queued','failed')`,
     [channel],
   );
   return { channel, mode, sent, failed, remaining: left?.n ?? 0 };

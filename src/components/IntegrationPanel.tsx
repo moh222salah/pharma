@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { fmtDate, fmtDateTime, fmtTime } from "@/lib/dates";
+import { fmtDateTime } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
@@ -104,42 +104,66 @@ export function IntegrationPanel({ locale, initial, canManage }: { locale: Local
               <p className="mt-2 text-[11px] text-muted">
                 {t(locale, "integration_last_run")}: <span dir="ltr">{fmtDateTime(c.lastRun.started_at)}</span>
                 {" · "}{c.lastRun.sent} {t(locale, "integration_sent")} · {c.lastRun.failed} {t(locale, "integration_failed")}
+                {" "}({t(locale, "integration_this_run")})
                 {c.lastRun.note ? ` · ${t(locale, "integration_adapter_off")}` : ""}
               </p>
             ) : null}
 
             {c.latest.length ? (
-              <div className="mt-3 overflow-x-auto">
-                <table className="table min-w-[420px]">
-                  <thead>
-                    <tr>
-                      <th>{t(locale, "invoice")}</th>
-                      <th>{t(locale, "status")}</th>
-                      <th>{t(locale, "integration_reference")}</th>
-                      <th>{t(locale, "when")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {c.latest.map((r) => (
-                      <tr key={r.id}>
-                        <td className="tabular-nums" dir="ltr">{r.serial_no ? `#${r.serial_no}` : "—"}</td>
-                        <td>
-                          <span className={r.status === "sent" ? "badge-ok" : r.last_error ? "badge-bad" : "badge-warn"}>
-                            {t(locale, `integration_status_${r.status}` as any)}
-                          </span>
-                          {r.last_error ? (
-                            <span className="mt-1 block text-[11px] text-muted">
-                              {t(locale, `integration_err_${r.last_error}` as any) || r.last_error}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="whitespace-nowrap font-mono text-[11px]" dir="ltr">{r.external_id ?? "—"}</td>
-                        <td className="whitespace-nowrap text-xs text-muted"><span dir="ltr">{fmtDate(r.sent_at ?? r.created_at)}</span> <span dir="ltr" className="tabular-nums">{fmtTime(r.sent_at ?? r.created_at)}</span></td>
+              <>
+                {/* Phone: one block per document, so nothing is clipped. */}
+                <ul className="mt-3 divide-y divide-line md:hidden">
+                  {c.latest.map((r) => (
+                    <li key={r.id} className="py-2.5" data-testid={`integration-row-${r.id}`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="tabular-nums" dir="ltr">{r.serial_no ? `#${r.serial_no}` : "—"}</span>
+                        <span className={r.status === "sent" ? "badge-ok" : r.status === "failed" ? "badge-bad" : "badge-warn"}>
+                          {t(locale, `integration_status_${r.status}` as any)}
+                        </span>
+                      </div>
+                      {r.last_error ? (
+                        <div className="mt-1 text-xs text-danger">{t(locale, `integration_err_${r.last_error}` as any) || r.last_error}</div>
+                      ) : null}
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 text-[11px] text-muted">
+                        <span dir="ltr" className="font-mono">{r.external_id ?? "—"}</span>
+                        <span dir="ltr">{fmtDateTime(r.sent_at ?? r.created_at)}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-3 hidden overflow-x-auto md:block">
+                  <table className="table min-w-[520px]">
+                    <thead>
+                      <tr>
+                        <th>{t(locale, "invoice")}</th>
+                        <th>{t(locale, "status")}</th>
+                        <th>{t(locale, "integration_reference")}</th>
+                        <th>{t(locale, "when")}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {c.latest.map((r) => (
+                        <tr key={r.id}>
+                          <td className="tabular-nums" dir="ltr">{r.serial_no ? `#${r.serial_no}` : "—"}</td>
+                          <td>
+                            <span className={r.status === "sent" ? "badge-ok" : r.status === "failed" ? "badge-bad" : "badge-warn"}>
+                              {t(locale, `integration_status_${r.status}` as any)}
+                            </span>
+                            {r.last_error ? (
+                              <span className="mt-1 block text-[11px] text-muted">
+                                {t(locale, `integration_err_${r.last_error}` as any) || r.last_error}
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="whitespace-nowrap font-mono text-[11px]" dir="ltr">{r.external_id ?? "—"}</td>
+                          <td className="whitespace-nowrap text-xs text-muted" dir="ltr">{fmtDateTime(r.sent_at ?? r.created_at)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             ) : <p className="mt-3 text-sm text-muted">{t(locale, "empty_checked")}</p>}
           </section>
         );

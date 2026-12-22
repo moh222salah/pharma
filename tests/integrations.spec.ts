@@ -68,7 +68,9 @@ test.describe("phase 5: integrations and compliance", () => {
     await mode(page, "tracking", "off");
 
     const before = await (await page.request.get(`${BASE}/api/integrations`)).json();
-    const queuedBefore = before.channels.find((c: any) => c.channel === "einvoice").queued;
+    const einvoiceBefore = before.channels.find((c: any) => c.channel === "einvoice");
+    // Documents that have not reached the authority: never attempted, plus attempted and refused.
+    const pendingBefore = einvoiceBefore.queued + einvoiceBefore.failed;
 
     await sell(page, seed);
     await sell(page, seed);
@@ -82,13 +84,13 @@ test.describe("phase 5: integrations and compliance", () => {
 
     const after = await (await page.request.get(`${BASE}/api/integrations`)).json();
     const einvoice = after.channels.find((c: any) => c.channel === "einvoice");
-    expect(einvoice.queued, "both invoices are waiting, not lost").toBe(queuedBefore + 2);
+    expect(einvoice.queued + einvoice.failed, "both invoices are still pending, not lost").toBe(pendingBefore + 2);
     expect(einvoice.mode).toBe("off");
 
     // Draining an adapter that is off sends nothing and says so.
     const off = await drain(page, "einvoice");
     expect(off.result.sent).toBe(0);
-    expect(off.result.remaining).toBe(queuedBefore + 2);
+    expect(off.result.remaining).toBe(pendingBefore + 2);
   });
 
   test("turning the adapter on sends what queued, oldest first", async ({ page }) => {
@@ -123,8 +125,10 @@ test.describe("phase 5: integrations and compliance", () => {
 
     const state = await (await page.request.get(`${BASE}/api/integrations`)).json();
     const channel = state.channels.find((c: any) => c.channel === "einvoice");
-    const row = channel.latest.find((r: any) => r.status === "queued" && r.last_error === "missing_config");
-    expect(row, "the document is still waiting with the reason").toBeTruthy();
+    // Attempted and refused is a failed document with a reason, never a waiting one.
+    const row = channel.latest.find((r: any) => r.status === "failed" && r.last_error === "missing_config");
+    expect(row, "the document is marked failed with the reason").toBeTruthy();
+    expect(channel.failed, "the failed counter counts it").toBeGreaterThan(0);
     await mode(page, "einvoice", "off");
   });
 
