@@ -72,20 +72,36 @@ const moves = await client.query(
     where f.id = t.from_branch and tt.id = t.to_branch
       and (not f.is_test or not tt.is_test)
       and t.voided_at is null
+      -- a transfer raised to show the screen is demo data, not an artifact
+      and coalesce(t.notes, '') not like 'تحويل تجريبي%'
     returning t.id`,
   [REASON],
 );
 console.log(`retired ${moves.rowCount} transfers the checks raised`);
 
+// The accounts the build and its checks created: retired from the staff list, their
+// sales and shifts kept. The ones that exist to show the screens stay, marked as demo.
+const retiredUsers = await client.query(
+  `update users set voided_at = now(), void_reason = $1
+    where voided_at is null and (
+      email in ('qa.owner@pharma.local', 'qa.cashier@pharma.local',
+                'verify.owner@pharma.local', 'cashier.test@pharma.local')
+      or name like 'Test %' or name like 'حساب تحقق%')
+    returning email`,
+  [REASON],
+);
+console.log(`retired ${retiredUsers.rowCount} staff accounts the checks created`);
+
 // The seeded accounts read as roles, not as build labels.
-const names = [
-  ["admin@pharma.local", "مدير النظام"],
-  ["p0.owner@pharma.local", "مدير الصيدلية"],
-  ["p0.cashier@pharma.local", "كاشير الفرع"],
-  ["cashier.test@pharma.local", "سارة"],
+// The accounts that stay are the demonstration pharmacy's staff: plausible names, their
+// logins untouched, and the demo marker on the row so nobody mistakes them for real people.
+const staff = [
+  ["admin@pharma.local", "أحمد فتحي"],
+  ["p0.owner@pharma.local", "محمد عبد العال"],
+  ["p0.cashier@pharma.local", "هدى مصطفى"],
 ];
-for (const [email, name] of names) {
-  await client.query(`update users set name = $2 where email = $1 and name <> $2`, [email, name]);
+for (const [email, name] of staff) {
+  await client.query(`update users set name = $2, demo = true where email = $1`, [email, name]);
 }
 await client.query(`update users set active = false where email = 'verify.owner@pharma.local'`);
 console.log("seeded accounts named");

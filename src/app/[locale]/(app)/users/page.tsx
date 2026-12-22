@@ -13,8 +13,9 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
   const safe: Locale = isLocale(locale) ? locale : "ar";
   await requirePage(safe, "users.manage");
   const users = await q<any>(
-    `select u.id, u.email, u.name, u.role, u.active, b.name_ar as branch_ar
-       from users u left join branches b on b.id = u.branch_id order by u.created_at`,
+    `select u.id, u.email, u.name, u.role, u.active, u.demo, b.name_ar as branch_ar
+       from users u left join branches b on b.id = u.branch_id
+      where u.voided_at is null order by u.created_at`,
   );
   const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active and not is_test order by code`);
 
@@ -37,7 +38,12 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
           <tbody>
             {users.map((u) => (
               <tr key={u.id} data-row>
-                <td>{u.name}</td>
+                <td>
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    {u.name}
+                    {u.demo ? <span className="badge-muted">{t(safe, "demo_data")}</span> : null}
+                  </span>
+                </td>
                 <td className="font-mono text-xs" dir="ltr">{u.email}</td>
                 <td><span className="badge-muted">{t(safe, `role_${u.role}` as any)}</span></td>
                 <td className="text-muted">{u.branch_ar ?? "—"}</td>
@@ -53,7 +59,10 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
           <div key={u.id} className="card press-soft p-3" data-row>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-sm font-medium">{u.name}</div>
+                <div className="flex flex-wrap items-center gap-1 text-sm font-medium">
+                  {u.name}
+                  {u.demo ? <span className="badge-muted">{t(safe, "demo_data")}</span> : null}
+                </div>
                 <div className="mt-0.5 truncate font-mono text-[11px] text-muted" dir="ltr">{u.email}</div>
                 <div className="mt-0.5 text-[11px] text-muted">{u.branch_ar ?? "—"}</div>
               </div>
