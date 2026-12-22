@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { methodLabel } from "@/lib/labels";
 import { fmtDateTime } from "@/lib/dates";
 import { notFound } from "next/navigation";
 import { one, q } from "@/lib/db";
@@ -57,7 +58,7 @@ export default async function ReceiptPage({
         {Number(sale.discount) > 0 ? <Row label={t(safe, "discount")} value={egp(-sale.discount, "ar")} /> : null}
         <Row label={t(safe, "tax")} value={egp(sale.tax_total, "ar")} />
         <div className="mt-1 flex justify-between text-sm font-bold"><span>{t(safe, "total")}</span><span>{egp(sale.total, "ar")}</span></div>
-        {payments.map((p, i) => <Row key={i} label={p.method} value={egp(p.amount, "ar")} />)}
+        {payments.map((p, i) => <Row key={i} label={methodLabel("ar", p.method)} value={egp(p.amount, "ar")} />)}
         <Row label={t(safe, "change_due")} value={egp(sale.change_due, "ar")} />
         <div className="my-2 border-t border-dashed border-black/30" />
         <div className="text-center text-[10px]">شكراً لتعاملكم معنا</div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { printKindLabel } from "@/lib/labels";
 import { fmtDateTime } from "@/lib/dates";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
@@ -67,7 +68,7 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
           payload, reason: reason.trim(),
         }),
       });
-      if (res.ok) { setMsg(t(locale, "reprint") + " ✓"); setReprintFor(null); setReason(""); router.refresh(); }
+      if (res.ok) { setMsg(t(locale, "reprint_action") + " ✓"); setReprintFor(null); setReason(""); router.refresh(); }
       else setMsg(t(locale, "error_generic"));
     } finally { setBusy(false); }
   }
@@ -86,7 +87,7 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
             <tr key={job.id}>
               <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(job.created_at)}</td>
               <td className="font-mono text-xs">
-                {job.kind}
+                {printKindLabel(locale, job.kind)}
                 <span className="text-muted"> · {job.ref_id?.slice(0, 8) ?? "—"}</span>
                 {job.reason ? <span className="block text-[11px] text-warn">{job.reason}</span> : null}
               </td>
@@ -107,13 +108,13 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
                       <button className="btn-ghost btn-sm" onClick={() => mark(job, "fail")} disabled={busy}>{t(locale, "mark_failed")}</button>
                     </>
                   ) : (
-                    <button className="btn-ghost btn-sm" onClick={() => { setReprintFor(job.id); setReason(""); }}>{t(locale, "reprint")}</button>
+                    <button className="btn-ghost btn-sm" onClick={() => { setReprintFor(job.id); setReason(""); }}>{t(locale, "reprint_action")}</button>
                   )}
                 </div>
                 {reprintFor === job.id ? (
                   <div className="mt-1 flex justify-end gap-1">
                     <input className="input w-40 py-1 text-xs" placeholder={t(locale, "reprint_reason")} value={reason} onChange={(e) => setReason(e.target.value)} />
-                    <button className="btn-primary btn-sm" onClick={() => reprint(job)} disabled={busy}>{t(locale, "reprint")}</button>
+                    <button className="btn-primary btn-sm" onClick={() => reprint(job)} disabled={busy}>{t(locale, "reprint_action")}</button>
                   </div>
                 ) : null}
               </td>

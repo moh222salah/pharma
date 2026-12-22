@@ -32,6 +32,16 @@ export function fmtDate(value: string | Date | null | undefined): string {
   const d = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(d.getTime())) return "—";
   const p = collect(day, d);
+  // Day first, the way a date is read here, in both languages.
+  return `${p.day}/${p.month}/${p.year}`;
+}
+
+/** The value a date input submits: ISO, whatever the screen shows. */
+export function isoDate(value: string | Date | null | undefined): string {
+  if (!value) return "";
+  const d = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(d.getTime())) return "";
+  const p = collect(day, d);
   return `${p.year}-${p.month}-${p.day}`;
 }
 

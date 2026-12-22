@@ -1,4 +1,7 @@
 import { q } from "@/lib/db";
+import { fmtDate } from "@/lib/dates";
+import { DateField } from "@/components/DateField";
+import { methodLabel } from "@/lib/labels";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty, Stat } from "@/components/ui";
@@ -69,11 +72,11 @@ export default async function ReportsPage({
     <>
       <PageHeader
         title={t(safe, "reports_title")}
-        subtitle={`${t(safe, "date_from")} ${from} · ${t(safe, "date_to")} ${to}`}
+        subtitle={`${t(safe, "date_from")} ${fmtDate(from)} · ${t(safe, "date_to")} ${fmtDate(to)}`}
         actions={
           <form className="flex flex-wrap items-end gap-2">
-            <div><label className="label">{t(safe, "date_from")}</label><input className="input w-[9.5rem]" type="date" name="from" defaultValue={from} /></div>
-            <div><label className="label">{t(safe, "date_to")}</label><input className="input w-[9.5rem]" type="date" name="to" defaultValue={to} /></div>
+            <div className="w-[10.5rem]"><DateField name="from" defaultValue={from} label={t(safe, "date_from")} locale={safe} /></div>
+            <div className="w-[10.5rem]"><DateField name="to" defaultValue={to} label={t(safe, "date_to")} locale={safe} /></div>
             <button className="btn-ghost">{t(safe, "save")}</button>
           </form>
         }
@@ -98,7 +101,7 @@ export default async function ReportsPage({
           {byPayment.length ? (
             <ul className="space-y-1.5 text-sm">
               {byPayment.map((p) => (
-                <li key={p.method} className="flex justify-between"><span>{p.method}</span><span className="tabular-nums">{egp(p.amount, safe)}</span></li>
+                <li key={p.method} className="flex justify-between"><span>{methodLabel(safe, p.method)}</span><span className="tabular-nums">{egp(p.amount, safe)}</span></li>
               ))}
             </ul>
           ) : <Empty text={t(safe, "no_data")} />}

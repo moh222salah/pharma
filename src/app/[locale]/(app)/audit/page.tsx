@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { actionLabel, anyLabel, roleLabel } from "@/lib/labels";
 import { FilterBox } from "@/components/FilterBox";
 import { fmtDateTime } from "@/lib/dates";
 import { requirePage } from "@/lib/guard";
@@ -28,9 +29,9 @@ export default async function AuditPage({ params }: { params: Promise<{ locale: 
                 <tr key={i} data-row>
                   <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(r.created_at)}</td>
                   <td>{r.actor_name}</td>
-                  <td className="text-xs text-muted">{r.role ?? "—"}</td>
-                  <td className="font-mono text-xs">{r.action}</td>
-                  <td className="text-xs text-muted">{r.summary}</td>
+                  <td className="text-xs text-muted">{r.role ? roleLabel(safe, r.role) : "—"}</td>
+                  <td className="text-xs">{actionLabel(safe, r.action)}</td>
+                  <td className="text-xs text-muted">{anyLabel(safe, r.summary)}</td>
                 </tr>
               ))}
             </tbody>
