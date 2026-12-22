@@ -22,7 +22,7 @@ export default async function PosPage({ params }: { params: Promise<{ locale: st
   return (
     <>
       <RegisterSW />
-      <PageHeader title={t(safe, "nav_pos")} subtitle={t(safe, "fefo_note")} />
+      <PageHeader title={t(safe, "nav_pos")} subtitle={t(safe, "fefo_note")} variant="plain" />
       <PosTerminal locale={safe} cashierName={user.name} branchId={branchId} />
     </>
   );

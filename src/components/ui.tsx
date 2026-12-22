@@ -8,11 +8,25 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  variant = "hero",
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
+  /** "plain" is for a working screen: the title stays, the banner does not eat the shelf. */
+  variant?: "hero" | "plain";
 }) {
+  if (variant === "plain") {
+    return (
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="h1">{title}</h1>
+          {subtitle ? <p className="mt-0.5 text-xs text-muted">{subtitle}</p> : null}
+        </div>
+        {actions ? <div className="flex flex-wrap items-end gap-2">{actions}</div> : null}
+      </div>
+    );
+  }
   return (
     <div className="hero mb-5 flex flex-wrap items-center justify-between gap-3">
       <HeroArt />
