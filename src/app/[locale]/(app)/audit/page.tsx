@@ -36,7 +36,7 @@ export default async function AuditPage({ params }: { params: Promise<{ locale: 
                   </td>
                   <td className="text-xs text-muted">
                     <details>
-                      <summary className="cursor-pointer text-[11px]">{t(safe, "conflict_details")}</summary>
+                      <summary className="cursor-pointer text-[11px]">{t(safe, "details_full")}</summary>
                       <div className="mt-1 space-y-0.5 break-all">{anyLabel(safe, r.summary)}</div>
                     </details>
                   </td>

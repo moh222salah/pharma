@@ -135,7 +135,7 @@ export default async function ReportsPage({
                   <div className="text-sm">{said.headline}</div>
                   <div className="mt-1 text-xs text-muted">{said.action}</div>
                   <details className="mt-1.5">
-                    <summary className="cursor-pointer text-[11px] text-muted">{t(safe, "conflict_details")}</summary>
+                    <summary className="cursor-pointer text-[11px] text-muted">{t(safe, "details_full")}</summary>
                     <div className="mt-1 space-y-0.5 font-mono text-[11px] text-muted">
                       <div>{t(safe, "conflict_when")}: {fmtDateTime(c.created_at)}</div>
                       <div>{t(safe, "invoice")}: {c.client_id.slice(0, 8)}</div>
