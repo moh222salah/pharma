@@ -11,7 +11,7 @@
 - POS receipt preview, HTML print, and raster print now use the selected language's receipt header, footer, and branch name.
 - Print-queue branch labels now respect Arabic or English.
 - Purchase and transfer receiving dialogs display product names in the active locale using existing bilingual product fields.
-- No changes to sale calculations, stock movement behavior, printing payload formats, schema, or API contracts.
+- Additive `name_en` fields were included in purchase/transfer detail read responses for bilingual dialogs; request payloads, sale calculations, stock movement behavior, printing payload formats, and schema remain unchanged.
 
 ## 1.3.0-alpha.5 — Bilingual operational registers
 
