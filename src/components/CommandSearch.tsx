@@ -44,7 +44,7 @@ export function CommandSearch({ locale, items }: { locale: Locale; items: { href
               </button>
             </li>
           ))}
-          {!results.length ? <li className="px-3 py-6 text-center text-sm text-muted">{t(locale, "no_data")}</li> : null}
+          {!results.length ? <li className="px-3 py-6 text-center text-sm text-muted">{t(locale, "empty_checked")}</li> : null}
         </ul>
       </div>
     </div>

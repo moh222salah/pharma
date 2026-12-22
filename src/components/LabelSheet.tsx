@@ -28,7 +28,7 @@ export function LabelSheet({ locale, labels }: { locale: Locale; labels: Label[]
     return Array.from({ length: Math.min(Math.max(count, 1), 60) }, () => ({ ...chosen, svg }));
   }, [chosen, count]);
 
-  if (!labels.length) return <p className="muted">{key("no_data")}</p>;
+  if (!labels.length) return <p className="muted">{key("empty_checked")}</p>;
 
   return (
     <div className="space-y-4">

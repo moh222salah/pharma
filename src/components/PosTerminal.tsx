@@ -169,7 +169,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   function scanIntoCart(code: string): boolean {
     if (!catalog) return false;
     const product = catalog.products.find((p) => (p.barcode ?? "") === code || p.sku === code);
-    if (!product) { setToast(`${key("no_data")} — ${code}`); return false; }
+    if (!product) { setToast(`${key("item_not_found")} — ${code}`); return false; }
     addToCart(product);
     return true;
   }
@@ -419,7 +419,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 </button>
               );
             })}
-            {!filtered.length ? <div className="col-span-full"><div className="muted">{key("no_data")}</div></div> : null}
+            {!filtered.length ? <div className="col-span-full"><div className="muted">{key("empty_checked")}</div></div> : null}
           </div>
         </div>
       </section>

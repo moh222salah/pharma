@@ -101,7 +101,7 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
               ))}
             </tbody>
           </table>
-        ) : <div className="p-6"><Empty text={t(safe, "no_data")} /></div>}
+        ) : <div className="p-6"><Empty text={t(safe, "empty_checked")} /></div>}
       </div>
 
       {/* On a phone the row leads with the item, the quantity and the price. */}

@@ -116,7 +116,7 @@ export default async function ReportsPage({
                 <li key={p.method} className="flex justify-between"><span>{methodLabel(safe, p.method)}</span><span className="tabular-nums">{egp(p.amount, safe)}</span></li>
               ))}
             </ul>
-          ) : <Empty text={t(safe, "no_data")} />}
+          ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
         <section className="card card-pad">
           <h2 className="h2 mb-2">{t(safe, "top_products")}</h2>
@@ -126,7 +126,7 @@ export default async function ReportsPage({
                 <li key={i} className="flex justify-between"><span className="truncate">{p.name_ar}</span><span className="tabular-nums text-muted">{p.qty} · {egp(p.total, safe)}</span></li>
               ))}
             </ul>
-          ) : <Empty text={t(safe, "no_data")} />}
+          ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
       </div>
 

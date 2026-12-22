@@ -64,7 +64,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
               ))}
             </tbody>
           </table>
-        ) : <div className="p-6"><Empty text={t(safe, "no_data")} /></div>}
+        ) : <div className="p-6"><Empty text={t(safe, "empty_checked")} /></div>}
       </div>
     </>
   );

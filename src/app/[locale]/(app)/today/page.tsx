@@ -82,7 +82,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 ))}
               </tbody>
             </table>
-          ) : <Empty text={t(safe, "no_data")} />}
+          ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
 
         <div className="space-y-4">
@@ -99,7 +99,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                   </li>
                 ))}
               </ul>
-            ) : <Empty text={t(safe, "no_data")} />}
+            ) : <Empty text={t(safe, "empty_checked")} />}
           </section>
 
           <section className="card card-pad">
@@ -113,7 +113,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                   </li>
                 ))}
               </ul>
-            ) : <Empty text={t(safe, "no_data")} />}
+            ) : <Empty text={t(safe, "empty_checked")} />}
           </section>
         </div>
       </div>

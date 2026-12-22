@@ -201,7 +201,7 @@ export function AvailabilityPanel({
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-muted">{t(locale, "no_data")}</p>}
+          ) : <p className="text-sm text-muted">{t(locale, "low_stock_empty")}</p>}
         </section>
       </aside>
     </div>
