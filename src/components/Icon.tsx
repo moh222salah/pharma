@@ -1,4 +1,6 @@
 const PATHS: Record<string, string> = {
+  globe: "M12 22a10 10 0 100-20 10 10 0 000 20z M2 12h20 M12 2a15 15 0 010 20 M12 2a15 15 0 000 20",
+  bell: "M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4",
   today: "M3 12h4l2 6 4-14 2 8h4",
   pos: "M4 7h16v10H4z M4 11h16 M8 7V5h8v2",
   sales: "M6 3h9l3 3v15H6z M9 8h6 M9 12h6 M9 16h4",
