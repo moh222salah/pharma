@@ -117,3 +117,15 @@ html.dark {
   .receipt { width: 80mm; margin: 0 auto; font-family: ui-monospace, "Courier New", monospace; font-size: 11px; }
   @page { size: 80mm auto; margin: 4mm; }
 }
+
+/* Theme bridge for legacy utility classes used by existing screens. */
+html.dark [class*="bg-white"] { background-color: var(--surface-solid); }
+html.dark [class*="bg-sand"] { background-color: var(--app-bg); }
+html.dark [class*="text-ink"] { color: var(--ink); }
+html.dark [class*="border-black"] { border-color: var(--line); }
+html.dark .nav-link { color: var(--muted); }
+html.dark .nav-link-active { color: var(--brand-strong); background: var(--brand-soft); }
+html.dark .badge-ok { color: #83e0bd; background: rgba(16,145,107,.18); }
+html.dark .badge-warn { color: #f0c878; background: rgba(194,138,40,.18); }
+html.dark .badge-bad { color: #ff9aa8; background: rgba(209,79,98,.18); }
+html.dark .badge-muted { color: var(--muted); background: var(--surface-soft); }
