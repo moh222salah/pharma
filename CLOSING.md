@@ -5,13 +5,13 @@
    FEFO, per-branch stock and prices, shifts and cash closing, returns, 80 mm receipts, server-side
    roles and an audit trail.
 2. **Where it runs.** https://pharma-phi-three.vercel.app — repository
-   https://github.com/moh222salah/pharma (private), branch `main`, commit `HEAD` at the time of
-   writing: see the last line of this file.
-3. **Tests, all against the live deployment.** 40 automated checks: phase 0 (8), the offline
-   survival day (1), sync (4), phase 2 (4), phase 3 (6), i18n and labels (5), chaos (6),
-   integrations (4), links and dead buttons, the demo day, and a screen crawl that now fails on a
-   server error as well as on a broken link. `TEST-REPORT.md` has the detail and what is not
-   covered.
+   https://github.com/moh222salah/pharma (private), branch `main`, commit `33537ef`. CI
+   (`.github/workflows/ci.yml`: typecheck and build) is green on that commit.
+3. **Tests, all against the live deployment, all green on 33537ef.** 40 checks in nine files:
+   phase 0 (8), sync (4), phase 2 (4), phase 3 (6, including the screen crawl that fails on a
+   server error as well as on a broken link), i18n and labels (5), chaos (6), integrations (4),
+   the demo day (1), the offline survival day (1), and the dead-link walk (1). `TEST-REPORT.md`
+   has the detail and what is not covered.
 4. **Measured on the production build at 390 px, 4G, 4× CPU.** Dashboard LCP 436 ms, CLS 0;
    till LCP 704 ms, CLS 0.00014; a tap on the till resolves in about 15 ms. No horizontal scroll
    at 360/390/768/1440 on any screen; no control under 44 px; zero console errors; accessibility
