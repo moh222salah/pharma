@@ -210,7 +210,7 @@ export function PurchasePanel({
           </div>
         ) : null}
         <table className="table min-w-[720px]">
-          <thead><tr><th>{t(locale, "invoice")}</th><th>{t(locale, "supplier")}</th><th>{t(locale, "branch")}</th><th className="text-end">{t(locale, "order_qty")}</th><th className="text-end">{t(locale, "received_qty")}</th><th>{t(locale, "status")}</th><th /></tr></thead>
+          <thead><tr><th>{t(locale, "invoice")}</th><th>{t(locale, "supplier")}</th><th>{t(locale, "branch")}</th><th className="text-end">{t(locale, "order_qty")}</th><th className="text-end">{t(locale, "received_qty")}</th><th>{t(locale, "status")}</th><th>{t(locale, "action")}</th></tr></thead>
           <tbody>
             {purchases.map((p) => (
               <tr key={p.id}>

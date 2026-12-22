@@ -297,6 +297,8 @@ const ar = {
   // sales
   sales_title: "المبيعات",
   invoice: "فاتورة",
+  invoices_plural: "فواتير",
+  debtors_hint: "عملاء عليهم ذمم",
   cashier: "الكاشير",
   cash_expense: "مصروف نقدي",
   cash_saved: "اتسجل المصروف على الجهاز",
@@ -665,6 +667,8 @@ const en: typeof ar = {
   stock_by_branch: "Stock by branch",
   sales_title: "Sales",
   invoice: "Receipt",
+  invoices_plural: "invoices",
+  debtors_hint: "Customers with a balance",
   cashier: "Cashier",
   cash_expense: "Cash expense",
   cash_saved: "Expense recorded on the device",

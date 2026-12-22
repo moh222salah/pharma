@@ -57,7 +57,11 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const hours = Array.from({ length: last - first + 1 }, (_, i) => {
     const hour = first + i;
     const row = hourly.find((h) => h.hour === hour);
-    return { hour, value: Number(row?.total ?? 0), title: `${hour}:00 · ${egp(row?.total ?? 0, safe)} · ${row?.count ?? 0}` };
+    return {
+      hour, value: Number(row?.total ?? 0), count: Number(row?.count ?? 0),
+      amountText: egp(row?.total ?? 0, safe),
+      title: `${hour}:00 · ${egp(row?.total ?? 0, safe)} · ${row?.count ?? 0}`,
+    };
   });
   const other = Math.max(0, Number(totals?.total ?? 0) - Number(totals?.cash ?? 0) - Number(totals?.card ?? 0));
 
@@ -198,6 +202,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             <HourColumns
               rows={hours}
               peakLabel={t(safe, "peak_hour")}
+              invoicesLabel={t(safe, "invoices_plural")}
               peakText={`${hours.reduce((a, b) => (b.value > a.value ? b : a), hours[0]).hour}:00 · ${egp(hours.reduce((a, b) => (b.value > a.value ? b : a), hours[0]).value, safe)}`}
             />
           ) : <Empty text={t(safe, "empty_checked")} />}
