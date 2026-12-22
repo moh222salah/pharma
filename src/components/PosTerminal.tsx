@@ -583,10 +583,12 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           aria-expanded={cartOpen}
         >
           <span className="flex items-center gap-2">
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-accent-ink/20 px-1.5 text-xs tabular-nums">{cart.reduce((n, l) => n + l.qty, 0)}</span>
-            {cartOpen ? key("cart") : key("cart")}
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-accent-ink/20 px-1.5 text-xs tabular-nums" data-testid="pos-bar-count">
+              {cart.reduce((n, l) => n + l.qty, 0)}
+            </span>
+            <span>{cart.length ? key("cart") : key("cart_empty")}</span>
           </span>
-          <span className="tabular-nums">{egp(totals.total, locale)}</span>
+          <span className="tabular-nums" data-testid="pos-bar-total">{egp(totals.total, locale)}</span>
         </button>
       </div>
 

@@ -108,6 +108,10 @@
   .nav-link-active { @apply bg-surface font-semibold text-ink shadow-sm; }
   .kbd { @apply rounded-md border bg-surface px-1.5 py-0.5 text-[11px] text-muted; border-color: rgb(var(--border) / var(--border-alpha)); }
   .skeleton { @apply animate-shimmer rounded-lg bg-surface-2; }
+  /* Page arrival animates opacity only: a transform here would trap every fixed child
+     (the till's cart bar, toasts) inside the page instead of the viewport. */
+  .page-enter { animation: fade-in .22s cubic-bezier(.22,.61,.36,1); }
+  @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
   .divider { border-color: rgb(var(--border) / var(--border-alpha)); }
 }
 

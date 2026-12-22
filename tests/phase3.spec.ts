@@ -130,3 +130,35 @@ test.describe("list tools", () => {
     expect(await page.getByTestId("count-stock").innerText()).toContain("0");
   });
 });
+
+test.describe("phone till", () => {
+  test("the cart bar is on screen with the count and the total the cart holds", async ({ page }) => {
+    await login(page, OWNER, PASS);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${BASE}/ar/pos`);
+    await page.getByTestId("pos-search").waitFor();
+    await page.waitForTimeout(800);
+
+    const bar = page.getByTestId("pos-mobile-bar");
+    await expect(bar).toBeVisible();
+    const empty = await page.getByTestId("pos-bar-count").innerText();
+    expect(empty.trim(), "an empty cart reads zero").toBe("0");
+
+    const cards = page.locator('[data-testid^="pos-product-"]');
+    await cards.nth(0).click();
+    await cards.nth(1).click();
+    await page.waitForTimeout(300);
+
+    const box = await bar.boundingBox();
+    expect(box, "the bar has a box").toBeTruthy();
+    expect(box!.y + box!.height, "the bar sits at the bottom of the viewport").toBeLessThanOrEqual(845);
+    expect(box!.y, "and inside it").toBeGreaterThan(600);
+    expect((await page.getByTestId("pos-bar-count").innerText()).trim()).toBe("2");
+
+    const barTotal = await page.getByTestId("pos-bar-total").innerText();
+    await page.getByTestId("pos-open-cart").click();
+    await expect(page.getByTestId("pos-total")).toBeVisible();
+    const sheetTotal = await page.getByTestId("pos-total").innerText();
+    expect(sheetTotal.replace(/\s/g, "")).toBe(barTotal.replace(/\s/g, ""));
+  });
+});
