@@ -1,68 +1,351 @@
-# pharma — نظام نقاط بيع وإدارة مخزون للصيدليات
+<!-- PHARMA | English documentation | Bilingual Arabic RTL + English LTR application -->
 
-نظام كاشير ومخزون لصيدلية بعدة فروع، عربي أولًا من اليمين إلى اليسار، بالجنيه المصري. يعمل بلا إنترنت: البيع والمرتجعات وتقفيل الوردية تُسجَّل على الجهاز، وتُزامَن مع الخادم عند رجوع الاتصال، دون تكرار ولا بيع من رصيد غير موجود.
+<div align="center">
 
-**النسخة الحيّة:** https://pharma-phi-three.vercel.app
+# PHARMA
 
-## ما يفعله
+### A modern operating platform for pharmacy businesses
 
-- **الكاشير:** بحث بالاسم أو الباركود، أسعار لكل فرع، خصم، دفع كاش أو محفظة أو آجل، إرجاع كامل أو جزئي، طباعة إيصال 80 مم.
-- **المخزون:** رصيد لكل فرع ولكل تشغيلة، تواريخ صلاحية، صرف بالأقرب انتهاءً أولًا (FEFO)، تحويل بين الفروع، جرد، إهلاك، تنبيه منخفض ونواقص.
-- **الورديات:** فتح وقفل وردية لكل جهاز، عهدة نقدية، مصروفات، تقفيل بفرق مُفسَّر.
-- **التقارير:** مبيعات وأرباح ومخزون وحركة أصناف، تصدير، نسخ احتياطي.
-- **الحوكمة:** صلاحيات على الخادم لا في الواجهة، سجل تدقيق لكل تغيير، مستخدمو الفروع وأدوارهم.
-- **التكامل:** طابور للفاتورة الإلكترونية والتتبّع الدوائي، مع تصدير تنظيمي وتدقيق.
+**Point of Sale · Inventory · Multi-Branch Operations · Offline Continuity · Business Intelligence**
 
-## التشغيل محليًا
+[![Live Application](https://img.shields.io/badge/LIVE-OPEN%20PHARMA-0A2342?style=for-the-badge&logo=vercel&logoColor=white)](https://pharma-phi-three.vercel.app/)
+[![GitHub](https://img.shields.io/badge/SOURCE-GITHUB-111827?style=for-the-badge&logo=github)](https://github.com/moh222salah/pharma)
+![Languages](https://img.shields.io/badge/APP%20LANGUAGES-Arabic%20%2B%20English-164E8F?style=for-the-badge)
+![Currency](https://img.shields.io/badge/CURRENCY-EGP-D4AF37?style=for-the-badge)
 
-```bash
-npm install
-cp .env.example .env.local        # ثم املأ DATABASE_URL و SESSION_SECRET
-npm run db:migrate                # ينشئ المخطط كاملًا على قاعدة فارغة
-npm run db:seed                   # بيانات بداية: فرع، مستخدم مالك، أصناف
-npm run dev                       # http://localhost:3000
-```
+![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs)
+![React](https://img.shields.io/badge/React-19-149ECA?logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql)
+![Playwright](https://img.shields.io/badge/Playwright-E2E-2EAD33?logo=playwright)
 
-قاعدة البيانات: PostgreSQL 15 أو أحدث. الجداول والقيود والصلاحيات كلها في `db/migrations/` وتُطبَّق بالترتيب.
+*Built for the realities of Egyptian pharmacy operations, with a foundation for dependable multi-branch growth.*
 
-### الاختبارات
-
-```bash
-npm run typecheck
-npx playwright install --with-deps
-npm run test:e2e                  # ملفات الاختبار في tests/
-```
-
-الاختبارات تعمل افتراضيًا على فرع التجارب المخصّص للاختبار، فلا تلمس بيانات فرع حقيقي.
-
-## البنية
-
-| المسار | المحتوى |
-| --- | --- |
-| `src/app/[locale]` | الصفحات بالعربية والإنجليزية، RTL و LTR من نفس المكوّنات |
-| `src/lib` | منطق البيع والمخزون والتزامن والصلاحيات والتكاملات |
-| `db/migrations` | مخطط قاعدة البيانات بالترتيب |
-| `scripts` | الترحيل والبيانات الأولية والنسخ الاحتياطي وفحوص الجودة |
-| `tests` | اختبارات شاملة على المتصفح |
-| `plan/PLAN.md` | خطة المشروع ومراحلها ومعايير القبول |
-
-## المستندات
-
-- `ARCHITECTURE.md` — البنية والقرارات التقنية.
-- `DECISIONS.md` — القرارات ولماذا، والقيم الافتراضية المأخوذة من الخطة.
-- `SECURITY.md` — نموذج الصلاحيات والتدقيق.
-- `TEST-REPORT.md` — ما تم اختباره، وما لم يُختبر بعد.
-- `CLOSING.md` — حالة التسليم وما ينتظر بيانات من صاحب الصيدلية.
-- `CONTENT_NEEDS.md` — كل نص أو رقم ينتظر مصدره من صاحب الصيدلية.
+</div>
 
 ---
 
-# pharma — pharmacy POS and stock system
+## Product overview
 
-Multi-branch pharmacy point of sale and inventory, Arabic-first and right-to-left, priced in Egyptian pounds. It keeps selling with no connection: sales, returns and shift closes are written on the device and synced to the server when the connection returns, with no duplicates and no selling stock that is not there.
+PHARMA is a bilingual pharmacy management platform that brings essential pharmacy workflows into one connected workspace. It is designed to help pharmacy owners, branch managers and cashiers manage sales, products, inventory, batches, expiry dates, purchasing, transfers, shifts, returns and operational reporting.
 
-**Live:** https://pharma-phi-three.vercel.app
+The product is guided by three principles:
 
-Built with Next.js (App Router), TypeScript, PostgreSQL and Tailwind. Server-side role checks, an audit trail on every mutation, batch and expiry tracking with FEFO dispensing, per-branch prices, 80 mm receipt printing, shift and cash reconciliation, and a queue for e-invoice and pharmaceutical tracking with regulatory and audit exports.
+- **Keep the pharmacy moving.** The point of sale can record transactions locally when connectivity is interrupted and synchronize them when the connection returns.
+- **Make every stock movement traceable.** Batches, expiry dates, receiving, returns and branch transfers are represented as operational records.
+- **Give teams clear control.** Server-enforced permissions, branch scope and audit events support accountable day-to-day operations.
 
-Run it with the steps above; the schema is entirely in `db/migrations/`, so a fresh database is one command away. The plan and its acceptance criteria are in `plan/PLAN.md`.
+> This README is written entirely in English. The application is designed to support both Arabic (RTL) and English (LTR).
+
+## Platform at a glance
+
+| Workspace | Capabilities |
+| --- | --- |
+| Point of Sale | Product search by name or barcode, cart, quantities, discounts, cash/card/wallet payments, change and receipts. |
+| Product management | Product records, generic names, manufacturers, categories, registration metadata and dispensing classification fields. |
+| Inventory | Branch-level stock, batches, expiry dates, stock movements and expiry reporting. |
+| Purchasing | Suppliers, purchase orders and receiving against ordered lines. |
+| Branch transfers | Dispatch, receipt confirmation, line-level quantities and discrepancy records. |
+| Returns | Refund workflows and restocking against the original batch. |
+| Cash shifts | Opening cash, expected cash, counted cash and variance. |
+| Reports | Branch takings, payment methods, best sellers, shifts, expiry and synchronization conflicts. |
+| Users and access | Owner, branch manager and cashier roles with server-side authorization. |
+| Audit trail | Traceable records of important user and operational actions. |
+| Receipt operations | 80 mm browser printing, ESC/POS job queue, acknowledgement and reason-tracked reprints. |
+| Egyptian reference catalogue | Searchable reference records; verification is required before products can be activated. |
+
+## A closer look at core workflows
+
+### 1. Offline-first checkout
+
+The point of sale is designed for unreliable internet connections:
+
+1. The till loads a branch-aware snapshot of products, prices, stock, tax settings and shift information.
+2. The browser stores the working snapshot in IndexedDB.
+3. A completed offline sale is persisted to the local outbox before a network request is attempted.
+4. Queued sales are synchronized when connectivity returns.
+5. Each sale has a unique client identifier. Server-side idempotency ensures that retrying the same sale does not create a duplicate.
+6. Stock differences discovered during synchronization are recorded as conflicts for review.
+
+The service worker caches the application shell and till resources after the first successful load. Offline support is not a claim that every management screen or every operation is available without a network connection.
+
+### 2. Batch-aware inventory
+
+- Stock is maintained per branch and batch.
+- Receiving captures batch number and expiry date.
+- Sale allocation follows nearest-expiry-first logic.
+- Returns can restock the original batch.
+- Transfers separate dispatch from destination receipt.
+- Receiving discrepancies are recorded rather than silently overwritten.
+- Stock movements provide an operational history of quantity changes.
+
+### 3. Purchasing and branch transfers
+
+Purchase orders can be received against ordered lines. Each received line creates a batch and a stock movement. Branch transfers record dispatch and destination receipt independently, with received quantities and discrepancies retained for review.
+
+### 4. Receipts and thermal printing
+
+Receipt content is rendered in the browser and converted to ESC/POS raster data. The workflow supports 80 mm layouts, authorized WebUSB delivery where available, and queued jobs for a local bridge workflow. Reprints require a reason and are recorded in the audit trail.
+
+Direct printer delivery without WebUSB or a local bridge is not currently provided.
+
+## Bilingual experience and interface design
+
+The application is intended for teams working in both Arabic and English.
+
+| Experience | Arabic | English |
+| --- | --- | --- |
+| Layout direction | RTL | LTR |
+| Currency | EGP | EGP |
+| Theme | Light / Dark | Light / Dark |
+| Navigation and workflows | Localized interface | Localized interface |
+
+The ongoing interface refresh uses a consistent visual language across navigation, dashboards, forms, tables, status indicators and operational screens. Responsive behavior, touch-friendly controls, accessibility and reduced-motion preferences are important release requirements. A visual refresh does not imply that an unfinished business workflow is complete.
+
+## Egyptian pharmacy catalogue
+
+The catalogue workspace is available at `/ar/catalog` and `/en/catalog` after the required database migration and reference-data import.
+
+Search supports Arabic and English product names, active ingredients, manufacturers, categories and barcodes.
+
+### Dataset provenance
+
+The reference importer uses a pinned third-party dataset:
+
+- **Dataset:** [mahmoudfalous/eg-drugs](https://github.com/mahmoudfalous/eg-drugs)
+- **Dataset license:** [CC BY 4.0](https://github.com/mahmoudfalous/eg-drugs/blob/main/LICENSE-DATA)
+- **Pinned revision:** `64660b26950a13289d43107a42e4b075bbb73be5`
+- **Research report:** [Egyptian Pharmacy Catalogue Report](docs/EGYPT_PHARMACY_CATALOG_REPORT.md)
+
+**Regulatory and dispensing safety:** this third-party dataset is a reference source, not an official Egyptian Drug Authority (EDA) registration feed. It does not prove current registration, legal dispensing status, OTC/prescription classification, current availability, clinical suitability or current selling price.
+
+Imported records are created as disabled and unverified products. They receive no branch selling price, stock quantity or batch automatically. An authorized pharmacy professional must verify the exact product and pack against current EDA information, confirm its dispensing classification, enter the current commercial price and receive actual stock with batch and expiry details before activation.
+
+Official references:
+
+- [Egyptian Drug Authority — Egyptian Drug Database](https://eservices.edaegypt.gov.eg/EDASearch/SearchRegDrugs.aspx)
+- [EDA periodic publications and lists](https://www.edaegypt.gov.eg/en/publications-reports-and-eda-in-numbers/eda-publications/periodic-lists/periodic-lists-of-the-central-administration-for-pharmaceutical-care/)
+
+## Architecture
+
+PHARMA is a single Next.js application. Management screens are rendered on the server, while the point of sale uses browser storage to support offline transactions.
+
+```mermaid
+flowchart LR
+    subgraph Device["Pharmacy device"]
+        UI["Bilingual web application"]
+        POS["Point of Sale"]
+        IDB[("IndexedDB outbox")]
+        SW["Service worker"]
+        UI --> POS
+        POS <--> IDB
+        SW -. caches app shell .-> UI
+    end
+
+    subgraph App["Next.js application"]
+        AUTH["Session and permissions"]
+        API["Application API"]
+        SYNC["Idempotent synchronization"]
+        AUTH --> API
+        API --> SYNC
+    end
+
+    DB[("PostgreSQL")]
+    POS -->|"Online requests / queued sync"| AUTH
+    SYNC <--> DB
+```
+
+### Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 15 App Router |
+| UI | React 19 |
+| Language | TypeScript |
+| Styling | Tailwind CSS 3 |
+| Database | PostgreSQL |
+| Database driver | `pg` |
+| Schema management | Versioned SQL migrations |
+| Offline persistence | IndexedDB with `idb` |
+| Offline application shell | Service worker / PWA |
+| End-to-end testing | Playwright |
+| Receipt encoding | Browser canvas and ESC/POS raster commands |
+
+## Security and access control
+
+Current documented controls include:
+
+- Scrypt password hashing with per-user random salts.
+- Server-side sessions stored as hashes and secure, HTTP-only cookies in production.
+- Server-side role and permission checks.
+- Branch-scope checks for branch-limited users.
+- Login attempt throttling.
+- Parameterized SQL and request validation.
+- Security response headers.
+- Audit events for important authentication and operational actions.
+- Environment-based secrets; credentials are not committed to the repository.
+
+| Role | Intended scope |
+| --- | --- |
+| Owner | Organization-wide administration and control. |
+| Branch manager | Management access limited to the assigned branch and permission matrix. |
+| Cashier | Point-of-sale and permitted shift operations. |
+
+See [SECURITY.md](SECURITY.md) for implementation details and known gaps. Documented gaps include no two-factor authentication, no dedicated CSRF token, per-instance rather than globally shared rate limiting, and no database-enforced immutability for the audit log. A security review is required before treating the platform as production-hardened.
+
+## Getting started
+
+### Prerequisites
+
+- Node.js compatible with the project toolchain.
+- npm.
+- A PostgreSQL database.
+- A strong session secret.
+- A modern browser.
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/moh222salah/pharma.git
+cd pharma
+npm install
+```
+
+### 2. Configure environment variables
+
+```bash
+cp .env.example .env.local
+```
+
+Set the required values in `.env.local`:
+
+```dotenv
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
+SESSION_SECRET=REPLACE_WITH_A_LONG_RANDOM_SECRET
+```
+
+### 3. Migrate, seed and run
+
+```bash
+npm run db:migrate
+SEED_OWNER_EMAIL=owner@example.com SEED_OWNER_PASSWORD='REPLACE_WITH_A_STRONG_PASSWORD' npm run db:seed
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+> Use a dedicated development database. Do not run seed or migration commands against production unless the backup, release procedure and authorization have been confirmed.
+
+### Useful commands
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server. |
+| `npm run build` | Create a production build. |
+| `npm run start` | Start the production server locally. |
+| `npm run typecheck` | Run TypeScript checks. |
+| `npm run db:migrate` | Apply pending SQL migrations. |
+| `npm run db:seed` | Create the initial owner and seed data. |
+| `npm run test:e2e` | Run Playwright end-to-end tests. |
+| `npm run catalog:import` | Import the pinned Egyptian reference catalogue. |
+
+### Import the Egyptian reference catalogue
+
+After configuring the database:
+
+```bash
+npm run db:migrate
+npm run catalog:import
+```
+
+The importer is designed to be repeatable and records source provenance. Review the catalogue research report and verify every product before enabling it for sale.
+
+## Quality assurance
+
+The repository includes Playwright specifications for critical operational flows.
+
+| Test | Coverage |
+| --- | --- |
+| `tests/offline.spec.ts` | The till remains available after network loss, completes an offline sale, reconnects and verifies that exactly one sale is stored on the server. |
+| `tests/ops.spec.ts` | Branch transfer receipt, purchase receiving into a batch, ESC/POS job content, acknowledgement and reason-tracked reprint audit event. |
+
+Run tests:
+
+```bash
+npm run test:e2e
+```
+
+For an environment-specific run:
+
+```bash
+PW_BASE_URL=http://localhost:3000 E2E_EMAIL=owner@example.com E2E_PASSWORD='YOUR_TEST_PASSWORD' npm run test:e2e
+```
+
+These specifications cover the listed flows only. They do not prove that every screen, browser, printer, device or production environment has been tested. Unit-test coverage and broader end-to-end coverage remain necessary.
+
+## Implementation status and boundaries
+
+| Capability | Current documented status |
+| --- | --- |
+| Core POS and offline sale queue | Implemented; critical offline flow has an E2E specification. |
+| Idempotent sale synchronization | Implemented for sales using a unique client identifier. |
+| Batch and expiry handling | Implemented in receiving and sale allocation workflows. |
+| Returns and refunds | Implemented with original-batch restocking behavior. |
+| Branch transfers | Implemented; receipt and discrepancy flow has E2E coverage. |
+| Supplier purchase orders | Implemented; receiving flow has E2E coverage. |
+| ESC/POS receipt jobs | Queue and encoding flow implemented; delivery depends on WebUSB or a local bridge. |
+| Offline shift operations | Implemented in the local queue and server operation handling; E2E verification remains pending. |
+| Complete offline operation coverage | Partial; not every management operation is supported offline. |
+| Barcode scanner hardware | Keyboard-wedge scanners can use the search field; dedicated hardware integration is not implemented. |
+| Direct printer delivery without a bridge | Not implemented. |
+| Unit tests | Not yet established. |
+| Full visual, accessibility and cross-device release verification | Still required. |
+
+## Project documentation
+
+| Document | Purpose |
+| --- | --- |
+| [Architecture](ARCHITECTURE.md) | Application structure, offline model, data model and operational flows. |
+| [Security](SECURITY.md) | Authentication, authorization, security controls and known gaps. |
+| [Decisions](DECISIONS.md) | Recorded technical decisions. |
+| [Content requirements](CONTENT_NEEDS.md) | Business content and configuration requiring owner input. |
+| [Changelog](CHANGELOG.md) | Chronological implementation notes. |
+| [Egyptian catalogue research](docs/EGYPT_PHARMACY_CATALOG_REPORT.md) | Dataset provenance, data audit, categories and regulatory cautions. |
+
+## Roadmap
+
+The next development priorities are:
+
+- Complete bilingual localization across workflows, validation, reports, print layouts and error states.
+- Expand E2E coverage across roles, branches, purchasing, stock, returns, reports and shift operations.
+- Strengthen offline synchronization, retry behavior and conflict resolution.
+- Complete responsive and accessibility verification on real mobile and desktop devices.
+- Improve catalogue governance with product-pack verification and controlled activation.
+- Add operational observability, backup/restore drills and production release checks.
+- Extend hardware integrations only after compatibility and security testing.
+
+Roadmap items are targets, not claims that the functionality has already shipped.
+
+## Contributing
+
+1. Create a focused branch for each change.
+2. Preserve business rules and data integrity.
+3. Add or update tests for changed operational flows.
+4. Run type checking, relevant E2E tests and a production build.
+5. Document migrations, configuration changes, limitations and rollback steps.
+6. Never commit secrets, customer data or production database exports.
+
+## License and data attribution
+
+The application's source-code license and the imported reference dataset license are separate matters. The Egyptian reference dataset identifies itself as **CC BY 4.0**. Retain required attribution and review the dataset license before redistributing derived catalogue data. Do not assume that the dataset license also licenses this application.
+
+---
+
+<div align="center">
+
+**PHARMA**  
+*Reliable pharmacy operations. Clear inventory. Better control.*
+
+[Open the application](https://pharma-phi-three.vercel.app/) · [Report an issue](https://github.com/moh222salah/pharma/issues)
+
+</div>
