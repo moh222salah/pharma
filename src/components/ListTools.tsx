@@ -128,19 +128,16 @@ export function ListTools({
         <div className="flex shrink-0 items-center gap-1">
           <button className="btn-ghost btn-sm min-w-[44px] px-2" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
                   aria-label={key("page_prev")} data-testid={`prev-${target}`}>‹</button>
-          <span className="whitespace-nowrap text-xs tabular-nums text-muted" data-testid={`page-${target}`}>
-            <span>{plain(locale, page + 1)}</span>{" "}
-            <span>{key("of_total")}</span>{" "}
-            <span>{plain(locale, pages)}</span>
+          <span className="whitespace-nowrap text-xs tabular-nums text-muted" data-testid={`page-${target}`} dir="ltr">
+            {plain(locale, page + 1)} / {plain(locale, pages)}
           </span>
           <button className="btn-ghost btn-sm min-w-[44px] px-2" onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1}
                   aria-label={key("page_next")} data-testid={`next-${target}`}>›</button>
         </div>
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-xs tabular-nums text-muted" data-testid={`count-${target}`}>
-            <span>{plain(locale, from)}–{plain(locale, to)}</span>{" "}
-            <span>{key("of_total")}</span>{" "}
-            <span>{plain(locale, total)}</span>
+          {/* Pure numerals, one span, no direction to get wrong: «1–25 / 147». */}
+          <span className="truncate text-xs tabular-nums text-muted" data-testid={`count-${target}`} dir="ltr">
+            {plain(locale, from)}–{plain(locale, to)} / {plain(locale, total)}
           </span>
           <select className="input w-auto py-1.5 text-xs" value={size} aria-label={key("rows_per_page")}
                   data-testid={`size-${target}`} onChange={(e) => { setSize(Number(e.target.value)); setPage(0); }}>
