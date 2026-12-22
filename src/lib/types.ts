@@ -86,6 +86,9 @@ export type PendingSale = {
   paid_total: number;
   change_due: number;
   status: "pending" | "synced" | "conflict";
+  op_id?: string;
+  seq?: number;
+  type?: string;
   server_id?: string;
   error?: string;
   attempts: number;

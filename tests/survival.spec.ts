@@ -72,7 +72,7 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   const branchId = boot.branch_id;
   const before = await (await page.request.get(`${base}/api/stock?branch_id=${branchId}`)).json();
   const stockBefore = new Map<string, number>();
-  for (const b of before.batches) stockBefore.set(b.product_id, (stockBefore.get(b.product_id) ?? 0) + b.qty_on_hand);
+  for (const b of before.on_hand) stockBefore.set(b.product_id, b.qty_on_hand);
 
   const sellable = boot.products.filter((p: any) => p.stock >= 2).slice(0, 10);
   expect(sellable.length).toBe(10);
@@ -168,7 +168,7 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   // ---- match invoices, stock and cash ----
   const after = await (await page.request.get(`${base}/api/stock?branch_id=${branchId}`)).json();
   const stockAfter = new Map<string, number>();
-  for (const b of after.batches) stockAfter.set(b.product_id, (stockAfter.get(b.product_id) ?? 0) + b.qty_on_hand);
+  for (const b of after.on_hand) stockAfter.set(b.product_id, b.qty_on_hand);
 
   const expectedSold = new Map<string, number>();
   for (const s of sold) expectedSold.set(s.productId, (expectedSold.get(s.productId) ?? 0) + s.qty);

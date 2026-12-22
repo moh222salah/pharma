@@ -32,9 +32,28 @@ export async function loadCatalog(branchId: string): Promise<Catalog | null> {
   return ((await d.get("catalog", branchId)) as Catalog) ?? null;
 }
 
+/** Monotonic per-device sequence: the server keeps (device_id, seq) unique. */
+export async function nextSeq(): Promise<number> {
+  const d = await db();
+  const current = ((await d.get("meta", "seq")) as number) ?? 0;
+  const next = current + 1;
+  await d.put("meta", next, "seq");
+  return next;
+}
+
 export async function queueSale(sale: PendingSale) {
   const d = await db();
-  await d.put("outbox", sale);
+  await d.put("outbox", {
+    ...sale,
+    op_id: sale.op_id ?? crypto.randomUUID(),
+    seq: sale.seq ?? (await nextSeq()),
+    type: "sale",
+  });
+}
+
+export async function deleteOutbox(clientId: string) {
+  const d = await db();
+  await d.delete("outbox", clientId);
 }
 
 export async function listOutbox(): Promise<PendingSale[]> {
@@ -58,17 +77,29 @@ export async function pendingCount(): Promise<number> {
 
 export async function queueShiftClose(payload: any) {
   const d = await db();
-  await d.put("returns", { ...payload, op: "shift.close", queued_at: new Date().toISOString() });
+  await d.put("returns", {
+    ...payload, op: "shift.close", type: "shift.close",
+    op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
+    queued_at: new Date().toISOString(),
+  });
 }
 
 export async function queueCashMove(payload: any) {
   const d = await db();
-  await d.put("returns", { ...payload, op: "cash", queued_at: new Date().toISOString() });
+  await d.put("returns", {
+    ...payload, op: "cash", type: "cash.move",
+    op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
+    queued_at: new Date().toISOString(),
+  });
 }
 
 export async function queueReturn(payload: any) {
   const d = await db();
-  await d.put("returns", { ...payload, op: "return", queued_at: new Date().toISOString() });
+  await d.put("returns", {
+    ...payload, op: "return", type: "return",
+    op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
+    queued_at: new Date().toISOString(),
+  });
 }
 
 export async function listReturns(): Promise<any[]> {

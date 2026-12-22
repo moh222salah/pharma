@@ -13,6 +13,7 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const branchId = url.searchParams.get("branch_id") || user.branch_id;
     if (branchId && user.role !== "owner") assertBranch(user, branchId);
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 500) || 500, 1), 5000);
     const rows = await q(
       `select b.id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand,
               b.cost::text, b.supplier, b.received_at,
@@ -23,7 +24,16 @@ export async function GET(req: Request) {
          join products p on p.id = b.product_id
          join branches br on br.id = b.branch_id
         where ($1::uuid is null or b.branch_id = $1::uuid)
-        order by b.expiry_date asc limit 500`,
+        order by b.expiry_date asc, b.id limit $2`,
+      [branchId ?? null, limit],
+    );
+    // Stock on hand per product, summed in the database so a capped list can never
+    // change the number a check or a screen shows.
+    const onHand = await q(
+      `select b.product_id, coalesce(sum(b.qty_on_hand),0)::int as qty_on_hand
+         from batches b
+        where ($1::uuid is null or b.branch_id = $1::uuid)
+        group by b.product_id`,
       [branchId ?? null],
     );
     const totals = await q(
@@ -34,7 +44,7 @@ export async function GET(req: Request) {
          from branches br left join batches b on b.branch_id = br.id
         group by br.id order by br.code`,
     );
-    return ok({ batches: rows, totals });
+    return ok({ batches: rows, totals, on_hand: onHand, batch_limit: limit });
   } catch (err) {
     return handleError(err);
   }
