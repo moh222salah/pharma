@@ -56,7 +56,7 @@ export default async function TransfersPage({
         <Stat label={t(safe, "transfers_title")} value={num(transfers.length, safe)} hint={t(safe, "shown_total")} icon="stock" index={0} />
         <Stat label={t(safe, "status_sent")} value={num(inFlight, safe)} tone={inFlight ? "warn" : "ok"} icon="transfers" index={1} />
         <Stat label={t(safe, "status_received")} value={num(received, safe)} tone="ok" icon="check" index={2} />
-        <Stat label={t(safe, "discrepancy")} value={num(gaps, safe)} tone={gaps ? "bad" : "ok"} icon="audit" index={3} />
+        <Stat label={t(safe, "discrepancy_total")} hint={t(safe, "discrepancy_hint")} value={num(gaps, safe)} tone={gaps ? "bad" : "ok"} icon="audit" index={3} />
       </div>
       <TransferPanel
         locale={safe}
