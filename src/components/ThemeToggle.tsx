@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 
-/** Light, dark, or follow the device. The choice is remembered on this device. */
+/** Light by default, dark on request. The choice is remembered on this device. */
 export function ThemeToggle({ labels }: { labels: { light: string; dark: string } }) {
   const [mode, setMode] = useState<"light" | "dark">("light");
 
   useEffect(() => {
     const saved = localStorage.getItem("pharma-theme");
-    const system = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    const next = (saved as "light" | "dark") || system;
+    const next = (saved as "light" | "dark") || "light";
     setMode(next);
     document.documentElement.dataset.theme = next;
   }, []);

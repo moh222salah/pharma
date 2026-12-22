@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { cookies } from "next/headers";
+import { BRANCH_COOKIE } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
@@ -8,9 +10,15 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    await requireUser();
+    const user = await requireUser();
     const rows = await q(`select id, code, name_ar, name_en, address, phone, active from branches where not is_test order by code`);
-    return ok({ branches: rows });
+    const main = await q<{ id: string }>(`select value #>> '{}' as id from settings where key = 'main_branch'`);
+    return ok({
+      branches: rows,
+      main_id: main[0]?.id ?? null,
+      active_id: user.role === "owner" ? user.active_branch_id ?? null : user.branch_id,
+      can_manage: user.role === "owner",
+    });
   } catch (err) {
     return handleError(err);
   }
@@ -32,6 +40,36 @@ export async function POST(req: Request) {
     );
     await audit({ user, action: "branch.create", entity: "branch", entityId: id, summary: nameAr, ip: clientIp(req) });
     return ok({ ok: true, id });
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+/** Choose the branch this device operates on, or name the main branch. Owner only. */
+export async function PATCH(req: Request) {
+  try {
+    const user = await requireUser();
+    assertCan(user, "branches.manage");
+    const body = await readJson(req);
+    const id = str(body.branch_id, 64);
+    if (id) {
+      const found = await q(`select 1 from branches where id::text = $1 and active and not is_test`, [id]);
+      if (!found.length) return fail(404, "not_found");
+    }
+    if (body.action === "main") {
+      if (!id) return fail(400, "missing_fields");
+      await q(
+        `insert into settings (key, value) values ('main_branch', to_jsonb($1::text))
+         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+        [id],
+      );
+      await audit({ user, action: "branch.main", entity: "branch", entityId: id, summary: "main branch", ip: clientIp(req) });
+    } else {
+      const store = await cookies();
+      if (id) store.set(BRANCH_COOKIE, id, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+      else store.delete(BRANCH_COOKIE);
+    }
+    return ok({ ok: true });
   } catch (err) {
     return handleError(err);
   }

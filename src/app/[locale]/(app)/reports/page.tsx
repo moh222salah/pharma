@@ -22,7 +22,7 @@ export default async function ReportsPage({
   const sp = await searchParams;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "reports.branch");
-  const branchId = user.role === "owner" ? null : user.branch_id;
+  const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
   const today = new Date().toISOString().slice(0, 10);
   const from = sp.from || today;
   const to = sp.to || from;

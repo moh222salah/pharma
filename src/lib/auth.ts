@@ -3,6 +3,7 @@ import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypt
 import { one, q } from "./db";
 
 export const SESSION_COOKIE = "pharma_session";
+export const BRANCH_COOKIE = "pharma_branch";
 const SESSION_HOURS = 12;
 
 export type Role = "owner" | "manager" | "cashier";
@@ -16,6 +17,10 @@ export type SessionUser = {
   branch_code: string | null;
   branch_name_ar: string | null;
   branch_name_en: string | null;
+  /** The owner's chosen operating branch; null means all branches. */
+  active_branch_id?: string | null;
+  active_branch_ar?: string | null;
+  active_branch_en?: string | null;
 };
 
 export function hashPassword(password: string): string {
@@ -79,5 +84,15 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       where s.token_hash = $1 and s.expires_at > now() and u.active`,
     [sha256(token)],
   );
+  if (row?.role === "owner") {
+    const chosen = store.get(BRANCH_COOKIE)?.value;
+    const branch = chosen && /^[0-9a-f-]{36}$/i.test(chosen)
+      ? await one<{ id: string; name_ar: string; name_en: string }>(
+          `select id, name_ar, name_en from branches where id = $1 and active and not is_test`, [chosen])
+      : null;
+    row.active_branch_id = branch?.id ?? null;
+    row.active_branch_ar = branch?.name_ar ?? null;
+    row.active_branch_en = branch?.name_en ?? null;
+  }
   return row;
 }

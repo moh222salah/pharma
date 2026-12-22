@@ -14,7 +14,7 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "returns.create");
-  const branchId = user.role === "owner" ? null : user.branch_id;
+  const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
   const sales = await q<any>(
     `select s.id, s.serial_no, s.total::text, s.created_at, s.status, u.name as cashier
        from sales s left join users u on u.id = s.cashier_id

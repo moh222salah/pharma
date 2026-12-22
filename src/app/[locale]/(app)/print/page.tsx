@@ -10,7 +10,7 @@ export default async function PrintPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "print.manage");
-  const branchId = user.role === "owner" ? null : user.branch_id;
+  const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
 
   const jobs = await q<any>(
     `select j.id, j.kind, j.ref_type, j.ref_id, j.status, j.attempts, j.reason, j.created_at, j.printed_at,

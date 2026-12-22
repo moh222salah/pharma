@@ -5,7 +5,7 @@ const PAGE_CACHE = `${VERSION}-pages`;
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
-  event.waitUntil(caches.open(PAGE_CACHE).then((c) => c.addAll(["/ar/login", "/ar/pos", "/ar/shifts"]).catch(() => {})));
+  event.waitUntil(caches.open(PAGE_CACHE).then((c) => c.addAll(["/en/login", "/en/pos", "/en/shifts", "/ar/login", "/ar/pos", "/ar/shifts"]).catch(() => {})));
 });
 
 self.addEventListener("activate", (event) => {

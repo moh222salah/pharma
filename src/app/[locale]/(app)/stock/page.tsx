@@ -17,7 +17,7 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "products.read");
-  const branchId = user.role === "owner" ? null : user.branch_id;
+  const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
 
   const totals = await q<any>(
     `select br.id, br.name_ar,

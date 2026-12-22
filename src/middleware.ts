@@ -6,7 +6,7 @@ export function middleware(req: NextRequest) {
   const first = pathname.split("/")[1];
   if (first && isLocale(first)) return NextResponse.next();
   const url = req.nextUrl.clone();
-  url.pathname = `/ar${pathname === "/" ? "" : pathname}`;
+  url.pathname = `/en${pathname === "/" ? "" : pathname}`;
   return NextResponse.redirect(url);
 }
 

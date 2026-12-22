@@ -21,7 +21,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
     : "";
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "pos.sell");
-  const branchId = user.role === "owner" ? null : user.branch_id;
+  const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
   const sales = await q(
     `select s.id, s.serial_no, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar,
             (select count(*)::int from sale_lines sl where sl.sale_id = s.id) as lines

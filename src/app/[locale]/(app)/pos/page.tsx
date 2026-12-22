@@ -12,9 +12,9 @@ export default async function PosPage({ params }: { params: Promise<{ locale: st
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "pos.sell");
-  let branchId = user.branch_id;
+  let branchId = user.branch_id ?? user.active_branch_id ?? null;
   if (!branchId) {
-    const row = await one<{ id: string }>(`select id from branches where active order by code limit 1`);
+    const row = await one<{ id: string }>(`select b.id from branches b left join settings s on s.key = 'main_branch' where b.active and not b.is_test order by (s.value #>> '{}' = b.id::text) desc nulls last, b.code limit 1`);
     branchId = row?.id ?? null;
   }
   if (!branchId) redirect(`/${safe}/today`);

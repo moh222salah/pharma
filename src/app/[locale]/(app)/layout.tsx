@@ -20,7 +20,7 @@ export default async function AppLayout({
   // One language in the header: the screen is already in one, and a half-translated label is the
   // first string a reader sees.
   const branchLabel = user.role === "owner"
-    ? (safe === "ar" ? "كل الفروع" : "All branches")
+    ? (safe === "ar" ? user.active_branch_ar : user.active_branch_en) || (safe === "ar" ? "كل الفروع" : "All branches")
     : (safe === "ar" ? user.branch_name_ar : user.branch_name_en) || user.branch_name_ar || user.branch_name_en || "—";
 
   return (

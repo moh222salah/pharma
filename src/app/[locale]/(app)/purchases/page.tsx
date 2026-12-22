@@ -23,14 +23,14 @@ export default async function PurchasesPage({ params }: { params: Promise<{ loca
       where ($1::uuid is null or p.branch_id = $1::uuid)
         and not b.is_test and p.voided_at is null and (s.id is null or s.active)
       order by p.created_at desc limit 40`,
-    [user.role === "owner" ? null : user.branch_id],
+    [user.role === "owner" ? user.active_branch_id ?? null : user.branch_id],
   );
   const shortages = await q<any>(
     `select p.name_ar, p.min_stock, coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= (now() at time zone 'Africa/Cairo')::date),0)::int as stock
        from products p left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
       where p.active group by p.id having coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= (now() at time zone 'Africa/Cairo')::date),0) <= p.min_stock
       order by stock asc limit 12`,
-    [user.role === "owner" ? null : user.branch_id],
+    [user.role === "owner" ? user.active_branch_id ?? null : user.branch_id],
   );
 
   // Ordered and received are counted from the rows the list shows, side by side, so a
@@ -55,7 +55,7 @@ export default async function PurchasesPage({ params }: { params: Promise<{ loca
         branches={branches}
         purchases={purchases}
         shortages={shortages}
-        defaultBranch={user.branch_id ?? branches[0]?.id ?? ""}
+        defaultBranch={user.branch_id ?? user.active_branch_id ?? branches[0]?.id ?? ""}
         isOwner={user.role === "owner"}
       />
     </>

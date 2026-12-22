@@ -25,7 +25,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
        from shifts s join users u on u.id = s.user_id join branches b on b.id = s.branch_id and not b.is_test
       where ($1::uuid is null or s.branch_id = $1::uuid) and s.voided_at is null
       order by s.opened_at desc limit 30`,
-    [user.role === "owner" ? null : user.branch_id],
+    [user.role === "owner" ? user.active_branch_id ?? null : user.branch_id],
   );
 
   // The drawer's own figures, from the same rows the table draws. A variance is counted

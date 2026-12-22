@@ -19,7 +19,7 @@ export default async function LabelsPage({ params }: { params: Promise<{ locale:
        join branches br on br.id = b.branch_id and not br.is_test
       where b.qty_on_hand > 0 and ($1::uuid is null or b.branch_id = $1::uuid)
       order by b.expiry_date asc limit 200`,
-    [user.role === "owner" ? null : user.branch_id],
+    [user.role === "owner" ? user.active_branch_id ?? null : user.branch_id],
   );
   const labels = rows.map((r) => ({
     id: r.id,

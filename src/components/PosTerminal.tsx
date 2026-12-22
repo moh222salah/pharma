@@ -450,7 +450,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   key={p.id}
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
-                  className={`press group relative flex h-full min-h-[140px] flex-col md:min-h-[160px] overflow-hidden rounded-2xl border p-2.5 text-start transition-[border-color,box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card active:translate-y-0 active:scale-[.98] ${
+                  className={`press group relative flex h-full min-h-[210px] flex-col overflow-hidden rounded-2xl border p-2.5 text-start transition-[border-color,box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card active:translate-y-0 active:scale-[.98] ${
                     left <= 0 ? "border-line bg-surface opacity-55" : inCart > 0 ? "border-accent bg-accent-soft" : "border-line bg-surface"
                   }`}
                 >
@@ -467,18 +467,28 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                       count, price — so each one lands on the same baseline across the row, at
                       two across or six. The icon sits above the title because a six-up card is
                       ~110px wide and a title beside an icon would be cut to four letters. */}
-                  <FormArt names={[p.name_en, p.name_ar]} className="h-6 w-6 rounded-md" />
-                  <span className="mt-1.5 line-clamp-2 min-h-[2.6em] min-w-0 text-[12px] font-semibold leading-[1.3] md:line-clamp-3 md:min-h-[3.9em]">{locale === "ar" ? p.name_ar : p.name_en}</span>
-                  <span className="mt-auto flex min-w-0 flex-col items-start gap-1 pt-2">
-                    <span data-testid={`pos-stock-${p.sku}`} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums ${
-                      left <= 0 ? "bg-danger/10 text-danger" : "bg-surface-2 text-muted"
+                  <span className="pos-art"><FormArt names={[p.name_en, p.name_ar]} /></span>
+                  <span className="mt-2 block min-h-[52px] w-full min-w-0 md:min-h-[68px]">
+                  <span className="line-clamp-2 min-w-0 text-[12.5px] font-semibold leading-[1.3] md:line-clamp-3">{locale === "ar" ? p.name_ar : p.name_en}</span>
+                  <span className="mt-0.5 block w-full truncate text-[10.5px] text-muted" dir={locale === "ar" ? "ltr" : "rtl"}>{locale === "ar" ? p.name_en : p.name_ar}</span>
+                  </span>
+                  <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-1.5 pt-2">
+                    <span data-testid={`pos-stock-${p.sku}`} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-medium tabular-nums ${
+                      left <= 0 ? "bg-danger/10 text-danger" : near ? "bg-warn/10 text-warn" : "bg-success/10 text-success"
                     }`}>
                       {near && left > 0 ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn" /> : null}
                       {left <= 0
                         ? (p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock"))
                         : `${left} ${key("stock_left")}`}
                     </span>
-                    <span className="w-full truncate whitespace-nowrap text-[12.5px] font-bold tabular-nums leading-tight tracking-tight">{egp(p.price, locale)}</span>
+                    <span className="flex w-full items-center justify-between gap-1 border-t border-line pt-1.5">
+                      <span className="min-w-0 truncate whitespace-nowrap text-[13.5px] font-bold tabular-nums leading-tight tracking-tight text-accent">{egp(p.price, locale)}</span>
+                      {left > 0 ? (
+                        <span className="pos-add" aria-hidden>
+                          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                        </span>
+                      ) : null}
+                    </span>
                     {near && left > 0 ? <span className="sr-only">{key("expiry_near")}</span> : null}
                   </span>
                 </button>

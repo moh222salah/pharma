@@ -12,6 +12,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { GlobalSearch } from "./GlobalSearch";
 import { ConnectionDot } from "./ConnectionDot";
 import { ToastHost } from "./ToastHost";
+import { BranchSwitcher } from "./BranchSwitcher";
 import { PageTransition } from "./PageTransition";
 
 type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[]; group: keyof Dict };
@@ -54,6 +55,7 @@ export function Shell({
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [branches, setBranches] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
 
   // The header earns its shadow only once something has scrolled under it.
@@ -128,15 +130,17 @@ export function Shell({
   const showDock = !pathname.startsWith(`/${locale}/pos`);
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="side hidden p-4 md:sticky md:top-0 md:flex md:h-screen md:flex-col">
-        <Brand locale={locale} />
+    <div className="min-h-screen md:grid md:grid-cols-[max-content_minmax(0,1fr)]">
+      <aside className="side hidden p-3 md:sticky md:top-0 md:flex md:h-screen md:flex-col">
+        <Brand locale={locale} compact onBranches={() => setBranches(true)} />
         <div className="side-scroll mt-5 min-h-0 flex-1 overflow-y-auto">{nav}</div>
-        <div className="side-card mt-3">
-          <div className="font-semibold">{branchLabel}</div>
-          <div className="mt-0.5">{user.name} · {t(locale, `role_${user.role}` as keyof Dict)}</div>
-        </div>
-        <div className="mt-3 flex items-center gap-2">
+        {/* w-0 min-w-full: long names wrap inside the column and never widen it past the menu. */}
+        <button type="button" onClick={() => setBranches(true)} className="side-card mt-3 w-0 min-w-full text-start">
+          <div className="truncate font-semibold">{branchLabel}</div>
+          <div className="mt-0.5 truncate">{user.name}</div>
+          <div className="truncate">{t(locale, `role_${user.role}` as keyof Dict)}</div>
+        </button>
+        <div className="mt-3 flex w-0 min-w-full items-center gap-2">
           <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
             {other === "ar" ? "العربية" : "English"}
           </Link>
@@ -156,13 +160,12 @@ export function Shell({
           className="app-header sticky top-0 z-20 hidden items-center gap-3 border-b border-line bg-bg/85 px-4 py-2.5 backdrop-blur md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] xl:px-6"
         >
           <div className="flex min-w-0 items-center gap-3">
-            <Brand locale={locale} />
-            <span className="hidden items-center gap-2 xl:flex">
+            <button type="button" onClick={() => setBranches(true)} className="press-soft flex min-h-[44px] items-center gap-2">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
                 <Icon name="stock" className="h-4 w-4" />
               </span>
               <span className="max-w-[16ch] truncate text-sm font-medium">{branchLabel}</span>
-            </span>
+            </button>
           </div>
           <div className="w-full"><GlobalSearch locale={locale} /></div>
           <div className="flex shrink-0 items-center gap-1">
@@ -201,7 +204,7 @@ export function Shell({
             <button className="drawer-backdrop" aria-label={t(locale, "close")} onClick={() => setOpen(false)} />
             <div className="side drawer-panel flex flex-col" role="dialog" aria-modal="true">
               <div className="mb-3 flex shrink-0 items-center justify-between">
-                <Brand locale={locale} />
+                <Brand locale={locale} compact onBranches={() => { setOpen(false); setBranches(true); }} />
                 <button className="btn-ghost btn-sm min-w-11" onClick={() => setOpen(false)} aria-label={t(locale, "close")}>
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
                 </button>
@@ -209,25 +212,20 @@ export function Shell({
               {/* The destinations scroll; the account block sits on the floor of the sheet,
                   where a thumb reaches it without hunting through a long list. */}
               <div className="scroll-y min-h-0 flex-1 overflow-y-auto">{nav}</div>
-              <div className="mt-3 shrink-0 space-y-2 border-t border-white/10 pt-3">
-                <Link href={`/${locale}/audit`} className="btn-ghost btn-sm w-full justify-start gap-2" onClick={() => setOpen(false)}>
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
-                  {t(locale, "notifications")}
-                </Link>
-                <div className="flex items-center gap-2">
-                  <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
-                    {other === "ar" ? "العربية" : "English"}
+              <div className="mt-3 shrink-0 space-y-2 border-t border-line pt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"}>
+                    <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
                   </Link>
                   <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
+                  <Link href={`/${locale}/audit`} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "notifications")} onClick={() => setOpen(false)}>
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
+                  </Link>
+                  <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")}>
+                    <Icon name="signout" />
+                  </button>
                 </div>
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs">
-                  <span>{t(locale, "sync_state")}</span>
-                  <SyncBadge locale={locale} />
-                </div>
-                <button onClick={signOut} className="btn-ghost btn-sm w-full justify-start gap-2">
-                  <Icon name="signout" />
-                  {t(locale, "sign_out")}
-                </button>
+                <div className="flex w-0 min-w-full justify-center"><SyncBadge locale={locale} /></div>
               </div>
             </div>
           </div>
@@ -253,26 +251,33 @@ export function Shell({
         ) : null}
         <TableCards />
         <ToastHost />
+        {branches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
       </div>
     </div>
   );
 }
 
-function Brand({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
-  return (
+function Brand({ locale, compact = false, onBranches }: { locale: Locale; compact?: boolean; onBranches?: () => void }) {
+  const mark = (
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink shadow-sm">
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </span>
+  );
+  const name = (
     <Link href={`/${locale}/today`} aria-label={t(locale, "app")}
-          className={`flex min-h-[44px] items-center ${compact ? "min-w-11 justify-center px-1" : "gap-2.5"}`}>
-      {compact ? null : (
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-accent-ink shadow-sm">
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </span>
-      )}
-      <span className="leading-tight">
-        <span className={`block font-semibold ${compact ? "text-[13px] tracking-tight" : "text-sm"}`}>{t(locale, "app")}</span>
-        {!compact ? <span className="block text-[11px] text-muted">{t(locale, "app_tag")}</span> : null}
-      </span>
+          className={`flex min-h-[44px] items-center ${compact ? "min-w-11 px-1" : ""}`}>
+      <span className={`block font-semibold leading-tight ${compact ? "text-[13px] tracking-tight" : "text-sm"}`}>{t(locale, "app")}</span>
     </Link>
+  );
+  if (!onBranches) return name;
+  return (
+    <div className="flex items-center gap-1.5">
+      <button type="button" onClick={onBranches} className="press grid h-11 w-11 place-items-center" aria-label={t(locale, "branches_title")} data-testid="brand-branches">
+        {mark}
+      </button>
+      {name}
+    </div>
   );
 }

@@ -23,7 +23,7 @@ export default async function TransfersPage({
   );
   // Coming from the availability screen with a branch already chosen: that branch is the source.
   const asked = fromParam && branches.some((b) => b.id === fromParam) ? fromParam : null;
-  const fromBranch = (user.role === "owner" || user.role === "manager") && asked ? asked : user.branch_id ?? branches[0]?.id;
+  const fromBranch = (user.role === "owner" || user.role === "manager") && asked ? asked : user.branch_id ?? user.active_branch_id ?? branches[0]?.id;
   const stock = await q<any>(
     `select b.id as batch_id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand,
             p.name_ar, p.sku
@@ -40,7 +40,7 @@ export default async function TransfersPage({
       where ($1::uuid is null or t.from_branch = $1::uuid or t.to_branch = $1::uuid)
         and t.voided_at is null
       order by t.sent_at desc limit 40`,
-    [user.role === "owner" ? null : user.branch_id],
+    [user.role === "owner" ? user.active_branch_id ?? null : user.branch_id],
   );
 
   // What the list below adds up to, counted from the same rows it draws: how many are in

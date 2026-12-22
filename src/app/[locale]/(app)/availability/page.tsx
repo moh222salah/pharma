@@ -18,7 +18,7 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
   // A starting set so the screen is useful before anyone types: what is running low here.
   // The shelf this screen speaks about: the user's branch, or the first branch for an owner
   // who is not tied to one. Without a branch the numbers would all read zero and mean nothing.
-  const shelfBranch = user.branch_id ?? branches[0]?.id ?? null;
+  const shelfBranch = user.branch_id ?? user.active_branch_id ?? branches[0]?.id ?? null;
   // What is running out here, and what that actually means: sellable units, expired units,
   // and the nearest expiry left on the shelf. Items this branch never stocks are not low
   // stock, so they stay out.

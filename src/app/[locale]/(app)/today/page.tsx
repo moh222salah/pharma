@@ -24,7 +24,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "pos.sell");
-  const branchId = user.role === "owner" ? null : user.branch_id;
+  const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
 
   const totals = await one<{ total: string; count: string; cash: string; card: string; credit: string; wallet: string }>(
     `select coalesce(sum(s.total),0)::text as total, count(*)::text as count,
@@ -201,7 +201,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           </div>
           <Link href={`/${safe}/sales`} className="hero-dash-action w-fit self-start sm:self-auto">
             {t(safe, "nav_sales")}
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
+            <svg viewBox="0 0 24 24" className="h-4 w-4 ltr:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
           </Link>
         </div>
       </section>
