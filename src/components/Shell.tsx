@@ -10,6 +10,7 @@ import { Icon } from "./Icon";
 import { SyncBadge } from "./SyncBadge";
 import { ThemeToggle } from "./ThemeToggle";
 import { GlobalSearch } from "./GlobalSearch";
+import { NotificationMenu } from "./NotificationMenu";
 import { ToastHost } from "./ToastHost";
 import { PageTransition } from "./PageTransition";
 
@@ -137,7 +138,7 @@ export function Shell({
         </div>
         <div className="mt-3 flex items-center gap-2">
           <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
-            {other === "ar" ? "العربية" : "English"}
+            <Icon name="globe" className="h-4 w-4" />{other === "ar" ? "العربية" : "English"}
           </Link>
           <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")}>
             <Icon name="signout" />
@@ -170,13 +171,10 @@ export function Shell({
           {/* On a laptop the bar carries its four controls. On a phone it carries one icon
               for search; language, theme, notifications and sign out live in the menu. */}
           <div className="hidden shrink-0 items-center gap-1 lg:flex">
-            <Link href={`/${locale}/audit`} className="btn-ghost btn-sm relative min-w-11" aria-label={t(locale, "notifications")} data-testid="header-notifications">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
-              <span className="absolute end-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
-            </Link>
+            <NotificationMenu locale={locale} />
             <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
             <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
-              <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
+              <Icon name="globe" className="h-4 w-4" /><span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
             </Link>
             <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")} data-testid="header-signout">
               <Icon name="signout" />
@@ -197,10 +195,7 @@ export function Shell({
                   where a thumb reaches it without hunting through a long list. */}
               <div className="scroll-y min-h-0 flex-1 overflow-y-auto">{nav}</div>
               <div className="mt-3 shrink-0 space-y-2 border-t border-white/10 pt-3">
-                <Link href={`/${locale}/audit`} className="btn-ghost btn-sm w-full justify-start gap-2" onClick={() => setOpen(false)}>
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
-                  {t(locale, "notifications")}
-                </Link>
+                <NotificationMenu locale={locale} variant="menu" />
                 <div className="flex items-center gap-2">
                   <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
                     {other === "ar" ? "العربية" : "English"}
@@ -219,7 +214,7 @@ export function Shell({
             </div>
           </div>
         ) : null}
-        <main className={`flex-1 px-4 py-5 lg:px-8 lg:py-7 ${showDock ? "pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
+        <main className={`app-main ${pathname.startsWith("/" + locale + "/pos") ? "pos-screen" : ""} flex-1 px-4 py-5 lg:px-8 lg:py-7 ${showDock ? "pb-24 md:pb-7" : ""}`}><PageTransition>{children}</PageTransition></main>
         {showDock ? (
           <div className="dock no-print lg:hidden">
             {items.filter((i) => DOCK.includes(i.href)).map((item) => {
