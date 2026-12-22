@@ -9,7 +9,7 @@ import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
 import { SyncBadge } from "./SyncBadge";
 import { ThemeToggle } from "./ThemeToggle";
-import { CommandSearch } from "./CommandSearch";
+import { GlobalSearch } from "./GlobalSearch";
 import { ToastHost } from "./ToastHost";
 import { PageTransition } from "./PageTransition";
 
@@ -146,23 +146,40 @@ export function Shell({
       </aside>
 
       <div className="flex min-h-screen flex-col">
-        <header ref={headerRef} className="app-header sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line bg-bg/85 px-3 py-3 backdrop-blur sm:gap-3 sm:px-4 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <header
+          ref={headerRef}
+          className="app-header sticky top-0 z-20 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line bg-bg/85 px-3 py-2.5 backdrop-blur sm:gap-3 sm:px-4 lg:px-6"
+        >
+          <div className="flex min-w-0 items-center gap-2">
             <button className="btn-ghost btn-sm min-w-11 shrink-0 lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="menu">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
             </button>
             <div className="min-w-0 lg:hidden"><Brand locale={locale} compact /></div>
-            <div className="hidden text-sm text-muted lg:block">{branchLabel}</div>
+            <div className="hidden min-w-0 items-center gap-2 lg:flex">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+                <Icon name="stock" className="h-4 w-4" />
+              </span>
+              <span className="truncate text-sm font-medium">{branchLabel}</span>
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <button onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }))}
-                    className="btn-ghost btn-sm hidden gap-2 sm:inline-flex" aria-label={t(locale, "search_placeholder")}>
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-              <span className="kbd">Ctrl K</span>
-            </button>
+
+          <div className="mx-auto w-full max-w-xl"><GlobalSearch locale={locale} /></div>
+
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <Link
+              href={`/${locale}/audit`}
+              className="btn-ghost btn-sm relative min-w-11"
+              aria-label={t(locale, "notifications")}
+              data-testid="header-notifications"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
+              <span className="absolute end-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
+            </Link>
             <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
-            <SyncBadge locale={locale} />
-            <button onClick={signOut} className="btn-ghost btn-sm min-w-11 lg:hidden" aria-label={t(locale, "sign_out")}>
+            <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
+              <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
+            </Link>
+            <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")} data-testid="header-signout">
               <Icon name="signout" />
             </button>
           </div>
@@ -206,7 +223,6 @@ export function Shell({
           </div>
         ) : null}
         <TableCards />
-        <CommandSearch locale={locale} items={items.map((i) => ({ href: i.href, key: i.key }))} />
         <ToastHost />
       </div>
     </div>
