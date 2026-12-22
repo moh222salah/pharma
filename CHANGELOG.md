@@ -1,3 +1,12 @@
+## 1.3.0-alpha.1 — Premium interface foundation
+
+- Rebuilt the responsive application shell with a role-aware sidebar, sticky top bar, and mobile quick navigation.
+- Added persisted light/dark theme switching while preserving Arabic RTL and English LTR behavior.
+- Introduced shared styling for cards, KPI tiles, page headers, tables, form controls, badges, empty states, focus states, and restrained motion.
+- Refined the POS workstation with a responsive product grid, elevated checkout panel, and clearer total/payment hierarchy.
+- Expanded the shared icon set and added reduced-motion support.
+- Presentation-layer changes only; no database schema, production records, or API contracts changed.
+
 # Changelog
 
 ## 1.2.0-alpha.3
