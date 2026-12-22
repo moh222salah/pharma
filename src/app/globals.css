@@ -203,6 +203,10 @@
   .hero-actions .btn-ghost, .hero-actions .btn-primary { background: #fff; color: #1e3a8a; border-color: transparent; background-image: none; }
   .hero-actions .label { color: rgb(255 255 255 / .85); }
   .hero-actions .input { color: rgb(var(--ink)); }
+  /* The connection dot's soft ring. Static under prefers-reduced-motion, which the global guard
+     already enforces by collapsing the duration. */
+  .conn-ring { animation: conn-pulse 2.2s ease-out infinite; opacity: .45; }
+  @keyframes conn-pulse { 0% { transform: scale(1); opacity: .45 } 70% { transform: scale(2.6); opacity: 0 } 100% { transform: scale(2.6); opacity: 0 } }
   .drift-a { animation: float 7s ease-in-out infinite; }
   .drift-b { animation: float 5s ease-in-out -2s infinite reverse; }
 

@@ -10,6 +10,7 @@ import { Icon } from "./Icon";
 import { SyncBadge } from "./SyncBadge";
 import { ThemeToggle } from "./ThemeToggle";
 import { GlobalSearch } from "./GlobalSearch";
+import { ConnectionDot } from "./ConnectionDot";
 import { ToastHost } from "./ToastHost";
 import { PageTransition } from "./PageTransition";
 
@@ -146,42 +147,53 @@ export function Shell({
       </aside>
 
       <div className="flex min-h-screen flex-col">
+        {/* Two headers, laid out separately rather than one bar that hides things at a
+            breakpoint: the laptop bar carries brand, search, connection, theme, language,
+            notifications and sign out; the phone bar carries menu, search, connection, theme,
+            language and sign out, and notifications live in the sheet. */}
         <header
           ref={headerRef}
-          className="app-header sticky top-0 z-20 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-line bg-bg/85 px-3 py-2.5 backdrop-blur sm:gap-3 sm:px-4 lg:px-6"
+          className="app-header sticky top-0 z-20 hidden items-center gap-3 border-b border-line bg-bg/85 px-6 py-2.5 backdrop-blur lg:grid lg:grid-cols-[auto_minmax(0,1fr)_auto]"
         >
-          <div className="flex min-w-0 items-center gap-2">
-            <button className="btn-ghost btn-sm min-w-11 shrink-0 lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-            </button>
-            <div className="min-w-0 lg:hidden"><Brand locale={locale} compact /></div>
-            <div className="hidden min-w-0 items-center gap-2 lg:flex">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+          <div className="flex min-w-0 items-center gap-3">
+            <Brand locale={locale} />
+            <span className="hidden items-center gap-2 xl:flex">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
                 <Icon name="stock" className="h-4 w-4" />
               </span>
-              <span className="truncate text-sm font-medium">{branchLabel}</span>
-            </div>
+              <span className="max-w-[16ch] truncate text-sm font-medium">{branchLabel}</span>
+            </span>
           </div>
-
-          {/* One bar, not three islands: on a phone the search is the single icon on the
-              far side of the brand; on a laptop it stretches to meet the control cluster. */}
           <div className="w-full"><GlobalSearch locale={locale} /></div>
-
-          {/* On a laptop the bar carries its four controls. On a phone it carries one icon
-              for search; language, theme, notifications and sign out live in the menu. */}
-          <div className="hidden shrink-0 items-center gap-1 lg:flex">
-            <Link href={`/${locale}/audit`} className="btn-ghost btn-sm relative min-w-11" aria-label={t(locale, "notifications")} data-testid="header-notifications">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
-              <span className="absolute end-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
-            </Link>
+          <div className="flex shrink-0 items-center gap-1">
+            <ConnectionDot locale={locale} />
             <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
             <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
               <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
             </Link>
-            <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")} data-testid="header-signout">
+            <Link href={`/${locale}/audit`} className="btn-ghost btn-sm relative min-w-11" aria-label={t(locale, "notifications")} data-testid="header-notifications">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
+              <span className="absolute end-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
+            </Link>
+            <button onClick={signOut} className="btn-ghost btn-sm ms-1 grid h-11 w-11 place-items-center rounded-full bg-accent-soft text-accent" aria-label={t(locale, "sign_out")} data-testid="header-signout">
               <Icon name="signout" />
             </button>
           </div>
+        </header>
+
+        <header className="app-header sticky top-0 z-20 flex items-center gap-1.5 border-b border-line bg-bg/85 px-2.5 py-2 backdrop-blur lg:hidden">
+          <button className="btn-ghost btn-sm min-w-11 shrink-0" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+          <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
+          <ConnectionDot locale={locale} />
+          <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
+          <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
+            <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
+          </Link>
+          <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")} data-testid="header-signout">
+            <Icon name="signout" />
+          </button>
         </header>
         {open ? (
           <div className="lg:hidden">
