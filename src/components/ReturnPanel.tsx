@@ -48,7 +48,6 @@ export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }
     <div className="card card-pad">
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[260px] flex-1">
-          <label className="label">{t(locale, "find_sale")}</label>
           <select aria-label={t(locale, "find_sale")} className="input" value={saleId} onChange={(e) => setSaleId(e.target.value)}>
             {sales.map((s) => (
               <option key={s.id} value={s.id}>

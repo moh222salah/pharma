@@ -16,14 +16,14 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
   const current = await q<any>(
     `select s.id, s.opening_cash::text, s.opened_at, b.name_ar as branch_ar
        from shifts s join branches b on b.id = s.branch_id
-      where s.user_id = $1 and s.status = 'open'`,
+      where s.user_id = $1 and s.status = 'open' and s.voided_at is null`,
     [user.id],
   );
   const history = await q<any>(
     `select s.id, s.opening_cash::text, s.counted_cash::text, s.expected_cash::text, s.variance::text,
             s.opened_at, s.closed_at, s.status, u.name as user_name, b.name_ar as branch_ar
        from shifts s join users u on u.id = s.user_id join branches b on b.id = s.branch_id and not b.is_test
-      where ($1::uuid is null or s.branch_id = $1::uuid)
+      where ($1::uuid is null or s.branch_id = $1::uuid) and s.voided_at is null
       order by s.opened_at desc limit 30`,
     [user.role === "owner" ? null : user.branch_id],
   );
@@ -47,7 +47,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
       </div>
       <ShiftPanel locale={safe} openShiftId={current[0]?.id ?? null} openingCash={current[0]?.opening_cash ?? "0"} />
             <ListTools target="shifts" placeholder={t(safe, "search_placeholder")} locale={safe} />
-<div className="card mt-4 overflow-x-auto">
+<div className="card mt-4 hidden overflow-x-auto md:block">
         {history.length ? (
           <table data-table="shifts" className="table min-w-[720px]">
             <thead>

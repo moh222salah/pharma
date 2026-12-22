@@ -107,5 +107,6 @@ behind are retired, not removed: a product or a supplier is set inactive, a retu
 marked voided with a stated reason, a batch the checks opened on a real branch is
 emptied. Every row keeps its invoice, its stock movement and its audit entry, and every
 total stops counting it. `scripts/tidy-shelf.mjs` and `scripts/tidy-returns.mjs` apply
-this; both are safe to run again. A test branch (`is_test`) is hidden from shop-wide
+this (the second also retires shifts and purchase orders the checks left behind); both are
+safe to run again. A test branch (`is_test`) is hidden from shop-wide
 views and totals. This stands unless the owner says otherwise.

@@ -21,6 +21,7 @@ export default async function PurchasesPage({ params }: { params: Promise<{ loca
             (select coalesce(sum(l.qty_received),0)::int from purchase_lines l where l.purchase_id = p.id) as received
        from purchases p left join suppliers s on s.id = p.supplier_id join branches b on b.id = p.branch_id
       where ($1::uuid is null or p.branch_id = $1::uuid)
+        and not b.is_test and p.voided_at is null and (s.id is null or s.active)
       order by p.created_at desc limit 40`,
     [user.role === "owner" ? null : user.branch_id],
   );

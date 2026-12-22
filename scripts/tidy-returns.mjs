@@ -22,6 +22,40 @@ const res = await client.query(
 const sum = res.rows.reduce((s, r) => s + Number(r.total), 0);
 console.log(`retired ${res.rowCount} returns worth ${sum.toFixed(2)}`);
 
+// The drawer's own artifacts: shifts the checks opened on a real branch.
+const shifts = await client.query(
+  `update shifts s
+      set voided_at = now(), void_reason = $1
+     from branches b, users u
+    where b.id = s.branch_id and not b.is_test
+      and u.id = s.user_id
+      and u.email in ('p0.owner@pharma.local', 'p0.cashier@pharma.local', 'qa.owner@pharma.local',
+                      'qa.cashier@pharma.local', 'admin@pharma.local', 'verify.owner@pharma.local',
+                      'cashier.test@pharma.local')
+      and s.voided_at is null
+    returning s.id`,
+  [REASON],
+);
+console.log(`retired ${shifts.rowCount} shifts the checks opened`);
+
+// The buyer's own artifacts: orders raised on a test branch, or against a test supplier.
+const onTestBranch = await client.query(
+  `update purchases p set voided_at = now(), void_reason = $1
+     from branches b
+    where b.id = p.branch_id and b.is_test and p.voided_at is null
+    returning p.id`,
+  [REASON],
+);
+const onTestSupplier = await client.query(
+  `update purchases p set voided_at = now(), void_reason = $1
+     from suppliers s
+    where s.id = p.supplier_id and p.voided_at is null
+      and (s.name like 'مورد تحقق%' or s.active is false)
+    returning p.id`,
+  [REASON],
+);
+console.log(`retired ${onTestBranch.rowCount + onTestSupplier.rowCount} purchase orders the checks raised`);
+
 // The seeded accounts read as roles, not as build labels.
 const names = [
   ["admin@pharma.local", "مدير النظام"],
