@@ -36,10 +36,10 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
           <table className="table min-w-[720px]">
             <thead>
               <tr>
-                <th>{t(safe, "name_ar")}</th>
+                <th>{safe === "ar" ? "اسم الصنف" : "Product"}</th>
                 <th>{t(safe, "sku")}</th>
                 <th>{t(safe, "tax_rate")}</th>
-                {branches.map((b) => <th key={b.id} className="text-end">{b.name_ar}</th>)}
+                {branches.map((b) => <th key={b.id} className="text-end">{safe === "ar" ? b.name_ar : b.name_en}</th>)}
                 <th className="text-end">{t(safe, "stock_left")}</th>
               </tr>
             </thead>
@@ -47,8 +47,8 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
               {products.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <div className="font-medium">{p.name_ar}</div>
-                    <div className="text-xs text-ink/45">{p.name_en}</div>
+                    <div className="font-medium">{safe === "ar" ? p.name_ar : p.name_en}</div>
+                    <div className="text-xs text-ink/45">{safe === "ar" ? p.name_en : p.name_ar}</div>
                   </td>
                   <td className="font-mono text-xs">{p.sku}</td>
                   <td className="tabular-nums">{Number(p.tax_rate)}%</td>

@@ -51,7 +51,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   );
 
   const recent = await q(
-    `select s.id, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar
+    `select s.id, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar, b.name_en as branch_en
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
       order by s.created_at desc limit 8`,
@@ -59,7 +59,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   );
 
   const nearExpiry = await q(
-    `select p.name_ar, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, (b.expiry_date - current_date) as days_left
+    `select p.name_ar, p.name_en, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, (b.expiry_date - current_date) as days_left
        from batches b join products p on p.id = b.product_id
       where b.qty_on_hand > 0 and b.expiry_date <= current_date + 90
         and ($1::uuid is null or b.branch_id = $1::uuid)
@@ -68,7 +68,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   );
 
   const lowStock = await q(
-    `select p.name_ar, p.min_stock, coalesce(sum(b.qty_on_hand),0)::int as stock
+    `select p.name_ar, p.name_en, p.min_stock, coalesce(sum(b.qty_on_hand),0)::int as stock
        from products p left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
       where p.active group by p.id having coalesce(sum(b.qty_on_hand),0) <= p.min_stock
       order by stock asc limit 6`,
@@ -173,7 +173,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 {recent.map((s: any) => (
                   <tr key={s.id}>
                     <td className="whitespace-nowrap tabular-nums text-xs text-ink/50">{new Date(s.created_at).toLocaleTimeString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
-                    <td>{s.branch_ar}</td>
+                    <td>{safe === "ar" ? s.branch_ar : s.branch_en}</td>
                     <td className="text-ink/60">{s.cashier}</td>
                     <td className="text-end tabular-nums">{egp(s.total, safe)}</td>
                     <td><span className={s.status === "completed" ? "badge-ok" : s.status === "void" ? "badge-bad" : "badge-warn"}>{t(safe, `status_${s.status}` as any)}</span>{s.created_offline ? <span className="badge-muted ms-1 whitespace-nowrap text-[10px]">{t(safe, "offline_sale")}</span> : null}</td>
@@ -192,7 +192,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               <ul className="space-y-1.5 text-sm">
                 {nearExpiry.map((r: any, i: number) => (
                   <li key={i} className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 transition hover:bg-black/[.025]">
-                    <span className="min-w-0 truncate">{r.name_ar} <span className="text-xs text-ink/40">· {r.batch_no}</span></span>
+                    <span className="min-w-0 truncate">{safe === "ar" ? r.name_ar : r.name_en} <span className="text-xs text-ink/40">· {r.batch_no}</span></span>
                     <span className={`shrink-0 rounded-lg px-2 py-1 text-xs tabular-nums ${Number(r.days_left) < 30 ? "bg-red-500/10 text-red-600" : "bg-amber-500/10 text-amber-600"}`}>
                       {r.expiry_date} · {r.qty_on_hand}
                     </span>
@@ -208,7 +208,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               <ul className="space-y-1.5 text-sm">
                 {lowStock.map((r: any, i: number) => (
                   <li key={i} className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 transition hover:bg-black/[.025]">
-                    <span className="min-w-0 truncate">{r.name_ar}</span>
+                    <span className="min-w-0 truncate">{safe === "ar" ? r.name_ar : r.name_en}</span>
                     <span className="shrink-0 rounded-lg bg-red-500/10 px-2 py-1 text-xs tabular-nums text-red-600">{r.stock} / {r.min_stock}</span>
                   </li>
                 ))}
