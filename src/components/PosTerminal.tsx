@@ -223,7 +223,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   async function printLast() {
     if (!lastSale || !catalog) return;
     try {
-      const lines = saleLines(lastSale, catalog.receipt.header_ar, catalog.receipt.footer_ar, catalog.branch_name_ar, cashierName);
+      const lines = saleLines(lastSale, locale === "ar" ? catalog.receipt.header_ar : catalog.receipt.header_en, locale === "ar" ? catalog.receipt.footer_ar : catalog.receipt.footer_en, locale === "ar" ? catalog.branch_name_ar : catalog.branch_name_en, cashierName);
       const payload = receiptJobBase64(lines);
       if (await sendViaUsb(fromBase64(payload))) {
         setToast(key("printed_ok"));
@@ -243,7 +243,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       /* fall through to the browser receipt */
     }
     // No printer and no connection: the customer still leaves with a receipt.
-    const html = receiptHtml(lastSale, catalog.receipt.header_ar, catalog.receipt.footer_ar, catalog.branch_name_ar, cashierName);
+    const html = receiptHtml(lastSale, locale === "ar" ? catalog.receipt.header_ar : catalog.receipt.header_en, locale === "ar" ? catalog.receipt.footer_ar : catalog.receipt.footer_en, locale === "ar" ? catalog.branch_name_ar : catalog.branch_name_en, cashierName);
     const w = window.open("", "_blank", "width=380,height=640");
     if (!w) return;
     w.document.write(html);
@@ -416,8 +416,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               <button className="text-sm text-ink/40" onClick={() => setLastSale(null)} aria-label="close" data-testid="receipt-close">✕</button>
             </div>
             <div className="rounded-xl border border-dashed border-black/15 bg-[#fcfcfa] p-3">
-              <ReceiptBody sale={lastSale} header={catalog.receipt.header_ar} footer={catalog.receipt.footer_ar}
-                           branchName={catalog.branch_name_ar} cashier={cashierName} />
+              <ReceiptBody sale={lastSale} header={locale === "ar" ? catalog.receipt.header_ar : catalog.receipt.header_en} footer={locale === "ar" ? catalog.receipt.footer_ar : catalog.receipt.footer_en}
+                           branchName={locale === "ar" ? catalog.branch_name_ar : catalog.branch_name_en} cashier={cashierName} />
             </div>
             <div className="mt-3 flex gap-2">
               <button className="btn-ghost flex-1" onClick={printLast}><Icon name="print" />{key("print_receipt")}</button>

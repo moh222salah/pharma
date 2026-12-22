@@ -1,3 +1,10 @@
+## 1.3.0-alpha.6 — Bilingual POS and print experience
+
+- POS receipt preview, HTML print, and raster print now use the selected language's receipt header, footer, and branch name.
+- Print-queue branch labels now respect Arabic or English.
+- Purchase and transfer receiving dialogs display product names in the active locale using existing bilingual product fields.
+- No changes to sale calculations, stock movement behavior, printing payload formats, schema, or API contracts.
+
 ## 1.3.0-alpha.5 — Bilingual operational registers
 
 - Displayed product and branch names in the selected language across dashboard, product, stock, purchase, receiving, transfer, shift, and user workspaces.

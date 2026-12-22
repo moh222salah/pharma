@@ -10,7 +10,7 @@ import { sendViaUsb } from "@/lib/receipt-raster";
 type Job = {
   id: string; kind: string; ref_type: string | null; ref_id: string | null; status: string;
   attempts: number; reason: string | null; created_at: string; printed_at: string | null;
-  payload_len: number; branch_ar: string; created_by_name: string | null;
+  payload_len: number; branch_ar: string; branch_en: string; created_by_name: string | null;
 };
 
 export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: Job[]; branchId: string }) {
@@ -90,7 +90,7 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
                 <span className="text-ink/40"> · {job.ref_id?.slice(0, 8) ?? "—"}</span>
                 {job.reason ? <span className="block text-[11px] text-amber-700">{job.reason}</span> : null}
               </td>
-              <td className="text-ink/60">{job.branch_ar}</td>
+              <td className="text-ink/60">{locale === "ar" ? job.branch_ar : job.branch_en}</td>
               <td>
                 <span className={job.status === "printed" ? "badge-ok" : job.status === "failed" ? "badge-bad" : "badge-warn"}>
                   {t(locale, `job_${job.status}` as any)}
