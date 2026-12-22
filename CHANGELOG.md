@@ -1,3 +1,10 @@
+## 1.5.0-alpha.1 — Arabic pharmaceutical system engineering guide
+
+- Added a comprehensive Arabic engineering guide to Egypt's pharmaceutical ecosystem and medicine lifecycle.
+- Documented regulator and market participants, product and pack identities, batch-level inventory, pharmacy workflows, regulatory controls, track-and-trace concepts, database entities, API boundaries, AI use cases and a phased implementation roadmap.
+- Added official EDA references and linked the Arabic guide alongside the existing English guide and Egyptian catalogue research report.
+- Documentation-only change; no application code, database schema, production data or deployment was changed.
+
 ## 1.4.0-alpha.1 — Egyptian pharmacy reference catalogue
 
 - Added a separate searchable Egyptian product reference catalogue and bilingual workspace.
