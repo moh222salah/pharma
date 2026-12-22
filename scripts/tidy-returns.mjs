@@ -56,6 +56,15 @@ const onTestSupplier = await client.query(
 );
 console.log(`retired ${onTestBranch.rowCount + onTestSupplier.rowCount} purchase orders the checks raised`);
 
+// The checks' own customers: retired from the picker, their ledger kept.
+const customers = await client.query(
+  `update customers set active = false
+    where active and (name like 'عميل %' or name like 'Test customer%' or name like 'Customer %'
+                      or char_length(btrim(name)) < 3)
+    returning id`,
+);
+console.log(`retired ${customers.rowCount} customers the checks created`);
+
 // The seeded accounts read as roles, not as build labels.
 const names = [
   ["admin@pharma.local", "مدير النظام"],

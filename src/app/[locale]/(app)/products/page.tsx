@@ -4,8 +4,8 @@ import { ListTools } from "@/components/ListTools";
 import { requirePage } from "@/lib/guard";
 import { can } from "@/lib/rbac";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader, Empty } from "@/components/ui";
-import { egp } from "@/lib/money";
+import { PageHeader, Empty, Stat } from "@/components/ui";
+import { egp, num } from "@/lib/money";
 import { ProductForm } from "@/components/ProductForm";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +22,13 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
             (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id) as prices,
             (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id) as stock_total,
             p.category, p.favourite
-       from products p order by p.name_ar`,
+       from products p where p.active order by p.name_ar`,
   );
+
+  const active = products.filter((p) => p.active);
+  const belowMin = active.filter((p) => Number(p.stock_total) <= Number(p.min_stock));
+  const favourites = active.filter((p) => p.favourite);
+  const categories = new Set(active.map((p) => p.category).filter(Boolean));
 
   return (
     <>
@@ -32,8 +37,14 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         subtitle={t(safe, "vat_notice")}
         actions={can(user.role, "products.write") ? <ProductForm locale={safe} branches={branches} /> : null}
       />
-            <ListTools target="products" placeholder={t(safe, "search_placeholder")} locale={safe} />
-<div className="card overflow-x-auto">
+            <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+        <Stat label={t(safe, "products_title")} value={num(active.length, safe)} hint={t(safe, "active")} icon="stock" index={0} />
+        <Stat label={t(safe, "low_stock_list")} value={num(belowMin.length, safe)} tone={belowMin.length ? "warn" : "ok"} index={1} />
+        <Stat label={t(safe, "category")} value={num(categories.size, safe)} index={2} />
+        <Stat label={t(safe, "favourites")} value={num(favourites.length, safe)} index={3} />
+      </div>
+      <ListTools target="products" placeholder={t(safe, "search_placeholder")} locale={safe} />
+<div className="card hidden overflow-x-auto md:block">
         {products.length ? (
           <table data-table="products" className="table min-w-[720px]">
             <thead>
@@ -71,6 +82,31 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
             </tbody>
           </table>
         ) : <div className="p-6"><Empty text={t(safe, "empty_checked")} /></div>}
+      </div>
+
+      <div className="space-y-2 md:hidden" data-list="products">
+        {products.map((p) => (
+          <div key={p.id} className="card press-soft p-3" data-row>
+            <div className="flex items-start gap-3">
+              <FormArt names={[p.name_en, p.name_ar]} />
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium leading-snug">{safe === "en" ? p.name_en : p.name_ar}</div>
+                <div className="mt-0.5 text-[11px] text-muted">{p.category ?? "—"} · {p.sku}</div>
+              </div>
+              <div className="shrink-0 text-end">
+                <div className="text-sm font-semibold tabular-nums">{p.stock_total}</div>
+                <div className="text-[11px] text-muted">{t(safe, "stock_left")}</div>
+              </div>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+              {branches.map((b) => (
+                <span key={b.id} className="tabular-nums">
+                  {safe === "en" ? b.name_en : b.name_ar}: {p.prices?.[b.id] ? egp(p.prices[b.id], safe) : "—"}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </>
   );

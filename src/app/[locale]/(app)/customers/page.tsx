@@ -2,8 +2,8 @@ import { q } from "@/lib/db";
 import { ListTools } from "@/components/ListTools";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader, Empty } from "@/components/ui";
-import { egp } from "@/lib/money";
+import { PageHeader, Empty, Stat } from "@/components/ui";
+import { egp, num } from "@/lib/money";
 import { CustomerPanel } from "@/components/CustomerPanel";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +19,11 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
                         from customer_ledger l where l.customer_id = c.id), 0)::text as balance,
             (select count(*)::int from sales s where s.customer_id = c.id) as invoices,
             (select max(s.created_at) from sales s where s.customer_id = c.id) as last_at
-       from customers c order by c.name limit 500`,
+       from customers c where c.active order by c.name limit 500`,
   );
   const owing = customers.reduce((sum, c) => sum + Math.max(0, Number(c.balance)), 0);
+
+  const debtors = customers.filter((c) => Number(c.balance) > 0);
 
   return (
     <>
@@ -30,8 +32,14 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
         subtitle={`${t(safe, "receivables")} ${egp(owing, safe)}`}
         actions={<CustomerPanel locale={safe} />}
       />
+      <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+        <Stat label={t(safe, "customers_title")} value={num(customers.length, safe)} icon="sales" index={0} />
+        <Stat label={t(safe, "receivables")} value={egp(owing, safe)} tone={owing > 0 ? "warn" : "ok"} index={1} />
+        <Stat label={t(safe, "balance")} value={num(debtors.length, safe)} hint={t(safe, "customers_title")} index={2} />
+        <Stat label={t(safe, "today_count")} value={num(customers.reduce((n, c) => n + Number(c.invoices), 0), safe)} index={3} />
+      </div>
             <ListTools target="customers" placeholder={t(safe, "search_placeholder")} locale={safe} />
-<div className="card overflow-x-auto">
+<div className="card hidden overflow-x-auto md:block">
         {customers.length ? (
           <table data-table="customers" className="table min-w-[620px]">
             <thead>
@@ -60,6 +68,25 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
         ) : (
           <div className="p-6"><Empty text={t(safe, "no_customers")} /></div>
         )}
+      </div>
+
+      <div className="space-y-2 md:hidden" data-list="customers">
+        {customers.map((c) => (
+          <div key={c.id} className="card press-soft p-3" data-row>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-sm font-medium">{c.name}</div>
+                <div className="mt-0.5 text-[11px] tabular-nums text-muted">{c.phone ?? "—"}</div>
+              </div>
+              <div className="shrink-0 text-end">
+                <div className={`text-sm font-semibold tabular-nums ${Number(c.balance) > 0 ? "text-warn" : "text-muted"}`}>
+                  {egp(Number(c.balance), safe)}
+                </div>
+                <div className="text-[11px] text-muted">{num(c.invoices, safe)} {t(safe, "today_count")}</div>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </>
   );

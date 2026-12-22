@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/types";
 
 type Supplier = { id: string; name: string };
 type Product = { id: string; name_ar: string; sku: string };
-type Purchase = { id: string; number: string; invoice_no: string | null; status: string; created_at: string; supplier: string | null; branch_ar: string; ordered: number; received: number };
+type Purchase = { id: string; number: string; invoice_no: string | null; status: string; created_at: string; supplier: string | null; branch_ar: string; ordered: number; received: number; notes?: string | null };
 
 export function PurchasePanel({
   locale, suppliers, products, branches, purchases, shortages, defaultBranch, isOwner,
@@ -165,7 +165,34 @@ export function PurchasePanel({
         </section>
       ) : null}
 
-      <section className="card overflow-x-auto">
+      {/* A phone reads an order as a card; the seven-column table is for a wide screen. */}
+      {purchases.length ? (
+        <div className="space-y-2 md:hidden" data-list="purchases">
+          {purchases.map((p) => (
+            <div key={p.id} className="card press-soft p-3" data-row>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-mono text-xs">{p.number}</div>
+                  <div className="mt-0.5 truncate text-sm font-medium">{p.supplier ?? "—"}</div>
+                  <div className="mt-0.5 text-[11px] text-muted">{p.branch_ar}</div>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span className={p.status === "received" ? "badge-ok" : p.status === "partial" ? "badge-warn" : "badge-muted"}>
+                    {t(locale, `status_${p.status}` as any)}
+                  </span>
+                  {p.notes ? <span className="badge-muted">{t(locale, "demo_data")}</span> : null}
+                </div>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-x-3 text-xs">
+                <div><div className="text-muted">{t(locale, "order_qty")}</div><div className="font-semibold tabular-nums">{p.ordered}</div></div>
+                <div><div className="text-muted">{t(locale, "received_qty")}</div><div className="font-semibold tabular-nums">{p.received}</div></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <section className="card hidden overflow-x-auto md:block">
         {!purchases.length ? (
           <div className="p-6">
             <div className="animate-fade-up rounded-xl border border-dashed border-line px-4 py-10 text-center">
@@ -183,7 +210,12 @@ export function PurchasePanel({
           <tbody>
             {purchases.map((p) => (
               <tr key={p.id}>
-                <td className="font-mono text-xs">{p.number}</td>
+                <td className="font-mono text-xs">
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    {p.number}
+                    {p.notes ? <span className="badge-muted font-sans">{t(locale, "demo_data")}</span> : null}
+                  </span>
+                </td>
                 <td>{p.supplier ?? "—"}</td>
                 <td className="text-muted">{p.branch_ar}</td>
                 <td className="text-end tabular-nums">{p.ordered}</td>
