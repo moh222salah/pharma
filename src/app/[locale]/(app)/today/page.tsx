@@ -6,7 +6,7 @@ import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat, Empty, MoneyValue } from "@/components/ui";
 import { egp } from "@/lib/money";
 import { Icon } from "@/components/Icon";
-import { HourColumns, ShareBars } from "@/components/charts";
+import { HourColumns, ShareBars, WeekColumns } from "@/components/charts";
 
 export const dynamic = "force-dynamic";
 
@@ -90,6 +90,59 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     [branchId],
   );
 
+  // The same hours of yesterday, not yesterday's whole day: a morning figure compared with a
+  // finished day always looks like a collapse.
+  const yest = await one<{ total: string }>(
+    `select coalesce(sum(s.total),0)::text as total
+       from sales s
+      where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date - 1
+        and extract(hour from s.created_at at time zone 'Africa/Cairo') <= extract(hour from now() at time zone 'Africa/Cairo')
+        and s.status <> 'void'
+        and ($1::uuid is null or s.branch_id = $1::uuid)
+        and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
+    [branchId],
+  );
+  const yesterday = Number(yest?.total ?? 0);
+  const todayTotal = Number(totals?.total ?? 0);
+  const todayCount = Number(totals?.count ?? 0);
+  const delta = yesterday > 0 ? Math.round(((todayTotal - yesterday) / yesterday) * 100) : null;
+  const basket = todayCount > 0 ? todayTotal / todayCount : 0;
+
+  const topItems = await q<{ name: string; qty: number; rev: string }>(
+    `select sl.name_snapshot as name, sum(sl.qty)::int as qty, sum(sl.line_total)::text as rev
+       from sale_lines sl join sales s on s.id = sl.sale_id
+      where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+        and s.status <> 'void'
+        and ($1::uuid is null or s.branch_id = $1::uuid)
+        and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
+      group by sl.name_snapshot
+      order by sum(sl.line_total) desc
+      limit 5`,
+    [branchId],
+  );
+
+  const week = await q<{ day: string; total: string }>(
+    `select to_char(d, 'YYYY-MM-DD') as day, coalesce(sum(s.total),0)::text as total
+       from generate_series((now() at time zone 'Africa/Cairo')::date - 6, (now() at time zone 'Africa/Cairo')::date, interval '1 day') d
+       left join sales s
+         on (s.created_at at time zone 'Africa/Cairo')::date = d::date
+        and s.status <> 'void'
+        and ($1::uuid is null or s.branch_id = $1::uuid)
+        and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
+      group by d order by d`,
+    [branchId],
+  );
+  const WEEKDAY_AR = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
+  const weekRows = week.map((r) => {
+    const d = new Date(`${r.day}T00:00:00Z`);
+    return {
+      key: r.day,
+      value: Number(r.total),
+      label: safe === "ar" ? WEEKDAY_AR[d.getUTCDay()] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()],
+      title: `${r.day} · ${egp(r.total, safe)}`,
+    };
+  });
+
   const quick = ([
     ["pos", "nav_pos"],
     ["stock", "nav_stock"],
@@ -109,8 +162,24 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         ))}
       </nav>
       <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <Stat index={0} icon="reports" label={t(safe, "today_sales")} value={<MoneyValue amount={totals?.total ?? 0} locale={safe} />} hint={notCashOrCard(safe, totals)} tone="ok" />
-        <Stat index={1} icon="sales" label={t(safe, "today_count")} value={Number(totals?.count ?? 0)} />
+        <Stat
+          index={0} icon="reports" tone="ok"
+          label={t(safe, "today_sales")}
+          value={<MoneyValue amount={totals?.total ?? 0} locale={safe} />}
+          hint={
+            delta === null ? notCashOrCard(safe, totals) : (
+              <span className="flex flex-wrap items-center gap-1">
+                <span className={`inline-flex items-center gap-0.5 font-semibold ${delta >= 0 ? "text-accent" : "text-danger"}`}>
+                  <span aria-hidden>{delta >= 0 ? "▲" : "▼"}</span>
+                  <span dir="ltr" className="tabular-nums">{Math.abs(delta)}%</span>
+                </span>
+                <span>{t(safe, "vs_yesterday")}</span>
+              </span>
+            )
+          }
+        />
+        <Stat index={1} icon="sales" label={t(safe, "today_count")} value={Number(totals?.count ?? 0)}
+          hint={<span>{t(safe, "avg_basket")} · <span className="tabular-nums">{egp(basket, safe)}</span></span>} />
         <Stat index={2} icon="shifts" label={t(safe, "today_cash")} value={<MoneyValue amount={totals?.cash ?? 0} locale={safe} />} />
         <Stat index={3} icon="pos" label={t(safe, "today_card")} value={<MoneyValue amount={totals?.card ?? 0} locale={safe} />} />
       </div>
@@ -129,6 +198,32 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               { label: t(safe, "other_methods"), value: other, text: egp(other, safe) },
             ]}
           />
+        </section>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <section className="card card-pad">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="h2">{t(safe, "top_items")}</h2>
+            <span className="text-xs text-muted">{t(safe, "today_title")}</span>
+          </div>
+          {topItems.length ? (
+            <ShareBars rows={topItems.map((r) => ({
+              label: r.name,
+              value: Number(r.rev),
+              text: `${r.qty} × · ${egp(r.rev, safe)}`,
+            }))} />
+          ) : <Empty text={t(safe, "empty_checked")} />}
+        </section>
+
+        <section className="card card-pad">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="h2">{t(safe, "last_7_days")}</h2>
+            <span className="text-xs text-muted">
+              {t(safe, "week_total")} · <span className="tabular-nums">{egp(weekRows.reduce((n, r) => n + r.value, 0), safe)}</span>
+            </span>
+          </div>
+          <WeekColumns rows={weekRows} />
         </section>
       </div>
 
