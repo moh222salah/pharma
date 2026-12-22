@@ -29,7 +29,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         subtitle={t(safe, "vat_notice")}
         actions={can(user.role, "products.write") ? <ProductForm locale={safe} branches={branches} /> : null}
       />
-      <div className="card overflow-x-auto">
+      <div className="card table-wrap overflow-x-auto">
         {products.length ? (
           <table className="table min-w-[720px]">
             <thead>
