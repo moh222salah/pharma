@@ -10,6 +10,7 @@ import { Icon } from "./Icon";
 import { SyncBadge } from "./SyncBadge";
 import { ThemeToggle } from "./ThemeToggle";
 import { GlobalSearch } from "./GlobalSearch";
+import { NotificationMenu } from "./NotificationMenu";
 import { ToastHost } from "./ToastHost";
 import { PageTransition } from "./PageTransition";
 
@@ -166,20 +167,14 @@ export function Shell({
           <div className="mx-auto w-full max-w-xl"><GlobalSearch locale={locale} /></div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-            <Link
-              href={`/${locale}/audit`}
-              className="btn-ghost btn-sm relative min-w-11"
-              aria-label={t(locale, "notifications")}
-              data-testid="header-notifications"
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
-              <span className="absolute end-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
-            </Link>
             <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
-            <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
-              <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
+            <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language" title={other === "ar" ? "العربية" : "English"}>
+              <Icon name="globe" className="h-4 w-4" />
+              <span className="text-[11px] font-semibold">{other === "ar" ? "ع" : "EN"}</span>
             </Link>
-            <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")} data-testid="header-signout">
+            <NotificationMenu locale={locale} />
+            <div className="hidden lg:block"><SyncBadge locale={locale} /></div>
+            <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")} data-testid="header-signout" title={t(locale, "sign_out")}>
               <Icon name="signout" />
             </button>
           </div>
@@ -203,7 +198,7 @@ export function Shell({
             </div>
           </div>
         ) : null}
-        <main className={`flex-1 px-4 py-5 lg:px-8 lg:py-7 ${showDock ? "pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
+        <main className={`flex-1 px-4 py-5 lg:px-8 lg:py-7 ${showDock ? "pb-24 md:pb-7" : ""}`}><PageTransition>{children}</PageTransition></main>
         {showDock ? (
           <div className="dock no-print lg:hidden">
             {items.filter((i) => DOCK.includes(i.href)).map((item) => {
