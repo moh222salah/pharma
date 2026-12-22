@@ -34,10 +34,10 @@ export default async function ReceiptPage({
   return (
     <div className="mx-auto max-w-sm p-4">
       <div className="no-print mb-4 flex items-center justify-between">
-        <Link href={`/${safe}/sales`} className="text-sm text-ink/50">← {t(safe, "nav_sales")}</Link>
+        <Link href={`/${safe}/sales`} className="text-sm text-muted">← {t(safe, "nav_sales")}</Link>
         <PrintButton label={t(safe, "print_receipt")} />
       </div>
-      <div className="receipt rounded-xl border border-dashed border-black/15 bg-white p-4">
+      <div className="receipt rounded-xl border border-dashed border-black/15 bg-surface p-4">
         <div className="text-center">
           <div className="text-sm font-bold">{sale.branch_ar}</div>
           <div className="text-[11px]">{sale.address ?? ""} {sale.phone ?? ""}</div>

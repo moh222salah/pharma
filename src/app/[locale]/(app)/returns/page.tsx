@@ -38,10 +38,10 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
             <tbody>
               {history.map((r) => (
                 <tr key={r.id}>
-                  <td className="whitespace-nowrap text-xs text-ink/60">{fmtDateTime(r.created_at)}</td>
+                  <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(r.created_at)}</td>
                   <td className="font-mono text-xs">{r.sale_id.slice(0, 8)}</td>
                   <td>{r.user_name}</td>
-                  <td className="text-ink/60">{r.reason ?? "—"}</td>
+                  <td className="text-muted">{r.reason ?? "—"}</td>
                   <td className="text-end tabular-nums">{r.total}</td>
                 </tr>
               ))}

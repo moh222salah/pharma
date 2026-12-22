@@ -63,18 +63,18 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         <section className="card card-pad">
           <h2 className="h2 mb-3">{t(safe, "recent_sales")}</h2>
           {recent.length ? (
-            <table className="table">
+            <table className="table min-w-[420px]">
               <tbody>
                 {recent.map((s: any) => (
                   <tr key={s.id}>
-                    <td className="whitespace-nowrap tabular-nums text-xs text-ink/50">{fmtTime(s.created_at)}</td>
+                    <td className="whitespace-nowrap tabular-nums text-xs text-muted">{fmtTime(s.created_at)}</td>
                     <td>{s.branch_ar}</td>
-                    <td className="text-ink/60">{s.cashier}</td>
+                    <td className="text-muted">{s.cashier}</td>
                     <td className="text-end tabular-nums">{egp(s.total, safe)}</td>
                     <td className="w-8 text-end">
                       {s.created_offline ? <span className="badge-warn whitespace-nowrap text-[10px]">{t(safe, "offline_sale")}</span> : null}
                     </td>
-                    <td className="text-end"><Link className="text-xs text-teal-700" href={`/${safe}/receipt/${s.id}`}>{t(safe, "invoice")}</Link></td>
+                    <td className="text-end"><Link className="text-xs text-accent" href={`/${safe}/receipt/${s.id}`}>{t(safe, "invoice")}</Link></td>
                   </tr>
                 ))}
               </tbody>
@@ -89,8 +89,8 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               <ul className="space-y-1.5 text-sm">
                 {nearExpiry.map((r: any, i: number) => (
                   <li key={i} className="flex items-center justify-between">
-                    <span className="truncate">{r.name_ar} <span className="text-xs text-ink/40">· {r.batch_no}</span></span>
-                    <span className={`text-xs tabular-nums ${Number(r.days_left) < 30 ? "text-red-600" : "text-amber-600"}`}>
+                    <span className="truncate">{r.name_ar} <span className="text-xs text-muted">· {r.batch_no}</span></span>
+                    <span className={`text-xs tabular-nums ${Number(r.days_left) < 30 ? "text-danger" : "text-warn"}`}>
                       {r.expiry_date} · {r.qty_on_hand}
                     </span>
                   </li>
@@ -106,7 +106,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 {lowStock.map((r: any, i: number) => (
                   <li key={i} className="flex items-center justify-between">
                     <span className="truncate">{r.name_ar}</span>
-                    <span className="text-xs tabular-nums text-red-600">{r.stock} / {r.min_stock}</span>
+                    <span className="text-xs tabular-nums text-danger">{r.stock} / {r.min_stock}</span>
                   </li>
                 ))}
               </ul>

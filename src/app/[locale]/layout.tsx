@@ -1,6 +1,20 @@
 import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "../globals.css";
 import { dir, isLocale, type Locale } from "@/lib/i18n";
+
+const arabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-arabic",
+  display: "swap",
+});
+const latin = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-latin",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "صيدلية | Pharma",
@@ -30,7 +44,7 @@ export default async function LocaleLayout({
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   return (
-    <html lang={safe} dir={dir(safe)}>
+    <html lang={safe} dir={dir(safe)} className={`${arabic.variable} ${latin.variable}`}>
       <body>{children}</body>
     </html>
   );

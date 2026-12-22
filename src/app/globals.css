@@ -2,51 +2,113 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { --ring: 31 163 130; }
+:root {
+  --bg: 246 245 241;
+  --surface: 255 255 255;
+  --surface-2: 249 249 247;
+  --border: 13 27 30;
+  --ink: 13 27 30;
+  --muted: 88 101 104;
+  --accent: 18 130 104;
+  --accent-hover: 15 104 85;
+  --accent-soft: 238 251 246;
+  --accent-ink: 255 255 255;
+  --success: 18 130 104;
+  --warn: 180 83 9;
+  --danger: 190 30 45;
+  --offline: 146 64 14;
+  --shadow: 13 27 30;
+  --border-alpha: .09;
+}
+
+[data-theme="dark"] {
+  --bg: 12 17 19;
+  --surface: 21 27 30;
+  --surface-2: 26 33 37;
+  --border: 232 240 240;
+  --ink: 234 241 241;
+  --muted: 156 169 172;
+  --accent: 52 199 158;
+  --accent-hover: 84 216 178;
+  --accent-soft: 16 46 40;
+  --accent-ink: 6 20 17;
+  --success: 52 199 158;
+  --warn: 245 176 65;
+  --danger: 248 113 113;
+  --offline: 245 176 65;
+  --shadow: 0 0 0;
+  --border-alpha: .14;
+}
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-sand text-ink antialiased; }
-  ::selection { @apply bg-teal-200 text-ink; }
+  body {
+    @apply bg-bg text-ink antialiased;
+    font-feature-settings: "ss01", "tnum";
+    transition: background-color .2s ease, color .2s ease;
+  }
+  ::selection { @apply bg-accent-soft text-ink; }
   input, select, textarea, button { font: inherit; }
-  :focus-visible { outline: 2px solid rgb(var(--ring) / .65); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid rgb(var(--accent) / .7); outline-offset: 2px; border-radius: .5rem; }
+  /* Arabic needs a little more room between lines than Latin at the same size. */
+  [dir="rtl"] body { line-height: 1.75; }
+  [dir="rtl"] .tight { line-height: 1.4; }
 }
 
 @layer components {
-  .card { @apply rounded-2xl border border-black/5 bg-white shadow-card; }
+  .card { @apply rounded-2xl border bg-surface shadow-card; border-color: rgb(var(--border) / var(--border-alpha)); }
   .card-pad { @apply p-4 sm:p-5; }
-  .h1 { @apply text-xl sm:text-2xl font-semibold tracking-tight; }
+  .h1 { @apply text-xl font-semibold tracking-tight sm:text-2xl; }
   .h2 { @apply text-base font-semibold; }
-  .muted { @apply text-sm text-ink/55; }
-  .label { @apply block text-xs font-medium text-ink/60 mb-1; }
+  .muted { @apply text-sm text-muted; }
+  .label { @apply mb-1 block text-xs font-medium text-muted; }
   .input {
-    @apply w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm
-           placeholder:text-ink/35 focus:border-teal-400 focus:outline-none focus:ring-4 focus:ring-teal-500/10;
+    @apply w-full rounded-xl border bg-surface px-3 py-2.5 text-sm placeholder:text-muted/70
+           focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15;
+    border-color: rgb(var(--border) / calc(var(--border-alpha) * 1.4));
     min-height: 44px;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium
-           transition-colors disabled:opacity-50 disabled:pointer-events-none;
+           transition-all duration-150 ease-out active:scale-[.985] disabled:pointer-events-none disabled:opacity-50;
     min-height: 44px;
   }
-  .btn-primary { @apply btn bg-teal-600 text-white hover:bg-teal-700; }
-  .btn-ghost { @apply btn border border-black/10 bg-white hover:bg-black/[.03]; }
-  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
-  .btn-sm { @apply px-3 text-xs; min-height: 36px; }
+  .btn-primary { @apply btn bg-accent text-accent-ink hover:bg-accent-hover shadow-sm; }
+  .btn-ghost { @apply btn border bg-surface text-ink hover:bg-surface-2; border-color: rgb(var(--border) / calc(var(--border-alpha) * 1.4)); }
+  .btn-danger { @apply btn bg-danger text-white hover:brightness-95; }
+  .btn-sm { @apply px-3 text-xs; min-height: 44px; }
   .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium; }
-  .badge-ok { @apply badge bg-teal-50 text-teal-700; }
-  .badge-warn { @apply badge bg-amber-50 text-amber-700; }
-  .badge-bad { @apply badge bg-red-50 text-red-700; }
-  .badge-muted { @apply badge bg-black/5 text-ink/60; }
+  .badge-ok { @apply badge bg-success/10 text-success; }
+  .badge-warn { @apply badge bg-warn/10 text-warn; }
+  .badge-bad { @apply badge bg-danger/10 text-danger; }
+  .badge-muted { @apply badge bg-surface-2 text-muted; }
+  .badge-offline { @apply badge bg-offline/10 text-offline; }
   .table { @apply w-full text-sm; }
-  .table th { @apply text-start font-medium text-ink/50 text-xs uppercase tracking-wide px-3 py-2; }
-  .table td { @apply px-3 py-2.5 border-t border-black/5; }
+  /* A wide table scrolls inside its card, never the page. */
+  .card:has(> table) { @apply overflow-x-auto; }
+  .table th { @apply px-3 py-2 text-start text-xs font-medium uppercase tracking-wide text-muted; }
+  .table td { @apply border-t px-3 py-2.5; border-color: rgb(var(--border) / var(--border-alpha)); }
+  .table tbody tr { @apply transition-colors hover:bg-surface-2; }
+  /* A link inside a row is still a touch target: it keeps a 44px box without widening the row. */
+  .table td a, .table td button { display: inline-flex; align-items: center; min-height: 44px; }
   .nav-link {
-    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-ink/70 hover:bg-white/70 hover:text-ink;
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted transition-colors
+           hover:bg-surface hover:text-ink;
     min-height: 44px;
   }
-  .nav-link-active { @apply bg-white text-ink font-semibold shadow-sm; }
-  .kbd { @apply rounded-md border border-black/10 bg-white px-1.5 py-0.5 text-[11px] text-ink/50; }
+  .nav-link-active { @apply bg-surface font-semibold text-ink shadow-sm; }
+  .kbd { @apply rounded-md border bg-surface px-1.5 py-0.5 text-[11px] text-muted; border-color: rgb(var(--border) / var(--border-alpha)); }
+  .skeleton { @apply animate-shimmer rounded-lg bg-surface-2; }
+  .divider { border-color: rgb(var(--border) / var(--border-alpha)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media print {

@@ -7,6 +7,9 @@ import { t, type Dict } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
 import { SyncBadge } from "./SyncBadge";
+import { ThemeToggle } from "./ThemeToggle";
+import { CommandSearch } from "./CommandSearch";
+import { ToastHost } from "./ToastHost";
 
 type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[] };
 
@@ -73,11 +76,11 @@ export function Shell({
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="hidden border-e border-black/5 bg-[#eef0ea] p-4 lg:block">
+      <aside className="hidden border-e border-line bg-surface-2 p-4 lg:block">
         <Brand locale={locale} />
         <div className="mt-6">{nav}</div>
-        <div className="mt-6 rounded-xl bg-white/60 p-3 text-xs text-ink/60">
-          <div className="font-semibold text-ink/80">{branchLabel}</div>
+        <div className="mt-6 rounded-xl bg-surface/60 p-3 text-xs text-muted">
+          <div className="font-semibold text-ink">{branchLabel}</div>
           <div className="mt-0.5">{user.name} · {t(locale, `role_${user.role}` as keyof Dict)}</div>
         </div>
         <div className="mt-4 flex items-center gap-2">
@@ -91,15 +94,21 @@ export function Shell({
       </aside>
 
       <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-black/5 bg-sand/85 px-4 py-3 backdrop-blur lg:px-8">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-bg/85 px-4 py-3 backdrop-blur lg:px-8">
           <div className="flex items-center gap-3">
             <button className="btn-ghost btn-sm lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="menu">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
             </button>
             <div className="lg:hidden"><Brand locale={locale} compact /></div>
-            <div className="hidden text-sm text-ink/50 lg:block">{branchLabel}</div>
+            <div className="hidden text-sm text-muted lg:block">{branchLabel}</div>
           </div>
           <div className="flex items-center gap-2">
+            <button onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }))}
+                    className="btn-ghost btn-sm hidden gap-2 sm:inline-flex" aria-label={t(locale, "search_placeholder")}>
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+              <span className="kbd">Ctrl K</span>
+            </button>
+            <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
             <SyncBadge locale={locale} />
             <button onClick={signOut} className="btn-ghost btn-sm lg:hidden" aria-label={t(locale, "sign_out")}>
               <Icon name="signout" />
@@ -107,7 +116,7 @@ export function Shell({
           </div>
         </header>
         {open ? (
-          <div className="border-b border-black/5 bg-[#eef0ea] p-3 lg:hidden">
+          <div className="animate-fade-up border-b border-line bg-surface-2 p-3 lg:hidden">
             {nav}
             <div className="mt-3 flex gap-2">
               <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
@@ -117,6 +126,8 @@ export function Shell({
           </div>
         ) : null}
         <main className="flex-1 px-4 py-5 lg:px-8 lg:py-7">{children}</main>
+        <CommandSearch locale={locale} items={items.map((i) => ({ href: i.href, key: i.key }))} />
+        <ToastHost />
       </div>
     </div>
   );
@@ -124,15 +135,15 @@ export function Shell({
 
 function Brand({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
   return (
-    <Link href={`/${locale}/today`} className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-teal-600 text-white shadow-sm">
+    <Link href={`/${locale}/today`} className="flex min-h-[44px] items-center gap-2.5">
+      <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-accent-ink shadow-sm">
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M12 5v14M5 12h14" />
         </svg>
       </span>
       <span className="leading-tight">
         <span className="block text-sm font-semibold">{t(locale, "app")}</span>
-        {!compact ? <span className="block text-[11px] text-ink/45">{t(locale, "app_tag")}</span> : null}
+        {!compact ? <span className="block text-[11px] text-muted">{t(locale, "app_tag")}</span> : null}
       </span>
     </Link>
   );

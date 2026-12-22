@@ -69,7 +69,7 @@ export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }
                 const remaining = l.qty - l.refunded_qty;
                 return (
                   <tr key={l.id}>
-                    <td>{l.name_snapshot} <span className="text-xs text-ink/40">{egp(l.unit_price, locale)}</span></td>
+                    <td>{l.name_snapshot} <span className="text-xs text-muted">{egp(l.unit_price, locale)}</span></td>
                     <td className="text-end tabular-nums">{remaining}</td>
                     <td className="text-end">
                       <input className="input w-20 py-1 text-end" inputMode="numeric" max={remaining} value={qty[l.id] ?? ""}
@@ -89,7 +89,7 @@ export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }
           </div>
         </div>
       ) : null}
-      {msg ? <p className="mt-2 text-sm text-teal-700">{msg}</p> : null}
+      {msg ? <p className="mt-2 text-sm text-accent">{msg}</p> : null}
     </div>
   );
 }

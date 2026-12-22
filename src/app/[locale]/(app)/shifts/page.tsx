@@ -45,13 +45,13 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
             <tbody>
               {history.map((s) => (
                 <tr key={s.id}>
-                  <td className="whitespace-nowrap text-xs text-ink/60">{fmtDateTime(s.opened_at)}</td>
+                  <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(s.opened_at)}</td>
                   <td>{s.user_name}</td>
-                  <td className="text-ink/60">{s.branch_ar}</td>
+                  <td className="text-muted">{s.branch_ar}</td>
                   <td className="text-end tabular-nums">{egp(s.opening_cash, safe)}</td>
                   <td className="text-end tabular-nums">{s.expected_cash ? egp(s.expected_cash, safe) : "—"}</td>
                   <td className="text-end tabular-nums">{s.counted_cash ? egp(s.counted_cash, safe) : "—"}</td>
-                  <td className={`text-end tabular-nums ${Number(s.variance) < 0 ? "text-red-600" : Number(s.variance) > 0 ? "text-amber-600" : ""}`}>
+                  <td className={`text-end tabular-nums ${Number(s.variance) < 0 ? "text-danger" : Number(s.variance) > 0 ? "text-warn" : ""}`}>
                     {s.variance ? egp(s.variance, safe) : "—"}
                   </td>
                   <td>{s.status === "open" ? <span className="badge-ok">{t(safe, "shift_open")}</span> : <span className="badge-muted">{t(safe, "shift_closed")}</span>}</td>

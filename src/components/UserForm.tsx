@@ -49,13 +49,13 @@ export function UserForm({ locale, branches }: { locale: Locale; branches: { id:
         <div className="sm:col-span-2">
           <label className="label">{t(locale, "password")}</label>
           <input className="input" type="password" minLength={10} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} dir="ltr" />
-          <p className="mt-1 text-[11px] text-ink/45">10+ characters</p>
+          <p className="mt-1 text-[11px] text-muted">10+ characters</p>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-2">
         <button className="btn-primary" disabled={busy}>{t(locale, "save")}</button>
         <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>{t(locale, "cancel")}</button>
-        {msg ? <span className="text-sm text-teal-700">{msg}</span> : null}
+        {msg ? <span className="text-sm text-accent">{msg}</span> : null}
       </div>
     </form>
   );

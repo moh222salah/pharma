@@ -85,7 +85,7 @@ export function TransferPanel({
           </div>
         </div>
 
-        <div className="mt-3 max-h-72 overflow-y-auto rounded-xl border border-black/5">
+        <div className="mt-3 max-h-72 overflow-y-auto rounded-xl border border-line">
           <table className="table">
             <thead><tr><th>{t(locale, "name_ar")}</th><th>{t(locale, "batch_no")}</th><th>{t(locale, "expiry")}</th><th className="text-end">{t(locale, "stock_left")}</th><th className="text-end">{t(locale, "quantity")}</th></tr></thead>
             <tbody>
@@ -93,7 +93,7 @@ export function TransferPanel({
                 <tr key={b.batch_id}>
                   <td>{b.name_ar}</td>
                   <td className="font-mono text-xs">{b.batch_no}</td>
-                  <td className="text-xs text-ink/60">{b.expiry_date}</td>
+                  <td className="text-xs text-muted">{b.expiry_date}</td>
                   <td className="text-end tabular-nums">{b.qty_on_hand}</td>
                   <td className="text-end">
                     <input className="input w-20 py-1 text-end" inputMode="numeric" value={picked[b.batch_id] ?? ""}
@@ -112,7 +112,7 @@ export function TransferPanel({
           </div>
           <button className="btn-primary" onClick={send} disabled={busy}>{t(locale, "send_transfer")}</button>
         </div>
-        {msg ? <p className="mt-2 text-sm text-teal-700">{msg}</p> : null}
+        {msg ? <p className="mt-2 text-sm text-accent">{msg}</p> : null}
       </section>
 
       <section className="card overflow-x-auto">
@@ -129,7 +129,7 @@ export function TransferPanel({
                   <span className={tr.status === "received" ? "badge-ok" : tr.status === "cancelled" ? "badge-bad" : "badge-warn"}>
                     {t(locale, `status_${tr.status}` as any)}
                   </span>
-                  {tr.discrepancy ? <span className="ms-1 text-[11px] text-amber-700">{t(locale, "discrepancy")}</span> : null}
+                  {tr.discrepancy ? <span className="ms-1 text-[11px] text-warn">{t(locale, "discrepancy")}</span> : null}
                 </td>
                 <td className="text-end">
                   {canReceive(tr) ? (
@@ -143,8 +143,8 @@ export function TransferPanel({
       </section>
 
       {receiving ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-4 shadow-xl">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-surface p-4 shadow-xl">
             <h3 className="h2 mb-3">{t(locale, "receive_transfer")}</h3>
             <table className="table">
               <thead><tr><th>{t(locale, "name_ar")}</th><th>{t(locale, "batch_no")}</th><th className="text-end">{t(locale, "received_qty")}</th></tr></thead>
@@ -152,7 +152,7 @@ export function TransferPanel({
                 {receiving.lines.map((l, i) => (
                   <tr key={l.id}>
                     <td>{l.name_ar}</td>
-                    <td className="font-mono text-xs">{l.batch_no} <span className="text-ink/40">{l.expiry_date}</span></td>
+                    <td className="font-mono text-xs">{l.batch_no} <span className="text-muted">{l.expiry_date}</span></td>
                     <td className="text-end">
                       <input className="input w-20 py-1 text-end" inputMode="numeric" value={l.input}
                              onChange={(e) => {

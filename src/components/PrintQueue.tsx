@@ -84,20 +84,20 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
         <tbody>
           {jobs.map((job) => (
             <tr key={job.id}>
-              <td className="whitespace-nowrap text-xs text-ink/60">{fmtDateTime(job.created_at)}</td>
+              <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(job.created_at)}</td>
               <td className="font-mono text-xs">
                 {job.kind}
-                <span className="text-ink/40"> · {job.ref_id?.slice(0, 8) ?? "—"}</span>
-                {job.reason ? <span className="block text-[11px] text-amber-700">{job.reason}</span> : null}
+                <span className="text-muted"> · {job.ref_id?.slice(0, 8) ?? "—"}</span>
+                {job.reason ? <span className="block text-[11px] text-warn">{job.reason}</span> : null}
               </td>
-              <td className="text-ink/60">{job.branch_ar}</td>
+              <td className="text-muted">{job.branch_ar}</td>
               <td>
                 <span className={job.status === "printed" ? "badge-ok" : job.status === "failed" ? "badge-bad" : "badge-warn"}>
                   {t(locale, `job_${job.status}` as any)}
                 </span>
               </td>
-              <td className="text-end tabular-nums text-ink/60">{job.payload_len}</td>
-              <td className="text-ink/60">{job.created_by_name ?? "—"}</td>
+              <td className="text-end tabular-nums text-muted">{job.payload_len}</td>
+              <td className="text-muted">{job.created_by_name ?? "—"}</td>
               <td className="text-end">
                 <div className="flex justify-end gap-1">
                   {job.status === "queued" ? (
@@ -121,7 +121,7 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
           ))}
         </tbody>
       </table>
-      {msg ? <p className="p-3 text-sm text-teal-700">{msg}</p> : null}
+      {msg ? <p className="p-3 text-sm text-accent">{msg}</p> : null}
     </div>
   );
 }

@@ -151,7 +151,7 @@ export function PurchasePanel({
             <button className="btn-primary" onClick={createOrder} disabled={busy}>{t(locale, "new_purchase")}</button>
           </div>
         </div>
-        {msg ? <p className="mt-2 text-sm text-teal-700">{msg}</p> : null}
+        {msg ? <p className="mt-2 text-sm text-accent">{msg}</p> : null}
       </section>
 
       {shortages.length ? (
@@ -159,7 +159,7 @@ export function PurchasePanel({
           <h2 className="h2 mb-2">{t(locale, "low_stock_list")}</h2>
           <ul className="grid gap-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
             {shortages.map((s, i) => (
-              <li key={i} className="flex justify-between gap-2"><span className="truncate">{s.name_ar}</span><span className="tabular-nums text-red-600">{s.stock}/{s.min_stock}</span></li>
+              <li key={i} className="flex justify-between gap-2"><span className="truncate">{s.name_ar}</span><span className="tabular-nums text-danger">{s.stock}/{s.min_stock}</span></li>
             ))}
           </ul>
         </section>
@@ -173,7 +173,7 @@ export function PurchasePanel({
               <tr key={p.id}>
                 <td className="font-mono text-xs">{p.number}</td>
                 <td>{p.supplier ?? "—"}</td>
-                <td className="text-ink/60">{p.branch_ar}</td>
+                <td className="text-muted">{p.branch_ar}</td>
                 <td className="text-end tabular-nums">{p.ordered}</td>
                 <td className="text-end tabular-nums">{p.received}</td>
                 <td>
@@ -193,8 +193,8 @@ export function PurchasePanel({
       </section>
 
       {receiving ? (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 p-4">
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-4 shadow-xl">
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/45 p-4">
+          <div className="w-full max-w-2xl rounded-2xl bg-surface p-4 shadow-xl">
             <h3 className="h2 mb-3">{t(locale, "receive_now")}</h3>
             <table className="table">
               <thead><tr><th>{t(locale, "name_ar")}</th><th>{t(locale, "batch_no")}</th><th>{t(locale, "expiry_date")}</th><th className="text-end">{t(locale, "received_qty")}</th></tr></thead>

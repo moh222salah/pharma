@@ -28,7 +28,7 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
                 <td>{u.name}</td>
                 <td className="font-mono text-xs" dir="ltr">{u.email}</td>
                 <td><span className="badge-muted">{t(safe, `role_${u.role}` as any)}</span></td>
-                <td className="text-ink/60">{u.branch_ar ?? "—"}</td>
+                <td className="text-muted">{u.branch_ar ?? "—"}</td>
                 <td>{u.active ? <span className="badge-ok">{t(safe, "active")}</span> : <span className="badge-bad">{t(safe, "inactive")}</span>}</td>
               </tr>
             ))}

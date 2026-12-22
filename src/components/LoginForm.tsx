@@ -48,7 +48,7 @@ export function LoginForm({ locale }: { locale: Locale }) {
         <input id="password" className="input" type="password" autoComplete="current-password" required
                value={password} onChange={(e) => setPassword(e.target.value)} dir="ltr" />
       </div>
-      {error ? <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p> : null}
+      {error ? <p className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">{error}</p> : null}
       <button className="btn-primary w-full" disabled={busy}>{busy ? t(locale, "loading") : t(locale, "sign_in")}</button>
     </form>
   );

@@ -13,18 +13,18 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-teal-800 p-10 text-white lg:flex lg:flex-col lg:justify-between">
+      <div className="relative hidden overflow-hidden bg-accent p-10 text-accent-ink lg:flex lg:flex-col lg:justify-between">
         <div className="text-sm font-semibold tracking-wide opacity-80">{t(safe, "app")}</div>
         <div className="relative z-10">
           <h1 className="max-w-sm text-3xl font-semibold leading-snug">{t(safe, "app_tag")}</h1>
-          <ul className="mt-6 space-y-3 text-sm text-white/75">
+          <ul className="mt-6 space-y-3 text-sm text-accent-ink/75">
             <li>• {t(safe, "install_note")}</li>
             <li>• {t(safe, "fefo_note")}</li>
             <li>• {t(safe, "vat_notice")}</li>
           </ul>
         </div>
-        <div className="text-xs text-white/50">EGP</div>
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 end-[-80px] h-72 w-72 rounded-full bg-teal-500/30 blur-3xl" />
+        <div className="text-xs text-accent-ink/50">EGP</div>
+        <div aria-hidden className="pointer-events-none absolute -bottom-24 end-[-80px] h-72 w-72 rounded-full bg-accent-hover/30 blur-3xl" />
       </div>
       <div className="flex items-center justify-center p-6">
         <div className="w-full max-w-sm">

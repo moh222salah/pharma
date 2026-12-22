@@ -46,7 +46,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
                 <tr key={p.id}>
                   <td>
                     <div className="font-medium">{p.name_ar}</div>
-                    <div className="text-xs text-ink/45">{p.name_en}</div>
+                    <div className="text-xs text-muted">{p.name_en}</div>
                   </td>
                   <td className="font-mono text-xs">{p.sku}</td>
                   <td className="tabular-nums">{Number(p.tax_rate)}%</td>

@@ -45,7 +45,7 @@ export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Local
     return (
       <div className="card card-pad">
         <div className="badge-ok">{t(locale, "shift_closed")}</div>
-        <p className="mt-2 text-sm text-ink/60">{t(locale, "shift_closed_offline")}</p>
+        <p className="mt-2 text-sm text-muted">{t(locale, "shift_closed_offline")}</p>
       </div>
     );
   }
@@ -73,7 +73,7 @@ export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Local
         <div className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
           <div>{t(locale, "expected_cash")}: <b className="tabular-nums">{egp(result.expected, locale)}</b></div>
           <div>{t(locale, "counted_cash")}: <b className="tabular-nums">{egp(result.counted, locale)}</b></div>
-          <div>{t(locale, "variance")}: <b className={`tabular-nums ${result.variance < 0 ? "text-red-600" : "text-teal-700"}`}>{egp(result.variance, locale)}</b></div>
+          <div>{t(locale, "variance")}: <b className={`tabular-nums ${result.variance < 0 ? "text-danger" : "text-accent"}`}>{egp(result.variance, locale)}</b></div>
         </div>
       ) : null}
     </div>

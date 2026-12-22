@@ -24,11 +24,11 @@ export default async function AuditPage({ params }: { params: Promise<{ locale: 
             <tbody>
               {rows.map((r: any, i: number) => (
                 <tr key={i}>
-                  <td className="whitespace-nowrap text-xs text-ink/55">{fmtDateTime(r.created_at)}</td>
+                  <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(r.created_at)}</td>
                   <td>{r.actor_name}</td>
-                  <td className="text-xs text-ink/50">{r.role ?? "—"}</td>
+                  <td className="text-xs text-muted">{r.role ?? "—"}</td>
                   <td className="font-mono text-xs">{r.action}</td>
-                  <td className="text-xs text-ink/60">{r.summary}</td>
+                  <td className="text-xs text-muted">{r.summary}</td>
                 </tr>
               ))}
             </tbody>

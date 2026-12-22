@@ -45,9 +45,9 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
               {customers.map((c) => (
                 <tr key={c.id} data-testid={`customer-${c.id}`}>
                   <td className="font-medium">{c.name}</td>
-                  <td className="tabular-nums text-ink/60">{c.phone ?? "—"}</td>
+                  <td className="tabular-nums text-muted">{c.phone ?? "—"}</td>
                   <td className="text-end tabular-nums">{c.invoices}</td>
-                  <td className={`text-end tabular-nums ${Number(c.balance) > 0 ? "font-semibold text-amber-700" : "text-ink/50"}`}>
+                  <td className={`text-end tabular-nums ${Number(c.balance) > 0 ? "font-semibold text-warn" : "text-muted"}`}>
                     <span data-testid={`balance-${c.id}`}>{egp(Number(c.balance), safe)}</span>
                   </td>
                   <td className="text-end"><CustomerPanel locale={safe} customer={{ id: c.id, name: c.name, balance: Number(c.balance) }} /></td>

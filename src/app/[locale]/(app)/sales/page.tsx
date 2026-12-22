@@ -42,10 +42,10 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
             <tbody>
               {sales.map((s: any) => (
                 <tr key={s.id}>
-                  <td><Link className="font-mono text-xs text-teal-700" href={`/${safe}/receipt/${s.id}`}>{s.id.slice(0, 8)}</Link></td>
-                  <td className="whitespace-nowrap text-xs text-ink/60">{fmtDateTime(s.created_at)}</td>
+                  <td><Link className="font-mono text-xs text-accent" href={`/${safe}/receipt/${s.id}`}>{s.id.slice(0, 8)}</Link></td>
+                  <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(s.created_at)}</td>
                   <td>{s.branch_ar}</td>
-                  <td className="text-ink/60">{s.cashier}</td>
+                  <td className="text-muted">{s.cashier}</td>
                   <td className="tabular-nums">{s.lines}</td>
                   <td>
                     <span className={s.status === "completed" ? "badge-ok" : s.status === "void" ? "badge-bad" : "badge-warn"}>

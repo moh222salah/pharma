@@ -51,12 +51,12 @@ export function LabelSheet({ locale, labels }: { locale: Locale; labels: Label[]
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3" data-testid="label-sheet">
         {sheet.map((l, i) => (
-          <div key={i} className="rounded-lg border border-black/10 bg-white p-2 text-center">
+          <div key={i} className="rounded-lg border border-line bg-surface p-2 text-center">
             <div className="truncate text-[12px] font-semibold">{l.product}</div>
-            <div className="mt-0.5 text-[11px] text-ink/60">{egp(l.price, locale)} · {fmtDate(l.expiry)}</div>
+            <div className="mt-0.5 text-[11px] text-muted">{egp(l.price, locale)} · {fmtDate(l.expiry)}</div>
             <div className="mt-1" dangerouslySetInnerHTML={{ __html: l.svg }} />
             <div className="mt-0.5 font-mono text-[10px] tracking-wider">{l.code}</div>
-            {l.note ? <div className="text-[10px] text-ink/50">{l.note}</div> : null}
+            {l.note ? <div className="text-[10px] text-muted">{l.note}</div> : null}
           </div>
         ))}
       </div>

@@ -47,7 +47,7 @@ export function CustomerPanel({
         ) : (
           <button className="btn-primary" onClick={() => setOpen(true)} data-testid="customer-new">{key("add_customer")}</button>
         )}
-        {msg ? <span className="text-xs text-ink/60">{msg}</span> : null}
+        {msg ? <span className="text-xs text-muted">{msg}</span> : null}
       </div>
     );
   }
@@ -71,7 +71,7 @@ export function CustomerPanel({
           {key("record_payment")}
         </button>
       )}
-      {msg ? <span className="text-xs text-ink/60">{msg}</span> : null}
+      {msg ? <span className="text-xs text-muted">{msg}</span> : null}
     </div>
   );
 }

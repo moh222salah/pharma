@@ -64,16 +64,16 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
             <tbody>
               {batches.map((b) => (
                 <tr key={b.id}>
-                  <td>{b.name_ar} <span className="text-xs text-ink/40">{b.sku}</span></td>
+                  <td>{b.name_ar} <span className="text-xs text-muted">{b.sku}</span></td>
                   <td className="font-mono text-xs">{b.batch_no}</td>
                   <td>
                     <span className={Number(b.days_left) < 30 ? "badge-bad" : Number(b.days_left) <= 90 ? "badge-warn" : "badge-muted"}>
                       {b.expiry_date}
                     </span>
                   </td>
-                  <td className="text-ink/60">{b.branch_ar}</td>
+                  <td className="text-muted">{b.branch_ar}</td>
                   <td className="text-end tabular-nums">{b.qty_on_hand}</td>
-                  <td className="text-end tabular-nums text-ink/60">
+                  <td className="text-end tabular-nums text-muted">
                     {can(user.role, "reports.branch") && b.cost ? egp(b.cost, safe) : "—"}
                   </td>
                 </tr>

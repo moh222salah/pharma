@@ -71,9 +71,9 @@ export default async function ReportsPage({
         title={t(safe, "reports_title")}
         subtitle={`${t(safe, "date_from")} ${from} · ${t(safe, "date_to")} ${to}`}
         actions={
-          <form className="flex items-end gap-2">
-            <div><label className="label">{t(safe, "date_from")}</label><input className="input" type="date" name="from" defaultValue={from} /></div>
-            <div><label className="label">{t(safe, "date_to")}</label><input className="input" type="date" name="to" defaultValue={to} /></div>
+          <form className="flex flex-wrap items-end gap-2">
+            <div><label className="label">{t(safe, "date_from")}</label><input className="input w-[9.5rem]" type="date" name="from" defaultValue={from} /></div>
+            <div><label className="label">{t(safe, "date_to")}</label><input className="input w-[9.5rem]" type="date" name="to" defaultValue={to} /></div>
             <button className="btn-ghost">{t(safe, "save")}</button>
           </form>
         }
@@ -108,7 +108,7 @@ export default async function ReportsPage({
           {top.length ? (
             <ul className="space-y-1.5 text-sm">
               {top.map((p, i) => (
-                <li key={i} className="flex justify-between"><span className="truncate">{p.name_ar}</span><span className="tabular-nums text-ink/60">{p.qty} · {egp(p.total, safe)}</span></li>
+                <li key={i} className="flex justify-between"><span className="truncate">{p.name_ar}</span><span className="tabular-nums text-muted">{p.qty} · {egp(p.total, safe)}</span></li>
               ))}
             </ul>
           ) : <Empty text={t(safe, "no_data")} />}
@@ -123,7 +123,7 @@ export default async function ReportsPage({
             {conflicts.map((c, i) => (
               <li key={i} className="flex justify-between gap-3">
                 <span className="font-mono">{c.client_id.slice(0, 8)} · {c.kind}</span>
-                <span className="truncate text-ink/50">{JSON.stringify(c.detail)}</span>
+                <span className="truncate text-muted">{JSON.stringify(c.detail)}</span>
               </li>
             ))}
           </ul>

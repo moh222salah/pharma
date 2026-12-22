@@ -347,7 +347,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 onKeyDown={(e) => { if (e.key === "Enter" && filtered[0]) addToCart(filtered[0]); }}
                 autoFocus
               />
-              <span className="pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-ink/35">
+              <span className="pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-muted">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
               </span>
             </div>
@@ -366,13 +366,13 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   key={p.id}
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
-                  className="group flex h-full flex-col justify-between rounded-xl border border-black/5 bg-white p-3 text-start transition hover:border-teal-300 hover:bg-teal-50/40"
+                  className="group flex h-full flex-col justify-between rounded-xl border border-line bg-surface p-3 text-start transition hover:border-accent/40 hover:bg-accent-soft"
                   style={{ minHeight: 92 }}
                 >
                   <span className="line-clamp-2 text-sm font-medium leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
                   <span className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{egp(p.price, locale)}</span>
-                    <span data-testid={`pos-stock-${p.sku}`} className={`whitespace-nowrap text-[11px] tabular-nums ${left <= 0 ? "text-red-600" : near ? "text-amber-600" : "text-ink/40"}`}>
+                    <span data-testid={`pos-stock-${p.sku}`} className={`whitespace-nowrap text-[11px] tabular-nums ${left <= 0 ? "text-danger" : near ? "text-warn" : "text-muted"}`}>
                       {left <= 0
                         ? (p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock"))
                         : `${left} ${key("stock_left")}`}
@@ -388,7 +388,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
       <aside className="space-y-3">
         {!shift ? (
-          <div className="card card-pad border-amber-300/60 bg-amber-50/60">
+          <div className="card card-pad border-warn/30 bg-warn/10">
             <div className="text-sm font-semibold">{key("no_shift_warning")}</div>
             <div className="mt-2 flex gap-2">
               <input className="input" inputMode="decimal" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} aria-label={key("opening_cash")} />
@@ -398,31 +398,31 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         ) : (
           <div className="card flex items-center justify-between px-4 py-2.5 text-xs">
             <span className="badge-ok">{key("shift_open")}</span>
-            <span className="tabular-nums text-ink/50">{shift.id.slice(0, 8)}</span>
+            <span className="tabular-nums text-muted">{shift.id.slice(0, 8)}</span>
           </div>
         )}
 
         <div className="card card-pad">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="h2">{key("cart")}</h2>
-            {cart.length ? <button className="text-xs text-ink/50 hover:text-red-600" onClick={() => setCart([])}>{key("clear_cart")}</button> : null}
+            {cart.length ? <button className="text-xs text-muted hover:text-danger" onClick={() => setCart([])}>{key("clear_cart")}</button> : null}
           </div>
 
           {!cart.length ? (
             <p className="muted py-6 text-center">{key("cart_empty")}</p>
           ) : (
-            <ul className="divide-y divide-black/5">
+            <ul className="divide-y divide-line">
               {cart.map((l) => (
                 <li key={l.key} className="flex flex-wrap items-center gap-2 py-2">
                   <div className="min-w-0 flex-1 basis-[45%]">
                     <div className="line-clamp-2 text-sm leading-snug">{locale === "ar" ? l.name_ar : l.name_en}</div>
-                    <div className="text-xs tabular-nums text-ink/45">{egp(l.unit_price, locale)} {l.tax_rate ? `· ${l.tax_rate}%` : ""}</div>
+                    <div className="text-xs tabular-nums text-muted">{egp(l.unit_price, locale)} {l.tax_rate ? `· ${l.tax_rate}%` : ""}</div>
                     {(() => {
                       const product = catalog?.products.find((p) => p.id === l.product_id);
                       const batches = (product?.batches ?? []).filter((b) => b.qty_on_hand > 0);
                       if (batches.length < 2) return null;
                       return (
-                        <select className="mt-1 block w-full max-w-[190px] truncate rounded border border-black/10 bg-white px-1 py-0.5 text-[11px] lg:max-w-[240px]"
+                        <select className="mt-1 block w-full max-w-[190px] truncate rounded border border-line bg-surface px-1 py-0.5 text-[11px] lg:max-w-[240px]"
                                 value={l.batch_id ?? ""} aria-label={key("batch")} data-testid={`pos-batch-${l.product_id}`}
                                 onChange={(e) => pickBatch(l.key, e.target.value)}>
                           {batches.map((b) => (
@@ -443,11 +443,11 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </ul>
           )}
 
-          <div className="mt-3 space-y-1 border-t border-black/5 pt-3 text-sm">
+          <div className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
             <Line label={key("subtotal")} value={egp(totals.subtotal, locale)} />
             <Line label={key("tax")} value={egp(totals.tax, locale)} />
             <div className="flex items-center justify-between">
-              <span className="text-ink/60">{key("discount")}</span>
+              <span className="text-muted">{key("discount")}</span>
               <input className="input w-24 py-1.5 text-end" inputMode="decimal" value={discount}
                      onChange={(e) => setDiscount(e.target.value)} placeholder="0" aria-label={key("discount")} />
             </div>
@@ -467,14 +467,14 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           <div className="mt-3 grid grid-cols-4 gap-2">
             {(["cash", "card", "wallet", "credit"] as const).map((m) => (
               <button key={m} data-testid={`pos-pay-${m}`} onClick={() => setMethod(m)}
-                className={`btn btn-sm ${method === m ? "bg-teal-600 text-white" : "border border-black/10 bg-white"}`}>
+                className={`btn btn-sm ${method === m ? "bg-accent text-accent-ink" : "border border-line bg-surface"}`}>
                 {key(m === "cash" ? "pay_cash" : m === "card" ? "pay_card" : m === "wallet" ? "pay_wallet" : "pay_credit")}
               </button>
             ))}
           </div>
 
           {method === "credit" ? (
-            <div className="mt-2 space-y-2 rounded-lg border border-amber-300/60 bg-amber-50/50 p-2">
+            <div className="mt-2 space-y-2 rounded-lg border border-warn/30 bg-warn/10 p-2">
               <select className="input" value={customerId} onChange={(e) => setCustomerId(e.target.value)}
                       aria-label={key("customer")} data-testid="pos-customer">
                 <option value="">{key("customer")}</option>
@@ -492,7 +492,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                          onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
                 </div>
               ) : null}
-              <div className="text-xs text-ink/60">{key("total")} {egp(totals.total, locale)}</div>
+              <div className="text-xs text-muted">{key("total")} {egp(totals.total, locale)}</div>
             </div>
           ) : null}
 
@@ -500,14 +500,14 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             <div className="mt-2 flex items-center gap-2">
               <input className="input text-end" inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)}
                      placeholder={totals.total.toFixed(2)} aria-label={key("paid")} data-testid="pos-paid" />
-              <span className="whitespace-nowrap text-xs text-ink/50">{key("change_due")} {egp(totals.change, locale)}</span>
+              <span className="whitespace-nowrap text-xs text-muted">{key("change_due")} {egp(totals.change, locale)}</span>
             </div>
           ) : null}
 
           <button className="btn-primary mt-3 w-full" onClick={completeSale} disabled={!cart.length || busy} data-testid="pos-complete">
             {key("complete_sale")} · {egp(totals.total, locale)}
           </button>
-          <p className="mt-2 text-center text-[11px] text-ink/40">{key("fefo_note")}</p>
+          <p className="mt-2 text-center text-[11px] text-muted">{key("fefo_note")}</p>
         </div>
 
         <div className="card card-pad">
@@ -531,22 +531,22 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           )}
         </div>
 
-        <div className="flex items-center justify-between px-1 text-xs text-ink/45">
+        <div className="flex items-center justify-between px-1 text-xs text-muted">
           <span>{online ? key("online_badge") : key("offline_badge")}</span>
           <span data-testid="pos-pending">{pending > 0 ? `${key("pending_badge")} · ${pending}` : key("synced_all")}</span>
         </div>
       </aside>
 
       {toast ? (
-        <div className="fixed bottom-4 start-1/2 z-40 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm text-white shadow-lg" role="status">{toast}</div>
+        <div className="fixed bottom-4 start-1/2 z-40 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm text-accent-ink shadow-lg" role="status">{toast}</div>
       ) : null}
 
       {lastSale ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-4 shadow-xl">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-surface p-4 shadow-xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="h2">{key("sale_saved")}</h3>
-              <button className="text-sm text-ink/40" onClick={() => setLastSale(null)} aria-label="close" data-testid="receipt-close">✕</button>
+              <button className="text-sm text-muted" onClick={() => setLastSale(null)} aria-label="close" data-testid="receipt-close">✕</button>
             </div>
             <div className="rounded-xl border border-dashed border-black/15 bg-[#fcfcfa] p-3">
               <ReceiptBody sale={lastSale} header={catalog.receipt.header_ar} footer={catalog.receipt.footer_ar}
@@ -567,7 +567,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 function Line({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between">
-      <span className="text-ink/60">{label}</span>
+      <span className="text-muted">{label}</span>
       <span className="tabular-nums">{value}</span>
     </div>
   );

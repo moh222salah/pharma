@@ -64,7 +64,7 @@ export function ReceiveForm({
       <div className="mt-3 flex items-center gap-2">
         <button className="btn-primary" disabled={busy}>{t(locale, "save")}</button>
         <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>{t(locale, "cancel")}</button>
-        {msg ? <span className="text-sm text-teal-700">{msg}</span> : null}
+        {msg ? <span className="text-sm text-accent">{msg}</span> : null}
       </div>
     </form>
   );
