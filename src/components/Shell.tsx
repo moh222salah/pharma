@@ -138,7 +138,7 @@ export function Shell({
         </div>
         <div className="mt-3 flex items-center gap-2">
           <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
-            {other === "ar" ? "العربية" : "English"}
+            <Icon name="globe" className="h-4 w-4" />{other === "ar" ? "العربية" : "English"}
           </Link>
           <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")}>
             <Icon name="signout" />
@@ -174,7 +174,7 @@ export function Shell({
             <NotificationMenu locale={locale} />
             <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
             <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
-              <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
+              <Icon name="globe" className="h-4 w-4" /><span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
             </Link>
             <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")} data-testid="header-signout">
               <Icon name="signout" />
