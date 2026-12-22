@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     const nameEn = str(body.name_en, 200) ?? nameAr;
     if (!nameAr) return fail(400, "missing_name");
     const sku = str(body.sku, 60) ?? `SKU-${Date.now()}`;
-    const allowedTypes = ["human_pharmaceutical", "biological", "herbal", "cosmetic", "dietary_supplement", "medical_device", "other"];
+    const allowedTypes = ["human_pharmaceutical", "biological", "herbal", "veterinary", "biocide", "complementary", "cosmetic", "dietary_supplement", "medical_device", "other"];
     const allowedClasses = ["unknown", "otc", "prescription", "controlled", "not_applicable"];
     const productType = allowedTypes.includes(body.product_type) ? body.product_type : "human_pharmaceutical";
     const prescriptionClass = allowedClasses.includes(body.prescription_class) ? body.prescription_class : "unknown";
