@@ -63,3 +63,15 @@ Defaults taken while building, each reversible with one word from the owner.
   the document stays queued. The sandbox references are prefixed SBX- and the screen says so.
 - **A failed document keeps its place in the queue.** The authority must receive invoices in
   the order they were issued, so a failure is retried in place, never skipped ahead.
+
+## Phase 6
+
+- **Tests run against a test branch, not the shop.** A branch flagged `is_test` holds test traffic.
+  Its sales are kept, never deleted, and left out of the dashboard's day totals and recent list, so
+  the first screen a pharmacist opens is the shop's own day.
+- **The demo day is seeded, not typed.** `scripts/seed-day.mjs` writes a realistic day for the demo
+  branch (one to four items per basket, cash and card, stock movements behind every line) so the
+  dashboard reads like a pharmacy rather than like a test run.
+- **Existing test sales were moved, not removed.** 606 invoices created by earlier test runs moved
+  to the test branch with their stock movements, and the demo branch's shelves restored with an
+  explicit adjustment per batch, because a movement trail has to explain itself.
