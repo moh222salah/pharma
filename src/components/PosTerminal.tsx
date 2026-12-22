@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fmtDate } from "@/lib/dates";
 import { egp, round2 } from "@/lib/money";
+import { fmtTime } from "@/lib/dates";
 import { t, type Dict } from "@/lib/i18n";
 import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
 import { getMeta, listOutbox, loadCatalog, pendingCount, queueCashMove, queueReturn, queueSale, setMeta } from "@/lib/offline";
@@ -27,7 +28,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
   const [scan, setScan] = useState("");
   const [rx, setRx] = useState({ no: "", doctor: "" });
-  const [tab, setTab] = useState<string>("all");
+  const [tab, setTab] = useState<string>("fav");
+  const [cartOpen, setCartOpen] = useState(false);
   const [paid, setPaid] = useState("");
   const [discount, setDiscount] = useState("");
   const [online, setOnline] = useState(true);
@@ -266,6 +268,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     setLastSale(sale);
     setCart([]); setDiscount(""); setPaid(""); setCustomerId(""); setNewCustomer({ name: "", phone: "" });
     setRx({ no: "", doctor: "" });
+    setCartOpen(false);
     setPending(await pendingCount());
     if (navigator.onLine) { const result = await flushOutbox(); setPending(result.pending); }
     setToast(offlineNow ? key("sale_saved_offline") : key("sale_saved"));
@@ -347,7 +350,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+    <div className="grid gap-4 pb-24 lg:grid-cols-[1fr_380px] lg:pb-0">
       <section className="min-w-0">
         <div className="card card-pad min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -369,8 +372,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             {fromCache ? <span className="badge-muted">{key("install_note")}</span> : null}
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label={key("all_items")} data-testid="pos-tabs">
-            {[{ id: "all", label: key("all_items") }, { id: "fav", label: key("favourites") }].concat(
+          <div className="mt-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible" role="tablist" aria-label={key("all_items")} data-testid="pos-tabs">
+            {[{ id: "fav", label: key("favourites") }, { id: "all", label: key("all_items") }].concat(
               tabs.map(([c]) => ({ id: c, label: c })),
             ).map((tItem) => (
               <button
@@ -419,7 +422,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         </div>
       </section>
 
-      <aside className="space-y-3">
+      <aside className={`space-y-3 ${cartOpen ? "fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-bg p-3 shadow-pop lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none" : "hidden lg:block"}`}>
         {!shift ? (
           <div className="card card-pad border-warn/30 bg-warn/10">
             <div className="text-sm font-semibold">{key("no_shift_warning")}</div>
@@ -431,13 +434,14 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         ) : (
           <div className="card flex items-center justify-between px-4 py-2.5 text-xs">
             <span className="badge-ok">{key("shift_open")}</span>
-            <span className="tabular-nums text-muted">{shift.id.slice(0, 8)}</span>
+            <span className="tabular-nums text-muted">{shift.opened_at ? fmtTime(shift.opened_at) : key("shift_open")}</span>
           </div>
         )}
 
         <div className="card card-pad">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="h2">{key("cart")}</h2>
+            <button className="btn-ghost btn-sm lg:hidden" onClick={() => setCartOpen(false)} aria-label={key("close")} data-testid="pos-close-cart">✕</button>
             {cart.length ? <button className="text-xs text-muted hover:text-danger" onClick={() => setCart([])}>{key("clear_cart")}</button> : null}
           </div>
 
@@ -569,6 +573,22 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           <span data-testid="pos-pending">{pending > 0 ? `${key("pending_badge")} · ${pending}` : key("synced_all")}</span>
         </div>
       </aside>
+
+      {/* On a phone the cart is always one tap away, with what is owed on the bar. */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-3 py-2.5 lg:hidden" data-testid="pos-mobile-bar">
+        <button
+          onClick={() => setCartOpen((v) => !v)}
+          className="btn-primary w-full justify-between"
+          data-testid="pos-open-cart"
+          aria-expanded={cartOpen}
+        >
+          <span className="flex items-center gap-2">
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-accent-ink/20 px-1.5 text-xs tabular-nums">{cart.reduce((n, l) => n + l.qty, 0)}</span>
+            {cartOpen ? key("cart") : key("cart")}
+          </span>
+          <span className="tabular-nums">{egp(totals.total, locale)}</span>
+        </button>
+      </div>
 
       {toast ? (
         <div className="fixed bottom-4 start-1/2 z-40 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm text-accent-ink shadow-lg" role="status">{toast}</div>
