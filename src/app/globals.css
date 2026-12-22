@@ -487,11 +487,22 @@
 .notification-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgb(var(--border) / .1); padding: 10px 13px; color: rgb(var(--accent)); font-size: 11px; font-weight: 700; }
 .notification-menu.is-inline { width: 100%; }
 .notification-menu.is-inline > button { width: 100%; justify-content: flex-start; gap: 10px; }
-.pos-screen .tile { min-height: 150px; border-radius: 15px; border-color: rgb(var(--border) / .13); background: linear-gradient(155deg, rgb(var(--surface)), rgb(var(--surface-2))); box-shadow: 0 3px 10px rgb(var(--shadow) / .04); }
-.pos-screen .tile::before { height: 3px; background: linear-gradient(90deg, #164E8F, rgb(var(--brand-gold))); }
-.pos-screen .tile:hover { border-color: rgb(var(--accent) / .45); box-shadow: 0 14px 30px rgb(var(--shadow) / .13); }
-.pos-screen .tile-art { border-radius: 12px; background: rgb(var(--accent) / .045); }
+.pos-screen .stagger > button {
+  position: relative; min-height: 150px; overflow: hidden; border-radius: 16px;
+  background: linear-gradient(155deg, rgb(var(--surface)), rgb(var(--surface-2)));
+  box-shadow: 0 3px 10px rgb(var(--shadow) / .045);
+}
+.pos-screen .stagger > button::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 3px;
+  background: linear-gradient(90deg, #164E8F, rgb(var(--brand-gold)));
+  pointer-events: none;
+}
+.pos-screen .stagger > button:hover { box-shadow: 0 14px 30px rgb(var(--shadow) / .13); }
+.pos-screen .stagger > button > span { position: relative; z-index: 1; }
+.pos-screen .stagger .form-art { border-radius: 12px; background: rgb(var(--accent) / .045); }
 .pos-screen aside .card { border-radius: 16px; box-shadow: 0 5px 20px rgb(var(--shadow) / .06); }
-.pos-screen aside .cart-line { padding-block: 11px; }
-@media (max-width: 639px) { .hero { padding: 15px 14px; } .pos-screen .tile { min-height: 140px; padding: 10px; } }
+.pos-screen aside .cart-line { padding-block: 11px; border-radius: 10px; transition: background .15s ease; }
+.pos-screen aside .cart-line:hover { background: rgb(var(--accent) / .035); }
+.pos-screen aside .btn-primary { box-shadow: 0 10px 22px -12px rgb(var(--accent) / .85); }
+@media (max-width: 639px) { .hero { padding: 15px 14px; } .pos-screen .stagger > button { min-height: 136px; padding: 10px; } }
 @media (min-width: 768px) { .dock { display: none; } }
