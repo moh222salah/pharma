@@ -29,14 +29,14 @@ export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Local
         router.refresh();
       } else if (res.status >= 500) {
         // The service worker answers 503 when there is no network: queue the close.
-        await queueShiftClose({ action: "close", counted_cash: Number(counted) || 0, notes });
+        await queueShiftClose({ client_id: crypto.randomUUID(), action: "close", counted_cash: Number(counted) || 0, notes });
         setOfflineClosed(true);
       } else {
         setMsg(t(locale, "error_generic"));
       }
     } catch {
       // No network: the close is recorded on the device and pushed with the queue.
-      await queueShiftClose({ action: "close", counted_cash: Number(counted) || 0, notes });
+      await queueShiftClose({ client_id: crypto.randomUUID(), action: "close", counted_cash: Number(counted) || 0, notes });
       setOfflineClosed(true);
     } finally { setBusy(false); }
   }

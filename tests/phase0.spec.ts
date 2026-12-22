@@ -14,6 +14,22 @@ async function login(page: any, email: string, password: string) {
 }
 
 
+async function pickProduct(page: any, minStock = 3): Promise<{ sku: string; id: string }> {
+  const boot = await (await page.request.get("/api/bootstrap")).json();
+  const product = boot.products.find((p: any) => p.stock >= minStock && p.batches.some((b: any) => b.qty_on_hand >= minStock && !b.expired));
+  if (!product) throw new Error("no product with enough stock");
+  return { sku: product.sku, id: product.id };
+}
+
+async function ensureShift(page: any): Promise<{ id: string }> {
+  let boot = await (await page.request.get("/api/bootstrap")).json();
+  if (!boot.shift?.id) {
+    await page.request.post("/api/shifts", { data: { action: "open", branch_id: boot.branch_id, opening_cash: 0 } });
+    boot = await (await page.request.get("/api/bootstrap")).json();
+  }
+  return { id: boot.shift.id };
+}
+
 async function warmTill(page: any) {
   // Wait until the worker controls the page and the till document is in the cache,
   // then load the till once more so this very page is served by the worker.
@@ -44,7 +60,8 @@ test("1. an offline shift survives a reload and the next sale is accepted", asyn
   await page.getByTestId("pos-search").waitFor();
   await expect(page.getByText("وردية مفتوحة").first()).toBeVisible();
 
-  await page.getByTestId("pos-product-P-1001").click();
+  const item = await pickProduct(page);
+  await page.getByTestId(`pos-product-${item.sku}`).click();
   await page.getByTestId("pos-complete").click();
   await expect(page.getByTestId("receipt")).toBeVisible();
   await page.getByTestId("receipt-close").click();
@@ -56,8 +73,9 @@ test("2. local stock decreases with a queued sale and stays down after reload", 
   await page.goto("/ar/pos");
   await page.getByTestId("pos-search").waitFor();
   await warmTill(page);
-  const card = page.getByTestId("pos-product-P-1002");
-  const stockChip = page.getByTestId("pos-stock-P-1002");
+  const item = await pickProduct(page);
+  const card = page.getByTestId(`pos-product-${item.sku}`);
+  const stockChip = page.getByTestId(`pos-stock-${item.sku}`);
   const beforeQty = Number((await stockChip.innerText()).match(/(\d+)/)?.[1] ?? "0");
 
   await context.setOffline(true);
@@ -68,7 +86,7 @@ test("2. local stock decreases with a queued sale and stays down after reload", 
   await page.reload();
   await page.getByTestId("pos-search").waitFor();
 
-  const afterQty = Number((await page.getByTestId("pos-stock-P-1002").innerText()).match(/(\d+)/)?.[1] ?? "0");
+  const afterQty = Number((await page.getByTestId(`pos-stock-${item.sku}`).innerText()).match(/(\d+)/)?.[1] ?? "0");
   expect(afterQty).toBe(beforeQty - 1);
   await context.setOffline(false);
 });
@@ -101,7 +119,7 @@ test("4. the server refuses a price the device made up", async ({ page }) => {
     data: {
       client_id: `p0-price-${Date.now()}`,
       branch_id: boot.branch_id,
-      shift_id: boot.shift?.id ?? null,
+      shift_id: (await ensureShift(page)).id,
       created_at: new Date().toISOString(),
       created_offline: false,
       lines: [{
@@ -126,7 +144,7 @@ test("5. a batch never goes negative when the till oversells", async ({ page }) 
     data: {
       client_id: `p0-neg-${Date.now()}`,
       branch_id: boot.branch_id,
-      shift_id: boot.shift?.id ?? null,
+      shift_id: (await ensureShift(page)).id,
       created_at: new Date().toISOString(),
       created_offline: true,
       lines: [{
@@ -157,9 +175,10 @@ test("6. a refund after a discount never pays back more than was paid", async ({
     data: {
       client_id: `p0-refund-${Date.now()}`,
       branch_id: boot.branch_id,
-      shift_id: boot.shift?.id ?? null,
+      shift_id: (await ensureShift(page)).id,
       created_at: new Date().toISOString(),
       created_offline: false,
+      catalog_fetched_at: boot.fetched_at,
       lines: [{
         product_id: product.id, batch_id: product.batches[0]?.id, name_snapshot: product.name_ar,
         qty: 1, unit_price: price, tax_rate: product.tax_rate,
