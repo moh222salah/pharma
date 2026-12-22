@@ -67,3 +67,27 @@ test.describe("bilingual parity", () => {
     expect(header).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 });
+
+test("no screen shows a JSON object or an identifier", async ({ page }) => {
+  await login(page, "ar");
+  const offenders: string[] = [];
+  for (const screen of [...SCREENS, "pos", "products", "labels", "transfers", "purchases"]) {
+    await page.goto(`${BASE}/ar/${screen}`);
+    await page.waitForLoadState("networkidle");
+    const found = await page.evaluate(() => {
+      const uuid = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
+      const jsonish = /^\s*[{[]\s*"/;
+      const hits: string[] = [];
+      for (const el of document.querySelectorAll("td, th, li, span, p, h1, h2, div")) {
+        // Text behind a disclosure is not on the screen until someone asks for it.
+        if (el.closest("details")) continue;
+        const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? "").join("").trim();
+        if (!own || own.length < 12) continue;
+        if (uuid.test(own) || jsonish.test(own)) hits.push(own.slice(0, 80));
+      }
+      return hits;
+    });
+    if (found.length) offenders.push(`${screen}: ${found.join(" | ")}`);
+  }
+  expect(offenders, offenders.join("  ||  ")).toEqual([]);
+});

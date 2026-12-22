@@ -1,5 +1,6 @@
 import { q } from "@/lib/db";
-import { fmtDate } from "@/lib/dates";
+import { describeConflict } from "@/lib/conflicts";
+import { fmtDate, fmtDateTime } from "@/lib/dates";
 import { DateField } from "@/components/DateField";
 import { methodLabel } from "@/lib/labels";
 import { requirePage } from "@/lib/guard";
@@ -63,8 +64,12 @@ export default async function ReportsPage({
     [from, to, branchId],
   );
   const conflicts = await q<any>(
-    `select client_id, kind, detail, created_at from sync_conflicts
-      where ($1::uuid is null or branch_id = $1::uuid) order by created_at desc limit 10`,
+    `select c.client_id, c.kind, c.detail, c.created_at,
+            p.name_ar as product_ar, p.name_en as product_en
+       from sync_conflicts c
+       left join products p on p.id::text = c.detail->>'product_id'
+      where ($1::uuid is null or c.branch_id = $1::uuid)
+      order by c.created_at desc limit 10`,
     [branchId],
   );
 
@@ -123,12 +128,23 @@ export default async function ReportsPage({
         <p className="muted mb-2">{t(safe, "conflict_note")}</p>
         {conflicts.length ? (
           <ul className="space-y-1 text-xs">
-            {conflicts.map((c, i) => (
-              <li key={i} className="flex justify-between gap-3">
-                <span className="font-mono">{c.client_id.slice(0, 8)} · {c.kind}</span>
-                <span className="truncate text-muted">{JSON.stringify(c.detail)}</span>
-              </li>
-            ))}
+            {conflicts.map((c, i) => {
+              const said = describeConflict(safe, c);
+              return (
+                <li key={i} className="rounded-lg border border-line p-2.5" data-testid="conflict-row">
+                  <div className="text-sm">{said.headline}</div>
+                  <div className="mt-1 text-xs text-muted">{said.action}</div>
+                  <details className="mt-1.5">
+                    <summary className="cursor-pointer text-[11px] text-muted">{t(safe, "conflict_details")}</summary>
+                    <div className="mt-1 space-y-0.5 font-mono text-[11px] text-muted">
+                      <div>{t(safe, "conflict_when")}: {fmtDateTime(c.created_at)}</div>
+                      <div>{t(safe, "invoice")}: {c.client_id.slice(0, 8)}</div>
+                      <pre className="whitespace-pre-wrap break-all">{JSON.stringify(c.detail, null, 2)}</pre>
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
           </ul>
         ) : <Empty text={t(safe, "no_data")} />}
       </section>
