@@ -49,18 +49,26 @@ test("1. an offline shift survives a reload and the next sale is accepted", asyn
   await page.goto("/ar/pos");
   await page.getByTestId("pos-search").waitFor();
   await warmTill(page);
-  const open = page.getByRole("button", { name: "فتح وردية" });
-  if (await open.isVisible().catch(() => false)) {
-    await open.click();
-    await expect(page.getByText("وردية مفتوحة").first()).toBeVisible();
+  // The shift is opened through the API so the test starts from a known state instead of
+  // depending on what the previous run left open at the till.
+  const boot = await (await page.request.get("/api/bootstrap")).json();
+  if (!boot.shift?.id) {
+    await page.request.post("/api/shifts", { data: { action: "open", branch_id: boot.branch_id, opening_cash: 100 } });
+    await page.reload();
+    await page.getByTestId("pos-search").waitFor();
   }
 
   await context.setOffline(true);
   await page.reload();
   await page.getByTestId("pos-search").waitFor();
+  // What has to survive the reload is the shift, not a particular banner: the till may show
+  // it in the header or in the shift card.
   await expect(page.getByText("وردية مفتوحة").first()).toBeVisible();
 
   const item = await pickProduct(page);
+  // The till opens on المفضلة, and a stocked item is not always a favourite, so the grid is
+  // switched to every item before the tile is looked for.
+  await page.getByTestId("pos-tab-all").click();
   await page.getByTestId(`pos-product-${item.sku}`).click();
   await page.getByTestId("pos-complete").click();
   await expect(page.getByTestId("receipt")).toBeVisible();
@@ -74,6 +82,9 @@ test("2. local stock decreases with a queued sale and stays down after reload", 
   await page.getByTestId("pos-search").waitFor();
   await warmTill(page);
   const item = await pickProduct(page);
+  // Every item, not only the favourites: a stocked item is not always a favourite, and the
+  // till opens on المفضلة.
+  await page.getByTestId("pos-tab-all").click();
   const card = page.getByTestId(`pos-product-${item.sku}`);
   const stockChip = page.getByTestId(`pos-stock-${item.sku}`);
   const beforeQty = Number((await stockChip.innerText()).match(/(\d+)/)?.[1] ?? "0");
@@ -85,6 +96,7 @@ test("2. local stock decreases with a queued sale and stays down after reload", 
   await page.getByTestId("receipt-close").click();
   await page.reload();
   await page.getByTestId("pos-search").waitFor();
+  await page.getByTestId("pos-tab-all").click();
 
   const afterQty = Number((await page.getByTestId(`pos-stock-${item.sku}`).innerText()).match(/(\d+)/)?.[1] ?? "0");
   expect(afterQty).toBe(beforeQty - 1);
