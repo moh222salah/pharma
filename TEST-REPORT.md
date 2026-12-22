@@ -91,3 +91,25 @@ Things the tests found and that are now fixed:
    column per item, batch, expiry, tax amount and invoice serial, with rows in it.
 
 Not covered: a real authority endpoint (no credentials from the owner), and a real printer.
+
+## Open: a return made offline does not put the unit back
+
+The survival run fails on its stock assertion: the shelf falls by two units for one unit sold and
+returned. The assertion now prints the evidence itself (commit 9faa5e9), and the sync table keeps
+the reason an op was refused (commit edb9cfd), which turned this from a guess into a fact:
+
+- `sync_ops` shows the return op arriving after its sale, with result `exception:missing_fields`.
+- The sale itself applied cleanly, and the invoice is stored once.
+- The same payload shape, posted directly at `/api/returns`, works: the probe in
+  `scripts/qa/probe-return.mjs` sells one unit (shelf 5 -> 4) and returns it (4 -> 5) with a 200.
+
+So the route is right and the queued op is wrong. The route answers `missing_fields` when any of
+`client_id`, a resolvable `sale_id`/`sale_client_id`, or a non-empty `lines` is missing. The probe
+proves `sale_client_id` resolves when the sale exists under that client id, so the queued return is
+most likely pointing at a client id the server never saw — the till sets `lastSale` from the sale
+response for an online sale and from the local object for an offline one, and only one of those
+carries `client_id`.
+
+Next step, in order: log the queued return payload from the till in the survival run, compare its
+`sale_client_id` with the `client_id` of the sale row the server stored, and make `lastSale` carry
+the same `client_id` in both paths. Then the survival test should close.
