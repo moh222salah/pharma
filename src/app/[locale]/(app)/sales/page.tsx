@@ -24,7 +24,7 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
   return (
     <>
       <PageHeader title={t(safe, "sales_title")} />
-      <div className="card overflow-hidden">
+      <div className="card table-wrap overflow-hidden">
         {sales.length ? (
           <table className="table">
             <thead>
