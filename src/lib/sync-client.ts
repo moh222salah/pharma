@@ -1,7 +1,7 @@
 "use client";
 
 import type { Catalog, PendingSale } from "./types";
-import { acknowledgeOperation, listOutbox, listPendingOperations, patchOperation, patchSale, queueReturn, listReturns, dropReturn, saveCatalog } from "./offline";
+import { acknowledgeOperation, listOutbox, listPendingOperations, patchOperation, patchSale, queueReturn, listReturns, dropReturn, patchReturn, saveCatalog } from "./offline";
 
 export type SyncResult = { synced: number; pending: number; failed: number; unauthorized: boolean };
 
@@ -47,8 +47,16 @@ export async function flushOutbox(): Promise<SyncResult> {
     try {
       const res = await postJson("/api/returns", ret);
       if (res.status === 401) { unauthorized = true; break; }
-      if (res.ok || res.status === 400) await dropReturn(ret.client_id);
-      else break;
+      if (res.ok) {
+        await dropReturn(ret.client_id);
+        synced += 1;
+      } else if (res.status === 400 || res.status === 403 || res.status === 404 || res.status === 409) {
+        const data = await res.json().catch(() => ({}));
+        await patchReturn(ret.client_id, { status: "conflict", error: data.error ?? `http_${res.status}` });
+        failed += 1;
+      } else {
+        break;
+      }
     } catch {
       break;
     }
