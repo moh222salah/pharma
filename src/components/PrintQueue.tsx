@@ -72,8 +72,9 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
   }
 
   return (
-    <div className="card overflow-x-auto">
-      <table className="table min-w-[820px]">
+    <section className="card card-pad">
+      <div className="mb-3 flex items-center justify-between gap-2"><h2 className="h2">{locale === "ar" ? "سجل مهام الطباعة" : "Print job history"}</h2><span className="badge-muted">{jobs.length}</span></div>
+      {jobs.length ? <div className="table-wrap"><table className="table min-w-[820px]">
         <thead>
           <tr>
             <th>{t(locale, "when")}</th><th>{t(locale, "invoice")}</th><th>{t(locale, "branch")}</th>
@@ -119,8 +120,8 @@ export function PrintQueue({ locale, jobs, branchId }: { locale: Locale; jobs: J
             </tr>
           ))}
         </tbody>
-      </table>
-      {msg ? <p className="p-3 text-sm text-teal-700">{msg}</p> : null}
-    </div>
+      </table></div> : <div className="rounded-xl border border-dashed border-black/10 px-4 py-10 text-center"><p className="muted">{t(locale, "no_data")}</p></div>}
+      {msg ? <p className="feedback-banner mt-3 text-sm" role="status" aria-live="polite">{msg}</p> : null}
+    </section>
   );
 }
