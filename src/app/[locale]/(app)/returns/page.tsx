@@ -46,9 +46,16 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
     <>
       <PageHeader title={t(safe, "returns_title")} subtitle={t(safe, "find_sale")} />
       <ReturnPanel locale={safe} sales={sales} />
-      <ListTools target="returns" placeholder={t(safe, "search_placeholder")} locale={safe} />
+      <div className="card mt-4 overflow-hidden">
+        {/* With no returns at all the empty state says it; a filter that also reports
+            "no results" would be saying the same thing twice. */}
+        {history.length ? (
+          <div className="border-b border-line p-3">
+            <ListTools target="returns" placeholder={t(safe, "search_placeholder")} locale={safe} />
+          </div>
+        ) : null}
       {history.length ? (
-        <div className="card mt-4 overflow-x-auto">
+          <div className="overflow-x-auto">
           <table data-table="returns" className="table">
             <thead><tr><th>{t(safe, "when")}</th><th>{t(safe, "invoice")}</th><th>{t(safe, "actor")}</th><th>{t(safe, "return_reason")}</th><th className="text-end">{t(safe, "refund_total")}</th></tr></thead>
             <tbody>
@@ -66,21 +73,20 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
       ) : (
-        <div className="card mt-4">
           <Empty
             text={t(safe, "no_live_returns")}
             action={<Link className="btn-primary" href={`/${safe}/pos`}>{t(safe, "nav_pos")}</Link>}
           />
-        </div>
       )}
+      </div>
       {retired.length ? (
         <details className="card card-pad mt-3 text-sm">
           <summary className="cursor-pointer text-xs text-muted">
             {t(safe, "voided")} · {num(retired[0]?.total_retired ?? retired.length, safe)}
             {Number(retired[0]?.total_retired ?? 0) > retired.length
-              ? ` · ${t(safe, "shown_total")} ${num(retired.length, safe)}`
+              ? ` · ${t(safe, "showing_of")} ${num(retired.length, safe)}`
               : ""}
           </summary>
           <ul className="mt-3 divide-y divide-line">

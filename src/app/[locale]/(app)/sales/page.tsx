@@ -9,8 +9,16 @@ import { egp, num } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
-export default async function SalesPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function SalesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ period?: string }> }) {
   const { locale } = await params;
+  // The period is one of four words from the toolbar; anything else falls back to all.
+  const asked = (await searchParams).period ?? "all";
+  const period = ["today", "7", "30", "all"].includes(asked) ? asked : "all";
+  const since =
+    period === "today" ? "and s.created_at::date = current_date"
+    : period === "7" ? "and s.created_at::date >= current_date - 6"
+    : period === "30" ? "and s.created_at::date >= current_date - 29"
+    : "";
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "pos.sell");
   const branchId = user.role === "owner" ? null : user.branch_id;
@@ -20,6 +28,7 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
+        ${since}
       order by s.created_at desc limit 100`,
     [branchId],
   );
@@ -62,8 +71,22 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
               hint={`${t(safe, "sales_title")} − ${t(safe, "refund_total")}`} tone="ok" index={3} />
       </div>
 
-      <ListTools target="sales" placeholder={t(safe, "search_placeholder")} locale={safe} />
-<div className="card overflow-hidden">
+      <div className="card overflow-hidden">
+        {/* One block: the period, the filter and the rows it is filtering. */}
+        <div className="border-b border-line p-3">
+          <div className="mb-2 flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t(safe, "period")}>
+            {([["today", "nav_today"], ["7", "last_7_days"], ["30", "last_30_days"], ["all", "all_time"]] as const).map(([id, key]) => (
+              <Link
+                key={id} href={`/${safe}/sales?period=${id}`} role="tab" aria-selected={period === id}
+                data-testid={`period-${id}`}
+                className={`btn btn-sm border ${period === id ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
+              >
+                {t(safe, key)}
+              </Link>
+            ))}
+          </div>
+          <ListTools target="sales" placeholder={t(safe, "search_placeholder")} locale={safe} />
+        </div>
         {sales.length ? (
           <table data-table="sales" className="table">
             <thead>
