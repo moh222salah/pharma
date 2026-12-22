@@ -1,6 +1,6 @@
 import { q } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
-import { ok, requireUser } from "@/lib/api";
+import { handleError, ok, requireUser } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +15,9 @@ export async function GET(req: Request) {
     const locale = url.searchParams.get("locale") === "en" ? "en" : "ar";
     if (!term) return ok({ q: "", groups: [] });
     const like = `%${term}%`;
-    const digits = term.replace(/[^\\d]/g, "");
-    const branchId = user.role === "owner" ? null : user.branch_id ?? null;
+    const digits = term.replace(/\D/g, "");
+    const isOwner = user.role === "owner";
+    const branchId = user.branch_id ?? null;
 
     const [products, customers, invoices, batches] = await Promise.all([
       q<any>(
@@ -30,15 +31,15 @@ export async function GET(req: Request) {
         `select s.id, s.serial_no, s.total::text, s.created_at, b.name_ar as branch_ar
            from sales s join branches b on b.id = s.branch_id and not b.is_test
           where s.serial_no::text like $1 || '%'
-            and ($2::uuid is null or s.branch_id = $2::uuid)
-          order by s.created_at desc limit 6`, [digits, branchId]) : Promise.resolve([]),
+            and ($2::boolean or s.branch_id = $3::uuid)
+          order by s.created_at desc limit 6`, [digits, isOwner, branchId]) : Promise.resolve([]),
       q<any>(
         `select b.id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, p.name_ar, p.name_en
            from batches b join products p on p.id = b.product_id
            join branches br on br.id = b.branch_id and not br.is_test
-          where ($2::uuid is null or b.branch_id = $2::uuid)
+          where ($2::boolean or b.branch_id = $3::uuid)
             and (b.batch_no ilike $1 or p.name_ar ilike $1 or p.name_en ilike $1 or coalesce(p.barcode,'') ilike $1)
-          order by b.expiry_date asc limit 5`, [like, branchId]),
+          order by b.expiry_date asc limit 5`, [like, isOwner, branchId]),
     ]);
 
     const suppliers = user.role === "cashier" ? [] : await q<any>(
@@ -58,7 +59,7 @@ export async function GET(req: Request) {
       { key: "branches", href: "/stock", items: branches.map((b) => ({ id: b.id, label: b.name_ar, sub: "", href: "/stock" })) },
     ].filter((g) => g.items.length);
     return ok({ q: term, groups });
-  } catch {
-    return ok({ q: "", groups: [] });
+  } catch (error) {
+    return handleError(error);
   }
 }
