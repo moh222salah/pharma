@@ -3,11 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { num } from "@/lib/money";
 
-/** A count in the reader's own order: the whole phrase is one left-to-right run, so the range
- *  reads "1–25 من 147" instead of being reversed by the bidi algorithm. */
-function rangeText(locale: Locale, from: number, to: number, total: number, word: string) {
-  const n = (v: number) => num(v, locale).replace(/[\u2066\u2069]/g, "");
-  return `\u2066${n(from)}–${n(to)} ${word} ${n(total)}\u2069`;
+/** Numbers only, no bidi isolates: the surrounding row is RTL and the pieces are laid out in the
+ *  order they are written, so "1–25 من 147" reads the way it is said. */
+function plain(locale: Locale, value: number) {
+  return num(value, locale).replace(/[\u2066\u2069]/g, "");
 }
 import { t, type Dict, type Locale } from "@/lib/i18n";
 
@@ -130,14 +129,18 @@ export function ListTools({
           <button className="btn-ghost btn-sm min-w-[44px] px-2" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
                   aria-label={key("page_prev")} data-testid={`prev-${target}`}>‹</button>
           <span className="whitespace-nowrap text-xs tabular-nums text-muted" data-testid={`page-${target}`}>
-            {rangeText(locale, page + 1, page + 1, pages, key("of_total")).replace(/^\u2066\d+–/, "\u2066")}
+            <span>{plain(locale, page + 1)}</span>{" "}
+            <span>{key("of_total")}</span>{" "}
+            <span>{plain(locale, pages)}</span>
           </span>
           <button className="btn-ghost btn-sm min-w-[44px] px-2" onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1}
                   aria-label={key("page_next")} data-testid={`next-${target}`}>›</button>
         </div>
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-xs tabular-nums text-muted" data-testid={`count-${target}`}>
-            {rangeText(locale, from, to, total, key("of_total"))}
+            <span>{plain(locale, from)}–{plain(locale, to)}</span>{" "}
+            <span>{key("of_total")}</span>{" "}
+            <span>{plain(locale, total)}</span>
           </span>
           <select className="input w-auto py-1.5 text-xs" value={size} aria-label={key("rows_per_page")}
                   data-testid={`size-${target}`} onChange={(e) => { setSize(Number(e.target.value)); setPage(0); }}>
