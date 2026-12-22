@@ -1,3 +1,11 @@
+## 1.3.0-alpha.3 — Dashboard and transaction workspace polish
+
+- Fixed the Today dashboard payment aggregation by grouping payment rows per sale before joining, preventing multi-tender receipts from multiplying the displayed sales total and receipt count.
+- Improved the recent-sales table with explicit headings, offline/complete states, and a direct route to the full sales register.
+- Added consistent register framing and empty states to sales and returns history.
+- Added dedicated purchase and transfer navigation icons and a neutral unknown-icon fallback.
+- Arabic and English labels remain locale-aware; no schema, API, or production data changes.
+
 ## 1.3.0-alpha.2 — Operations workspace refinement
 
 - Refined purchase and inter-branch transfer workspaces with consistent section hierarchy, responsive table containers, empty states, accessible status feedback, and theme-aware receiving dialogs.

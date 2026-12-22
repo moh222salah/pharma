@@ -23,41 +23,55 @@ export default async function SalesPage({ params }: { params: Promise<{ locale: 
 
   return (
     <>
-      <PageHeader title={t(safe, "sales_title")} />
-      <div className="card table-wrap overflow-hidden">
-        {sales.length ? (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>{t(safe, "invoice")}</th>
-                <th>{t(safe, "time")}</th>
-                <th>{t(safe, "branch")}</th>
-                <th>{t(safe, "cashier")}</th>
-                <th>{t(safe, "qty")}</th>
-                <th>{t(safe, "status")}</th>
-                <th className="text-end">{t(safe, "total")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sales.map((s: any) => (
-                <tr key={s.id}>
-                  <td><Link className="font-mono text-xs text-teal-700" href={`/${safe}/receipt/${s.id}`}>{s.id.slice(0, 8)}</Link></td>
-                  <td className="whitespace-nowrap text-xs text-ink/60">{new Date(s.created_at).toLocaleString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
-                  <td>{s.branch_ar}</td>
-                  <td className="text-ink/60">{s.cashier}</td>
-                  <td className="tabular-nums">{s.lines}</td>
-                  <td>
-                    <span className={s.status === "completed" ? "badge-ok" : s.status === "void" ? "badge-bad" : "badge-warn"}>
-                      {t(safe, `status_${s.status}` as any)}
-                    </span>
-                    {s.created_offline ? <span className="badge-muted ms-1">{t(safe, "offline_sale")}</span> : null}
-                  </td>
-                  <td className="text-end tabular-nums">{egp(s.total, safe)}</td>
+      <PageHeader
+        title={t(safe, "sales_title")}
+        subtitle={safe === "ar" ? "آخر 100 فاتورة مسجلة — اختر رقم الفاتورة لعرض الإيصال." : "Latest 100 recorded receipts — select a receipt number to open it."}
+      />
+      <div className="card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5" style={{ borderColor: "var(--line)" }}>
+          <div>
+            <h2 className="text-sm font-extrabold">{safe === "ar" ? "سجل الفواتير" : "Receipt register"}</h2>
+            <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{safe === "ar" ? "مرتبة من الأحدث إلى الأقدم" : "Sorted newest to oldest"}</p>
+          </div>
+          <span className="rounded-full px-3 py-1.5 text-xs font-bold tabular-nums" style={{ background: "var(--brand-soft)", color: "var(--brand-strong)" }}>
+            {sales.length} {safe === "ar" ? "فاتورة معروضة" : "receipts shown"}
+          </span>
+        </div>
+        <div className="table-wrap">
+          {sales.length ? (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t(safe, "invoice")}</th>
+                  <th>{t(safe, "time")}</th>
+                  <th>{t(safe, "branch")}</th>
+                  <th>{t(safe, "cashier")}</th>
+                  <th>{t(safe, "qty")}</th>
+                  <th>{t(safe, "status")}</th>
+                  <th className="text-end">{t(safe, "total")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : <div className="p-6"><Empty text={t(safe, "no_data")} /></div>}
+              </thead>
+              <tbody>
+                {sales.map((s: any) => (
+                  <tr key={s.id}>
+                    <td><Link className="rounded-md font-mono text-xs font-bold text-teal-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" href={`/${safe}/receipt/${s.id}`}>{s.id.slice(0, 8)}</Link></td>
+                    <td className="whitespace-nowrap text-xs text-ink/60">{new Date(s.created_at).toLocaleString(safe === "ar" ? "ar-EG" : "en-GB")}</td>
+                    <td>{s.branch_ar}</td>
+                    <td className="text-ink/60">{s.cashier}</td>
+                    <td className="tabular-nums">{s.lines}</td>
+                    <td>
+                      <span className={s.status === "completed" ? "badge-ok" : s.status === "void" ? "badge-bad" : "badge-warn"}>
+                        {t(safe, `status_${s.status}` as any)}
+                      </span>
+                      {s.created_offline ? <span className="badge-muted ms-1">{t(safe, "offline_sale")}</span> : null}
+                    </td>
+                    <td className="text-end tabular-nums font-semibold">{egp(s.total, safe)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <div className="p-6"><Empty text={t(safe, "no_data")} /></div>}
+        </div>
       </div>
     </>
   );

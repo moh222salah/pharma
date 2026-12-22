@@ -5,6 +5,8 @@ const PATHS: Record<string, string> = {
   returns: "M9 14l-4-4 4-4 M5 10h9a5 5 0 010 10H9",
   products: "M4 8l8-4 8 4-8 4-8-4z M4 8v8l8 4 8-4V8",
   stock: "M4 6h16v4H4z M6 10v8h12v-8 M10 14h4",
+  purchases: "M4 5h16v15H4z M8 5V3h8v2 M8 10h8 M8 14h5",
+  transfers: "M4 8h15l-3-3 M20 16H5l3 3 M19 8l-3-3 M5 16l3 3",
   shifts: "M12 7v5l3 2 M12 3a9 9 0 100 18 9 9 0 000-18z",
   reports: "M5 19V9 M12 19V5 M19 19v-7",
   users: "M8 11a3 3 0 100-6 3 3 0 000 6z M2 19c0-3 3-4 6-4s6 1 6 4 M17 11a2.5 2.5 0 100-5 2.5 2.5 0 000 5z M16 15c3 0 6 1 6 4",
@@ -20,12 +22,13 @@ const PATHS: Record<string, string> = {
   close: "M6 6l12 12 M18 6L6 18",
   branch: "M6 3v12 M18 9V3 M6 15a3 3 0 100 6 3 3 0 000-6z M18 9a3 3 0 100 6 3 3 0 000-6z M6 9h9a3 3 0 013 3",
   check: "M4 12l5 5L20 6",
+  help: "M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3 M12 17h.01",
 };
 
 export function Icon({ name, className = "h-4 w-4" }: { name: string; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-      <path d={PATHS[name] ?? PATHS.today} />
+      <path d={PATHS[name] ?? PATHS.help} />
     </svg>
   );
 }
