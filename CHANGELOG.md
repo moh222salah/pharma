@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0-alpha.3
+
+- Preserve rejected offline returns in the local queue as conflicts instead of deleting them on client or authorization errors.
+- Include queued returns in offline pending counters and sync results.
+- Enforce shift permission and non-negative finite cash validation on online and offline shift endpoints.
+
 ## 1.2.0-alpha.2
 
 - Authenticated idempotent sync endpoint applies offline shift open/close operations in a database transaction.
