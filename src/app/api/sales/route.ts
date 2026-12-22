@@ -24,13 +24,15 @@ async function fefoAllocate(
   branchId: string,
   productId: string,
   qty: number,
+  excludeBatchId: string | null = null,
 ): Promise<{ batch_id: string | null; qty: number }[]> {
   const { rows } = await c.query(
     `select id, qty_on_hand from batches
       where branch_id = $1 and product_id = $2 and qty_on_hand > 0
         and expiry_date >= current_date
+        and ($4::uuid is null or id <> $4::uuid)
       order by expiry_date asc, received_at asc`,
-    [branchId, productId],
+    [branchId, productId, qty, excludeBatchId],
   );
   const out: { batch_id: string | null; qty: number }[] = [];
   let left = qty;
@@ -122,7 +124,8 @@ export async function POST(req: Request) {
           );
           const changedAt = priceRows[0]?.updated_at ? new Date(priceRows[0].updated_at).getTime() : 0;
           const deviceSaw = catalogFetchedAt ? new Date(catalogFetchedAt).getTime() : 0;
-          const stale = changedAt > deviceSaw;
+          // Only a device whose catalogue predates the price change may charge its own price.
+          const stale = !!catalogFetchedAt && changedAt > deviceSaw;
           if (!stale) throw new HttpError(409, "price_mismatch");
           priceException = true;
           await c.query(
@@ -147,7 +150,8 @@ export async function POST(req: Request) {
             const take = Math.min(qty, Math.max(0, Number(batch.qty_on_hand)));
             allocations = [{ batch_id: requestedBatch, qty: take }];
             const rest = qty - take;
-            if (rest > 0) allocations.push(...(await fefoAllocate(c, branchId, l.product_id, rest)));
+            // The named batch is already fully taken; never let the fallback pick it again.
+            if (rest > 0) allocations.push(...(await fefoAllocate(c, branchId, l.product_id, rest, requestedBatch)));
           }
         } else {
           allocations = await fefoAllocate(c, branchId, l.product_id, qty);

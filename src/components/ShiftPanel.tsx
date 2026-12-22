@@ -27,6 +27,10 @@ export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Local
         const data = await res.json();
         setResult({ expected: data.expected, counted: data.counted, variance: data.variance });
         router.refresh();
+      } else if (res.status >= 500) {
+        // The service worker answers 503 when there is no network: queue the close.
+        await queueShiftClose({ action: "close", counted_cash: Number(counted) || 0, notes });
+        setOfflineClosed(true);
       } else {
         setMsg(t(locale, "error_generic"));
       }
@@ -57,13 +61,13 @@ export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Local
         </div>
         <div className="min-w-[160px] flex-1">
           <label className="label">{t(locale, "counted_cash")}</label>
-          <input className="input" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} />
+          <input className="input" inputMode="decimal" data-testid="shift-counted" value={counted} onChange={(e) => setCounted(e.target.value)} />
         </div>
         <div className="min-w-[200px] flex-1">
           <label className="label">{t(locale, "return_reason")}</label>
           <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
-        <button className="btn-primary" onClick={close} disabled={busy}>{t(locale, "close_shift")}</button>
+        <button className="btn-primary" data-testid="shift-close" onClick={close} disabled={busy}>{t(locale, "close_shift")}</button>
       </div>
       {result ? (
         <div className="mt-3 grid gap-2 text-sm sm:grid-cols-3">

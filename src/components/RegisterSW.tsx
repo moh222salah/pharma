@@ -17,18 +17,28 @@ export function RegisterSW() {
         await navigator.serviceWorker.ready;
         if (cancelled) return;
 
-        // The worker caches what it controls; one reload puts this page under it.
+        // Wait for the worker to take control instead of reloading the page under the cashier.
         if (!navigator.serviceWorker.controller) {
-          if (!sessionStorage.getItem("pharma-sw-reloaded")) {
-            sessionStorage.setItem("pharma-sw-reloaded", "1");
-            window.location.reload();
-          }
-          return;
+          await new Promise<void>((resolve) => {
+            const timer = window.setTimeout(resolve, 6000);
+            navigator.serviceWorker.addEventListener("controllerchange", () => {
+              window.clearTimeout(timer);
+              resolve();
+            }, { once: true });
+          });
         }
 
         const cache = await caches.open("pharma-v1-pages");
         const res = await fetch(window.location.href, { cache: "reload" });
         if (res.ok) await cache.put(window.location.href, res.clone());
+
+        // The till screen is the one that has to open with no connection at all.
+        const till = new URL(`/${document.documentElement.lang || "ar"}/pos`, window.location.origin).toString();
+        if (till !== window.location.href) {
+          const tillRes = await fetch(till, { cache: "reload" });
+          if (tillRes.ok) await cache.put(till, tillRes.clone());
+        }
+        document.documentElement.dataset.shellCached = "1";
       } catch {
         /* offline-first is best effort here; the till still works in the current tab */
       }

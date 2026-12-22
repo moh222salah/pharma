@@ -13,10 +13,26 @@ async function login(page: any, email: string, password: string) {
   await page.waitForURL(/\/ar\/today/);
 }
 
+
+async function warmTill(page: any) {
+  // Wait until the worker controls the page and the till document is in the cache,
+  // then load the till once more so this very page is served by the worker.
+  await page.waitForFunction(async () => {
+    if (!navigator.serviceWorker.controller) return false;
+    const cache = await caches.open("pharma-v1-pages");
+    const keys = await cache.keys();
+    return keys.some((r) => new URL(r.url).pathname.endsWith("/pos"));
+  }, null, { timeout: 40000 });
+  await page.goto("/ar/pos");
+  await page.getByTestId("pos-search").waitFor();
+  await page.waitForTimeout(500);
+}
+
 test("1. an offline shift survives a reload and the next sale is accepted", async ({ page, context }) => {
   await login(page, ownerEmail, ownerPass);
   await page.goto("/ar/pos");
   await page.getByTestId("pos-search").waitFor();
+  await warmTill(page);
   const open = page.getByRole("button", { name: "فتح وردية" });
   if (await open.isVisible().catch(() => false)) {
     await open.click();
@@ -39,9 +55,10 @@ test("2. local stock decreases with a queued sale and stays down after reload", 
   await login(page, ownerEmail, ownerPass);
   await page.goto("/ar/pos");
   await page.getByTestId("pos-search").waitFor();
+  await warmTill(page);
   const card = page.getByTestId("pos-product-P-1002");
-  const before = await card.innerText();
-  const beforeQty = Number(before.match(/(\d+)\s/)?.[1] ?? "0");
+  const stockChip = page.getByTestId("pos-stock-P-1002");
+  const beforeQty = Number((await stockChip.innerText()).match(/(\d+)/)?.[1] ?? "0");
 
   await context.setOffline(true);
   await card.click();
@@ -51,21 +68,27 @@ test("2. local stock decreases with a queued sale and stays down after reload", 
   await page.reload();
   await page.getByTestId("pos-search").waitFor();
 
-  const after = await page.getByTestId("pos-product-P-1002").innerText();
-  const afterQty = Number(after.match(/(\d+)\s/)?.[1] ?? "0");
+  const afterQty = Number((await page.getByTestId("pos-stock-P-1002").innerText()).match(/(\d+)/)?.[1] ?? "0");
   expect(afterQty).toBe(beforeQty - 1);
   await context.setOffline(false);
 });
 
 test("3. a shift can be closed with no network and syncs later", async ({ page, context }) => {
   await login(page, ownerEmail, ownerPass);
-  await page.goto("/ar/shifts");
+  // A shift must exist first; open one at the till if there is none.
+  await page.goto("/ar/pos");
+  await page.getByTestId("pos-search").waitFor();
   const openShift = page.getByRole("button", { name: "فتح وردية" });
-  if (await openShift.isVisible().catch(() => false)) await openShift.click();
+  if (await openShift.isVisible().catch(() => false)) {
+    await openShift.click();
+    await expect(page.getByText("وردية مفتوحة").first()).toBeVisible();
+  }
+  await page.goto("/ar/shifts");
+  await page.getByTestId("shift-counted").waitFor();
 
   await context.setOffline(true);
-  await page.getByLabel("النقدية المعدودة").fill("100");
-  await page.getByRole("button", { name: "إغلاق الوردية" }).click();
+  await page.getByTestId("shift-counted").fill("100");
+  await page.getByTestId("shift-close").click();
   await expect(page.getByText("وردية مغلقة").first()).toBeVisible();
   await context.setOffline(false);
 });

@@ -180,6 +180,12 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       status: "pending", attempts: 0,
     };
     await queueSale(sale);
+    // The shelf is now short by what was just sold, even before the server hears about it.
+    setStock((prev) => {
+      const next = { ...prev };
+      for (const line of sale.lines) next[line.product_id] = Math.max(0, (next[line.product_id] ?? 0) - line.qty);
+      return next;
+    });
     setLastSale(sale);
     setCart([]); setDiscount(""); setPaid("");
     setPending(await pendingCount());
