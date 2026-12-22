@@ -256,7 +256,8 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const branchId = url.searchParams.get("branch_id") || user.branch_id;
     if (branchId) assertBranch(user, branchId);
-    const limit = Math.min(Number(url.searchParams.get("limit") ?? 50), 200);
+    const limit = Math.min(Number(url.searchParams.get("limit") ?? 50) || 50, 500);
+    const offset = Math.max(Number(url.searchParams.get("offset") ?? 0) || 0, 0);
     const rows = await q(
       `select s.id, s.total::text, s.status, s.created_at, s.created_offline, s.client_id,
               u.name as cashier, b.name_ar as branch_ar, b.name_en as branch_en,
@@ -265,10 +266,15 @@ export async function GET(req: Request) {
          left join users u on u.id = s.cashier_id
          left join branches b on b.id = s.branch_id
         where ($1::uuid is null or s.branch_id = $1::uuid)
-        order by s.created_at desc limit $2`,
-      [branchId ?? null, limit],
+        order by s.created_at desc limit $2 offset $3`,
+      [branchId ?? null, limit, offset],
     );
-    return ok({ sales: rows });
+    // The screen shows a page, so the page carries how many there are in all.
+    const total = await one<{ n: number }>(
+      `select count(*)::int as n from sales s where ($1::uuid is null or s.branch_id = $1::uuid)`,
+      [branchId ?? null],
+    );
+    return ok({ sales: rows, total: total?.n ?? rows.length, limit, offset });
   } catch (err) {
     return handleError(err);
   }

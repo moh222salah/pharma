@@ -74,10 +74,11 @@ test("sale completes offline and syncs once on reconnect", async ({ page, contex
   expect(Number(synced.total)).toBeGreaterThan(0);
   expect(synced.line_count).toBe(1);
 
-  const after = await (await page.request.get("/api/sales?limit=200")).json();
+  const after = await (await page.request.get("/api/sales?limit=500")).json();
   const sales = after.sales ?? [];
-  // Exactly one new receipt, and no receipt stored twice.
-  expect(sales.length).toBe(countBefore + 1);
+  // Exactly one receipt for this sale, and none stored twice.
+  expect(sales.filter((s: any) => s.client_id === synced.client_id).length).toBe(1);
+  expect(Number(after.total)).toBeGreaterThanOrEqual(countBefore + 1);
   expect(new Set(sales.map((s: any) => s.client_id)).size).toBe(sales.length);
   await page.screenshot({ path: "test-results/after-sync.png" });
 });

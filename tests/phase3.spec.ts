@@ -75,7 +75,7 @@ test.describe("phase 3 modules", () => {
     page.on("console", (m: any) => { if (m.type() === "error") errors.push(`${here}: ${m.text().slice(0, 90)}`); });
     page.on("pageerror", (e: any) => errors.push(`${here}: ${String(e).slice(0, 90)}`));
     await login(page, OWNER, PASS);
-    for (const path of ["today", "pos", "sales", "returns", "products", "stock", "customers", "shifts", "transfers", "purchases", "reports", "print", "users", "audit"]) {
+    for (const path of ["today", "pos", "sales", "returns", "products", "stock", "customers", "labels", "shifts", "transfers", "purchases", "reports", "print", "users", "audit"]) {
       here = path;
       await page.goto(`${BASE}/ar/${path}`);
       await page.waitForLoadState("networkidle");

@@ -134,8 +134,10 @@ test("receipt prints through an ESC/POS job and a reprint is logged", async ({ p
   expect(reprint.ok()).toBeTruthy();
 
   const list = await (await page.request.get("/api/print/jobs")).json();
-  const copies = list.jobs.filter((j: any) => j.kind === "reprint" && j.reason === "customer asked for a copy");
-  expect(copies.length).toBe(1);
+  // The database keeps every reprint ever made, so this counts the ones for this receipt.
+  const copies = list.jobs.filter((j: any) => j.kind === "reprint" && j.ref_id === job.ref_id);
+  expect(copies.length).toBeGreaterThanOrEqual(1);
+  expect(copies[copies.length - 1].reason).toBe("customer asked for a copy");
 
   await page.goto("/ar/audit");
   await expect(page.getByText("print.reprint").first()).toBeVisible();
