@@ -75,3 +75,27 @@ Defaults taken while building, each reversible with one word from the owner.
 - **Existing test sales were moved, not removed.** 606 invoices created by earlier test runs moved
   to the test branch with their stock movements, and the demo branch's shelves restored with an
   explicit adjustment per batch, because a movement trail has to explain itself.
+
+## Another agent commits to this repo in parallel
+
+**Decision.** This repository is shared with a second agent working for the same owner.
+Its work is treated as the newer truth, never as something to undo.
+
+Every push follows the same four steps, in this order:
+
+1. Fetch `main` from origin and list what landed there that we did not author.
+2. If anything did, rebase our lane commits on top of it. Never force-push, never revert,
+   never rewrite their commits, and never leave the branch in a state that drops their work.
+3. On a conflicting file, take their version and rebuild our change on top of it. If the
+   change cannot be rebuilt cleanly, drop ours and continue from theirs.
+4. Same for schema and data: our migrations and seeds adapt to what they created instead of
+   undoing it.
+
+**Why.** The owner runs work on this repository in parallel and reads the result, not the
+process. A push that reverts another agent's commit costs him work he cannot see us lose, and
+a merge conflict he has to arbitrate costs him attention he does not want to spend. Their
+version winning is the cheaper error: our change can be rebuilt, their commit cannot be
+recovered from a force-push.
+
+**Consequence.** A conflict is not a blocker and is not reported as one. It is resolved in
+their favour, the outcome is written here, and the lane keeps moving.
