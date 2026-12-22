@@ -193,7 +193,7 @@ const ar = {
   fefo_note: "يُخصم تلقائياً من أقرب صلاحية أولاً",
   out_of_stock: "غير متوفر",
   expired_badge: "منتهي",
-  low_stock: "قارب على الانتهاء",
+  low_stock: "مخزون منخفض",
   near_expiry: "قريب الانتهاء",
   stock_left: "المتاح",
   print_receipt: "طباعة الإيصال",

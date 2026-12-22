@@ -183,6 +183,20 @@ test.describe("phase 4: multi-branch and hard sync", () => {
     await retire(page, seed);
   });
 
+
+  test("a retired item never surfaces in availability or in the low-stock list", async ({ page }) => {
+    await owner(page);
+    const seed = await seedItem(page, 3, "retired");
+    await page.request.patch(`${BASE}/api/products`, { data: { id: seed.productId, active: false } });
+
+    const search = await (await page.request.get(`${BASE}/api/availability?q=${encodeURIComponent(seed.sku)}`)).json();
+    expect(search.items.some((i: any) => i.id === seed.productId), "the retired item is not offered").toBeFalsy();
+
+    const byProduct = await (await page.request.get(`${BASE}/api/availability?product_id=${seed.productId}`)).json();
+    const total = (byProduct.branches ?? []).reduce((s: number, b: any) => s + Number(b.available ?? 0), 0);
+    expect(total, "a retired item has nothing sellable on any branch").toBe(0);
+  });
+
   test("availability splits an item across branches and counts only what can be sold", async ({ page }) => {
     await owner(page);
     const seed = await seedItem(page, 6, "avail");
@@ -201,8 +215,9 @@ test.describe("phase 4: multi-branch and hard sync", () => {
     const found = search.items.find((i: any) => i.id === seed.productId);
     expect(found, "the item is found by its code").toBeTruthy();
     expect(found.total).toBe(6);
-    const split = found.by_branch.filter((b: any) => b.qty > 0);
-    expect(split.reduce((s: number, b: any) => s + b.qty, 0), "the branch split adds up to the total").toBe(6);
+    const split = found.branches.filter((b: any) => b.available > 0);
+    expect(split.reduce((s: number, b: any) => s + b.available, 0), "the branch split adds up to the total").toBe(6);
+    expect(found.branches.some((b: any) => b.expired > 0), "the expired batch is on the branch line too").toBeTruthy();
     await retire(page, seed);
   });
 });

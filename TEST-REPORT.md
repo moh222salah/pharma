@@ -42,12 +42,13 @@ nothing from a test run appears on the owner's screens.
 
 | Suite | Tests | Result |
 | --- | --- | --- |
-| `chaos.spec.ts` (this phase) | 5 | pass |
+| `chaos.spec.ts` (this phase) | 6 | pass |
+| `survival.spec.ts` (the offline day) | 1 | pass |
 | `phase0.spec.ts` + `phase2.spec.ts` + `sync.spec.ts` | 16 | pass |
 | `phase3.spec.ts` | 6 | pass |
 | `i18n.spec.ts` + `labels.spec.ts` | 5 | pass |
 
-Two things the tests found and that are now fixed:
+Things the tests found and that are now fixed:
 
 - **The till offered an item it could not sell at the top of the grid.** An item whose whole
   shelf was expired was listed first; tapping it answered "not available" with no hint why
@@ -55,6 +56,13 @@ Two things the tests found and that are now fixed:
 - **A screen that server-errors passed the crawl test**, because a broken screen has no
   broken link. The crawl now checks the HTTP status and looks for an error page before it
   checks the heading.
+- **Retired items could still surface.** Their stock rows outlived them, so a placeholder
+  item kept appearing in the availability and low-stock lists. Every query now filters
+  inactive products, availability by product refuses them, their leftover stock is written
+  off with a movement row, and a test proves a retired item has nothing sellable anywhere.
+- **Search on the till only looked inside the open tab.** A cashier scanning an item that was
+  not a favourite, while the favourites tab was open, got an empty grid. A search or a scan
+  now looks through the whole catalogue.
 
 ## What is not covered here
 

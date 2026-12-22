@@ -34,7 +34,7 @@ function BranchTable({
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
               <span>{t(locale, "available")}</span>
-              {b.expired > 0 ? <span className="text-danger">{t(locale, "branch_expired")}: <span dir="ltr">{b.expired}</span></span> : null}
+              <span className={b.expired > 0 ? "text-danger" : ""}>{t(locale, "branch_expired")}: <span dir="ltr">{b.expired}</span></span>
               <span>{t(locale, "nearest_expiry_label")}: <span dir="ltr">{b.nearest_expiry ? fmtDate(b.nearest_expiry) : "—"}</span></span>
             </div>
             {canTransfer && b.available > 0 && b.branch_id !== myBranch ? (

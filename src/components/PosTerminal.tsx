@@ -108,7 +108,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       : all.filter((p) => (p.category ?? "") === tab);
     const q = query.trim().toLowerCase();
     if (!q) return byTab.slice(0, 30);
-    return byTab.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q))).slice(0, 40);
+    // A search or a scanned barcode looks through the whole catalogue, not only the open tab:
+    // a cashier scanning an item that is not a favourite must still find it.
+    return all.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q))).slice(0, 40);
   }, [catalog, query, tab]);
 
   const totals = useMemo(() => {

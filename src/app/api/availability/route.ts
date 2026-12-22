@@ -23,7 +23,8 @@ export async function GET(req: Request) {
                 coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < current_date), 0)::int as expired,
                 min(b.expiry_date) filter (where b.qty_on_hand > 0 and b.expiry_date >= current_date) as nearest_expiry
            from branches br
-           left join batches b on b.branch_id = br.id and b.product_id = $1::uuid
+           join products p on p.id = $1::uuid and p.active
+           left join batches b on b.branch_id = br.id and b.product_id = p.id
           where br.active
           group by br.id, br.name_ar, br.code
           order by available desc, br.code`,

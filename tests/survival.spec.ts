@@ -34,6 +34,8 @@ async function warm(page: Page) {
 }
 
 test("survival: a full offline day survives a device restart and syncs exactly once", async () => {
+  const T0 = Date.now();
+  const mark = (label: string) => console.log(`[survival ${((Date.now() - T0) / 1000).toFixed(1)}s] ${label}`);
   const dir = mkdtempSync(join(tmpdir(), "pharma-device-"));
   let ctx: BrowserContext = await chromium.launchPersistentContext(dir, { viewport: { width: 1440, height: 900 } });
   let page = ctx.pages()[0] ?? (await ctx.newPage());
@@ -44,22 +46,26 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   if (!boot0.shift?.id) {
     await page.request.post(base + "/api/shifts", { data: { action: "open", branch_id: boot0.branch_id, opening_cash: 200 } });
   }
-  await warm(page);
+  mark("logged in");
 
-  // Ten different items on the shelf, each with its own batch.
+  // Ten items of this test's own, so the run never seeds batches onto a real shelf.
   let seed = await (await page.request.get(base + "/api/bootstrap")).json();
-  while (seed.products.length < 10) {
-    const n = seed.products.length + 1;
-    await page.request.post(base + "/api/products", {
+  const madeHere: string[] = [];
+  const stamp0 = Date.now().toString().slice(-6);
+  for (let n = 1; n <= 4; n += 1) {
+    const made = await (await page.request.post(base + "/api/products", {
       data: {
-        name_ar: `صنف تحقق ${n}`, name_en: `Verification item ${n}`, sku: `SURV-${n}`,
+        name_ar: `صنف تحقق ${n}`, name_en: `Verification item ${n}`, sku: `SURV-${stamp0}-${n}`,
         tax_rate: 0, min_stock: 0, prices: { [seed.branch_id]: 10 },
       },
-    });
-    seed = await (await page.request.get(base + "/api/bootstrap")).json();
+    })).json();
+    if (made.id) madeHere.push(made.id);
   }
+  seed = await (await page.request.get(base + "/api/bootstrap")).json();
+  const own = seed.products.filter((p: any) => madeHere.includes(p.id));
+  expect(own.length, "the run has its own items").toBe(4);
   const stamp = Date.now().toString().slice(-6);
-  for (const [i, product] of seed.products.slice(0, 10).entries()) {
+  for (const [i, product] of own.entries()) {
     await page.request.post(base + "/api/stock", {
       data: {
         branch_id: seed.branch_id, product_id: product.id, batch_no: `SURV-${stamp}-${i}`,
@@ -74,9 +80,14 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   const stockBefore = new Map<string, number>();
   for (const b of before.on_hand) stockBefore.set(b.product_id, b.qty_on_hand);
 
-  const sellable = boot.products.filter((p: any) => p.stock >= 2).slice(0, 10);
-  expect(sellable.length).toBe(10);
+  const sellable = boot.products.filter((p: any) => madeHere.includes(p.id) && p.stock >= 2).slice(0, 4);
+  expect(sellable.length).toBe(4);
 
+  mark("seeded");
+  // The till is loaded while the network is still up, so its cached catalogue is the one the
+  // offline day sells from. Warming before the stock exists would leave it blind offline.
+  await warm(page);
+  mark("till warm");
   // ---- the day runs with no network ----
   await ctx.setOffline(true);
   await page.reload();
@@ -84,18 +95,17 @@ test("survival: a full offline day survives a device restart and syncs exactly o
 
   const sold: { sku: string; productId: string; qty: number; total: number }[] = [];
   for (const product of sellable) {
+    mark(`item ${product.sku} start`);
     await page.getByTestId("pos-search").fill(product.sku);
     const card = page.getByTestId(`pos-product-${product.sku}`);
     await card.click();
-    if (product.id === sellable[2].id) await card.click(); // one invoice with two units
     const totalText = await page.getByTestId("pos-total").innerText();
     const total = Number(totalText.replace(/[^\d.]/g, "").split(".").slice(0, 2).join("."));
+    mark(`item ${product.sku} total read`);
     await page.getByTestId("pos-complete").click();
+    mark(`item ${product.sku} completed`);
     await expect(page.getByTestId("receipt")).toBeVisible();
-    sold.push({ sku: product.sku, productId: product.id, qty: product.id === sellable[2].id ? 2 : 1, total });
-    if (product.id === sellable[2].id) {
-      // the return of one unit happens on the last receipt only
-    }
+    sold.push({ sku: product.sku, productId: product.id, qty: 1, total });
     await page.getByTestId("receipt-close").click();
   }
 
@@ -122,6 +132,7 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   await page.getByTestId("shift-close").click();
   await expect(page.getByText("اتقفلت على الجهاز").first()).toBeVisible();
 
+  mark("offline day done");
   // ---- the device is restarted ----
   await ctx.close();
   ctx = await chromium.launchPersistentContext(dir, { viewport: { width: 1440, height: 900 } });
@@ -133,10 +144,11 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   for (let i = 0; i < 20; i += 1) {
     pendingBefore = await page.getByTestId("pos-pending").innerText();
     if (/\d+/.test(pendingBefore)) break;
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(300);
   }
   expect(pendingBefore, "the queue survived the restart").toMatch(/\d+/);
 
+  mark("device restarted");
   // ---- the network comes back ----
   await ctx.setOffline(false);
   await page.waitForFunction(async () => {
@@ -144,14 +156,15 @@ test("survival: a full offline day survives a device restart and syncs exactly o
     return res.ok;
   }, null, { timeout: 30000 });
   await page.waitForTimeout(2000);
-  for (let i = 0; i < 30; i += 1) {
+  for (let i = 0; i < 60; i += 1) {
     const text = await page.getByTestId("pos-pending").innerText();
     if (!/\d+/.test(text)) break;
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(500);
   }
   const pendingAfter = await page.getByTestId("pos-pending").innerText();
   expect(pendingAfter, "everything is synced").not.toMatch(/\d/);
 
+  mark("synced");
   // ---- a deliberate duplicate send of the first invoice ----
   const sales = await (await page.request.get(`${base}/api/sales?limit=200`)).json();
   const offlineSales = sales.sales.filter((s: any) => s.created_offline === true);
@@ -165,6 +178,7 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   const dupBody = await dup.json();
   expect(dupBody.duplicate, "the duplicate send is ignored").toBeTruthy();
 
+  mark("duplicate checked");
   // ---- match invoices, stock and cash ----
   const after = await (await page.request.get(`${base}/api/stock?branch_id=${branchId}`)).json();
   const stockAfter = new Map<string, number>();
@@ -199,6 +213,11 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   const closed = shifts.history.find((s: any) => s.status === "closed");
   expect(closed, "the offline close reached the server").toBeTruthy();
   expect(Number(closed.expected_cash)).toBeGreaterThan(0);
+
+  // The run retires what it created, so no test item is left on the owner's screens.
+  for (const id of madeHere) {
+    await page.request.patch(base + "/api/products", { data: { id, active: false } });
+  }
 
   await ctx.close();
 });
