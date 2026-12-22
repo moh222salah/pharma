@@ -1,3 +1,10 @@
+## 1.3.0-alpha.4 — Live dashboard intelligence
+
+- Replaced the misleading demo-data banner with a bilingual live-data description on the Today dashboard.
+- Added a seven-day sales trend sourced from non-void sales records and scoped to the signed-in user's branch.
+- Added a payment-method mix sourced from recorded sale payment rows, with proportional visualization and totals.
+- Kept all dashboard metrics query-backed; no fixture data, schema changes, migrations, or API contract changes.
+
 ## 1.3.0-alpha.3 — Dashboard and transaction workspace polish
 
 - Fixed the Today dashboard payment aggregation by grouping payment rows per sale before joining, preventing multi-tender receipts from multiplying the displayed sales total and receipt count.

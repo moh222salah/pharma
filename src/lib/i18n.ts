@@ -196,7 +196,7 @@ const ar = {
   loading: "جارٍ التحميل",
   error_generic: "حدث خطأ، حاول مرة أخرى",
   forbidden: "لا تملك صلاحية لهذا الإجراء",
-  demo_notice: "بيانات تجريبية للعرض — استبدلها ببيانات الصيدلية الحقيقية",
+  demo_notice: "ملخص تشغيلي مباشر من بيانات الصيدلية المسجلة.",
   vat_notice: "ضريبة كل صنف قابلة للتعديل، ولا تُفترض نسبة من عندنا",
   install_note: "يعمل بدون إنترنت بعد أول تحميل",
 };
@@ -380,7 +380,7 @@ const en: typeof ar = {
   loading: "Loading",
   error_generic: "Something went wrong, try again",
   forbidden: "You do not have permission for this",
-  demo_notice: "Demo data for the walkthrough — replace it with the pharmacy's real data",
+  demo_notice: "Live operational snapshot from recorded pharmacy data.",
   vat_notice: "Each product's tax rate is editable; we do not assume a rate for you",
   install_note: "Works without internet after the first load",
 };
