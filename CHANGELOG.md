@@ -1,3 +1,19 @@
+## 1.5.0-alpha.1 — Arabic pharmaceutical system engineering guide
+
+- Added a comprehensive Arabic engineering guide to Egypt's pharmaceutical ecosystem and medicine lifecycle.
+- Documented regulator and market participants, product and pack identities, batch-level inventory, pharmacy workflows, regulatory controls, track-and-trace concepts, database entities, API boundaries, AI use cases and a phased implementation roadmap.
+- Added official EDA references and linked the Arabic guide alongside the existing English guide and Egyptian catalogue research report.
+- Documentation-only change; no application code, database schema, production data or deployment was changed.
+
+## 1.4.0-alpha.1 — Egyptian pharmacy reference catalogue
+
+- Added a separate searchable Egyptian product reference catalogue and bilingual workspace.
+- Added a pinned, idempotent CC BY 4.0 dataset importer for 27,617 reference records.
+- Added ingredient, manufacturer, category, product type, registration number, regulatory status, dispensing class and source-catalogue metadata to product records.
+- Added guarded import into the product register; imported entries remain disabled, unpriced and without stock/batches until pharmacist and EDA review.
+- Added a market research and data-quality report with source attribution.
+- No production database migration or catalogue import was run from this change; deployment and DB credentials are not available in this GitHub-only execution.
+
 ## 1.3.0-alpha.7 — Role-aware stock visibility
 
 - Scoped product-register stock totals and product price branch selectors to the signed-in user's branch unless the user is the owner.
