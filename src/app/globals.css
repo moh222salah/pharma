@@ -9,9 +9,13 @@
   --border: 13 27 30;
   --ink: 13 27 30;
   --muted: 88 101 104;
-  --accent: 18 130 104;
-  --accent-hover: 15 104 85;
-  --accent-soft: 238 251 246;
+  /* Brand: deep blue #1D4ED8, ramp down to #1E40AF on hover, #1E3A8A on press. White on the
+     base is 6.7:1, so it carries AA at both sizes. Success, warning and danger stay their own
+     colours so nothing reads as the brand by accident. */
+  --accent: 29 78 216;
+  --accent-hover: 30 64 175;
+  --accent-press: 30 58 138;
+  --accent-soft: 239 246 255;
   --accent-ink: 255 255 255;
   --success: 18 130 104;
   --warn: 180 83 9;
@@ -19,7 +23,7 @@
   --offline: 146 64 14;
   --shadow: 16 32 36;
   --border-alpha: .085;
-  --ring: 18 130 104;
+  --ring: 29 78 216;
 }
 
 [data-theme="dark"] {
@@ -29,10 +33,11 @@
   --border: 232 240 240;
   --ink: 234 241 241;
   --muted: 156 169 172;
-  --accent: 52 199 158;
-  --accent-hover: 84 216 178;
-  --accent-soft: 16 46 40;
-  --accent-ink: 6 20 17;
+  --accent: 37 99 235;
+  --accent-hover: 59 130 246;
+  --accent-press: 29 78 216;
+  --accent-soft: 16 32 62;
+  --accent-ink: 255 255 255;
   --success: 52 199 158;
   --warn: 245 176 65;
   --danger: 248 113 113;
@@ -122,7 +127,7 @@
   .nav-link:hover .nav-icon { transform: scale(1.08); }
   .nav-icon { @apply grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-transform duration-200; background: rgb(255 255 255 / .07); }
   .nav-link-active { @apply font-semibold; color: #fff; background: rgb(255 255 255 / .13); }
-  .nav-link-active .nav-icon { background: linear-gradient(135deg, #5eead4, #34c79e); color: #042f26; box-shadow: 0 6px 16px -6px rgb(94 234 212 / .8); }
+  .nav-link-active .nav-icon { background: linear-gradient(135deg, #93c5fd, #3b82f6); color: #04122e; box-shadow: 0 6px 16px -6px rgb(59 130 246 / .8); }
   .kbd { @apply rounded-md border bg-surface px-1.5 py-0.5 text-[11px] text-muted; border-color: rgb(var(--border) / var(--border-alpha)); }
   .skeleton { @apply animate-shimmer rounded-lg bg-surface-2; }
   /* Page arrival animates opacity only: a transform here would trap every fixed child
@@ -130,7 +135,7 @@
   .page-enter { animation: fade-in .22s cubic-bezier(.22,.61,.36,1); }
   @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
   /* The menu keeps one deep green in both themes, so the working area reads as the page. */
-  .side { color: #eafaf5; background: radial-gradient(120% 60% at 100% 0%, rgb(45 212 170 / .22), transparent 60%), linear-gradient(180deg, #0b3b32, #06211d); }
+  .side { color: #e8effb; background: radial-gradient(120% 60% at 100% 0%, rgb(59 130 246 / .28), transparent 60%), linear-gradient(180deg, #0b1b3a, #060f24); }
   .side .muted, .side .text-muted { color: rgb(214 236 229 / .7); }
   .side .text-ink { color: #fff; }
   .side .btn-ghost { background: rgb(255 255 255 / .07); border-color: rgb(255 255 255 / .12); color: #eafaf5; }
@@ -140,6 +145,8 @@
   .dock { @apply fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 items-stretch gap-1 rounded-2xl border border-line bg-surface/95 p-1.5 shadow-pop backdrop-blur; }
   .dock-item { @apply flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-muted transition-all duration-200; min-height: 48px; }
   .dock-active { @apply bg-accent-soft font-semibold text-accent; }
+  /* Press state for the brand button, one step deeper than hover. */
+  .btn-primary:active { background-color: rgb(var(--accent-press)); }
   .dock-pos { @apply bg-accent font-semibold text-accent-ink; }
 
   .page-icon { @apply grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-accent-ink animate-pop-in;
@@ -186,14 +193,14 @@
 
 @layer components {
   .hero { position: relative; overflow: hidden; border-radius: 1.5rem; padding: 1.15rem 1.15rem; color: #fff;
-    background: radial-gradient(90% 140% at 100% 0%, #14b8a6 0%, transparent 55%), radial-gradient(70% 120% at 0% 100%, #4f46e5 0%, transparent 60%), linear-gradient(135deg, #0f766e, #064e3b);
-    box-shadow: 0 22px 40px -24px rgb(6 78 59 / .9); animation: fade-up .35s cubic-bezier(.22,.61,.36,1) both; }
+    background: radial-gradient(90% 140% at 100% 0%, #3b82f6 0%, transparent 55%), radial-gradient(70% 120% at 0% 100%, #6366f1 0%, transparent 60%), linear-gradient(135deg, #1e40af, #0b1b3a);
+    box-shadow: 0 22px 40px -24px rgb(11 27 58 / .9); animation: fade-up .35s cubic-bezier(.22,.61,.36,1) both; }
   .hero .h1 { color: #fff; }
   .hero-sub { color: rgb(255 255 255 / .82); }
   .hero .page-icon { background: rgb(255 255 255 / .16); border: 1px solid rgb(255 255 255 / .25); box-shadow: none; color: #fff; backdrop-filter: blur(6px); }
   .hero-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   [dir="ltr"] .hero-art { transform: scaleX(-1); }
-  .hero-actions .btn-ghost, .hero-actions .btn-primary { background: #fff; color: #065f46; border-color: transparent; background-image: none; }
+  .hero-actions .btn-ghost, .hero-actions .btn-primary { background: #fff; color: #1e3a8a; border-color: transparent; background-image: none; }
   .hero-actions .label { color: rgb(255 255 255 / .85); }
   .hero-actions .input { color: rgb(var(--ink)); }
   .drift-a { animation: float 7s ease-in-out infinite; }
@@ -256,13 +263,13 @@
 }
 
 /* One hue per destination. Outside the layer: these class names are built at run time. */
-.hue-pos, .hue-reports { --h: 162; }
+.hue-pos, .hue-reports { --h: 217; }
 .hue-stock, .hue-sales { --h: 217; }
 .hue-availability { --h: 268; }
 .hue-shifts { --h: 32; }
 /* Without a hue the gradient is invalid and the icon paints white on white, so every icon the
    nav and the stat cards can name gets one, and .stat-icon carries a default above. */
-.hue-today { --h: 162; }
+.hue-today { --h: 217; }
 .hue-products { --h: 268; }
 .hue-labels { --h: 292; }
 .hue-customers { --h: 190; }
@@ -274,7 +281,7 @@
 .hue-integrations { --h: 275; }
 .hue-print { --h: 250; }
 .hue-more { --h: 220; }
-.hue-plus { --h: 162; }
+.hue-plus { --h: 217; }
 .hue-check { --h: 150; }
 .hue-wifi, .hue-wifi_off { --h: 40; }
 .hue-signout { --h: 0; }
