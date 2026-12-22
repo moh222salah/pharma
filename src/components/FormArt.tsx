@@ -32,6 +32,10 @@ export function formOf(...names: (string | null | undefined)[]): Form {
   return FORMS.find(([re]) => re.test(text))?.[1] ?? "box";
 }
 
+export function formHue(...names: (string | null | undefined)[]) {
+  return HUE[formOf(...names)];
+}
+
 export function FormArt({ names, className = "h-10 w-10" }: { names: (string | null | undefined)[]; className?: string }) {
   const form = formOf(...names);
   return (

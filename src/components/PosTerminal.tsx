@@ -1,6 +1,6 @@
 "use client";
 
-import { FormArt } from "./FormArt";
+import { FormArt, formHue } from "./FormArt";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { fmtDate } from "@/lib/dates";
 import { egp, round2 } from "@/lib/money";
@@ -14,16 +14,6 @@ import { ReceiptBody, receiptHtml } from "./Receipt";
 import { receiptJobBase64, saleLines, sendViaUsb } from "@/lib/receipt-raster";
 import { fromBase64 } from "@/lib/escpos";
 import { Icon } from "./Icon";
-
-// One hue per category, taken from the category's own name so a category nobody has seen yet
-// still gets a stable colour instead of falling back to grey.
-const CAT_HUES = [217, 268, 190, 24, 340, 150, 292, 40];
-function catHue(cat?: string | null) {
-  if (!cat) return 217;
-  let h = 0;
-  for (const ch of cat) h = (h * 31 + (ch.codePointAt(0) ?? 0)) % 997;
-  return CAT_HUES[h % CAT_HUES.length];
-}
 
 export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale; cashierName: string; branchId: string }) {
   const key = (k: keyof Dict) => t(locale, k);
@@ -434,9 +424,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </div>
           </div>
 
-          <div className="stagger mt-3 grid grid-cols-2 gap-2 xl:grid-cols-4">
+          <div key={`${tab}|${query}`} className="stagger mt-3 grid grid-cols-2 gap-2 xl:grid-cols-4">
             {[...filtered.filter((p) => (stock[p.id] ?? 0) > 0), ...filtered.filter((p) => (stock[p.id] ?? 0) <= 0)].map((p) => {
               const left = stock[p.id] ?? 0;
+              const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
               const near = p.batches.some((b) => {
                 const days = (new Date(b.expiry_date).getTime() - Date.now()) / 86400000;
                 return b.qty_on_hand > 0 && days <= catalog.expiry_warn_days;
@@ -446,15 +437,19 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   key={p.id}
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
-                  style={{ "--cat-h": catHue(p.category) } as React.CSSProperties}
-                  className={`press group relative flex h-full min-h-[118px] flex-col overflow-hidden rounded-2xl border border-line bg-surface p-2.5 pt-3 text-start transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card active:translate-y-0 active:scale-[.98] ${
-                    left <= 0 ? "opacity-55" : ""
+                  style={{ "--cat-h": formHue(p.name_en, p.name_ar) } as React.CSSProperties}
+                  className={`press group relative flex h-full min-h-[118px] flex-col overflow-hidden rounded-2xl border p-2.5 pt-3 text-start transition-[border-color,box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card active:translate-y-0 active:scale-[.98] ${
+                    left <= 0 ? "border-line bg-surface opacity-55" : inCart > 0 ? "border-accent bg-accent-soft" : "border-line bg-surface"
                   }`}
                 >
                   {/* The card's one colour cue: a line keyed to the category, so a pharmacist reads
                       the shelf by colour before reading a word. */}
                   <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]"
                         style={{ background: "hsl(var(--cat-h) 78% 52%)" }} />
+                  {inCart > 0 ? (
+                    <span className="animate-pop-in absolute end-1.5 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10.5px] font-semibold tabular-nums text-accent-ink"
+                          aria-label={`${inCart}`}>{inCart}</span>
+                  ) : null}
                   <span className="flex items-start gap-2">
                     <FormArt names={[p.name_en, p.name_ar]} className="h-8 w-8 shrink-0 rounded-lg" />
                     <span className="line-clamp-2 min-w-0 text-[12.5px] font-semibold leading-[1.45]">{locale === "ar" ? p.name_ar : p.name_en}</span>

@@ -84,7 +84,7 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
       {retired.length ? (
         <details className="card card-pad mt-3 text-sm">
           <summary className="cursor-pointer text-xs text-muted">
-            {t(safe, "voided")} · {num(retired[0]?.total_retired ?? retired.length, safe)}
+            {t(safe, "voided_returns")} · {num(retired[0]?.total_retired ?? retired.length, safe)}
             {Number(retired[0]?.total_retired ?? 0) > retired.length
               ? ` · ${t(safe, "showing_of")} ${num(retired.length, safe)}`
               : ""}
