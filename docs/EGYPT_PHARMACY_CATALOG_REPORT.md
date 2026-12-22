@@ -156,3 +156,11 @@ The importer is idempotent and pins the source revision. It does not create batc
 ## 7. Attribution
 
 The reference dataset is **Egyptian Drug Database (eg-drugs)** by Mahmoud Mohamed: https://github.com/mahmoudfalous/eg-drugs. Data is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). This attribution must be retained in derived distributions.
+
+---
+
+## Related engineering guide
+
+For the broader explanation of Egypt's pharmaceutical ecosystem and how to translate it into a scalable pharmacy platform, see the companion report:
+
+- [A Practical Engineering Guide to Egypt's Pharmaceutical System](./EGYPT_PHARMACEUTICAL_SYSTEM_REPORT_EN.md)
