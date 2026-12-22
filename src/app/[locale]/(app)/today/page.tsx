@@ -188,7 +188,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           </div>
           {/* On a phone the figures stay one group: the primary number, then its delta and the
               invoice count on one line under it, each with the label it needs to be read. */}
-          <div className="sm:hidden">
+          <div className="flex flex-col items-start sm:hidden">
             <div className="hero-dash-fig-label">{t(safe, "today_sales")}</div>
             <div className="hero-dash-fig-value" dir="ltr">{egp(todayTotal, safe)}</div>
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
