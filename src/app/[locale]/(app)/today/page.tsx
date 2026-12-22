@@ -285,7 +285,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         </section>
 
         <div className="space-y-4">
-          <section className="card card-pad">
+          <section id="expiry-alerts" className="card card-pad">
             <h2 className="h2 mb-2">{t(safe, "near_expiry_list")}</h2>
             {nearExpiry.length ? (
               <ul className="space-y-1.5 text-sm">
@@ -303,7 +303,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             ) : <Empty text={t(safe, "empty_checked")} />}
           </section>
 
-          <section className="card card-pad">
+          <section id="low-stock-alerts" className="card card-pad">
             <h2 className="h2 mb-2">{t(safe, "low_stock_list")}</h2>
             {lowStock.length ? (
               <ul className="space-y-1.5 text-sm">
