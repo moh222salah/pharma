@@ -1,7 +1,7 @@
 "use client";
 
 import type { Catalog, PendingSale } from "./types";
-import { listOutbox, patchSale, queueReturn, listReturns, dropReturn, saveCatalog } from "./offline";
+import { acknowledgeOperation, listOutbox, listPendingOperations, patchOperation, patchSale, queueReturn, listReturns, dropReturn, saveCatalog } from "./offline";
 
 export type SyncResult = { synced: number; pending: number; failed: number; unauthorized: boolean };
 
@@ -18,6 +18,7 @@ async function postJson(url: string, body: unknown): Promise<Response> {
 export async function flushOutbox(): Promise<SyncResult> {
   const sales = (await listOutbox()).filter((s) => s.status !== "synced");
   const returns = await listReturns();
+  const operations = await listPendingOperations();
   let synced = 0;
   let failed = 0;
   let unauthorized = false;
@@ -53,7 +54,37 @@ export async function flushOutbox(): Promise<SyncResult> {
     }
   }
 
-  const pending = (await listOutbox()).filter((s) => s.status !== "synced").length;
+  for (const operation of operations) {
+    try {
+      const res = await postJson("/api/sync/operations", operation);
+      if (res.status === 401) { unauthorized = true; break; }
+      if (res.status === 409) {
+        const data = await res.json().catch(() => ({}));
+        await patchOperation(operation.op_id, { status: "conflict", error: data.error ?? "operation_conflict", attempts: operation.attempts + 1 });
+        failed += 1;
+        continue;
+      }
+      if (!res.ok) {
+        if (res.status >= 500) break;
+        await patchOperation(operation.op_id, { attempts: operation.attempts + 1, error: `http_${res.status}` });
+        failed += 1;
+        continue;
+      }
+      const data = await res.json();
+      if (data.status === "applied") {
+        await acknowledgeOperation(operation.op_id);
+        synced += 1;
+      } else {
+        await patchOperation(operation.op_id, { attempts: operation.attempts + 1, error: "awaiting_server_processor" });
+        break;
+      }
+    } catch {
+      break;
+    }
+  }
+
+  const pending = (await listOutbox()).filter((s) => s.status !== "synced").length +
+    (await listPendingOperations()).length;
   return { synced, pending, failed, unauthorized };
 }
 
