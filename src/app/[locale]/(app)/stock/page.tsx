@@ -45,7 +45,7 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
                 hint={`${b.units} ${t(safe, "quantity")} · ${b.near_expiry} ${t(safe, "near_expiry")}`} />
         ))}
       </div>
-      <div className="card mt-4 overflow-x-auto">
+      <div className="card table-wrap mt-4 overflow-x-auto">
         {batches.length ? (
           <table className="table min-w-[720px]">
             <thead>
