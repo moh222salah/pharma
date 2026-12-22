@@ -23,6 +23,11 @@
 
 </div>
 
+
+<div align="center">
+  <img src="docs/hero.svg" alt="Pharma — multi-branch pharmacy point of sale and stock" width="100%">
+</div>
+
 ---
 
 ## Product overview
@@ -36,6 +41,51 @@ The product is guided by three principles:
 - **Give teams clear control.** Server-enforced permissions, branch scope and audit events support accountable day-to-day operations.
 
 > This README is written entirely in English. The application is designed to support both Arabic (RTL) and English (LTR).
+
+## Screens
+
+Real screens from the running system, Arabic and English, desktop and phone. Nothing here is a mockup.
+
+<div align="center">
+  <img src="docs/screens/today-ar-1440.png" alt="اليوم — the day at a glance, Arabic, 1440" width="880">
+  <br>
+  <sub><b>اليوم</b> — takings, cash, cards, wallet and credit, sales by hour, and the latest invoices with their real serials.</sub>
+</div>
+
+<br>
+
+<div align="center">
+  <img src="docs/screens/pos-en-1440.png" alt="Till, English, 1440" width="880">
+  <br>
+  <sub><b>Till</b> — search by name or barcode, category tabs, stock on the tile, a cart with batch pick, and cash, card, wallet or credit.</sub>
+</div>
+
+<br>
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screens/today-ar-390-top.png" alt="اليوم on a phone" width="250"><br>
+      <sub>اليوم on a phone</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screens/pos-ar-390.png" alt="The cart as a sheet on a phone" width="250"><br>
+      <sub>The cart as a sheet, at 390</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screens/stock-ar-390.png" alt="المخزون on a phone" width="250"><br>
+      <sub>المخزون, per branch</sub>
+    </td>
+  </tr>
+</table>
+
+<div align="center">
+  <img src="docs/screens/reports-en-1440.png" alt="Reports, English, 1440" width="880">
+  <br>
+  <sub><b>Reports</b> — takings by branch and by payment method, refunds, stock value and the regulatory exports.</sub>
+</div>
+
+---
 
 ## Platform at a glance
 
