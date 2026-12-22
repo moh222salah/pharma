@@ -166,6 +166,18 @@ export function PurchasePanel({
       ) : null}
 
       <section className="card overflow-x-auto">
+        {!purchases.length ? (
+          <div className="p-6">
+            <div className="animate-fade-up rounded-xl border border-dashed border-line px-4 py-10 text-center">
+              <span className="empty-icon" aria-hidden>
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 7h16l-1.5 12h-13z M4 7l2-3h12l2 3 M9 11v4 M15 11v4" />
+                </svg>
+              </span>
+              <div className="text-sm text-muted">{t(locale, "no_purchases")}</div>
+            </div>
+          </div>
+        ) : null}
         <table className="table min-w-[720px]">
           <thead><tr><th>{t(locale, "invoice")}</th><th>{t(locale, "supplier")}</th><th>{t(locale, "branch")}</th><th className="text-end">{t(locale, "order_qty")}</th><th className="text-end">{t(locale, "received_qty")}</th><th>{t(locale, "status")}</th><th /></tr></thead>
           <tbody>
