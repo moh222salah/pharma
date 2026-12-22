@@ -5,7 +5,7 @@ import { requirePage } from "@/lib/guard";
 import { can } from "@/lib/rbac";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty, Stat } from "@/components/ui";
-import { egp } from "@/lib/money";
+import { egp, num } from "@/lib/money";
 import { fmtDate } from "@/lib/dates";
 import { ReceiveForm } from "@/components/ReceiveForm";
 
@@ -56,15 +56,15 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
           <Stat
             key={b.id}
             label={b.name_ar}
-            value={can(user.role, "reports.branch") ? egp(b.stock_value, safe) : `${b.units}`}
-            hint={`${b.units} ${t(safe, "quantity")} · ${b.near_expiry} ${t(safe, "near_expiry")}`}
+            value={can(user.role, "reports.branch") ? egp(b.stock_value, safe) : num(b.units, safe)}
+            hint={`${num(b.units, safe)} ${t(safe, "quantity")} · ${num(b.near_expiry, safe)} ${t(safe, "near_expiry")}`}
           />
         ))}
         {user.role === "owner" && totals.length > 1 ? (
           <Stat
             label={t(safe, "all_branches")}
             value={egp(totals.reduce((sum, b) => sum + Number(b.stock_value), 0), safe)}
-            hint={`${totals.reduce((sum, b) => sum + Number(b.units), 0)} ${t(safe, "quantity")} · ${totals.reduce((sum, b) => sum + Number(b.near_expiry), 0)} ${t(safe, "near_expiry")}`}
+            hint={`${num(totals.reduce((sum, b) => sum + Number(b.units), 0), safe)} ${t(safe, "quantity")} · ${num(totals.reduce((sum, b) => sum + Number(b.near_expiry), 0), safe)} ${t(safe, "near_expiry")}`}
           />
         ) : null}
       </div>

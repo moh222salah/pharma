@@ -1,6 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { num } from "@/lib/money";
+
+/** A count in the reader's own order: the whole phrase is one left-to-right run, so the range
+ *  reads "1–25 من 147" instead of being reversed by the bidi algorithm. */
+function rangeText(locale: Locale, from: number, to: number, total: number, word: string) {
+  const n = (v: number) => num(v, locale).replace(/[\u2066\u2069]/g, "");
+  return `\u2066${n(from)}–${n(to)} ${word} ${n(total)}\u2069`;
+}
 import { t, type Dict, type Locale } from "@/lib/i18n";
 
 type Row = HTMLTableRowElement;
@@ -102,8 +110,8 @@ export function ListTools({
   const to = Math.min(total, page * size + shown);
 
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2" data-testid={`tools-${target}`}>
-      <div className="relative min-w-[200px] flex-1">
+    <div className="mb-3" data-testid={`tools-${target}`}>
+      <div className="relative w-full">
         <input
           value={q}
           onChange={(e) => { setQ(e.target.value); setPage(0); }}
@@ -116,19 +124,26 @@ export function ListTools({
           <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
         </svg>
       </div>
-      <span className="text-xs tabular-nums text-muted" data-testid={`count-${target}`} dir="ltr">
-        {from}–{to} / {total}
-      </span>
-      <select className="input w-auto py-1.5 text-xs" value={size} aria-label={key("rows_per_page")}
-              data-testid={`size-${target}`} onChange={(e) => { setSize(Number(e.target.value)); setPage(0); }}>
-        {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
-      </select>
-      <div className="flex items-center gap-1">
-        <button className="btn-ghost btn-sm min-w-[44px] px-2" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
-                aria-label={key("page_prev")} data-testid={`prev-${target}`}>‹</button>
-        <span className="text-xs tabular-nums text-muted" data-testid={`page-${target}`} dir="ltr">{page + 1} / {pages}</span>
-        <button className="btn-ghost btn-sm min-w-[44px] px-2" onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1}
-                aria-label={key("page_next")} data-testid={`next-${target}`}>›</button>
+      {/* One row under the search: the range and the page size on one side, the pager on the other. */}
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <div className="flex shrink-0 items-center gap-1">
+          <button className="btn-ghost btn-sm min-w-[44px] px-2" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
+                  aria-label={key("page_prev")} data-testid={`prev-${target}`}>‹</button>
+          <span className="whitespace-nowrap text-xs tabular-nums text-muted" data-testid={`page-${target}`}>
+            {rangeText(locale, page + 1, page + 1, pages, key("of_total")).replace(/^\u2066\d+–/, "\u2066")}
+          </span>
+          <button className="btn-ghost btn-sm min-w-[44px] px-2" onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1}
+                  aria-label={key("page_next")} data-testid={`next-${target}`}>›</button>
+        </div>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-xs tabular-nums text-muted" data-testid={`count-${target}`}>
+            {rangeText(locale, from, to, total, key("of_total"))}
+          </span>
+          <select className="input w-auto py-1.5 text-xs" value={size} aria-label={key("rows_per_page")}
+                  data-testid={`size-${target}`} onChange={(e) => { setSize(Number(e.target.value)); setPage(0); }}>
+            {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
       </div>
     </div>
   );

@@ -17,9 +17,11 @@ export default async function AppLayout({
   const user = await getSessionUser();
   if (!user) redirect(`/${safe}/login`);
 
+  // One language in the header: the screen is already in one, and a half-translated label is the
+  // first string a reader sees.
   const branchLabel = user.role === "owner"
-    ? "كل الفروع · All branches"
-    : user.branch_name_ar || user.branch_name_en || "—";
+    ? (safe === "ar" ? "كل الفروع" : "All branches")
+    : (safe === "ar" ? user.branch_name_ar : user.branch_name_en) || user.branch_name_ar || user.branch_name_en || "—";
 
   return (
     <Shell locale={safe} user={{ name: user.name, role: user.role, email: user.email }} branchLabel={branchLabel}>
