@@ -65,7 +65,7 @@
   .input:focus-visible { outline: none; }
   .input {
     @apply w-full rounded-xl border bg-surface px-3 py-2.5 text-sm placeholder:text-muted/70
-           focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15;
+           focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30;
     border-color: rgb(var(--border) / calc(var(--border-alpha) * 1.4));
     min-height: 44px;
   }
@@ -231,7 +231,10 @@
 
   /* A strip that scrolls sideways fades at the edges, so a half-seen pill reads as
      "there is more" instead of as a clipped control. */
-  .edge-fade { mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%); }
+  .edge-fade {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  }
 
   /* Scrolling a panel with a finger should feel native, not rubbery. */
   .scroll-y { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }

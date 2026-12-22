@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     let branchId = url.searchParams.get("branch_id") || user.branch_id;
     if (!branchId) {
       // Owner has no fixed branch: the till falls back to the first active branch.
-      const fallback = await one<{ id: string }>(`select id from branches where active order by code limit 1`);
+      const fallback = await one<{ id: string }>(`select id from branches where active and not is_test order by code limit 1`);
       branchId = fallback?.id ?? null;
     }
     if (!branchId) return ok({ error: "no_branch" });
@@ -79,7 +79,7 @@ export async function GET(req: Request) {
                             from customer_ledger l where l.customer_id = c.id), 0)::text as balance
            from customers c where c.active order by c.name limit 500`,
       ),
-      branches: await q(`select id, code, name_ar, name_en from branches where active order by code`),
+      branches: await q(`select id, code, name_ar, name_en from branches where active and not is_test order by code`),
     });
   } catch (err) {
     return handleError(err);

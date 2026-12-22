@@ -13,9 +13,9 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
   await requirePage(safe, "users.manage");
   const users = await q<any>(
     `select u.id, u.email, u.name, u.role, u.active, b.name_ar as branch_ar
-       from users u left join branches b on b.id = u.branch_id order by u.created_at`,
+       from users u left join branches b on b.id = u.branch_id and not b.is_test order by u.created_at`,
   );
-  const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active order by code`);
+  const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active and not is_test order by code`);
 
   return (
     <>

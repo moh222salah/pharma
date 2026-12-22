@@ -30,7 +30,7 @@ export default async function ReportsPage({
             coalesce((select sum(s.total) from sales s where s.branch_id = b.id and s.created_at::date between $1::date and $2::date and s.status <> 'void'),0)::text as total,
             coalesce((select count(*) from sales s where s.branch_id = b.id and s.created_at::date between $1::date and $2::date and s.status <> 'void'),0)::int as receipts,
             coalesce((select sum(r.total) from returns r where r.branch_id = b.id and r.created_at::date between $1::date and $2::date),0)::text as refunds
-       from branches b where ($3::uuid is null or b.id = $3::uuid) order by b.code`,
+       from branches b where ($3::uuid is null or b.id = $3::uuid) and not b.is_test order by b.code`,
     [from, to, branchId],
   );
   const byPayment = await q<any>(
@@ -68,7 +68,7 @@ export default async function ReportsPage({
             p.name_ar as product_ar, p.name_en as product_en
        from sync_conflicts c
        left join products p on p.id::text = c.detail->>'product_id'
-       left join branches b on b.id = c.branch_id
+       left join branches b on b.id = c.branch_id and not b.is_test
       where c.resolved_at is null and ($1::uuid is null or c.branch_id = $1::uuid)
       order by c.created_at desc limit 50`,
     [branchId],

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     await requireUser();
-    const rows = await q(`select id, code, name_ar, name_en, address, phone, active from branches order by code`);
+    const rows = await q(`select id, code, name_ar, name_en, address, phone, active from branches where not is_test order by code`);
     return ok({ branches: rows });
   } catch (err) {
     return handleError(err);

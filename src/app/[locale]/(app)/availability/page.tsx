@@ -12,7 +12,7 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
   const user = await requirePage(safe, "products.read");
 
   const branches = await q<{ id: string; name_ar: string }>(
-    `select id, name_ar from branches where active order by code`,
+    `select id, name_ar from branches where active and not is_test order by code`,
   );
   // A starting set so the screen is useful before anyone types: what is running low here.
   // The shelf this screen speaks about: the user's branch, or the first branch for an owner
@@ -57,7 +57,7 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
            from batches b
           where b.product_id = p.id and b.branch_id = br.id
        ) x on true
-      where p.active and br.active
+      where p.active and br.active and not br.is_test
       group by p.id
       having coalesce(sum(x.available), 0) > 0
       order by total desc, p.name_ar

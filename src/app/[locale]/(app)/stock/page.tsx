@@ -25,20 +25,20 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
        from branches br
        left join batches b on b.branch_id = br.id
        left join products p on p.id = b.product_id and p.active
-      where ($1::uuid is null or br.id = $1::uuid) and (b.id is null or p.id is not null)
+      where ($1::uuid is null or br.id = $1::uuid) and not br.is_test and (b.id is null or p.id is not null)
       group by br.id order by br.code`,
     [branchId],
   );
   const batches = await q<any>(
     `select b.id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, b.cost::text,
             p.name_ar, p.sku, br.name_ar as branch_ar, (b.expiry_date - current_date) as days_left
-       from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id
+       from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id and not br.is_test
       where p.active and ($1::uuid is null or b.branch_id = $1::uuid)
       order by b.expiry_date asc limit 300`,
     [branchId],
   );
   const products = await q<{ id: string; name_ar: string }>(`select id, name_ar from products where active order by name_ar`);
-  const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active order by code`);
+  const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active and not is_test order by code`);
 
   return (
     <>

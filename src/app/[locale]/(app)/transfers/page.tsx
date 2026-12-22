@@ -18,7 +18,7 @@ export default async function TransfersPage({
   const user = await requirePage(safe, "transfers.create");
 
   const branches = await q<{ id: string; name_ar: string; name_en: string }>(
-    `select id, name_ar, name_en from branches where active order by code`,
+    `select id, name_ar, name_en from branches where active and not is_test order by code`,
   );
   // Coming from the availability screen with a branch already chosen: that branch is the source.
   const asked = fromParam && branches.some((b) => b.id === fromParam) ? fromParam : null;
@@ -35,7 +35,7 @@ export default async function TransfersPage({
     `select t.id, t.number, t.status, t.sent_at, t.received_at, t.discrepancy,
             fb.name_ar as from_ar, tb.name_ar as to_ar,
             (select coalesce(sum(l.qty),0)::int from transfer_lines l where l.transfer_id = t.id) as qty
-       from transfers t join branches fb on fb.id = t.from_branch join branches tb on tb.id = t.to_branch
+       from transfers t join branches fb on fb.id = t.from_branch and not fb.is_test join branches tb on tb.id = t.to_branch and not tb.is_test
       where ($1::uuid is null or t.from_branch = $1::uuid or t.to_branch = $1::uuid)
       order by t.sent_at desc limit 40`,
     [user.role === "owner" ? null : user.branch_id],

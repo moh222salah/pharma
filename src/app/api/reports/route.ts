@@ -22,7 +22,7 @@ export async function GET(req: Request) {
          from branches b
          left join sales s on s.branch_id = b.id and s.created_at::date between $1::date and $2::date
          left join returns r on r.branch_id = b.id and r.created_at::date between $1::date and $2::date
-        where ($3::uuid is null or b.id = $3::uuid)
+        where ($3::uuid is null or b.id = $3::uuid) and not b.is_test
         group by b.id order by b.code`,
       [from, to, branchId],
     );
@@ -50,7 +50,7 @@ export async function GET(req: Request) {
     const shifts = await q(
       `select s.id, u.name as user_name, b.name_ar as branch_ar, s.opened_at, s.closed_at,
               s.opening_cash::text, s.counted_cash::text, s.expected_cash::text, s.variance::text, s.status
-         from shifts s join users u on u.id = s.user_id join branches b on b.id = s.branch_id
+         from shifts s join users u on u.id = s.user_id join branches b on b.id = s.branch_id and not b.is_test
         where s.opened_at::date between $1::date and $2::date
           and ($3::uuid is null or s.branch_id = $3::uuid)
         order by s.opened_at desc limit 50`,
@@ -60,7 +60,7 @@ export async function GET(req: Request) {
     const expiry = await q(
       `select p.name_ar, p.name_en, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date,
               b.qty_on_hand, br.name_ar as branch_ar, (b.expiry_date - current_date) as days_left
-         from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id
+         from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id and not br.is_test
         where b.qty_on_hand > 0 and b.expiry_date <= current_date + 180
           and ($1::uuid is null or b.branch_id = $1::uuid)
         order by b.expiry_date asc limit 100`,

@@ -8,16 +8,28 @@ import { egp } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
+/** Cash plus cards does not always equal the day: the rest is what it is, named. */
+function notCashOrCard(locale: Locale, totals: { credit?: string; wallet?: string } | null) {
+  const parts: string[] = [];
+  const credit = Number(totals?.credit ?? 0);
+  const wallet = Number(totals?.wallet ?? 0);
+  if (credit > 0) parts.push(`${locale === "ar" ? "آجل" : "credit"} ${egp(totals!.credit!, locale)}`);
+  if (wallet > 0) parts.push(`${locale === "ar" ? "محفظة" : "wallet"} ${egp(totals!.wallet!, locale)}`);
+  return parts.length ? parts.join(" · ") : undefined;
+}
+
 export default async function TodayPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "pos.sell");
   const branchId = user.role === "owner" ? null : user.branch_id;
 
-  const totals = await one<{ total: string; count: string; cash: string; card: string }>(
+  const totals = await one<{ total: string; count: string; cash: string; card: string; credit: string; wallet: string }>(
     `select coalesce(sum(s.total),0)::text as total, count(*)::text as count,
             coalesce(sum(case when sp.method='cash' then sp.amount end),0)::text as cash,
-            coalesce(sum(case when sp.method='card' then sp.amount end),0)::text as card
+            coalesce(sum(case when sp.method='card' then sp.amount end),0)::text as card,
+            coalesce(sum(case when sp.method='credit' then sp.amount end),0)::text as credit,
+            coalesce(sum(case when sp.method='wallet' then sp.amount end),0)::text as wallet
        from sales s left join sale_payments sp on sp.sale_id = s.id
       where s.created_at::date = current_date and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
@@ -39,6 +51,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
        from batches b join products p on p.id = b.product_id
       where p.active and b.qty_on_hand > 0 and b.expiry_date <= current_date + 90
         and ($1::uuid is null or b.branch_id = $1::uuid)
+        and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)
       order by b.expiry_date asc limit 6`,
     [branchId],
   );
@@ -46,7 +59,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const lowStock = await q(
     `select p.name_ar, p.min_stock, coalesce(sum(b.qty_on_hand),0)::int as stock
        from products p left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
-      where p.active group by p.id having coalesce(sum(b.qty_on_hand),0) <= p.min_stock
+      where p.active and p.min_stock > 0
+        and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)
+      group by p.id having coalesce(sum(b.qty_on_hand),0) <= p.min_stock
       order by stock asc limit 6`,
     [branchId],
   );
@@ -55,10 +70,10 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     <>
       <PageHeader title={t(safe, "today_title")} subtitle={t(safe, "demo_notice")} />
       <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
-        <Stat label={t(safe, "today_sales")} value={<MoneyValue amount={totals?.total ?? 0} locale={safe} />} tone="ok" />
-        <Stat label={t(safe, "today_count")} value={Number(totals?.count ?? 0)} />
-        <Stat label={t(safe, "today_cash")} value={<MoneyValue amount={totals?.cash ?? 0} locale={safe} />} />
-        <Stat label={t(safe, "today_card")} value={<MoneyValue amount={totals?.card ?? 0} locale={safe} />} />
+        <Stat index={0} label={t(safe, "today_sales")} value={<MoneyValue amount={totals?.total ?? 0} locale={safe} />} hint={notCashOrCard(safe, totals)} tone="ok" />
+        <Stat index={1} label={t(safe, "today_count")} value={Number(totals?.count ?? 0)} />
+        <Stat index={2} label={t(safe, "today_cash")} value={<MoneyValue amount={totals?.cash ?? 0} locale={safe} />} />
+        <Stat index={3} label={t(safe, "today_card")} value={<MoneyValue amount={totals?.card ?? 0} locale={safe} />} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
