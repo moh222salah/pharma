@@ -39,3 +39,18 @@ export function HourColumns({ rows }: { rows: { hour: number; value: number; tit
     </div>
   );
 }
+
+/** The same column, read as a week: one bar a day, the weekday under it. */
+export function WeekColumns({ rows }: { rows: { key: string; value: number; title: string; label: string }[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <div className="flex h-32 items-stretch gap-1.5 border-b border-line sm:h-36" dir="ltr">
+      {rows.map((r, i) => (
+        <div key={r.key} className="flex min-w-0 flex-1 basis-0 flex-col items-center justify-end gap-1" title={r.title}>
+          <div className="col-bar" style={{ height: `${Math.sqrt(Math.max(0, r.value) / max) * 86}%`, minHeight: r.value ? 4 : 1, animationDelay: `${i * 0.04}s` }} />
+          <span className="text-[10px] text-muted">{r.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}

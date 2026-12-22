@@ -389,22 +389,39 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             {fromCache ? <span className="badge-muted">{key("install_note")}</span> : null}
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label={key("all_items")} data-testid="pos-tabs">
-            {[{ id: "fav", label: key("favourites") }, { id: "all", label: key("all_items") }].concat(
-              tabs.map(([c]) => ({ id: c, label: c })),
-            ).map((tItem) => (
-              <button
-                key={tItem.id}
-                role="tab"
-                aria-selected={tab === tItem.id}
-                data-testid={`pos-tab-${tItem.id}`}
-                onClick={() => setTab(tItem.id)}
-                className={`btn btn-sm shrink-0 border ${tab === tItem.id ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
+          {/* One row, whatever the width: two named views and a picker that holds every
+              category. Eleven chips wrapped into four rows pushed the shelf off a phone
+              screen, and two ragged rows read as noise on a laptop. */}
+          <div className="mt-3 flex items-center gap-1.5">
+            <button
+              role="tab" aria-selected={tab === "fav"} data-testid="pos-tab-fav"
+              onClick={() => setTab("fav")}
+              className={`btn btn-sm shrink-0 border ${tab === "fav" ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
+            >
+              <span aria-hidden>★</span>{key("favourites")}
+            </button>
+            <button
+              role="tab" aria-selected={tab === "all"} data-testid="pos-tab-all"
+              onClick={() => setTab("all")}
+              className={`btn btn-sm shrink-0 border ${tab === "all" ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
+            >
+              {key("all_items")}
+            </button>
+            <div className="relative min-w-0 flex-1">
+              <select
+                data-testid="pos-category-select"
+                aria-label={key("categories")}
+                value={tabs.some(([c]) => c === tab) ? tab : ""}
+                onChange={(e) => setTab(e.target.value || "all")}
+                className={`h-9 w-full appearance-none rounded-xl border ps-3 pe-8 text-xs font-medium outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 ${
+                  tabs.some(([c]) => c === tab) ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink"
+                }`}
               >
-                {tItem.id === "fav" ? <span aria-hidden>★</span> : null}
-                {tItem.label}
-              </button>
-            ))}
+                <option value="">{key("categories")}{tabs.length ? ` (${tabs.length})` : ""}</option>
+                {tabs.map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}
+              </select>
+              <svg viewBox="0 0 24 24" className="pointer-events-none absolute inset-y-0 end-2.5 my-auto h-3.5 w-3.5 text-muted" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6" /></svg>
+            </div>
           </div>
 
           <div className="stagger mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
@@ -434,7 +451,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     </span>
                   </span>
                   <span className="mt-2 line-clamp-2 text-[13px] font-semibold leading-[1.5]">{locale === "ar" ? p.name_ar : p.name_en}</span>
-                  <span className="mt-auto whitespace-nowrap pt-2 text-[15px] font-bold tabular-nums tracking-tight">{egp(p.price, locale)}</span>
+                  <span className="mt-auto flex items-baseline justify-between gap-1 pt-2">
+                    <span className="whitespace-nowrap text-[15px] font-bold tabular-nums tracking-tight">{egp(p.price, locale)}</span>
+                    {near && left > 0 ? <span className="whitespace-nowrap text-[10px] font-medium text-warn">{key("expiry_near")}</span> : null}
+                  </span>
                 </button>
               );
             })}
@@ -579,10 +599,15 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           ) : null}
 
           {method === "cash" ? (
-            <div className="mt-2 flex items-center gap-2">
-              <input className="input text-end" inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)}
+            <div className="mt-2">
+              <label className="mb-1 block text-[11px] font-medium text-muted" htmlFor="pos-paid">{key("paid")}</label>
+              <input id="pos-paid" className="input text-end tabular-nums" inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)}
                      placeholder={totals.total.toFixed(2)} aria-label={key("paid")} data-testid="pos-paid" />
-              <span className="whitespace-nowrap text-xs text-muted">{key("change_due")} {egp(totals.change, locale)}</span>
+              {/* The change is an answer, not an input: it sits under the field, quiet. */}
+              <div className="mt-1.5 flex items-center justify-between rounded-lg bg-surface-2 px-2.5 py-1.5">
+                <span className="text-[11px] text-muted">{key("change_due")}</span>
+                <span className="text-sm font-semibold tabular-nums" data-testid="pos-change">{egp(totals.change, locale)}</span>
+              </div>
             </div>
           ) : null}
 

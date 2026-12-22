@@ -78,7 +78,7 @@ export function Stat({
 }: {
   label: string;
   value: ReactNode;
-  hint?: string;
+  hint?: ReactNode;
   tone?: "default" | "ok" | "warn" | "bad";
   index?: number;
   icon?: string;
