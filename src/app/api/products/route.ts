@@ -38,6 +38,10 @@ export async function POST(req: Request) {
     const nameEn = str(body.name_en, 200) ?? nameAr;
     if (!nameAr) return fail(400, "missing_name");
     const sku = str(body.sku, 60) ?? `SKU-${Date.now()}`;
+    const allowedTypes = ["human_pharmaceutical", "biological", "herbal", "cosmetic", "dietary_supplement", "medical_device", "other"];
+    const allowedClasses = ["unknown", "otc", "prescription", "controlled", "not_applicable"];
+    const productType = allowedTypes.includes(body.product_type) ? body.product_type : "human_pharmaceutical";
+    const prescriptionClass = allowedClasses.includes(body.prescription_class) ? body.prescription_class : "unknown";
     const id = randomUUID();
     await tx(async (c) => {
       await c.query(
@@ -47,8 +51,8 @@ export async function POST(req: Request) {
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
         [id, sku, str(body.barcode, 60), nameAr, nameEn, str(body.form, 60), str(body.unit, 40),
          str(body.generic_name, 500), str(body.manufacturer, 200), str(body.category, 120),
-         str(body.product_type, 60) ?? "human_pharmaceutical", str(body.registration_no, 100),
-         str(body.prescription_class, 40) ?? "unknown", num(body.tax_rate), Math.round(num(body.min_stock))],
+         productType, str(body.registration_no, 100),
+         prescriptionClass, num(body.tax_rate), Math.round(num(body.min_stock))],
       );
       const prices = body.prices && typeof body.prices === "object" ? body.prices : {};
       for (const [branchId, price] of Object.entries(prices)) {
