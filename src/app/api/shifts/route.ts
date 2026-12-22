@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertBranch } from "@/lib/rbac";
+import { assertBranch, assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
@@ -62,19 +62,22 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
+    assertCan(user, "shifts.own");
     const body = await readJson(req);
     const action = str(body.action, 20);
 
     if (action === "open") {
       const branchId = str(body.branch_id, 64) ?? user.branch_id;
+      const openingCash = Number(body.opening_cash ?? 0);
       if (!branchId) return fail(400, "missing_branch");
+      if (!Number.isFinite(openingCash) || openingCash < 0) return fail(400, "invalid_opening_cash");
       assertBranch(user, branchId);
       const open = await one(`select id from shifts where user_id = $1 and status = 'open'`, [user.id]);
       if (open) return ok({ ok: true, shift_id: (open as any).id, already_open: true });
       const id = randomUUID();
       await q(
         `insert into shifts (id, branch_id, user_id, opening_cash) values ($1,$2,$3,$4)`,
-        [id, branchId, user.id, num(body.opening_cash)],
+        [id, branchId, user.id, round2(openingCash)],
       );
       await audit({ user, action: "shift.open", entity: "shift", entityId: id, summary: `opening cash ${num(body.opening_cash)}`, ip: clientIp(req) });
       return ok({ ok: true, shift_id: id });
@@ -88,7 +91,9 @@ export async function POST(req: Request) {
       if (!shift) return fail(400, "no_open_shift");
       const totals = await cashTotals(shift.id);
       const expected = round2(Number(shift.opening_cash) + totals.cashSales);
-      const counted = round2(num(body.counted_cash));
+      const countedRaw = Number(body.counted_cash);
+      if (!Number.isFinite(countedRaw) || countedRaw < 0) return fail(400, "invalid_counted_cash");
+      const counted = round2(countedRaw);
       await tx(async (c) => {
         await c.query(
           `update shifts set status = 'closed', closed_at = now(), counted_cash = $2,
