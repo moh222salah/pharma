@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t, type Dict } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
@@ -15,26 +15,26 @@ import { PageTransition } from "./PageTransition";
 type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[]; group: keyof Dict };
 
 const NAV: NavItem[] = [
-  { href: "today", key: "nav_today", icon: "today", group: "group_sell", roles: ["owner", "manager", "cashier"] },
-  { href: "pos", key: "nav_pos", icon: "pos", group: "group_sell", roles: ["owner", "manager", "cashier"] },
-  { href: "sales", key: "nav_sales", icon: "sales", group: "group_sell", roles: ["owner", "manager", "cashier"] },
-  { href: "returns", key: "nav_returns", icon: "returns", group: "group_sell", roles: ["owner", "manager"] },
-  { href: "shifts", key: "nav_shifts", icon: "shifts", group: "group_sell", roles: ["owner", "manager", "cashier"] },
-  { href: "customers", key: "nav_customers", icon: "customers", group: "group_sell", roles: ["owner", "manager", "cashier"] },
-  { href: "products", key: "nav_products", icon: "products", group: "group_stock", roles: ["owner", "manager", "cashier"] },
-  { href: "stock", key: "nav_stock", icon: "stock", group: "group_stock", roles: ["owner", "manager", "cashier"] },
-  { href: "availability", key: "nav_availability", icon: "availability", group: "group_stock", roles: ["owner", "manager", "cashier"] },
-  { href: "transfers", key: "nav_transfers", icon: "transfers", group: "group_stock", roles: ["owner", "manager"] },
-  { href: "purchases", key: "nav_purchases", icon: "purchases", group: "group_stock", roles: ["owner", "manager"] },
-  { href: "labels", key: "nav_labels", icon: "labels", group: "group_stock", roles: ["owner", "manager", "cashier"] },
-  { href: "reports", key: "nav_reports", icon: "reports", group: "group_manage", roles: ["owner", "manager"] },
-  { href: "integrations", key: "nav_integrations", icon: "integrations", group: "group_manage", roles: ["owner", "manager"] },
-  { href: "print", key: "nav_print", icon: "print", group: "group_manage", roles: ["owner", "manager", "cashier"] },
-  { href: "users", key: "nav_users", icon: "users", group: "group_manage", roles: ["owner"] },
-  { href: "audit", key: "nav_audit", icon: "audit", group: "group_manage", roles: ["owner", "manager"] },
+  { href: "today", key: "nav_today", icon: "today", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
+  { href: "pos", key: "nav_pos", icon: "pos", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
+  { href: "sales", key: "nav_sales", icon: "sales", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
+  { href: "returns", key: "nav_returns", icon: "returns", group: "nav_group_sell", roles: ["owner", "manager"] },
+  { href: "shifts", key: "nav_shifts", icon: "shifts", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
+  { href: "customers", key: "nav_customers", icon: "customers", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
+  { href: "products", key: "nav_products", icon: "products", group: "nav_group_stock", roles: ["owner", "manager", "cashier"] },
+  { href: "stock", key: "nav_stock", icon: "stock", group: "nav_group_stock", roles: ["owner", "manager", "cashier"] },
+  { href: "availability", key: "nav_availability", icon: "availability", group: "nav_group_stock", roles: ["owner", "manager", "cashier"] },
+  { href: "transfers", key: "nav_transfers", icon: "transfers", group: "nav_group_stock", roles: ["owner", "manager"] },
+  { href: "purchases", key: "nav_purchases", icon: "purchases", group: "nav_group_stock", roles: ["owner", "manager"] },
+  { href: "labels", key: "nav_labels", icon: "labels", group: "nav_group_stock", roles: ["owner", "manager", "cashier"] },
+  { href: "reports", key: "nav_reports", icon: "reports", group: "nav_group_admin", roles: ["owner", "manager"] },
+  { href: "integrations", key: "nav_integrations", icon: "integrations", group: "nav_group_admin", roles: ["owner", "manager"] },
+  { href: "print", key: "nav_print", icon: "print", group: "nav_group_admin", roles: ["owner", "manager", "cashier"] },
+  { href: "users", key: "nav_users", icon: "users", group: "nav_group_admin", roles: ["owner"] },
+  { href: "audit", key: "nav_audit", icon: "audit", group: "nav_group_admin", roles: ["owner", "manager"] },
 ];
 
-const GROUPS: (keyof Dict)[] = ["group_sell", "group_stock", "group_manage"];
+const GROUPS: (keyof Dict)[] = ["nav_group_sell", "nav_group_stock", "nav_group_admin"];
 /** The four screens a phone needs under the thumb. */
 const DOCK = ["today", "stock", "sales", "shifts"];
 
@@ -52,6 +52,40 @@ export function Shell({
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  // The header earns its shadow only once something has scrolled under it.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        el.classList.toggle("is-scrolled", window.scrollY > 4);
+        frame = 0;
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // A drawer that is open should close on Escape and stop the page behind it from scrolling.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = previous; window.removeEventListener("keydown", onKey); };
+  }, [open]);
+
+  // Closing the drawer when the route changes keeps it from hanging over a new screen.
+  useEffect(() => { setOpen(false); }, [pathname]);
   const other = locale === "ar" ? "en" : "ar";
   const items = NAV.filter((n) => n.roles.includes(user.role));
 
@@ -74,7 +108,7 @@ export function Shell({
                   key={item.href}
                   href={href}
                   onClick={() => setOpen(false)}
-                  className={`nav-link ${active ? "nav-link-active" : ""}`}
+                  className={`nav-link press-soft ${active ? "nav-link-active" : ""}`}
                   aria-current={active ? "page" : undefined}
                 >
                   <span className="nav-icon"><Icon name={item.icon} className="h-[18px] w-[18px]" /></span>
@@ -111,7 +145,7 @@ export function Shell({
       </aside>
 
       <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line bg-bg/85 px-3 py-3 backdrop-blur sm:gap-3 sm:px-4 lg:px-8">
+        <header ref={headerRef} className="app-header sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line bg-bg/85 px-3 py-3 backdrop-blur sm:gap-3 sm:px-4 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button className="btn-ghost btn-sm min-w-11 shrink-0 lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="menu">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
@@ -133,12 +167,21 @@ export function Shell({
           </div>
         </header>
         {open ? (
-          <div className="side animate-fade-up max-h-[75vh] overflow-y-auto p-3 lg:hidden">
-            {nav}
-            <div className="mt-3 flex gap-2">
-              <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
-                {other === "ar" ? "العربية" : "English"}
-              </Link>
+          <div className="lg:hidden">
+            <button className="drawer-backdrop" aria-label={t(locale, "close")} onClick={() => setOpen(false)} />
+            <div className="side drawer-panel scroll-y" role="dialog" aria-modal="true">
+              <div className="mb-3 flex items-center justify-between">
+                <Brand locale={locale} />
+                <button className="btn-ghost btn-sm min-w-11" onClick={() => setOpen(false)} aria-label={t(locale, "close")}>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
+              </div>
+              {nav}
+              <div className="mt-3 flex gap-2">
+                <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
+                  {other === "ar" ? "العربية" : "English"}
+                </Link>
+              </div>
             </div>
           </div>
         ) : null}

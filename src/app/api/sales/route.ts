@@ -274,7 +274,7 @@ export async function GET(req: Request) {
               (select count(*)::int from sale_lines sl where sl.sale_id = s.id) as line_count
          from sales s
          left join users u on u.id = s.cashier_id
-         left join branches b on b.id = s.branch_id
+         left join branches b on b.id = s.branch_id and not b.is_test
         where ($1::uuid is null or s.branch_id = $1::uuid)
         order by s.created_at desc limit $2 offset $3`,
       [branchId ?? null, limit, offset],

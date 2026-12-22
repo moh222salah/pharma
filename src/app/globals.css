@@ -66,9 +66,10 @@
   .h2 { @apply text-base font-semibold; }
   .muted { @apply text-sm text-muted; }
   .label { @apply mb-1 block text-xs font-medium text-muted; }
+  .input:focus-visible { outline: none; }
   .input {
     @apply w-full rounded-xl border bg-surface px-3 py-2.5 text-sm placeholder:text-muted/70
-           focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15;
+           focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30;
     border-color: rgb(var(--border) / calc(var(--border-alpha) * 1.4));
     min-height: 44px;
   }
@@ -192,4 +193,132 @@
   body { background: #fff; }
   .receipt { width: 80mm; margin: 0 auto; font-family: ui-monospace, "Courier New", monospace; font-size: 11px; }
   @page { size: 80mm auto; margin: 4mm; }
+}
+
+/* ── Motion system ─────────────────────────────────────────────────────────────
+   One set of curves and durations for the whole product, so every screen moves
+   the same way. Only transform and opacity are animated: no layout is recalculated
+   during a transition, so a tap never waits on paint and the offline queue is
+   untouched. Everything here is switched off by the reduced-motion block above. */
+:root {
+  --ease-out: cubic-bezier(.22,.61,.36,1);
+  --ease-spring: cubic-bezier(.34,1.32,.44,1);
+  --t-fast: 120ms;
+  --t-base: 200ms;
+  --t-slow: 320ms;
+  --press: .975;
+}
+
+@layer components {
+  /* A tap visibly lands on anything clickable, not only on .btn. */
+  .press { transition: transform var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out); }
+  .press:active { transform: scale(var(--press)); }
+  .press-soft:active { transform: scale(.99); }
+
+  /* Cards that open something lift on a real pointer and never on touch. */
+  @media (hover: hover) and (pointer: fine) {
+    .card-lift { transition: transform var(--t-base) var(--ease-out), box-shadow var(--t-base) var(--ease-out), border-color var(--t-base) var(--ease-out); }
+    .card-lift:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgb(var(--shadow) / .06), 0 18px 40px -22px rgb(var(--shadow) / .45); }
+    .card-lift:active { transform: translateY(0) scale(.995); }
+  }
+
+  /* List rows settle in one after another. --i is set inline per row; the cap
+     keeps a 200-row table from rippling for a second. */
+  .stagger > * { animation: fade-up var(--t-base) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 24ms); }
+  .stagger > *:nth-child(n+13) { animation-delay: 0ms; }
+
+  /* Skeletons: a light sweep across the block instead of a pulse, which reads as
+     loading rather than as a dimmed card. */
+  .skeleton {
+    position: relative; overflow: hidden; background: rgb(var(--surface-2));
+    border-radius: .75rem;
+  }
+  .skeleton::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(var(--border) / .07), transparent);
+    transform: translateX(-100%);
+    animation: sweep 1.35s var(--ease-out) infinite;
+  }
+  @keyframes sweep { to { transform: translateX(100%); } }
+  [dir="rtl"] .skeleton::after { animation-direction: reverse; }
+
+  /* The sidebar: the active item carries a rail that grows, and hover slides the
+     label a hair, so moving through the menu feels alive without any JS. */
+  .nav-link { position: relative; }
+  .nav-link-active { box-shadow: inset 3px 0 0 rgb(var(--accent)), 0 1px 2px rgb(var(--shadow) / .05), 0 8px 22px -16px rgb(var(--shadow) / .4); }
+  [dir="rtl"] .nav-link-active { box-shadow: inset -3px 0 0 rgb(var(--accent)), 0 1px 2px rgb(var(--shadow) / .05), 0 8px 22px -16px rgb(var(--shadow) / .4); }
+  .nav-link > span { transition: transform var(--t-base) var(--ease-out); }
+  .nav-link:hover > span { transform: translateX(2px); }
+  [dir="rtl"] .nav-link:hover > span { transform: translateX(-2px); }
+
+  /* Mobile drawer: it slides over the page with a dimmed backdrop instead of
+     pushing the content down, so the header never jumps. */
+  .drawer-backdrop {
+    position: fixed; inset: 0; z-index: 40; background: rgb(var(--shadow) / .38);
+    backdrop-filter: blur(2px); animation: fade-in var(--t-base) var(--ease-out) both;
+  }
+  .drawer-panel {
+    position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 41;
+    width: min(86vw, 320px); overflow-y: auto; padding: .75rem;
+    background: rgb(var(--surface)); border-inline-end: 1px solid rgb(var(--border) / var(--border-alpha));
+    box-shadow: 0 24px 60px -24px rgb(var(--shadow) / .5);
+    animation: drawer-in var(--t-slow) var(--ease-out) both;
+  }
+  [dir="rtl"] .drawer-panel { --drawer-from: 100%; }
+  @keyframes drawer-in { from { transform: translateX(var(--drawer-from, -100%)); } to { transform: none; } }
+
+  /* Header: it earns a hairline shadow once the page has scrolled under it. */
+  .app-header { transition: box-shadow var(--t-base) var(--ease-out), background-color var(--t-base) var(--ease-out); }
+  .app-header.is-scrolled { box-shadow: 0 1px 0 rgb(var(--border) / var(--border-alpha)), 0 10px 30px -24px rgb(var(--shadow) / .6); }
+
+  /* Toasts arrive from the bottom edge and drain a thin bar as they expire. */
+  .toast { position: relative; overflow: hidden; animation: toast-in var(--t-slow) var(--ease-spring) both; }
+  .toast.is-leaving { animation: toast-out 180ms var(--ease-out) both; }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes toast-out { to { opacity: 0; transform: translateY(6px) scale(.98); } }
+  .toast-bar { position: absolute; inset-inline: 0; bottom: 0; height: 2px; background: currentColor; opacity: .35; transform-origin: left; animation: drain 4.2s linear forwards; }
+  [dir="rtl"] .toast-bar { transform-origin: right; }
+  @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  /* Empty states breathe, so a screen with nothing in it still looks alive. */
+  .empty-icon { animation: float 3.2s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+  /* A value that counts up keeps a fixed box: the final string is rendered
+     invisible underneath, so the digits never reflow the card. */
+  .count-box { display: inline-grid; }
+  .count-box > * { grid-area: 1 / 1; }
+
+  /* Switch, checkbox and radio get the same spring as everything else. */
+  .toggle-dot { transition: transform var(--t-base) var(--ease-spring), background-color var(--t-base) var(--ease-out); }
+
+  /* A strip that scrolls sideways fades at the edges, so a half-seen pill reads as
+     "there is more" instead of as a clipped control. */
+  .edge-fade {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  /* Scrolling a panel with a finger should feel native, not rubbery. */
+  .scroll-y { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+  /* Rows: the whole row answers a pointer, including the space between cells. */
+  .table tbody tr { position: relative; }
+  .table tbody tr:hover td { background: rgb(var(--surface-2)); }
+  .table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 rgb(var(--accent) / .5); }
+  [dir="rtl"] .table tbody tr:hover td:first-child { box-shadow: inset -3px 0 0 rgb(var(--accent) / .5); }
+
+  /* A status dot that pulses only while it means "live". */
+  .pulse-dot { position: relative; }
+  .pulse-dot::after {
+    content: ""; position: absolute; inset: -3px; border-radius: 999px;
+    border: 1px solid currentColor; opacity: 0; animation: pulse 2.4s var(--ease-out) infinite;
+  }
+  @keyframes pulse { 0% { opacity: .5; transform: scale(.7); } 70%, 100% { opacity: 0; transform: scale(1.5); } }
+}
+
+@layer components {
+  /* Stat cards arrive in order, once, when the screen opens. */
+  .side.drawer-panel { background: linear-gradient(180deg, #0b3b32, #06211d); border: 0; }
+  .stagger-in { animation: fade-up var(--t-base) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
 }

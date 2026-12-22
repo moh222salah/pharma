@@ -12,7 +12,7 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
   const user = await requirePage(safe, "products.read");
 
   const branches = await q<{ id: string; name_ar: string }>(
-    `select id, name_${safe} as name_ar from branches where active order by code`,
+    `select id, name_ar from branches where active and not is_test order by code`,
   );
   // A starting set so the screen is useful before anyone types: what is running low here.
   // The shelf this screen speaks about: the user's branch, or the first branch for an owner
@@ -22,7 +22,7 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
   // and the nearest expiry left on the shelf. Items this branch never stocks are not low
   // stock, so they stay out.
   const lowHere = await q<any>(
-    `select p.id, p.name_${safe} as name_ar, p.sku,
+    `select p.id, p.name_ar, p.sku,
             coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= current_date), 0)::int as sellable,
             coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < current_date), 0)::int as expired,
             min(b.expiry_date) filter (where b.qty_on_hand > 0 and b.expiry_date >= current_date) as nearest_expiry
@@ -43,7 +43,7 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
     `select p.id, p.sku, p.name_ar, p.name_en,
             coalesce(sum(x.available), 0)::int as total,
             coalesce(json_agg(json_build_object(
-                       'branch_id', br.id, 'branch', br.name_${safe}, 'code', br.code,
+                       'branch_id', br.id, 'branch', br.name_ar, 'code', br.code,
                        'available', x.available, 'expired', x.expired,
                        'nearest_expiry', x.nearest)
                      order by x.available desc, br.code)
@@ -57,7 +57,7 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
            from batches b
           where b.product_id = p.id and b.branch_id = br.id
        ) x on true
-      where p.active and br.active
+      where p.active and br.active and not br.is_test
       group by p.id
       having coalesce(sum(x.available), 0) > 0
       order by total desc, p.name_ar

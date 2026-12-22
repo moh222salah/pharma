@@ -1,5 +1,5 @@
 import { chromium } from "@playwright/test";
-const BASE="https://pharma-phi-three.vercel.app";
+const BASE=process.env.BASE||"http://127.0.0.1:3100";
 const b=await chromium.launch();
 const ctx=await b.newContext({viewport:{width:390,height:844}});
 const page=await ctx.newPage();

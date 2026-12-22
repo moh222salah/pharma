@@ -374,7 +374,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             {fromCache ? <span className="badge-muted">{key("install_note")}</span> : null}
           </div>
 
-          <div className="mt-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible" role="tablist" aria-label={key("all_items")} data-testid="pos-tabs">
+          <div className="edge-fade mt-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:[mask-image:none]" role="tablist" aria-label={key("all_items")} data-testid="pos-tabs">
             {[{ id: "fav", label: key("favourites") }, { id: "all", label: key("all_items") }].concat(
               tabs.map(([c]) => ({ id: c, label: c })),
             ).map((tItem) => (
@@ -392,7 +392,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             ))}
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <div className="stagger mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {[...filtered.filter((p) => (stock[p.id] ?? 0) > 0), ...filtered.filter((p) => (stock[p.id] ?? 0) <= 0)].map((p) => {
               const left = stock[p.id] ?? 0;
               const near = p.batches.some((b) => {
@@ -404,13 +404,15 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   key={p.id}
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
-                  className={`tile ${left <= 0 ? "tile-out" : near ? "tile-warn" : ""} group flex h-full flex-col justify-between rounded-xl border border-line bg-surface p-3 text-start hover:border-accent/40 hover:bg-accent-soft`}
+                  className={`tile press ${left <= 0 ? "tile-out" : near ? "tile-warn" : ""} group flex h-full flex-col justify-between rounded-xl border border-line bg-surface p-3 text-start hover:border-accent/40 hover:bg-accent-soft`}
                   style={{ minHeight: 92 }}
                 >
                   <span className="line-clamp-2 text-sm font-medium leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
-                  <span className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                    <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{egp(p.price, locale)}</span>
-                    <span data-testid={`pos-stock-${p.sku}`} className={`whitespace-nowrap text-[11px] tabular-nums ${left <= 0 ? "text-danger" : near ? "text-warn" : "text-muted"}`}>
+                  <span className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-0.5 pt-2">
+                    <span className="whitespace-nowrap text-[15px] font-bold tabular-nums tracking-tight">{egp(p.price, locale)}</span>
+                    <span data-testid={`pos-stock-${p.sku}`} className={`whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${
+                      left <= 0 ? "bg-danger/10 text-danger" : near ? "bg-warn/10 text-warn" : "bg-surface-2 text-muted"
+                    }`}>
                       {left <= 0
                         ? (p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock"))
                         : `${left} ${key("stock_left")}`}
@@ -585,7 +587,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           aria-expanded={cartOpen}
         >
           <span className="flex items-center gap-2">
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-accent-ink/20 px-1.5 text-xs tabular-nums" data-testid="pos-bar-count">
+            <span key={cart.reduce((n, l) => n + l.qty, 0)} className="animate-pop-in grid h-6 min-w-6 place-items-center rounded-full bg-accent-ink/20 px-1.5 text-xs tabular-nums" data-testid="pos-bar-count">
               {cart.reduce((n, l) => n + l.qty, 0)}
             </span>
             <span>{cart.length ? key("cart") : key("cart_empty")}</span>
@@ -595,7 +597,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       </div>
 
       {toast ? (
-        <div className="fixed bottom-4 start-1/2 z-40 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm text-accent-ink shadow-lg" role="status">{toast}</div>
+        <div className="toast fixed bottom-4 start-1/2 z-40 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm text-accent-ink shadow-lg" role="status">{toast}</div>
       ) : null}
 
       {lastSale ? (
