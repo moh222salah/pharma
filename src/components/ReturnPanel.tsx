@@ -56,7 +56,7 @@ export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }
             ))}
           </select>
         </div>
-        <button className="btn-ghost" onClick={load}>{t(locale, "find_sale")}</button>
+        <button className="btn-ghost" onClick={load}>{t(locale, "show")}</button>
       </div>
 
       {lines ? (

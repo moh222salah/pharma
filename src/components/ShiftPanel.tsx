@@ -50,7 +50,14 @@ export function ShiftPanel({ locale, openShiftId, openingCash }: { locale: Local
     );
   }
 
-  if (!openShiftId) return <div className="card card-pad"><p className="muted">{t(locale, "no_shift_warning")}</p></div>;
+  if (!openShiftId) {
+    return (
+      <div className="card card-pad">
+        <p className="muted">{t(locale, "no_shift_for_you")}</p>
+        <p className="mt-1 text-xs text-muted">{t(locale, "no_shift_warning")}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="card card-pad">
