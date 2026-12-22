@@ -170,7 +170,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Cairo" }).format(new Date())}
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-3 sm:gap-6">
+          <div className="hero-dash-cluster hidden sm:flex">
             <div className="hero-dash-fig">
               <div className="hero-dash-fig-label">{t(safe, "today_sales")}</div>
               <div className="hero-dash-fig-value" dir="ltr">{egp(todayTotal, safe)}</div>
@@ -186,7 +186,20 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               <div className="hero-dash-fig-value" dir="ltr">{todayCount}</div>
             </div>
           </div>
-          <Link href={`/${safe}/sales`} className="hero-dash-action">
+          <div className="flex items-center justify-between gap-3 sm:hidden">
+            <div>
+              <div className="hero-dash-fig-label">{t(safe, "today_sales")}</div>
+              <div className="flex items-baseline gap-2">
+                <span className="hero-dash-fig-value" dir="ltr">{egp(todayTotal, safe)}</span>
+                <span className="text-[12px] font-semibold tabular-nums" dir="ltr">{delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta}%`}</span>
+              </div>
+            </div>
+            <div className="text-end">
+              <div className="hero-dash-fig-label">{t(safe, "invoices_plural")}</div>
+              <div className="text-[12px] font-semibold tabular-nums" dir="ltr">{todayCount}</div>
+            </div>
+          </div>
+          <Link href={`/${safe}/sales`} className="hero-dash-action w-fit self-start sm:self-auto">
             {t(safe, "nav_sales")}
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
           </Link>
