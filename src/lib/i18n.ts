@@ -296,6 +296,7 @@ const ar = {
   return_reason: "سبب الإرجاع",
   confirm_return: "تأكيد الإرجاع",
   refund_total: "قيمة الاسترداد",
+  net_sales: "الصافي بعد المرتجعات",
   // reports
   reports_title: "تقارير الفرع",
   daily_takings: "إيراد اليوم حسب الفرع",
@@ -624,6 +625,7 @@ const en: typeof ar = {
   return_reason: "Reason",
   confirm_return: "Confirm return",
   refund_total: "Refund total",
+  net_sales: "Net after refunds",
   reports_title: "Branch reports",
   daily_takings: "Takings by branch today",
   by_payment: "By payment method",

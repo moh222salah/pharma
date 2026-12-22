@@ -5,7 +5,8 @@ import { methodLabel } from "@/lib/labels";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { ConflictTasks } from "@/components/ConflictTasks";
-import { PageHeader, Empty, Stat } from "@/components/ui";
+import { PageHeader, Empty, Stat, MoneyValue } from "@/components/ui";
+import { BranchCard } from "@/components/BranchCards";
 import { egp } from "@/lib/money";
 import { ShareBars } from "@/components/charts";
 
@@ -47,7 +48,11 @@ export default async function ReportsPage({
        from sale_lines sl join sales s on s.id = sl.sale_id join products p on p.id = sl.product_id
       where s.created_at::date between $1::date and $2::date and s.status <> 'void'
         and ($3::uuid is null or s.branch_id = $3::uuid)
-      group by p.id order by qty desc limit 8`,
+        -- an item the build's own checks created is not a best seller
+        and p.sku not like 'BC-%' and p.sku not like 'DAY-%' and p.sku not like 'SURV-%'
+        and p.sku not like 'INTG-%' and p.sku not like 'RET-%' and p.sku not like 'P-100%'
+        and p.name_ar not like 'صنف %'
+      group by p.name_${safe} order by qty desc limit 8`,
     [from, to, branchId],
   );
   // What the branch is owed on customer accounts, and how many invoices carry a prescription.
@@ -95,17 +100,35 @@ export default async function ReportsPage({
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {byBranch.map((b) => (
-          <Stat key={b.id} label={b.name_ar} value={egp(b.total, safe)}
-                hint={`${b.receipts} ${t(safe, "today_count")} · ${t(safe, "refund_total")} ${egp(b.refunds, safe)}`} />
-        ))}
-      </div>
+      {(() => {
+        const biggest = Math.max(1, ...byBranch.map((b) => Number(b.total)));
+        return (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {byBranch.map((b, i) => {
+              const net = Number(b.total) - Number(b.refunds);
+              return (
+                <BranchCard
+                  key={b.id}
+                  index={i}
+                  title={b.name_ar}
+                  value={<MoneyValue amount={b.total} locale={safe} />}
+                  share={Number(b.total) / biggest}
+                  metrics={[
+                    { label: t(safe, "today_count"), value: String(b.receipts) },
+                    { label: t(safe, "refund_total"), value: egp(b.refunds, safe), tone: Number(b.refunds) > 0 ? "warn" : undefined },
+                  ]}
+                  note={`${t(safe, "net_sales")} ${egp(net, safe)}`}
+                />
+              );
+            })}
+          </div>
+        );
+      })()}
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label={t(safe, "receivables")} value={egp(Number(receivables[0]?.owed ?? 0), safe)} />
+        <Stat label={t(safe, "receivables")} value={egp(Number(receivables[0]?.owed ?? 0), safe)} icon="reports" />
         <Stat label={t(safe, "prescriptions")} value={String(rx[0]?.prescriptions ?? 0)}
-              hint={`${rx[0]?.doctors ?? 0} ${t(safe, "doctor_name")}`} />
+              hint={`${rx[0]?.doctors ?? 0} ${t(safe, "doctor_name")}`} icon="availability" />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">

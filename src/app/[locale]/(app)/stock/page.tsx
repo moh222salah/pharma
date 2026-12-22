@@ -5,7 +5,8 @@ import { ListTools } from "@/components/ListTools";
 import { requirePage } from "@/lib/guard";
 import { can } from "@/lib/rbac";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader, Empty, Stat } from "@/components/ui";
+import { PageHeader, Empty, Stat, MoneyValue } from "@/components/ui";
+import { BranchCard } from "@/components/BranchCards";
 import { egp, num } from "@/lib/money";
 import { fmtDate } from "@/lib/dates";
 import { ReceiveForm } from "@/components/ReceiveForm";
@@ -52,23 +53,53 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
           </div>
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {totals.map((b) => (
-          <Stat
-            key={b.id}
-            label={b.name_ar}
-            value={can(user.role, "reports.branch") ? egp(b.stock_value, safe) : num(b.units, safe)}
-            hint={`${num(b.units, safe)} ${t(safe, "quantity")} · ${num(b.near_expiry, safe)} ${t(safe, "near_expiry")}`}
-          />
-        ))}
-        {user.role === "owner" && totals.length > 1 ? (
-          <Stat
-            label={t(safe, "all_branches")}
-            value={egp(totals.reduce((sum, b) => sum + Number(b.stock_value), 0), safe)}
-            hint={`${num(totals.reduce((sum, b) => sum + Number(b.units), 0), safe)} ${t(safe, "quantity")} · ${num(totals.reduce((sum, b) => sum + Number(b.near_expiry), 0), safe)} ${t(safe, "near_expiry")}`}
-          />
-        ) : null}
-      </div>
+      {(() => {
+        const money = can(user.role, "reports.branch");
+        const biggest = Math.max(1, ...totals.map((b) => (money ? Number(b.stock_value) : Number(b.units))));
+        const all = {
+          value: totals.reduce((sum, b) => sum + Number(b.stock_value), 0),
+          units: totals.reduce((sum, b) => sum + Number(b.units), 0),
+          near: totals.reduce((sum, b) => sum + Number(b.near_expiry), 0),
+        };
+        return (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {totals.map((b, i) => {
+              const shown = money ? Number(b.stock_value) : Number(b.units);
+              return (
+                <BranchCard
+                  key={b.id}
+                  index={i}
+                  title={b.name_ar}
+                  value={money ? <MoneyValue amount={b.stock_value} locale={safe} /> : num(b.units, safe)}
+                  share={shown / biggest}
+                  metrics={[
+                    { label: t(safe, "quantity"), value: num(b.units, safe) },
+                    {
+                      label: t(safe, "near_expiry"),
+                      value: num(b.near_expiry, safe),
+                      tone: Number(b.near_expiry) > 0 ? "warn" : "ok",
+                    },
+                  ]}
+                />
+              );
+            })}
+            {user.role === "owner" && totals.length > 1 ? (
+              <BranchCard
+                index={totals.length}
+                title={t(safe, "all_branches")}
+                value={<MoneyValue amount={all.value} locale={safe} />}
+                share={1}
+                showShare={false}
+                metrics={[
+                  { label: t(safe, "quantity"), value: num(all.units, safe) },
+                  { label: t(safe, "near_expiry"), value: num(all.near, safe), tone: all.near > 0 ? "warn" : "ok" },
+                ]}
+                note={t(safe, "total_all_branches")}
+              />
+            ) : null}
+          </div>
+        );
+      })()}
             <ListTools target="stock" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card mt-4 hidden overflow-x-auto md:block">
         {batches.length ? (
