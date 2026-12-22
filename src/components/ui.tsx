@@ -15,7 +15,7 @@ export function PageHeader({
       <div className="min-w-0">
         <div className="mb-2 flex items-center gap-2">
           <span className="h-1 w-7 rounded-full" style={{ background: "var(--brand)" }} />
-          <span className="text-[10px] font-extrabold uppercase tracking-[.16em]" style={{ color: "var(--muted)" }}>PHARMA WORKSPACE</span>
+          <span className="text-[10px] font-extrabold uppercase tracking-[.16em]" style={{ color: "var(--muted)" }}>PHARMA</span>
         </div>
         <h1 className="h1">{title}</h1>
         {subtitle ? <p className="muted mt-1.5 max-w-2xl leading-6">{subtitle}</p> : null}
