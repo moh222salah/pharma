@@ -46,7 +46,9 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
         <Stat label={t(safe, "shown_total")} value={num(history.length, safe)} index={3} />
       </div>
       <ShiftPanel locale={safe} openShiftId={current[0]?.id ?? null} openingCash={current[0]?.opening_cash ?? "0"} />
-            <ListTools target="shifts" placeholder={t(safe, "search_placeholder")} locale={safe} />
+      <div className="card mb-3 p-3">
+        <ListTools target="shifts" placeholder={t(safe, "search_placeholder")} locale={safe} />
+      </div>
 <div className="card mt-4 hidden overflow-x-auto md:block">
         {history.length ? (
           <table data-table="shifts" className="table min-w-[720px]">

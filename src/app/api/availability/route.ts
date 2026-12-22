@@ -19,9 +19,9 @@ export async function GET(req: Request) {
     if (productId) {
       const branches = await q(
         `select br.id as branch_id, br.name_ar, br.code,
-                coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= current_date), 0)::int as available,
-                coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < current_date), 0)::int as expired,
-                min(b.expiry_date) filter (where b.qty_on_hand > 0 and b.expiry_date >= current_date) as nearest_expiry
+                coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= (now() at time zone 'Africa/Cairo')::date), 0)::int as available,
+                coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < (now() at time zone 'Africa/Cairo')::date), 0)::int as expired,
+                min(b.expiry_date) filter (where b.qty_on_hand > 0 and b.expiry_date >= (now() at time zone 'Africa/Cairo')::date) as nearest_expiry
            from branches br
            join products p on p.id = $1::uuid and p.active
            left join batches b on b.branch_id = br.id and b.product_id = p.id
@@ -48,9 +48,9 @@ export async function GET(req: Request) {
          from products p
          cross join branches br
          left join lateral (
-           select coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= current_date), 0)::int as available,
-                  coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < current_date), 0)::int as expired,
-                  min(b.expiry_date) filter (where b.qty_on_hand > 0 and b.expiry_date >= current_date) as nearest
+           select coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= (now() at time zone 'Africa/Cairo')::date), 0)::int as available,
+                  coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < (now() at time zone 'Africa/Cairo')::date), 0)::int as expired,
+                  min(b.expiry_date) filter (where b.qty_on_hand > 0 and b.expiry_date >= (now() at time zone 'Africa/Cairo')::date) as nearest
              from batches b
             where b.product_id = p.id and b.branch_id = br.id
          ) x on true

@@ -30,7 +30,7 @@ async function fefoAllocate(
   const { rows } = await c.query(
     `select id, qty_on_hand from batches
       where branch_id = $1 and product_id = $2 and qty_on_hand > 0
-        and expiry_date >= current_date
+        and expiry_date >= (now() at time zone 'Africa/Cairo')::date
         and ($3::uuid is null or id <> $3::uuid)
       order by expiry_date asc, received_at asc`,
     [branchId, productId, excludeBatchId],

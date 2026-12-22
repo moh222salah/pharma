@@ -49,11 +49,11 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       group by 1 order by 1`,
     [branchId],
   );
-  // Ten columns is what a phone can show without a bar dropping below a readable
-  // width, so a long day shows its most recent ten hours rather than all of them.
-  const lastHour = Math.min(Math.max(hourly[hourly.length - 1]?.hour ?? 17, (hourly[0]?.hour ?? 9) + 8), 23);
-  const first = Math.max(hourly[0]?.hour ?? 9, lastHour - 9);
-  const last = lastHour;
+  // Every hour that holds money is on the axis. The chart used to show a ten-hour window,
+  // which quietly left out the small hours when a day had sales there: the bars no longer
+  // summed to the day, and a chart that does not add up is a chart that lies.
+  const first = hourly.length ? Math.min(...hourly.map((h) => h.hour)) : 9;
+  const last = hourly.length ? Math.max(...hourly.map((h) => h.hour)) : 17;
   const hours = Array.from({ length: last - first + 1 }, (_, i) => {
     const hour = first + i;
     const row = hourly.find((h) => h.hour === hour);
@@ -71,9 +71,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   );
 
   const nearExpiry = await q(
-    `select p.name_${safe} as name_ar, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, (b.expiry_date - current_date) as days_left
+    `select p.name_${safe} as name_ar, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, (b.expiry_date - (now() at time zone 'Africa/Cairo')::date) as days_left
        from batches b join products p on p.id = b.product_id
-      where p.active and b.qty_on_hand > 0 and b.expiry_date <= current_date + 90
+      where p.active and b.qty_on_hand > 0 and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90
         and ($1::uuid is null or b.branch_id = $1::uuid)
         and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)
       order by b.expiry_date asc limit 6`,
@@ -186,7 +186,14 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <section className="card card-pad lg:col-span-2">
-          <h2 className="h2 mb-3">{t(safe, "sales_by_hour")}</h2>
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="h2">{t(safe, "sales_by_hour")}</h2>
+            {/* The bars and the day's sales are two views of one sum; they are printed side by
+                side so a reader can see that they agree instead of trusting that they do. */}
+            <span className="text-xs text-muted">
+              {t(safe, "hours_sum")} · <span className="tabular-nums">{egp(hours.reduce((n, h) => n + h.value, 0), safe)}</span>
+            </span>
+          </div>
           {hourly.length ? (
             <HourColumns
               rows={hours}

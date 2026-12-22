@@ -30,13 +30,13 @@ export async function GET(req: Request) {
       `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category, p.favourite,
               p.tax_rate::text, p.min_stock,
               pp.price::text as price,
-              coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= current_date), 0)::text as stock,
-              coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < current_date), 0)::text as expired_qty,
+              coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= (now() at time zone 'Africa/Cairo')::date), 0)::text as stock,
+              coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < (now() at time zone 'Africa/Cairo')::date), 0)::text as expired_qty,
               coalesce(json_agg(json_build_object(
                 'id', b.id, 'batch_no', b.batch_no,
                 'expiry_date', to_char(b.expiry_date, 'YYYY-MM-DD'),
                 'qty_on_hand', b.qty_on_hand,
-                'expired', b.expiry_date < current_date
+                'expired', b.expiry_date < (now() at time zone 'Africa/Cairo')::date
               ) order by b.expiry_date) filter (where b.id is not null and b.qty_on_hand <> 0), '[]'::json) as batches
          from products p
          left join product_prices pp on pp.product_id = p.id and pp.branch_id = $1

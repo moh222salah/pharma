@@ -59,7 +59,7 @@ export async function GET(req: Request) {
 
     const expiry = await q(
       `select p.name_ar, p.name_en, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date,
-              b.qty_on_hand, br.name_ar as branch_ar, (b.expiry_date - current_date) as days_left
+              b.qty_on_hand, br.name_ar as branch_ar, (b.expiry_date - (now() at time zone 'Africa/Cairo')::date) as days_left
          from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id and not br.is_test
         where b.qty_on_hand > 0 and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 180
           and ($1::uuid is null or b.branch_id = $1::uuid)

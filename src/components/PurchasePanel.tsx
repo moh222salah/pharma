@@ -102,7 +102,7 @@ export function PurchasePanel({
     <div className="space-y-4">
       <section className="card card-pad">
         <h2 className="h2 mb-3">{t(locale, "new_purchase")}</h2>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="label">{t(locale, "supplier")}</label>
             <select aria-label={t(locale, "supplier")} className="input" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
@@ -131,7 +131,11 @@ export function PurchasePanel({
           ) : null}
         </div>
 
-        <div className="mt-3 space-y-2">
+        <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
+          <h3 className="text-sm font-semibold">{t(locale, "products_title")}</h3>
+          <span className="text-xs tabular-nums text-muted">{lines.length}</span>
+        </div>
+        <div className="mt-2 space-y-2">
           {lines.map((line, i) => (
             <div key={i} className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr]">
               <select aria-label={t(locale, "products_title")} className="input" value={line.product_id}
