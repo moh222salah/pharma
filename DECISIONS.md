@@ -22,3 +22,8 @@ Defaults taken while building, each reversible with one word from the owner.
 18. **Purchase receiving requires batch and expiry per line**, and refuses to close the order until every line is received.
 19. **Printing is a queue, not a synchronous call.** The receipt is drawn in the browser (Arabic shaping is correct there) and sent as an ESC/POS bitmap; a failed or missing printer never blocks the sale, and the queue survives a printer being switched off.
 20. **A reprint is a new job with a reason**, linked to the original receipt, and is written to the audit log; it never creates a second sale.
+
+## Phase 1
+- The device queue is ordered by a per-device sequence number. The server keeps it unique per device, so two different invoices can never share a slot, and an op whose id is already stored is answered as a duplicate instead of running again.
+- An op the server refuses is stored as an exception and dropped from the device queue, so one bad invoice cannot block the till forever. Refused ops are listed in the sync log for the owner to review.
+- Stock on hand is summed in the database per product, and the batch list is capped for the screen only. A capped list never feeds a total.
