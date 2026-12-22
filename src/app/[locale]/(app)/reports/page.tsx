@@ -37,7 +37,9 @@ export default async function ReportsPage({
   );
   const byPayment = await q<any>(
     `select sp.method, coalesce(sum(sp.amount),0)::text as amount
-       from sale_payments sp join sales s on s.id = sp.sale_id
+       from sale_payments sp
+       join sales s on s.id = sp.sale_id
+       join branches br on br.id = s.branch_id and not br.is_test
       where s.created_at::date between $1::date and $2::date and s.status <> 'void'
         and ($3::uuid is null or s.branch_id = $3::uuid)
       group by sp.method order by amount desc`,
@@ -45,7 +47,10 @@ export default async function ReportsPage({
   );
   const top = await q<any>(
     `select p.name_${safe} as name_ar, sum(sl.qty)::int as qty, sum(sl.line_total)::text as total
-       from sale_lines sl join sales s on s.id = sl.sale_id join products p on p.id = sl.product_id
+       from sale_lines sl
+       join sales s on s.id = sl.sale_id
+       join products p on p.id = sl.product_id
+       join branches br on br.id = s.branch_id and not br.is_test
       where s.created_at::date between $1::date and $2::date and s.status <> 'void'
         and ($3::uuid is null or s.branch_id = $3::uuid)
         -- an item the build's own checks created is not a best seller
@@ -64,6 +69,7 @@ export default async function ReportsPage({
     `select count(*)::int as prescriptions,
             count(distinct coalesce(nullif(s.doctor_name,''), null))::int as doctors
        from sales s
+       join branches br on br.id = s.branch_id and not br.is_test
       where s.prescription_no is not null and s.status <> 'void'
         and s.created_at::date between $1::date and $2::date
         and ($3::uuid is null or s.branch_id = $3::uuid)`,
@@ -85,6 +91,9 @@ export default async function ReportsPage({
       where c.resolved_at is not null and ($1::uuid is null or c.branch_id = $1::uuid)`,
     [branchId],
   );
+
+  const paymentTotal = byPayment.reduce((sum, p) => sum + Number(p.amount), 0);
+  const salesTotal = byBranch.reduce((sum, b) => sum + Number(b.total), 0);
 
   return (
     <>
@@ -121,21 +130,31 @@ export default async function ReportsPage({
                 />
               );
             })}
+            <Stat label={t(safe, "receivables")} value={egp(Number(receivables[0]?.owed ?? 0), safe)} icon="reports" />
+            <Stat label={t(safe, "prescriptions")} value={String(rx[0]?.prescriptions ?? 0)}
+                  hint={`${t(safe, "doctors_count")} ${rx[0]?.doctors ?? 0}`} icon="availability" />
           </div>
         );
       })()}
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label={t(safe, "receivables")} value={egp(Number(receivables[0]?.owed ?? 0), safe)} icon="reports" />
-        <Stat label={t(safe, "prescriptions")} value={String(rx[0]?.prescriptions ?? 0)}
-              hint={`${rx[0]?.doctors ?? 0} ${t(safe, "doctor_name")}`} icon="availability" />
-      </div>
+
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="card card-pad">
           <h2 className="h2 mb-2">{t(safe, "by_payment")}</h2>
           {byPayment.length ? (
-            <ShareBars rows={byPayment.map((p) => ({ label: methodLabel(safe, p.method), value: Number(p.amount), text: egp(p.amount, safe) }))} />
+            <>
+              <ShareBars rows={byPayment.map((p) => ({ label: methodLabel(safe, p.method), value: Number(p.amount), text: egp(p.amount, safe) }))} />
+              <div className="mt-3 flex items-center justify-between border-t border-line pt-2 text-sm">
+                <span className="text-muted">{t(safe, "total")}</span>
+                <span className="tabular-nums font-semibold" data-testid="payments-total">{egp(paymentTotal, safe)}</span>
+              </div>
+              <p className={`mt-1 text-[11px] ${Math.abs(paymentTotal - salesTotal) < 0.01 ? "text-muted" : "text-warn"}`} data-testid="payments-reconcile">
+                {Math.abs(paymentTotal - salesTotal) < 0.01
+                  ? t(safe, "matches_sales_total")
+                  : `${t(safe, "difference")} ${egp(paymentTotal - salesTotal, safe)}`}
+              </p>
+            </>
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
         <section className="card card-pad">

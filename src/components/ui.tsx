@@ -73,7 +73,7 @@ export function Stat({
     tone === "ok" ? "ring-accent/20" : tone === "warn" ? "ring-warn/25" : tone === "bad" ? "ring-danger/25" : "ring-line";
   return (
     <div
-      className={`card card-lift stat stat-${tone} stagger-in ring-1 ${ring} px-3 py-2.5 sm:card-pad`}
+      className={`card card-lift stat stat-${tone} stagger-in ring-1 ${ring} flex h-full flex-col justify-center px-3 py-2.5 sm:card-pad`}
       style={index === undefined ? undefined : ({ "--i": index } as React.CSSProperties)}
     >
       {icon ? <span className={`stat-icon hue-${icon}`} aria-hidden><Icon name={icon} className="h-5 w-5" /></span> : null}
