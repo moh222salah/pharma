@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
-type Batch = { batch_id: string; batch_no: string; expiry_date: string; qty_on_hand: number; name_ar: string; sku: string };
-type Transfer = { id: string; number: string; status: string; sent_at: string; from_ar: string; to_ar: string; qty: number; discrepancy: string | null };
+type Batch = { batch_id: string; batch_no: string; expiry_date: string; qty_on_hand: number; name_ar: string; name_en: string; sku: string };
+type Transfer = { id: string; number: string; status: string; sent_at: string; to_branch: string; from_ar: string; from_en: string; to_ar: string; to_en: string; qty: number; discrepancy: string | null };
 
 export function TransferPanel({
   locale, branches, stock, transfers, defaultFrom, myBranch, isOwner,
@@ -63,8 +63,7 @@ export function TransferPanel({
     } finally { setBusy(false); }
   }
 
-  const myBranchName = branches.find((b) => b.id === myBranch)?.name_ar;
-  const canReceive = (tr: Transfer) => tr.status === "sent" && (isOwner || tr.to_ar === myBranchName);
+  const canReceive = (tr: Transfer) => tr.status === "sent" && (isOwner || tr.to_branch === myBranch);
 
   return (
     <div className="space-y-4">
@@ -74,13 +73,13 @@ export function TransferPanel({
           <div>
             <label className="label">{t(locale, "from_branch")}</label>
             <select className="input" value={from} onChange={(e) => { setFrom(e.target.value); setPicked({}); }} disabled={!isOwner && !!myBranch}>
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
+              {branches.map((b) => <option key={b.id} value={b.id}>{locale === "ar" ? b.name_ar : b.name_en}</option>)}
             </select>
           </div>
           <div>
             <label className="label">{t(locale, "to_branch")}</label>
             <select className="input" value={to} onChange={(e) => setTo(e.target.value)}>
-              {branches.filter((b) => b.id !== from).map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
+              {branches.filter((b) => b.id !== from).map((b) => <option key={b.id} value={b.id}>{locale === "ar" ? b.name_ar : b.name_en}</option>)}
             </select>
           </div>
         </div>
@@ -91,7 +90,7 @@ export function TransferPanel({
             <tbody>
               {stock.map((b) => (
                 <tr key={b.batch_id}>
-                  <td>{b.name_ar}</td>
+                  <td>{locale === "ar" ? b.name_ar : b.name_en}</td>
                   <td className="font-mono text-xs">{b.batch_no}</td>
                   <td className="text-xs text-ink/60">{b.expiry_date}</td>
                   <td className="text-end tabular-nums">{b.qty_on_hand}</td>
@@ -124,8 +123,8 @@ export function TransferPanel({
             {transfers.map((tr) => (
               <tr key={tr.id}>
                 <td className="font-mono text-xs">{tr.number}</td>
-                <td>{tr.from_ar}</td>
-                <td>{tr.to_ar}</td>
+                <td>{locale === "ar" ? tr.from_ar : tr.from_en}</td>
+                <td>{locale === "ar" ? tr.to_ar : tr.to_en}</td>
                 <td className="text-end tabular-nums">{tr.qty}</td>
                 <td>
                   <span className={tr.status === "received" ? "badge-ok" : tr.status === "cancelled" ? "badge-bad" : "badge-warn"}>
