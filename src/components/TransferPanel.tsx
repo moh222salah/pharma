@@ -68,8 +68,8 @@ export function TransferPanel({
 
   return (
     <div className="space-y-4">
-      <section className="card card-pad">
-        <h2 className="h2 mb-3">{t(locale, "new_transfer")}</h2>
+      <section className="card card-pad form-section">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><h2 className="h2">{t(locale, "new_transfer")}</h2><p className="form-hint">{t(locale, "from_branch")} → {t(locale, "to_branch")}</p></div><span className="badge-muted">{Object.values(picked).filter((qty) => qty > 0).length} {t(locale, "quantity")}</span></div>
         <div className="grid gap-2 sm:grid-cols-2">
           <div>
             <label className="label">{t(locale, "from_branch")}</label>
@@ -85,8 +85,8 @@ export function TransferPanel({
           </div>
         </div>
 
-        <div className="mt-3 max-h-72 overflow-y-auto rounded-xl border border-black/5">
-          <table className="table">
+        <div className="table-wrap mt-3 max-h-72 overflow-auto">
+          <table className="table min-w-[680px]">
             <thead><tr><th>{t(locale, "name_ar")}</th><th>{t(locale, "batch_no")}</th><th>{t(locale, "expiry")}</th><th className="text-end">{t(locale, "stock_left")}</th><th className="text-end">{t(locale, "quantity")}</th></tr></thead>
             <tbody>
               {stock.map((b) => (
@@ -103,6 +103,7 @@ export function TransferPanel({
               ))}
             </tbody>
           </table>
+          {stock.length === 0 ? <p className="muted p-5 text-center">{t(locale, "no_data")}</p> : null}
         </div>
 
         <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -112,11 +113,12 @@ export function TransferPanel({
           </div>
           <button className="btn-primary" onClick={send} disabled={busy}>{t(locale, "send_transfer")}</button>
         </div>
-        {msg ? <p className="mt-2 text-sm text-teal-700">{msg}</p> : null}
+        {msg ? <p className="feedback-banner mt-3 text-sm" role="status" aria-live="polite">{msg}</p> : null}
       </section>
 
-      <section className="card overflow-x-auto">
-        <table className="table min-w-[640px]">
+      <section className="card card-pad">
+        <div className="mb-3 flex items-center justify-between gap-2"><h2 className="h2">{t(locale, "transfers_title")}</h2><span className="badge-muted">{transfers.length}</span></div>
+        {transfers.length ? <div className="table-wrap"><table className="table min-w-[640px]">
           <thead><tr><th>{t(locale, "invoice")}</th><th>{t(locale, "from_branch")}</th><th>{t(locale, "to_branch")}</th><th className="text-end">{t(locale, "quantity")}</th><th>{t(locale, "status")}</th><th /></tr></thead>
           <tbody>
             {transfers.map((tr) => (
@@ -139,14 +141,14 @@ export function TransferPanel({
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div> : <p className="muted py-8 text-center">{t(locale, "no_data")}</p>}
       </section>
 
       {receiving ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-4 shadow-xl">
+        <div className="dialog-backdrop fixed inset-0 z-50 grid place-items-center p-4">
+          <div className="dialog-panel w-full max-w-lg p-4 sm:p-5">
             <h3 className="h2 mb-3">{t(locale, "receive_transfer")}</h3>
-            <table className="table">
+            <div className="table-wrap"><table className="table min-w-[520px]">
               <thead><tr><th>{t(locale, "name_ar")}</th><th>{t(locale, "batch_no")}</th><th className="text-end">{t(locale, "received_qty")}</th></tr></thead>
               <tbody>
                 {receiving.lines.map((l, i) => (
@@ -164,7 +166,7 @@ export function TransferPanel({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
             <div className="mt-3 flex gap-2">
               <button className="btn-primary flex-1" onClick={submitReceive} disabled={busy}>{t(locale, "receive_transfer")}</button>
               <button className="btn-ghost" onClick={() => setReceiving(null)}>{t(locale, "cancel")}</button>
