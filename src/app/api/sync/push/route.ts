@@ -40,7 +40,12 @@ export async function POST(req: Request) {
 
     const results: { op_id: string; status: string; code?: string; ref?: string }[] = [];
 
-    for (const op of [...ops].sort((a, b) => a.seq - b.seq)) {
+    // Same rule on the server: sales first, then everything that depends on them.
+    const ordered = [...ops].sort((a, b) => {
+      const weight = (op: any) => (op.type === "return" ? 1 : 0);
+      return weight(a) - weight(b) || a.seq - b.seq;
+    });
+    for (const op of ordered) {
       const type = str(op.type, 30) ?? "";
       const endpoint = ENDPOINT[type];
 
@@ -96,9 +101,11 @@ export async function POST(req: Request) {
         if (res.ok) {
           await q(`update sync_ops set result = 'applied', applied_at = now() where op_id = $1`, [op.op_id]);
           results.push({ op_id: op.op_id, status: "applied", ref: data.sale_id ?? data.return_id ?? data.id });
-        } else if (res.status >= 500) {
+        } else if (res.status >= 500 || res.status === 409 || data.error === "sale_not_found_yet") {
+          // The work is still valid, it just arrived before the document it refers to. The op
+          // row is dropped so the next flush sends it again instead of parking it as failed.
           await q(`delete from sync_ops where op_id = $1`, [op.op_id]);
-          results.push({ op_id: op.op_id, status: "retry", code: "server_error" });
+          results.push({ op_id: op.op_id, status: "retry", code: data.error ?? "server_error" });
         } else {
           // The reason is kept on the op row, not only in this response: the device may never
           // ask again, and 'exception' alone cannot be told apart from a bug months later.

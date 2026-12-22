@@ -30,7 +30,13 @@ export async function flushOutbox(): Promise<SyncResult> {
       client_id: o.client_id,
       env: { op_id: o.op_id, seq: o.seq, type: o.type ?? "return", occurred_at: o.queued_at, payload: o },
     })),
-  ].sort((a, b) => a.env.seq - b.env.seq);
+  ].sort((a, b) => {
+    // A return is meaningless before the sale it returns, so every sale goes first and the
+    // sequence only decides the order inside each group. Without this a return queued for a
+    // sale in the same batch can be applied first and be refused as "sale not found yet".
+    const weight = (item: Item) => (item.env.type === "return" ? 1 : 0);
+    return weight(a) - weight(b) || a.env.seq - b.env.seq;
+  });
 
   let synced = 0;
   let failed = 0;

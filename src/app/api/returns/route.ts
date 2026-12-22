@@ -19,7 +19,10 @@ export async function POST(req: Request) {
       saleId = byClient?.id ?? null;
     }
     const lines = Array.isArray(body.lines) ? body.lines : [];
-    if (!clientId || !saleId || !lines.length) return fail(400, "missing_fields");
+    if (!clientId || !lines.length) return fail(400, "missing_fields");
+    // The sale a return points at may still be on its way from the same device. That is not a
+    // bad request, it is an order that has not landed yet, and the queue retries it.
+    if (!saleId) return fail(409, "sale_not_found_yet");
 
     const dup = await one<{ id: string }>(`select id from returns where client_id = $1`, [clientId]);
     if (dup) return ok({ ok: true, duplicate: true, return_id: dup.id });
