@@ -1,3 +1,12 @@
+## 1.4.0-alpha.1 — Egyptian pharmacy reference catalogue
+
+- Added a separate searchable Egyptian product reference catalogue and bilingual workspace.
+- Added a pinned, idempotent CC BY 4.0 dataset importer for 27,617 reference records.
+- Added ingredient, manufacturer, category, product type, registration number, regulatory status, dispensing class and source-catalogue metadata to product records.
+- Added guarded import into the product register; imported entries remain disabled, unpriced and without stock/batches until pharmacist and EDA review.
+- Added a market research and data-quality report with source attribution.
+- No production database migration or catalogue import was run from this change; deployment and DB credentials are not available in this GitHub-only execution.
+
 ## 1.3.0-alpha.7 — Role-aware stock visibility
 
 - Scoped product-register stock totals and product price branch selectors to the signed-in user's branch unless the user is the owner.
