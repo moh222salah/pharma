@@ -102,7 +102,8 @@ export function TransferPanel({
                   <div className="text-[11px] text-muted">{t(locale, "stock_left")}</div>
                 </div>
               </div>
-              <input className="input mt-2 py-1 text-end" inputMode="numeric" aria-label={`${t(locale, "quantity")} ${b.name_ar} ${b.batch_no}`} value={picked[b.batch_id] ?? ""}
+              <label className="label mt-2 mb-0.5">{t(locale, "quantity")}</label>
+              <input className="input py-1 text-end" inputMode="numeric" aria-label={`${t(locale, "quantity")} ${b.name_ar} ${b.batch_no}`} value={picked[b.batch_id] ?? ""}
                      onChange={(e) => setPicked({ ...picked, [b.batch_id]: Math.min(b.qty_on_hand, Math.max(0, Number(e.target.value) || 0)) })} />
             </div>
           ))}

@@ -1,0 +1,24 @@
+import { chromium } from "@playwright/test";
+const BASE = "http://127.0.0.1:3100";
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+await p.goto(BASE + "/ar/login");
+await p.getByLabel("البريد الإلكتروني").fill("p0.owner@pharma.local");
+await p.getByLabel("كلمة المرور").fill(process.env.P0_OWNER_PASS);
+await p.getByRole("button", { name: "تسجيل الدخول" }).click();
+await p.waitForURL(/\/ar\/today/);
+await p.goto(BASE + "/ar/availability", { waitUntil: "load" });
+await p.waitForTimeout(1500);
+const heads = await p.evaluate(() => [...document.querySelectorAll("table thead th")].map((e) => e.innerText.trim()).filter(Boolean));
+console.log("availability headers:", JSON.stringify([...new Set(heads)]));
+const wide = await p.evaluate(() => {
+  const bad = [];
+  for (const el of document.querySelectorAll("table, div, section")) if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) bad.push(el.tagName);
+  return bad.slice(0, 5);
+});
+console.log("overflow 1440:", JSON.stringify(wide));
+await p.goto(BASE + "/ar/labels", { waitUntil: "load" });
+await p.waitForTimeout(1200);
+console.log("labels stats:", JSON.stringify((await p.locator(".stat").allInnerTexts()).map(t=>t.replace(/\s+/g," ").trim())));
+await p.screenshot({ path: "/downloads/shots/labels-1440.png" });
+await b.close();
