@@ -129,8 +129,13 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   await ctx.setOffline(true);
   await page.goto(base + "/ar/pos");
   await page.getByTestId("pos-search").waitFor();
-  const pendingBefore = await page.getByTestId("pos-pending").innerText();
-  expect(pendingBefore).toMatch(/\d+/);
+  let pendingBefore = "";
+  for (let i = 0; i < 20; i += 1) {
+    pendingBefore = await page.getByTestId("pos-pending").innerText();
+    if (/\d+/.test(pendingBefore)) break;
+    await page.waitForTimeout(500);
+  }
+  expect(pendingBefore, "the queue survived the restart").toMatch(/\d+/);
 
   // ---- the network comes back ----
   await ctx.setOffline(false);
@@ -179,6 +184,16 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   for (const s of finalSales.sales) byClient.set(s.client_id, (byClient.get(s.client_id) ?? 0) + 1);
   expect([...byClient.values()].every((n) => n === 1), "no invoice stored twice").toBeTruthy();
   expect(finalSales.sales.length).toBeGreaterThanOrEqual(sales.sales.length);
+
+  const shiftsNow = await (await page.request.get(`${base}/api/shifts`)).json();
+  const closedShift = shiftsNow.history.find((s: any) => s.status === "closed");
+  const cash = await (await page.request.get(`${base}/api/cash?shift_id=${closedShift.id}`)).json();
+  const expense = cash.movements.find((m: any) => m.kind === "expense" && Number(m.amount) === 50);
+  expect(expense, "the offline cash expense reached the server").toBeTruthy();
+
+  const refunded = (await (await page.request.get(`${base}/api/sales?limit=50`)).json()).sales
+    .filter((x: any) => x.status === "partially_refunded" || x.status === "refunded");
+  expect(refunded.length, "the offline return reached the server").toBeGreaterThan(0);
 
   const shifts = await (await page.request.get(`${base}/api/shifts`)).json();
   const closed = shifts.history.find((s: any) => s.status === "closed");

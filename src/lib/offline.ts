@@ -51,28 +51,31 @@ export async function patchSale(clientId: string, patch: Partial<PendingSale>) {
 }
 
 export async function pendingCount(): Promise<number> {
-  const all = await listOutbox();
-  return all.filter((s) => s.status !== "synced").length;
+  const sales = await listOutbox();
+  const ops = await listReturns();
+  return sales.filter((s) => s.status !== "synced").length + ops.length;
 }
 
 export async function queueShiftClose(payload: any) {
   const d = await db();
-  await d.put("returns", { ...payload, kind: "shift.close" });
+  await d.put("returns", { ...payload, op: "shift.close", queued_at: new Date().toISOString() });
 }
 
 export async function queueCashMove(payload: any) {
   const d = await db();
-  await d.put("returns", { ...payload, kind: "cash" });
+  await d.put("returns", { ...payload, op: "cash", queued_at: new Date().toISOString() });
 }
 
 export async function queueReturn(payload: any) {
   const d = await db();
-  await d.put("returns", payload);
+  await d.put("returns", { ...payload, op: "return", queued_at: new Date().toISOString() });
 }
 
 export async function listReturns(): Promise<any[]> {
   const d = await db();
-  return (await d.getAll("returns")) as any[];
+  const all = (await d.getAll("returns")) as any[];
+  // Drawer movements and the shift close must reach the server in the order they happened.
+  return all.sort((a, b) => String(a.queued_at ?? "").localeCompare(String(b.queued_at ?? "")));
 }
 
 export async function dropReturn(clientId: string) {

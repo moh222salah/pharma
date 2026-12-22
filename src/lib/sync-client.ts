@@ -44,7 +44,7 @@ export async function flushOutbox(): Promise<SyncResult> {
 
   for (const ret of returns) {
     try {
-      const url = ret.kind === "shift.close" ? "/api/shifts" : ret.kind === "cash" ? "/api/cash" : "/api/returns";
+      const url = ret.op === "shift.close" ? "/api/shifts" : ret.op === "cash" ? "/api/cash" : "/api/returns";
       const res = await postJson(url, ret);
       if (res.status === 401) { unauthorized = true; break; }
       if (res.ok || res.status === 400) await dropReturn(ret.client_id);

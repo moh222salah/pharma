@@ -34,3 +34,21 @@ export async function POST(req: Request) {
     return handleError(err);
   }
 }
+
+export async function GET(req: Request) {
+  try {
+    const user = await requireUser();
+    const url = new URL(req.url);
+    const shiftId = url.searchParams.get("shift_id");
+    const rows = await q(
+      `select c.id, c.kind, c.amount::text, c.reason, c.created_at, u.name as user_name
+         from cash_movements c left join users u on u.id = c.created_by
+        where ($1::uuid is null or c.shift_id = $1::uuid)
+        order by c.created_at desc limit 100`,
+      [shiftId],
+    );
+    return ok({ movements: rows });
+  } catch (err) {
+    return handleError(err);
+  }
+}
