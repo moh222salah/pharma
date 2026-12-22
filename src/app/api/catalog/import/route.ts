@@ -8,9 +8,14 @@ export const dynamic = "force-dynamic";
 
 function classify(category: string) {
   const value = category.toLowerCase();
+  if (/veterinary|vet medicine/.test(value)) return "veterinary";
+  if (/vaccine|immunoglobulin|biological/.test(value)) return "biological";
+  if (/herbal|herb medicine|phytotherapy/.test(value)) return "herbal";
+  if (/biocide|disinfectant|insecticide/.test(value)) return "biocide";
   if (/skin care|hair care|sun block|sunblock|whitening|soap|oral care|shampoo|conditioner|facial|makeup|perfume|moistur|cosmetic|lotion|serum|cleanser/.test(value)) return "cosmetic";
   if (/vitamin|supplement|omega|iron supplement|calcium supplement|zinc supplement|probiotic|lactoferrin|amino acid|collagen|food supplement|multivitamin/.test(value)) return "dietary_supplement";
-  if (/baby care|milk products|infant|formula/.test(value)) return "baby_nutrition";
+  if (/complementary|homeopathic/.test(value)) return "complementary";
+  if (/baby care|milk products|infant|formula/.test(value)) return "other";
   return "human_pharmaceutical";
 }
 
