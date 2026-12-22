@@ -70,6 +70,13 @@ export async function GET(req: Request) {
         batches: (r.batches as any[]).map((b) => ({ ...b, qty_on_hand: Number(b.qty_on_hand) })),
       })),
       shift,
+      // A device sells on account offline, so the customer list travels with the catalogue.
+      customers: await q(
+        `select c.id, c.name, c.phone,
+                coalesce((select sum(case when l.kind = 'charge' then l.amount else -l.amount end)
+                            from customer_ledger l where l.customer_id = c.id), 0)::text as balance
+           from customers c where c.active order by c.name limit 500`,
+      ),
       branches: await q(`select id, code, name_ar, name_en from branches where active order by code`),
     });
   } catch (err) {

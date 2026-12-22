@@ -36,7 +36,14 @@ export async function GET(req: Request) {
       [branchId, cursor],
     );
 
-    return ok({ branch_id: branchId, products, cursor: new Date().toISOString() });
+    const customers = await q(
+      `select c.id, c.name, c.phone,
+              coalesce((select sum(case when l.kind = 'charge' then l.amount else -l.amount end)
+                          from customer_ledger l where l.customer_id = c.id), 0)::text as balance
+         from customers c where c.active order by c.name limit 500`,
+    );
+
+    return ok({ branch_id: branchId, products, customers, cursor: new Date().toISOString() });
   } catch (err) {
     return handleError(err);
   }

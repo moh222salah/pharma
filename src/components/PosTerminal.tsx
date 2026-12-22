@@ -21,7 +21,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [stock, setStock] = useState<Record<string, number>>({});
   const [shift, setShift] = useState<{ id: string; opened_at?: string; opening_cash?: number; local?: boolean } | null>(null);
   const [openingCash, setOpeningCash] = useState("0");
-  const [method, setMethod] = useState<"cash" | "card" | "wallet">("cash");
+  const [method, setMethod] = useState<"cash" | "card" | "wallet" | "credit">("cash");
+  const [customerId, setCustomerId] = useState("");
+  const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
+  const [scan, setScan] = useState("");
   const [paid, setPaid] = useState("");
   const [discount, setDiscount] = useState("");
   const [online, setOnline] = useState(true);
@@ -31,6 +34,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [busy, setBusy] = useState(false);
   const [expense, setExpense] = useState<{ open: boolean; amount: string; reason: string }>({ open: false, amount: "", reason: "" });
   const searchRef = useRef<HTMLInputElement>(null);
+  const scanRef = useRef({ buffer: "", last: 0 });
 
   const applyCatalog = useCallback(async (data: Catalog) => {
     setCatalog(data);
@@ -106,6 +110,50 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     return batches[0] ?? null;
   }
 
+  // A barcode reader types digits faster than a person. Keys are read from event.code,
+  // which is the physical key, so the digits land the same on an Arabic layout.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const now = Date.now();
+      const gap = now - scanRef.current.last;
+      scanRef.current.last = now;
+      const digit =
+        /^Digit[0-9]$/.test(e.code) ? e.code.slice(5)
+        : /^Numpad[0-9]$/.test(e.code) ? e.code.slice(6)
+        : null;
+      const inField = ["INPUT", "TEXTAREA", "SELECT"].includes((e.target as HTMLElement)?.tagName ?? "");
+      if (digit !== null) {
+        // In a text field only a fast burst counts as a scan, so typing stays typing.
+        if (inField && gap > 60) { scanRef.current.buffer = ""; return; }
+        scanRef.current.buffer += digit;
+        if (!inField) { setScan(scanRef.current.buffer); e.preventDefault(); }
+        return;
+      }
+      if (e.code === "Enter" || e.code === "NumpadEnter") {
+        const code = scanRef.current.buffer;
+        if (code.length >= 6 && gap < 120) {
+          scanRef.current.buffer = "";
+          setScan("");
+          if (scanIntoCart(code)) e.preventDefault();
+        } else {
+          scanRef.current.buffer = "";
+          setScan("");
+        }
+      }
+      if (e.code === "Escape") { scanRef.current.buffer = ""; setScan(""); }
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [catalog, stock, cart]);
+
+  function scanIntoCart(code: string): boolean {
+    if (!catalog) return false;
+    const product = catalog.products.find((p) => (p.barcode ?? "") === code || p.sku === code);
+    if (!product) { setToast(`${key("no_data")} — ${code}`); return false; }
+    addToCart(product);
+    return true;
+  }
+
   function addToCart(product: CatalogProduct) {
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter((l) => l.product_id === product.id).reduce((s, l) => s + l.qty, 0);
@@ -123,6 +171,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     });
     setQuery("");
     searchRef.current?.focus();
+  }
+
+  function pickBatch(lineKey: string, batchId: string) {
+    setCart((prev) => prev.map((l) => (l.key === lineKey ? { ...l, batch_id: batchId || null } : l)));
   }
 
   function changeQty(lineKey: string, delta: number) {
@@ -156,6 +208,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   async function completeSale() {
     if (!cart.length || !catalog) return;
     if (!shift) { setToast(key("no_shift_warning")); return; }
+    if (method === "credit" && !customerId && !newCustomer.name.trim()) { setToast(key("credit_needs_customer")); return; }
     setBusy(true);
     const offlineNow = !navigator.onLine;
     const sale: PendingSale = {
@@ -175,7 +228,12 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         line_total: round2(l.qty * l.unit_price),
         tax_amount: round2((l.qty * l.unit_price * l.tax_rate) / 100),
       })),
-      payments: [{ method, amount: totals.paidNum }],
+      payments: method === "credit"
+        ? [{ method: "credit" as const, amount: totals.total }]
+        : [{ method, amount: totals.paidNum }],
+      customer_id: method === "credit" ? (customerId || null) : null,
+      customer_name: method === "credit" && !customerId ? newCustomer.name : null,
+      customer_phone: method === "credit" && !customerId ? newCustomer.phone : null,
       subtotal: totals.subtotal, discount: totals.disc, tax_total: totals.tax,
       total: totals.total, paid_total: totals.paidNum, change_due: totals.change,
       status: "pending", attempts: 0,
@@ -188,7 +246,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       return next;
     });
     setLastSale(sale);
-    setCart([]); setDiscount(""); setPaid("");
+    setCart([]); setDiscount(""); setPaid(""); setCustomerId(""); setNewCustomer({ name: "", phone: "" });
     setPending(await pendingCount());
     if (navigator.onLine) { const result = await flushOutbox(); setPending(result.pending); }
     setToast(offlineNow ? key("sale_saved_offline") : key("sale_saved"));
@@ -351,10 +409,24 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           ) : (
             <ul className="divide-y divide-black/5">
               {cart.map((l) => (
-                <li key={l.key} className="flex items-center gap-2 py-2">
-                  <div className="min-w-0 flex-1">
+                <li key={l.key} className="flex flex-wrap items-center gap-2 py-2">
+                  <div className="min-w-0 flex-1 basis-[45%]">
                     <div className="line-clamp-2 text-sm leading-snug">{locale === "ar" ? l.name_ar : l.name_en}</div>
                     <div className="text-xs tabular-nums text-ink/45">{egp(l.unit_price, locale)} {l.tax_rate ? `· ${l.tax_rate}%` : ""}</div>
+                    {(() => {
+                      const product = catalog?.products.find((p) => p.id === l.product_id);
+                      const batches = (product?.batches ?? []).filter((b) => b.qty_on_hand > 0);
+                      if (batches.length < 2) return null;
+                      return (
+                        <select className="mt-1 block w-full max-w-[190px] truncate rounded border border-black/10 bg-white px-1 py-0.5 text-[11px] lg:max-w-[240px]"
+                                value={l.batch_id ?? ""} aria-label={key("batch")} data-testid={`pos-batch-${l.product_id}`}
+                                onChange={(e) => pickBatch(l.key, e.target.value)}>
+                          {batches.map((b) => (
+                            <option key={b.id} value={b.id}>{b.batch_no} · {b.expiry_date} · {b.qty_on_hand}</option>
+                          ))}
+                        </select>
+                      );
+                    })()}
                   </div>
                   <div className="flex items-center gap-1">
                     <button className="btn-ghost btn-sm px-2" onClick={() => changeQty(l.key, -1)} aria-label="minus">−</button>
@@ -381,14 +453,37 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {(["cash", "card", "wallet"] as const).map((m) => (
-              <button key={m} onClick={() => setMethod(m)}
+          <div className="mt-3 grid grid-cols-4 gap-2">
+            {(["cash", "card", "wallet", "credit"] as const).map((m) => (
+              <button key={m} data-testid={`pos-pay-${m}`} onClick={() => setMethod(m)}
                 className={`btn btn-sm ${method === m ? "bg-teal-600 text-white" : "border border-black/10 bg-white"}`}>
-                {key(m === "cash" ? "pay_cash" : m === "card" ? "pay_card" : "pay_wallet")}
+                {key(m === "cash" ? "pay_cash" : m === "card" ? "pay_card" : m === "wallet" ? "pay_wallet" : "pay_credit")}
               </button>
             ))}
           </div>
+
+          {method === "credit" ? (
+            <div className="mt-2 space-y-2 rounded-lg border border-amber-300/60 bg-amber-50/50 p-2">
+              <select className="input" value={customerId} onChange={(e) => setCustomerId(e.target.value)}
+                      aria-label={key("customer")} data-testid="pos-customer">
+                <option value="">{key("customer")}</option>
+                {(catalog.customers ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}{c.phone ? ` · ${c.phone}` : ""}</option>
+                ))}
+              </select>
+              {!customerId ? (
+                <div className="flex gap-2">
+                  <input className="input" value={newCustomer.name} placeholder={key("customer_name")}
+                         aria-label={key("customer_name")} data-testid="pos-customer-name"
+                         onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} />
+                  <input className="input" value={newCustomer.phone} inputMode="tel" placeholder={key("customer_phone")}
+                         aria-label={key("customer_phone")} data-testid="pos-customer-phone"
+                         onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
+                </div>
+              ) : null}
+              <div className="text-xs text-ink/60">{key("total")} {egp(totals.total, locale)}</div>
+            </div>
+          ) : null}
 
           {method === "cash" ? (
             <div className="mt-2 flex items-center gap-2">

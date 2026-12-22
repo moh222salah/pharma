@@ -33,6 +33,8 @@ export type CatalogBatch = {
   expired?: boolean;
 };
 
+export type Customer = { id: string; name: string; phone: string | null; balance: string };
+
 export type Catalog = {
   branch_id: string;
   branch_name_ar: string;
@@ -43,6 +45,7 @@ export type Catalog = {
   expiry_warn_days: number;
   receipt: { header_ar: string; header_en: string; footer_ar: string; footer_en: string };
   products: CatalogProduct[];
+  customers?: Customer[];
 };
 
 export type CartLine = {
@@ -56,7 +59,7 @@ export type CartLine = {
   tax_rate: number;
 };
 
-export type Payment = { method: "cash" | "card" | "wallet"; amount: number };
+export type Payment = { method: "cash" | "card" | "wallet" | "credit"; amount: number };
 
 export type PendingSale = {
   client_id: string;
@@ -89,6 +92,9 @@ export type PendingSale = {
   op_id?: string;
   seq?: number;
   type?: string;
+  customer_id?: string | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
   server_id?: string;
   error?: string;
   attempts: number;

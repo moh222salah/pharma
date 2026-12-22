@@ -30,9 +30,9 @@ async function fefoAllocate(
     `select id, qty_on_hand from batches
       where branch_id = $1 and product_id = $2 and qty_on_hand > 0
         and expiry_date >= current_date
-        and ($4::uuid is null or id <> $4::uuid)
+        and ($3::uuid is null or id <> $3::uuid)
       order by expiry_date asc, received_at asc`,
-    [branchId, productId, qty, excludeBatchId],
+    [branchId, productId, excludeBatchId],
   );
   const out: { batch_id: string | null; qty: number }[] = [];
   let left = qty;
@@ -71,6 +71,11 @@ export async function POST(req: Request) {
     const payments = Array.isArray(body.payments) && body.payments.length
       ? body.payments
       : [{ method: "cash", amount: num(body.total) }];
+    const creditTotal = round2(payments.filter((p: any) => p.method === "credit").reduce((sum: number, p: any) => sum + num(p.amount), 0));
+    // Money on the customer's account needs a customer to carry it.
+    if (creditTotal > 0 && !str(body.customer_id, 64) && !str(body.customer?.name, 120) && !str(body.customer_phone, 40)) {
+      return fail(400, "credit_needs_customer");
+    }
 
     const shiftId = str(body.shift_id, 64);
     const deviceId = str(body.device_id, 64);
@@ -81,6 +86,29 @@ export async function POST(req: Request) {
     if (!shiftId) return fail(409, "no_open_shift");
 
     const saleId = await tx(async (c) => {
+      // A customer arrives either as an id or as a name and phone from a device that
+      // has never seen the server list; the phone is the identity when it is there.
+      let customerId = str(body.customer_id, 64);
+      const customerName = str(body.customer?.name, 120) ?? str(body.customer_name, 120);
+      const customerPhone = str(body.customer?.phone, 40) ?? str(body.customer_phone, 40);
+      if (!customerId && (customerName || customerPhone)) {
+        if (customerPhone) {
+              const { rows } = await c.query(
+            `insert into customers (name, phone) values ($1,$2)
+             on conflict (phone) where phone is not null do update set name = coalesce(nullif(customers.name,''), excluded.name)
+             returning id`,
+            [customerName ?? customerPhone, customerPhone],
+          );
+          customerId = rows[0]?.id ?? null;
+        } else {
+          const { rows } = await c.query(`select id from customers where name = $1 limit 1`, [customerName]);
+          if (rows[0]) customerId = rows[0].id;
+          else {
+            const ins = await c.query(`insert into customers (name) values ($1) returning id`, [customerName]);
+            customerId = ins.rows[0].id;
+          }
+        }
+      }
       const { rows: shiftRows } = await c.query(`select id from shifts where id = $1`, [shiftId]);
       if (!shiftRows.length) {
         await c.query(
@@ -193,8 +221,17 @@ export async function POST(req: Request) {
       }
 
       for (const p of payments) {
-        const method = ["cash", "card", "wallet"].includes(p.method) ? p.method : "cash";
+        const method = ["cash", "card", "wallet", "credit"].includes(p.method) ? p.method : "cash";
         await c.query(`insert into sale_payments (sale_id, method, amount) values ($1,$2,$3)`, [id, method, num(p.amount)]);
+      }
+      if (creditTotal > 0 && customerId) {
+        await c.query(`update sales set customer_id = $2, on_credit = $3 where id = $1`, [id, customerId, creditTotal]);
+        await c.query(
+          `insert into customer_ledger (customer_id, kind, amount, sale_id, created_by) values ($1,'charge',$2,$3,$4)`,
+          [customerId, creditTotal, id, user.id],
+        );
+      } else if (customerId) {
+        await c.query(`update sales set customer_id = $2 where id = $1`, [id, customerId]);
       }
       if (priceException) await c.query(`update sales set price_exception = true where id = $1`, [id]);
       return id;
