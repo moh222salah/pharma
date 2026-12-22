@@ -129,3 +129,20 @@ html.dark .badge-ok { color: #83e0bd; background: rgba(16,145,107,.18); }
 html.dark .badge-warn { color: #f0c878; background: rgba(194,138,40,.18); }
 html.dark .badge-bad { color: #ff9aa8; background: rgba(209,79,98,.18); }
 html.dark .badge-muted { color: var(--muted); background: var(--surface-soft); }
+
+/* Point-of-sale workstation */
+.pos-layout { align-items: start; }
+.pos-checkout { min-width: 0; }
+.pos-product-card { min-height: 112px; background: linear-gradient(155deg,var(--surface-solid),var(--surface-soft)); border-color: var(--line); box-shadow: 0 1px 3px rgba(16,42,53,.035); }
+.pos-product-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card); border-color: color-mix(in srgb,var(--brand) 45%,var(--line)); }
+.pos-cart-card { border-color: color-mix(in srgb,var(--brand) 20%,var(--line)); box-shadow: 0 12px 32px -24px rgba(8,127,140,.45),var(--shadow-card); }
+.pos-checkout .card { border-radius: 1.25rem; }
+.pos-checkout [data-testid="pos-total"] { color: var(--brand-strong); font-size: 1.35rem; }
+.pos-checkout .btn-primary[data-testid="pos-complete"] { min-height: 52px; font-size: .95rem; box-shadow: 0 12px 22px -14px var(--brand); }
+html.dark .pos-product-card { background: linear-gradient(155deg,#172d39,#13232e); }
+html.dark .pos-checkout .bg-amber-50\/60 { background: rgba(194,138,40,.12); }
+@media (max-width: 1279px) { .pos-checkout { order: -1; } }
+@media (max-width: 639px) {
+  .pos-product-card { min-height: 104px; padding: .75rem; }
+  .pos-checkout .card { border-radius: 1rem; }
+}
