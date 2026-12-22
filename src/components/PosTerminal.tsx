@@ -255,7 +255,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+    <div className="pos-layout grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
       <section>
         <div className="card card-pad">
           <div className="flex flex-wrap items-center gap-2">
@@ -289,7 +289,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   key={p.id}
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
-                  className="group flex h-full flex-col justify-between rounded-xl border border-black/5 bg-white p-3 text-start transition hover:border-teal-300 hover:bg-teal-50/40"
+                  className="pos-product-card group flex h-full flex-col justify-between rounded-xl border border-black/5 bg-white p-3.5 text-start transition hover:border-teal-300 hover:bg-teal-50/40"
                   style={{ minHeight: 92 }}
                 >
                   <span className="line-clamp-2 text-sm font-medium leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
@@ -309,7 +309,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         </div>
       </section>
 
-      <aside className="space-y-3">
+      <aside className="pos-checkout space-y-3 xl:sticky xl:top-24 xl:self-start">
         {!shift ? (
           <div className="card card-pad border-amber-300/60 bg-amber-50/60">
             <div className="text-sm font-semibold">{key("no_shift_warning")}</div>
