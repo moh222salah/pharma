@@ -100,8 +100,11 @@ export function PurchasePanel({
 
   return (
     <div className="space-y-4">
-      <section className="card card-pad">
-        <h2 className="h2 mb-3">{t(locale, "new_purchase")}</h2>
+      <section className="card card-pad form-section">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div><h2 className="h2">{t(locale, "new_purchase")}</h2><p className="form-hint">{t(locale, "supplier")} · {t(locale, "invoice_no")} · {t(locale, "order_qty")}</p></div>
+          <span className="badge-muted">{lines.length} {t(locale, "add_line")}</span>
+        </div>
         <div className="grid gap-2 sm:grid-cols-3">
           <div>
             <label className="label">{t(locale, "supplier")}</label>
@@ -114,7 +117,7 @@ export function PurchasePanel({
             <label className="label">{t(locale, "new_supplier")}</label>
             <div className="flex gap-1">
               <input className="input" value={newSupplier} onChange={(e) => setNewSupplier(e.target.value)} />
-              <button type="button" className="btn-ghost btn-sm" onClick={addSupplier}>+</button>
+              <button type="button" className="btn-ghost btn-sm" onClick={addSupplier} disabled={!newSupplier.trim() || busy} aria-label={t(locale, "new_supplier")}>+</button>
             </div>
           </div>
           <div>
@@ -151,7 +154,7 @@ export function PurchasePanel({
             <button className="btn-primary" onClick={createOrder} disabled={busy}>{t(locale, "new_purchase")}</button>
           </div>
         </div>
-        {msg ? <p className="mt-2 text-sm text-teal-700">{msg}</p> : null}
+        {msg ? <p className="feedback-banner mt-3 text-sm" role="status" aria-live="polite">{msg}</p> : null}
       </section>
 
       {shortages.length ? (
@@ -165,8 +168,9 @@ export function PurchasePanel({
         </section>
       ) : null}
 
-      <section className="card overflow-x-auto">
-        <table className="table min-w-[720px]">
+      <section className="card card-pad">
+        <div className="mb-3 flex items-center justify-between gap-2"><h2 className="h2">{t(locale, "invoice")}</h2><span className="badge-muted">{purchases.length}</span></div>
+        {purchases.length ? <div className="table-wrap"><table className="table min-w-[720px]">
           <thead><tr><th>{t(locale, "invoice")}</th><th>{t(locale, "supplier")}</th><th>{t(locale, "branch")}</th><th className="text-end">{t(locale, "order_qty")}</th><th className="text-end">{t(locale, "received_qty")}</th><th>{t(locale, "status")}</th><th /></tr></thead>
           <tbody>
             {purchases.map((p) => (
@@ -189,14 +193,14 @@ export function PurchasePanel({
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div> : <p className="muted py-8 text-center">{t(locale, "no_data")}</p>}
       </section>
 
       {receiving ? (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 p-4">
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-4 shadow-xl">
+        <div className="dialog-backdrop fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4">
+          <div className="dialog-panel w-full max-w-2xl p-4 sm:p-5">
             <h3 className="h2 mb-3">{t(locale, "receive_now")}</h3>
-            <table className="table">
+            <div className="table-wrap"><table className="table min-w-[620px]">
               <thead><tr><th>{t(locale, "name_ar")}</th><th>{t(locale, "batch_no")}</th><th>{t(locale, "expiry_date")}</th><th className="text-end">{t(locale, "received_qty")}</th></tr></thead>
               <tbody>
                 {receiving.lines.map((l, i) => (
@@ -211,7 +215,7 @@ export function PurchasePanel({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
             <div className="mt-3 flex gap-2">
               <button className="btn-primary flex-1" onClick={submitReceive} disabled={busy}>{t(locale, "receive_now")}</button>
               <button className="btn-ghost" onClick={() => setReceiving(null)}>{t(locale, "cancel")}</button>
