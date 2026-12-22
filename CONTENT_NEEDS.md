@@ -14,5 +14,9 @@ Facts that must come from the owner. Nothing here is invented in the product.
 ## Demo catalogue
 `scripts/seed-demo.mjs` fills the shelf with 28 common Egyptian pharmacy items so the
 screens can be judged on realistic data. Names, prices and barcodes are demo values for
-a demonstration branch, not a price list and not clinical guidance. The owner's real
+a demonstration branch, not a price list and not clinical guidance. The names are real
+medicines and packs a pharmacy stocks; the prices, barcodes, batch numbers and quantities
+are invented for the demo. One list, `scripts/catalog-demo.mjs`, holds the names, forms,
+packs, categories and suppliers, so the seed and `scripts/tidy-shelf.mjs` (which corrects a
+shelf that is already in the database) can never disagree. The owner's real
 catalogue replaces them by import; nothing here should be quoted to a customer.

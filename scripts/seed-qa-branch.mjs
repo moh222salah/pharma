@@ -4,8 +4,8 @@
  * zero and nothing sellable, and a green suite turns into a pile of empty-cart failures.
  *
  * Prices are copied from the first real branch when the item has none, and one batch of
- * 100 units is opened for any item with nothing on the shelf. Both steps skip anything
- * that already exists, so the script is safe to run again.
+ * 100 units is opened for any item with nothing on the shelf, and an emptied seed batch
+ * is refilled rather than colliding with itself, so the script is safe to run again.
  */
 import { Client } from "pg";
 import { readFileSync } from "node:fs";
@@ -39,6 +39,8 @@ const batches = await c.query(
           coalesce((select cost from batches z where z.product_id = p.id and z.branch_id = $2 and z.cost is not null limit 1), 10)
      from products p where p.active
     and not exists (select 1 from batches b where b.product_id = p.id and b.branch_id = $1 and b.qty_on_hand > 0)
+   on conflict (product_id, branch_id, batch_no, expiry_date)
+   do update set qty_on_hand = excluded.qty_on_hand where batches.qty_on_hand = 0
    returning id`,
   [qaId, realId],
 );
