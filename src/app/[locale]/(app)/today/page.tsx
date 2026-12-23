@@ -4,6 +4,7 @@ import { q, one } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat, Empty, MoneyValue } from "@/components/ui";
+import { ScrollReveal } from "@/components/ScrollReveal";
 import { egp } from "@/lib/money";
 import { Icon } from "@/components/Icon";
 import { Donut, HourColumns, ShareBars, TrendChart } from "@/components/charts";
@@ -185,6 +186,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
 
   return (
     <>
+      <ScrollReveal />
       {/* The hero carries the day's own figures, so the first screen answers "how is today going"
           before a single card is read. The numbers are the same rows the cards below use. */}
       <section className="hero-dash mb-4" data-hero="dashboard">
@@ -242,7 +244,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           </Link>
         ))}
       </nav>
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-4 gap-2 sm:gap-3">
         <Stat
           index={0} icon="reports" tone="ok"
           label={t(safe, "today_sales")}
@@ -266,7 +268,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-3 [&>*]:min-w-0">
-        <section className="card card-pad md:col-span-2">
+        <section data-reveal data-reveal-delay="0" className="card card-pad md:col-span-2">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "sales_by_hour")}</h2>
             {/* The bars and the day's sales are two views of one sum; they are printed side by
@@ -284,7 +286,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             />
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
-        <section className="card card-pad">
+        <section data-reveal data-reveal-delay="60" className="card card-pad">
           <h2 className="h2 mb-3">{t(safe, "by_payment")}</h2>
           <Donut
             totalLabel={t(safe, "today_sales")}
@@ -299,7 +301,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-        <section className="card card-pad">
+        <section data-reveal data-reveal-delay="120" className="card card-pad">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "top_items")}</h2>
             <span className="text-xs text-muted">{t(safe, "share_of_day")}</span>
@@ -313,7 +315,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
 
-        <section className="card card-pad">
+        <section data-reveal data-reveal-delay="180" className="card card-pad">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "last_7_days")}</h2>
             <span className="text-xs text-muted">
@@ -325,7 +327,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-        <section className="card card-pad">
+        <section data-reveal data-reveal-delay="240" className="card card-pad">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "category_share")}</h2>
             <span className="text-xs text-muted">{t(safe, "last_7_days")}</span>
@@ -334,7 +336,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             <Donut totalLabel={t(safe, "week_total")} totalText={egp(categoryRows.reduce((n, r) => n + r.value, 0), safe)} rows={categoryRows} />
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
-        <section className="card card-pad">
+        <section data-reveal data-reveal-delay="300" className="card card-pad">
           <h2 className="h2 mb-3">{t(safe, "stock_health")}</h2>
           <Donut
             totalLabel={t(safe, "nav_products")}
@@ -349,7 +351,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-        <section className="card card-pad">
+        <section data-reveal data-reveal-delay="360" className="card card-pad">
           <h2 className="h2 mb-3">{t(safe, "recent_sales")}</h2>
           {recent.length ? (
             <>
@@ -379,7 +381,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         </section>
 
         <div className="space-y-4">
-          <section className="card card-pad">
+          <section data-reveal data-reveal-delay="420" className="card card-pad">
             <h2 className="h2 mb-2">{t(safe, "near_expiry_list")}</h2>
             {nearExpiry.length ? (
               <ul className="space-y-1.5 text-sm">
@@ -397,7 +399,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             ) : <Empty text={t(safe, "empty_checked")} />}
           </section>
 
-          <section className="card card-pad">
+          <section data-reveal data-reveal-delay="480" className="card card-pad">
             <h2 className="h2 mb-2">{t(safe, "low_stock_list")}</h2>
             {lowStock.length ? (
               <ul className="space-y-1.5 text-sm">

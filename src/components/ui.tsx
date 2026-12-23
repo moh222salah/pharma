@@ -87,17 +87,19 @@ export function Stat({
     tone === "ok" ? "ring-accent/20" : tone === "warn" ? "ring-warn/25" : tone === "bad" ? "ring-danger/25" : "ring-line";
   return (
     <div
-      className={`card card-lift stat stat-${tone} stagger-in ring-1 ${ring} flex h-full flex-col justify-center px-3 py-2.5 sm:card-pad`}
+      className={`card card-lift stat stat-${tone} stagger-in ring-1 ${ring} flex h-full flex-col justify-center px-2 py-2 sm:card-pad`}
       style={index === undefined ? undefined : ({ "--i": index } as React.CSSProperties)}
     >
-      {icon ? <span className={`stat-icon hue-${icon}`} aria-hidden><Icon name={icon} className="h-5 w-5" /></span> : null}
-      <div className="text-xs font-medium text-muted">{label}</div>
+      {icon ? <span className={`stat-icon hue-${icon} max-sm:!mb-1 max-sm:!h-6 max-sm:!w-6`} aria-hidden><Icon name={icon} className="h-5 w-5 max-sm:h-3.5 max-sm:w-3.5" /></span> : null}
+      <div className="text-[10px] font-medium leading-tight text-muted sm:text-xs">{label}</div>
       {/* The value has to fit the card at 360 with a large amount, so the phone step is small
           and the text is allowed to shrink rather than run past the edge. */}
-      <div className="mt-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[15px] font-semibold tabular-nums leading-tight tracking-tight sm:mt-1.5 sm:text-2xl">
+      {/* Four across on a phone leaves ~80px a card, so the value stacks: the figure on one line,
+          its currency beneath it. A money figure is never cut and never loses its unit. */}
+      <div className="mt-1 min-w-0 text-[12px] font-semibold tabular-nums leading-tight tracking-tight sm:mt-1.5 sm:text-2xl max-sm:[&>span]:flex-col max-sm:[&>span]:items-start max-sm:[&>span]:gap-0">
         {typeof value === "number" ? <CountUp value={value} locale="ar" /> : value}
       </div>
-      {hint ? <div className="mt-1 text-xs text-muted">{hint}</div> : null}
+      {hint ? <div className="mt-1 hidden text-xs text-muted sm:block">{hint}</div> : null}
     </div>
   );
 }

@@ -564,3 +564,12 @@
 .receipt-paper { background: #fcfcfa; color: #16202b; }
 .receipt-paper .text-muted, .receipt-paper .opacity-70 { color: #4a5560; opacity: 1; }
 .receipt-paper .receipt { color: #16202b; }
+
+/* Sections arrive once, as they reach the fold. The hidden state exists only while the script
+   that observes them is running, so nothing is ever hidden from a reader without JavaScript. */
+.reveal-ready [data-reveal] { opacity: 0; transform: translateY(16px); }
+[data-reveal] { transition: opacity .55s var(--ease-out), transform .55s var(--ease-out); }
+[data-reveal].reveal-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal-ready [data-reveal] { opacity: 1; transform: none; transition: none; }
+}

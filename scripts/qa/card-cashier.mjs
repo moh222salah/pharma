@@ -1,0 +1,24 @@
+import { chromium, devices } from "playwright";
+const BASE="https://pharma-phi-three.vercel.app"; const PASS=process.env.CASH_PASS;
+const b=await chromium.launch();
+const ctx=await b.newContext({...devices["iPhone 13"],viewport:{width:390,height:844},deviceScaleFactor:2});
+await ctx.addInitScript(()=>localStorage.setItem("pharma-theme","light"));
+const page=await ctx.newPage();
+await page.goto(`${BASE}/ar/login`,{waitUntil:"domcontentloaded"});
+await page.getByLabel("البريد الإلكتروني").fill("p0.cashier@pharma.local");
+await page.getByLabel("كلمة المرور").fill(PASS);
+await page.getByRole("button",{name:"تسجيل الدخول"}).click();
+await page.waitForURL(/\/ar\/(today|pos|shifts)/,{timeout:45000});
+await page.goto(`${BASE}/ar/pos`,{waitUntil:"networkidle"});
+await page.getByTestId("pos-tab-all").click();
+await page.waitForTimeout(1200);
+const info=await page.evaluate(()=>{
+  const cards=[...document.querySelectorAll('[data-testid^="pos-product-"]')];
+  const prices=cards.map(c=>{const p=[...c.querySelectorAll("span")].find(s=>/ج\.م/.test(s.textContent)&&s.children.length===0);return p?p.textContent.trim():"?";});
+  const cut=cards.filter(c=>{const p=[...c.querySelectorAll("span")].find(s=>/ج\.م/.test(s.textContent)&&s.children.length===0);return p&&p.scrollWidth>p.clientWidth+1;}).length;
+  return {n:cards.length, sample:prices.slice(0,4), cut, expiry:/قريب الانتهاء/.test(document.body.innerText)};
+});
+console.log(JSON.stringify(info));
+const card=page.locator('[data-testid^="pos-product-"]').nth(2);
+await card.screenshot({path:"/downloads/shots/live-card-390.png"});
+await b.close();

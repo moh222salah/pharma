@@ -45,6 +45,16 @@ export default async function LocaleLayout({
   const safe: Locale = isLocale(locale) ? locale : "ar";
   return (
     <html lang={safe} dir={dir(safe)} className={`${arabic.variable} ${latin.variable}`}>
+      <head>
+        {/* The saved theme is set before paint, on every route. Without this the receipt page,
+            which has no theme control of its own, came up light inside a dark app. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var t=localStorage.getItem('pharma-theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');}catch(e){}",
+          }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   );
