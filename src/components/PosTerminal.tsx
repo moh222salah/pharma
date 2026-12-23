@@ -492,7 +492,6 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     {/* The price owns its line. Beside the add button at six-up it was cut to
                         «…68.00 ج.م.», and a money figure that is partly missing is worse than none. */}
                     <span className="w-full whitespace-nowrap border-t border-line pt-1.5 text-[13px] font-bold tabular-nums leading-tight tracking-tight text-accent">{egp(p.price, locale)}</span>
-                    {near && left > 0 ? <span className="sr-only">{key("expiry_near")}</span> : null}
                   </span>
                 </button>
               );
@@ -723,7 +722,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               <h3 className="h2">{key("sale_saved")}</h3>
               <button className="text-sm text-muted" onClick={() => setLastSale(null)} aria-label="close" data-testid="receipt-close">✕</button>
             </div>
-            <div className="rounded-xl border border-dashed border-black/15 bg-[#fcfcfa] p-3">
+            <div className="receipt-paper rounded-xl border border-dashed border-black/15 p-3">
               <ReceiptBody sale={lastSale} header={catalog.receipt.header_ar} footer={catalog.receipt.footer_ar}
                            branchName={catalog.branch_name_ar} cashier={cashierName} />
             </div>

@@ -557,3 +557,10 @@
 .group:active .pos-add { transform: scale(1.3); }
 @keyframes pos-bounce { 40% { transform: translateY(-6px) scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { .trend-line, .trend-area, .donut { animation: none; } .pos-art::after { display: none; } }
+
+/* The receipt is paper: on a dark screen it stays paper. Its ink is fixed, not themed, so a
+   night-mode till reads the same receipt a customer is handed, and print output is untouched
+   because printing builds its own document. */
+.receipt-paper { background: #fcfcfa; color: #16202b; }
+.receipt-paper .text-muted, .receipt-paper .opacity-70 { color: #4a5560; opacity: 1; }
+.receipt-paper .receipt { color: #16202b; }

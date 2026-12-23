@@ -38,7 +38,7 @@ export default async function ReceiptPage({
         <Link href={`/${safe}/sales`} className="text-sm text-muted">← {t(safe, "nav_sales")}</Link>
         <PrintButton label={t(safe, "print_receipt")} />
       </div>
-      <div className="receipt rounded-xl border border-dashed border-black/15 bg-surface p-4">
+      <div className="receipt receipt-paper rounded-xl border border-dashed border-black/15 p-4">
         <div className="text-center">
           <div className="text-sm font-bold">{sale.branch_ar}</div>
           <div className="text-[11px]">{sale.address ?? ""} {sale.phone ?? ""}</div>
