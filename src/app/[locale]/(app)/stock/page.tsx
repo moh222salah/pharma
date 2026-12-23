@@ -13,8 +13,16 @@ import { ReceiveForm } from "@/components/ReceiveForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function StockPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function StockPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ q?: string }>;
+}) {
   const { locale } = await params;
+  const { q: focus } = await searchParams;
+  const focusName = (focus ?? "").trim().slice(0, 80) || null;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "products.read");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
@@ -36,8 +44,9 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
             p.name_ar, p.sku, br.name_ar as branch_ar, (b.expiry_date - (now() at time zone 'Africa/Cairo')::date) as days_left
        from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id and ($1::uuid is not null or not br.is_test)
       where p.active and ($1::uuid is null or b.branch_id = $1::uuid)
+        and ($2::text is null or p.name_ar ilike '%' || $2 || '%')
       order by b.expiry_date asc limit 300`,
-    [branchId],
+    [branchId, focusName],
   );
   const products = await q<{ id: string; name_ar: string }>(`select id, name_ar from products where active order by name_ar`);
   const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active and not is_test order by code`);
@@ -53,6 +62,15 @@ export default async function StockPage({ params }: { params: Promise<{ locale: 
           </div>
         }
       />
+      {/* Arriving from a name on the home screen, the list says why it is short and how to get
+          the whole shelf back. A filtered table with no explanation reads as missing data. */}
+      {focusName ? (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm">
+          <span className="text-muted">{t(safe, "filtered_to")}</span>
+          <span className="font-semibold">{focusName}</span>
+          <Link href={`/${safe}/stock`} className="btn-ghost btn-sm ms-auto">{t(safe, "show_all")}</Link>
+        </div>
+      ) : null}
       {(() => {
         const money = can(user.role, "reports.branch");
         const biggest = Math.max(1, ...totals.map((b) => (money ? Number(b.stock_value) : Number(b.units))));

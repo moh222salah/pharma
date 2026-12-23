@@ -307,6 +307,8 @@ const ar = {
   min_stock: "الحد الأدنى",
   // stock
   stock_title: "المخزون والتشغيلات",
+  filtered_to: "مقصور على",
+  show_all: "اعرض كل الأصناف",
   receive_stock: "استلام مخزون",
   batch_no: "رقم التشغيلة",
   expiry_date: "تاريخ الانتهاء",
@@ -701,6 +703,8 @@ const en: typeof ar = {
   inactive: "Inactive",
   min_stock: "Minimum",
   stock_title: "Stock and batches",
+  filtered_to: "Filtered to",
+  show_all: "Show the whole shelf",
   receive_stock: "Receive stock",
   batch_no: "Batch no.",
   expiry_date: "Expiry date",

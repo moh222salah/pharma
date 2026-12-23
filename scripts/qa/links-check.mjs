@@ -1,0 +1,30 @@
+import { chromium, devices } from "playwright";
+const BASE="http://127.0.0.1:3100"; const PASS=process.env.P0_OWNER_PASS;
+const b=await chromium.launch();
+const ctx=await b.newContext({...devices["iPhone 13"],viewport:{width:390,height:844},deviceScaleFactor:2});
+await ctx.addInitScript(()=>localStorage.setItem("pharma-theme","light"));
+const page=await ctx.newPage();
+const errs=[]; page.on("console",m=>{if(m.type()==="error")errs.push(m.text());});
+await page.goto(`${BASE}/ar/login`,{waitUntil:"domcontentloaded"});
+await page.getByLabel("البريد الإلكتروني").fill("p0.owner@pharma.local");
+await page.getByLabel("كلمة المرور").fill(PASS);
+await page.getByRole("button",{name:"تسجيل الدخول"}).click();
+await page.waitForURL(/\/ar\/(today|pos|shifts)/,{timeout:30000});
+await page.waitForTimeout(800);
+const low=page.locator('a[href*="/stock?q="]').first();
+const n=await page.locator('a[href*="/stock?q="]').count();
+console.log("item links on home:", n);
+if(n){
+  const href=await low.getAttribute("href");
+  const box=await low.boundingBox();
+  console.log("first link:", href, "height:", box && Math.round(box.height));
+  await low.scrollIntoViewIfNeeded();
+  await low.click();
+  await page.waitForURL(/\/stock\?q=/, { timeout: 15000 }).catch(()=>console.log("no navigation"));
+  await page.waitForTimeout(900);
+  const m=await page.evaluate(()=>({url:location.pathname+location.search, rows:document.querySelectorAll("table tbody tr").length, ovf:document.documentElement.scrollWidth-document.documentElement.clientWidth}));
+  console.log("after click:", JSON.stringify(m));
+  await page.screenshot({path:"/downloads/shots/stock-filtered-390.png"});
+}
+console.log("errors:", errs.length);
+await b.close();

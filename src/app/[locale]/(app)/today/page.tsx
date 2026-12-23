@@ -388,11 +388,16 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 {nearExpiry.map((r: any, i: number) => (
                   /* On a phone the date and the quantity get their own line: squeezed onto one
                      line with the name they wrap and the row reads as broken. */
-                  <li key={i} className="flex flex-col gap-0.5 py-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                  <li key={i}>
+                  {/* The row opens the shelf on that item: a list of names that does nothing when
+                      it is tapped is a dead end, and this is the screen where the pharmacist acts. */}
+                  <Link href={`/${safe}/stock?q=${encodeURIComponent(r.name_ar)}`}
+                        className="press-soft flex flex-col gap-0.5 py-1.5 transition-colors hover:text-accent sm:min-h-[44px] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                     <span className="min-w-0 truncate">{r.name_ar} <span className="text-xs text-muted">· {r.batch_no}</span></span>
                     <span className={`shrink-0 whitespace-nowrap text-xs tabular-nums ${Number(r.days_left) < 30 ? "text-danger" : "text-warn"}`}>
                       <span dir="ltr" className="tabular-nums">{fmtDate(r.expiry_date)} · {r.qty_on_hand}</span>
                     </span>
+                  </Link>
                   </li>
                 ))}
               </ul>
@@ -404,9 +409,12 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             {lowStock.length ? (
               <ul className="space-y-1.5 text-sm">
                 {lowStock.map((r: any, i: number) => (
-                  <li key={i} className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 truncate">{r.name_ar}</span>
-                    <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-danger" dir="ltr">{r.stock} / {r.min_stock}</span>
+                  <li key={i}>
+                    <Link href={`/${safe}/stock?q=${encodeURIComponent(r.name_ar)}`}
+                          className="press-soft flex min-h-[44px] items-center justify-between gap-3 py-1.5 transition-colors hover:text-accent">
+                      <span className="min-w-0 truncate">{r.name_ar}</span>
+                      <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-danger" dir="ltr">{r.stock} / {r.min_stock}</span>
+                    </Link>
                   </li>
                 ))}
               </ul>
