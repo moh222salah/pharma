@@ -468,27 +468,30 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                       two across or six. The icon sits above the title because a six-up card is
                       ~110px wide and a title beside an icon would be cut to four letters. */}
                   <span className="pos-art"><FormArt names={[p.name_en, p.name_ar]} /></span>
+                  {/* One name, not two: a second line in the other language was cut to «Amoxicillin
+                      500m...» on every six-up card, and a clipped name is the thing he rejected. */}
                   <span className="mt-2 block min-h-[52px] w-full min-w-0 md:min-h-[68px]">
                   <span className="line-clamp-2 min-w-0 text-[12.5px] font-semibold leading-[1.3] md:line-clamp-3">{locale === "ar" ? p.name_ar : p.name_en}</span>
-                  <span className="mt-0.5 block w-full truncate text-[10.5px] text-muted" dir={locale === "ar" ? "ltr" : "rtl"}>{locale === "ar" ? p.name_en : p.name_ar}</span>
                   </span>
                   <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-1.5 pt-2">
-                    <span data-testid={`pos-stock-${p.sku}`} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-medium tabular-nums ${
-                      left <= 0 ? "bg-danger/10 text-danger" : near ? "bg-warn/10 text-warn" : "bg-success/10 text-success"
-                    }`}>
-                      {near && left > 0 ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn" /> : null}
-                      {left <= 0
-                        ? (p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock"))
-                        : `${left} ${key("stock_left")}`}
-                    </span>
-                    <span className="flex w-full items-center justify-between gap-1 border-t border-line pt-1.5">
-                      <span className="min-w-0 truncate whitespace-nowrap text-[13.5px] font-bold tabular-nums leading-tight tracking-tight text-accent">{egp(p.price, locale)}</span>
+                    <span className="flex w-full min-w-0 items-center justify-between gap-1">
+                      <span data-testid={`pos-stock-${p.sku}`} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-medium tabular-nums ${
+                        left <= 0 ? "bg-danger/10 text-danger" : near ? "bg-warn/10 text-warn" : "bg-success/10 text-success"
+                      }`}>
+                        {near && left > 0 ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn" /> : null}
+                        {left <= 0
+                          ? (p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock"))
+                          : `${left} ${key("stock_left")}`}
+                      </span>
                       {left > 0 ? (
                         <span className="pos-add" aria-hidden>
                           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
                         </span>
                       ) : null}
                     </span>
+                    {/* The price owns its line. Beside the add button at six-up it was cut to
+                        «…68.00 ج.م.», and a money figure that is partly missing is worse than none. */}
+                    <span className="w-full whitespace-nowrap border-t border-line pt-1.5 text-[13px] font-bold tabular-nums leading-tight tracking-tight text-accent">{egp(p.price, locale)}</span>
                     {near && left > 0 ? <span className="sr-only">{key("expiry_near")}</span> : null}
                   </span>
                 </button>

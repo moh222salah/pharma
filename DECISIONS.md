@@ -118,3 +118,15 @@ The conflict was one block in `src/components/Shell.tsx`: his `<TableCards />` m
 against the `CommandSearch` line this pass removed. Resolution per the standing order:
 his `<TableCards />` is kept and runs, and the old command palette stays removed because
 the header's instant search replaces it. Nothing of his was reverted.
+
+## The six-up card after Claude's till-card commit (7c7136e)
+
+Claude's commit gave every product card a second name line in the other language and a big add
+button beside the price. At six across the card is 116px, and both were cut: the second line read
+«Amoxicillin 500m...» and the price read «…68.00 ج.م.». A money figure with its first characters
+missing is a defect the owner would find before any other, and a clipped name is the exact thing he
+rejected on this screen. Resolution, built on top of his commit rather than over it: the second name
+line is removed (the locale switch already shows the other language), the add button moves up to the
+count row, and the price gets its own line with no truncation. His taller card, his add button, his
+green/amber count states and his artwork all stay. Measured after: 0 clipped names and 0 clipped
+prices across all 29 cards at 1440, 1024, 768 and 390.
