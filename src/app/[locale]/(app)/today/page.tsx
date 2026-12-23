@@ -6,7 +6,7 @@ import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat, Empty, MoneyValue } from "@/components/ui";
 import { egp } from "@/lib/money";
 import { Icon } from "@/components/Icon";
-import { HourColumns, ShareBars, WeekColumns } from "@/components/charts";
+import { Donut, HourColumns, ShareBars, TrendChart } from "@/components/charts";
 
 export const dynamic = "force-dynamic";
 
@@ -147,6 +147,35 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     };
   });
 
+  const categories = await q<{ name: string | null; total: string }>(
+    `select p.category as name, sum(sl.line_total)::text as total
+       from sale_lines sl join sales s on s.id = sl.sale_id join products p on p.id = sl.product_id
+      where (s.created_at at time zone 'Africa/Cairo')::date >= (now() at time zone 'Africa/Cairo')::date - 6
+        and s.status <> 'void'
+        and ($1::uuid is null or s.branch_id = $1::uuid)
+        and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
+      group by p.category order by sum(sl.line_total) desc`,
+    [branchId],
+  );
+  const restTotal = categories.slice(5).reduce((n, c) => n + Number(c.total), 0);
+  const categoryRows = categories.slice(0, 5).map((c) => ({
+    label: c.name || t(safe, "other_category"), value: Number(c.total), text: egp(c.total, safe),
+  }));
+  if (restTotal > 0) categoryRows.push({ label: t(safe, "other_category"), value: restTotal, text: egp(restTotal, safe) });
+
+  const health = await one<{ good: number; low: number; out: number }>(
+    `select count(*) filter (where stock > min_stock)::int as good,
+            count(*) filter (where stock > 0 and stock <= min_stock)::int as low,
+            count(*) filter (where stock <= 0)::int as out
+       from (select p.id, p.min_stock,
+                    coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= (now() at time zone 'Africa/Cairo')::date
+                      and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)), 0) as stock
+               from products p left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
+              where p.active group by p.id) x`,
+    [branchId],
+  );
+  const healthTotal = (health?.good ?? 0) + (health?.low ?? 0) + (health?.out ?? 0);
+
   const quick = ([
     ["pos", "nav_pos"],
     ["stock", "nav_stock"],
@@ -236,8 +265,8 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         <Stat index={3} icon="pos" label={t(safe, "today_card")} value={<MoneyValue amount={totals?.card ?? 0} locale={safe} />} />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
-        <section className="card card-pad lg:col-span-2">
+      <div className="mt-4 grid gap-4 md:grid-cols-3 [&>*]:min-w-0">
+        <section className="card card-pad md:col-span-2">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "sales_by_hour")}</h2>
             {/* The bars and the day's sales are two views of one sum; they are printed side by
@@ -257,7 +286,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         </section>
         <section className="card card-pad">
           <h2 className="h2 mb-3">{t(safe, "by_payment")}</h2>
-          <ShareBars
+          <Donut
+            totalLabel={t(safe, "today_sales")}
+            totalText={egp(todayTotal, safe)}
             rows={[
               { label: t(safe, "today_cash"), value: Number(totals?.cash ?? 0), text: egp(totals?.cash ?? 0, safe) },
               { label: t(safe, "today_card"), value: Number(totals?.card ?? 0), text: egp(totals?.card ?? 0, safe) },
@@ -267,7 +298,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         </section>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+      <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <section className="card card-pad">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "top_items")}</h2>
@@ -289,16 +320,40 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               {t(safe, "week_total")} · <span className="tabular-nums">{egp(weekRows.reduce((n, r) => n + r.value, 0), safe)}</span>
             </span>
           </div>
-          <WeekColumns rows={weekRows} />
+          <TrendChart rows={weekRows.map((r) => ({ ...r, amountText: egp(r.value, safe) }))} />
         </section>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+      <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
+        <section className="card card-pad">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="h2">{t(safe, "category_share")}</h2>
+            <span className="text-xs text-muted">{t(safe, "last_7_days")}</span>
+          </div>
+          {categoryRows.length ? (
+            <Donut totalLabel={t(safe, "week_total")} totalText={egp(categoryRows.reduce((n, r) => n + r.value, 0), safe)} rows={categoryRows} />
+          ) : <Empty text={t(safe, "empty_checked")} />}
+        </section>
+        <section className="card card-pad">
+          <h2 className="h2 mb-3">{t(safe, "stock_health")}</h2>
+          <Donut
+            totalLabel={t(safe, "nav_products")}
+            totalText={String(healthTotal)}
+            rows={[
+              { label: t(safe, "health_good"), value: health?.good ?? 0, text: String(health?.good ?? 0), color: 1 },
+              { label: t(safe, "health_low"), value: health?.low ?? 0, text: String(health?.low ?? 0), color: 2 },
+              { label: t(safe, "health_out"), value: health?.out ?? 0, text: String(health?.out ?? 0), color: 3 },
+            ]}
+          />
+        </section>
+      </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <section className="card card-pad">
           <h2 className="h2 mb-3">{t(safe, "recent_sales")}</h2>
           {recent.length ? (
             <>
-            <ul className="divide-y divide-line sm:hidden">
+            <ul className="divide-y divide-line">
               {recent.map((s: any) => (
                 <li key={s.id}>
                   {/* The whole row is the target: a serial number on its own is a 34×16 box,
@@ -319,27 +374,6 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 </li>
               ))}
             </ul>
-            <div className="hidden overflow-x-auto sm:block">
-            <table className="table w-full">
-              <tbody>
-                {recent.map((s: any) => (
-                  <tr key={s.id}>
-                    <td className="w-12 text-xs">
-                      <Link className="font-mono text-accent" href={`/${safe}/receipt/${s.id}`} dir="ltr">
-                        #{s.serial_no ?? "—"}
-                      </Link>
-                    </td>
-                    <td className="whitespace-nowrap tabular-nums text-xs text-muted" dir="ltr">{fmtTime(s.created_at)}</td>
-                    <td className="max-w-[140px] truncate text-muted">{s.branch_ar}</td>
-                    <td className="text-end tabular-nums">{egp(s.total, safe)}</td>
-                    <td className="w-8 text-end">
-                      {s.created_offline ? <span className="badge-warn whitespace-nowrap text-[10px]">{t(safe, "offline_sale")}</span> : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            </div>
             </>
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>

@@ -543,3 +543,17 @@
 .pos-add { display: grid; flex: none; place-items: center; height: 1.9rem; width: 1.9rem; border-radius: 999px;
   background: rgb(var(--accent)); color: rgb(var(--accent-ink)); box-shadow: 0 8px 16px -8px rgb(var(--accent)); transition: transform .2s ease; }
 .group:hover .pos-add { transform: scale(1.12) rotate(90deg); }
+
+/* Charts draw themselves in, and the till answers every tap. */
+.trend-line, .trend-area { animation: trend-draw 1.1s ease-out both; }
+.donut { animation: donut-in .7s cubic-bezier(.22,.61,.36,1) both; }
+@keyframes trend-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes donut-in { from { opacity: 0; transform: rotate(-220deg) scale(.8); } }
+.pos-art { position: relative; overflow: hidden; }
+.pos-art::after { content: ""; position: absolute; inset-block: 0; width: 40%; left: -60%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent); transition: left .55s ease; }
+.group:hover .pos-art::after { left: 130%; }
+.group:active .pos-art svg { animation: pos-bounce .35s ease; }
+.group:active .pos-add { transform: scale(1.3); }
+@keyframes pos-bounce { 40% { transform: translateY(-6px) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .trend-line, .trend-area, .donut { animation: none; } .pos-art::after { display: none; } }

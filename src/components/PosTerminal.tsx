@@ -708,7 +708,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </span>
             <span>{cart.length ? key("cart") : key("cart_empty")}</span>
           </span>
-          <span className="tabular-nums" data-testid="pos-bar-total">{egp(totals.total, locale)}</span>
+          <span key={totals.total} className="animate-pop-in text-base font-bold tabular-nums" data-testid="pos-bar-total">{egp(totals.total, locale)}</span>
         </button>
       </div>
 
