@@ -38,8 +38,8 @@ const NAV: NavItem[] = [
 ];
 
 const GROUPS: (keyof Dict)[] = ["nav_group_sell", "nav_group_stock", "nav_group_admin"];
-/** The four screens a phone needs under the thumb. */
-const DOCK = ["today", "stock", "sales", "shifts"];
+/** The five screens a phone needs under the thumb, in reading order: from the right in Arabic, the left in English. */
+const DOCK = ["today", "pos", "sales", "stock", "shifts"];
 
 export function Shell({
   locale,
@@ -233,20 +233,16 @@ export function Shell({
         <main className={`flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
         {showDock ? (
           <div className="dock no-print md:hidden">
-            {items.filter((i) => DOCK.includes(i.href)).map((item) => {
+            {DOCK.flatMap((key) => items.filter((i) => i.href === key)).map((item) => {
               const href = `/${locale}/${item.href}`;
               return (
                 <Link key={item.href} href={href} onClick={() => setOpen(false)}
-                      className={`dock-item ${pathname.startsWith(href) ? "dock-active" : ""}`}>
+                      className={`dock-item ${item.href === "pos" ? "dock-pos" : pathname.startsWith(href) ? "dock-active" : ""}`}>
                   <Icon name={item.icon} className="h-5 w-5" />
                   <span>{t(locale, item.key)}</span>
                 </Link>
               );
             })}
-            <Link href={`/${locale}/pos`} className="dock-item dock-pos">
-              <Icon name="pos" className="h-5 w-5" />
-              <span>{t(locale, "nav_pos")}</span>
-            </Link>
           </div>
         ) : null}
         <TableCards />
