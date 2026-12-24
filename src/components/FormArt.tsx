@@ -8,6 +8,8 @@ const FORMS: [RegExp, Form][] = [
   [/شراب|محلول|غرغرة|مطهر|غسول|syrup|solution|gargle|antiseptic|lotion|shampoo/i, "bottle"],
   [/كبسول|capsule/i, "capsule"],
   [/أقراص|قرص|tablet/i, "tablet"],
+  [/لبوس|تحاميل|suppos/i, "box"],
+  [/فيال|vial|أكياس|اكياس|sachet|packet/i, "box"],
   [/كمام|شاش|بلاستر|قطن|mask|gauze|plaster|cotton|bandage|جهاز|monitor|thermo/i, "care"],
 ];
 
@@ -30,6 +32,20 @@ const ART: Record<Form, React.ReactNode> = {
 export function formOf(...names: (string | null | undefined)[]): Form {
   const text = names.filter(Boolean).join(" ");
   return FORMS.find(([re]) => re.test(text))?.[1] ?? "box";
+}
+
+/** The cover word on a tile: the dosage form when the name says one, the category when it does
+    not, and never a generic «صنف» repeated down the shelf. */
+export function coverWord(names: (string | null | undefined)[], category: string | null | undefined, form: string | null | undefined) {
+  const text = names.filter(Boolean).join(" ");
+  const hit = FORMS.find(([re]) => re.test(text))?.[1];
+  if (hit && hit !== "box") return { key: hit, label: null as string | null };
+  if (form && form !== "مستحضر" && form !== "صنف") return { key: "box", label: form };
+  const c = (category ?? "").trim();
+  if (c && c !== "عام") return { key: "box", label: c.replace(/^ادوية\s*/, "") };
+  // Nothing about the item names a form and the category is the catch-all: say what the record
+  // says (مستحضر) rather than printing «صنف» on a tile, which reads as missing data.
+  return { key: hit ?? "box", label: "مستحضر" };
 }
 
 export function formHue(...names: (string | null | undefined)[]) {

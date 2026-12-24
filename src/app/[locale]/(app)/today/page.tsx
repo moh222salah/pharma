@@ -108,26 +108,37 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     [branchId],
   );
 
-  // The same hours of yesterday, not yesterday's whole day: a morning figure compared with a
-  // finished day always looks like a collapse.
-  const yest = await one<{ total: string }>(
-    `select coalesce(sum(s.total),0)::text as total
+  // Yesterday is compared at the same hours of the day, not as a finished day: a morning figure
+  // against a full day always looks like a collapse. Before the shop's day has begun (the first
+  // hours after midnight) there is no same-hours window worth comparing, so the card names
+  // yesterday's whole day instead of printing a 0.00 that reads as "we sold nothing".
+  const hourNow = Number((await one<{ h: string }>(`select extract(hour from now() at time zone 'Africa/Cairo')::text as h`))?.h ?? 0);
+  const earlyDay = hourNow < 6;
+  const yest = await one<{ total: string; same_hours: string }>(
+    `select coalesce(sum(s.total),0)::text as total,
+            coalesce(sum(case when extract(hour from s.created_at at time zone 'Africa/Cairo')
+                               <= extract(hour from now() at time zone 'Africa/Cairo') then s.total end),0)::text as same_hours
        from sales s
       where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date - 1
-        and extract(hour from s.created_at at time zone 'Africa/Cairo') <= extract(hour from now() at time zone 'Africa/Cairo')
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
     [branchId],
   );
-  const yesterday = Number(yest?.total ?? 0);
+  const yesterday = Number((earlyDay ? yest?.total : yest?.same_hours) ?? 0);
+  const yesterdayLabel = earlyDay ? t(safe, "yesterday_full") : t(safe, "vs_yesterday");
+  const branchName = branchId
+    ? (await one<{ name_ar: string; name_en: string }>(`select name_ar, name_en from branches where id = $1`, [branchId]))
+    : null;
+  const scopeLabel = branchName ? (safe === "ar" ? branchName.name_ar : branchName.name_en) : t(safe, "all_branches");
   const todayTotal = Number(totals?.total ?? 0);
   const todayCount = Number(totals?.count ?? 0);
   const delta = yesterday > 0 ? Math.round(((todayTotal - yesterday) / yesterday) * 100) : null;
-  // A percentage against a tiny baseline is unreadable as growth: 100 EGP yesterday and 5,000 today
-  // prints as +4900%. Below a baseline of 1,000 the absolute difference is the honest comparison.
+  // A percentage against a tiny baseline is unreadable as growth: 100 EGP yesterday and 5,000
+  // today prints as +4900%. Below a baseline of 1,000 the absolute figure is the honest comparison.
   const showPercent = yesterday >= 1000 && delta !== null && Math.abs(delta) < 1000;
   const comparison = showPercent ? `${delta! > 0 ? "+" : ""}${delta}%` : egp(yesterday, safe);
+  const compareLabel = `${yesterdayLabel} · ${scopeLabel}`;
   const basket = todayCount > 0 ? todayTotal / todayCount : 0;
 
   const topItems = await q<{ name: string; qty: number; rev: string }>(
@@ -303,7 +314,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               <div className="hero-dash-fig-value" dir="ltr">{egp(todayTotal, safe)}</div>
             </div>
             <div className="hero-dash-fig">
-              <div className="hero-dash-fig-label">{t(safe, "vs_yesterday_short")}</div>
+              <div className="hero-dash-fig-label">{compareLabel}</div>
               <div className="hero-dash-fig-value" dir="ltr">
                 {comparison}
               </div>
@@ -319,7 +330,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             <div className="hero-dash-fig-label">{t(safe, "today_sales")}</div>
             <div className="hero-dash-fig-value" dir="ltr">{egp(todayTotal, safe)}</div>
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
-              <span className="hero-dash-fig-label">{t(safe, "vs_yesterday_short")}</span>
+              <span className="hero-dash-fig-label">{compareLabel}</span>
               <span className="font-semibold tabular-nums" dir="ltr">{comparison}</span>
               <span aria-hidden className="mx-1 h-3 w-px bg-white/25" />
               <span className="hero-dash-fig-label">{t(safe, "invoices_plural")}</span>

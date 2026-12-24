@@ -1,29 +1,50 @@
-import { chromium } from "@playwright/test";
-const b=await chromium.launch();
-for (const theme of ["day","night"]){
-  for (const w of [1440,390]){ const ctx=await b.newContext({viewport:{width:w,height:w===390?844:900},deviceScaleFactor:w===390?2:1.5});
-  await ctx.addInitScript(t=>{try{localStorage.setItem("pharma-theme",t)}catch{}}, theme==="night"?"dark":"light");
-  const p=await ctx.newPage(); const errs=[];
-  p.on("console",m=>{if(m.type()==="error")errs.push(m.text().slice(0,80))});
-  await p.goto("http://localhost:3100/ar/login");
-  await p.getByLabel("البريد الإلكتروني").fill("p0.owner@pharma.local");
-  await p.getByLabel("كلمة المرور").fill(process.env.P0_OWNER_PASS);
+import { chromium } from "playwright";
+const B="http://localhost:3100"; const out={};
+const br=await chromium.launch();
+async function login(ctx){
+  const p=await ctx.newPage();
+  await p.goto(B+"/ar/login");
+  await p.getByLabel("البريد الإلكتروني").fill("p0.cashier@pharma.local");
+  await p.getByLabel("كلمة المرور").fill(process.env.P0_CASHIER_PASS);
   await p.getByRole("button",{name:"تسجيل الدخول"}).click();
-  await p.waitForURL(/\/ar\/today/); await p.waitForTimeout(1600);
-  await p.screenshot({path:`/downloads/shots/hero-${theme}-${w}.png`});
-  const d=await p.evaluate(()=>{
-    const lum=c=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2])};
-    const ratio=(a,b)=>{const L1=lum(a),L2=lum(b);return +(((Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05)).toFixed(2))};
-    const parse=s=>s.match(/\d+/g).slice(0,3).map(Number);
-    const hero=document.querySelector('[data-hero="dashboard"]');
-    // the effective background under the hero text: sample the gradient's darkest stop and its top light
-    const pairs=[];
-    hero.querySelectorAll('h1, .hero-dash-sub, .hero-dash-fig-label, .hero-dash-fig-value, .hero-dash-eyebrow, .hero-dash-action').forEach(el=>{
-      const cs=getComputedStyle(el); const fg=parse(cs.color);
-      pairs.push({el:el.className||el.tagName, fg:cs.color, onDark:ratio(fg,[13,24,48]), onLight:ratio(fg,[30,58,138])});
-    });
-    return {pairs, heroText:hero.innerText.replace(/\n/g," | ").slice(0,140)};
-  });
-  console.log(theme, w, JSON.stringify({heroText:d.heroText}), "errors", errs.length);
-}}
-await b.close();
+  await p.waitForURL(u=>!String(u).includes("login"),{timeout:30000});
+  return p;
+}
+const measure=(p)=>p.evaluate(()=>{
+  const hero=document.querySelector("[data-pos-hero]");
+  const rail=document.querySelector(".pos-rail");
+  const chips=document.querySelector(".pos-rail-chips");
+  const cs=[...document.querySelectorAll('[data-testid^="pos-chip-"]')];
+  const cr=chips?chips.getBoundingClientRect():null;
+  const sliced=cs.filter(c=>{const r=c.getBoundingClientRect();return r.left<cr.left-1||r.right>cr.right+1;}).length;
+  const de=document.documentElement;
+  return {
+    heroH: hero?Math.round(hero.getBoundingClientRect().height):null,
+    titleSize: hero?getComputedStyle(hero.querySelector(".pos-hero-title")).fontSize:null,
+    statusOpacity: hero?getComputedStyle(hero.querySelector(".pos-hero-status")).opacity:null,
+    railOverflow: rail?Math.round(rail.scrollWidth-rail.clientWidth):null,
+    chipsScrollable: chips?Math.round(chips.scrollWidth-chips.clientWidth):null,
+    chips: cs.length, slicedChips: sliced,
+    pageOvf: de.scrollWidth-de.clientWidth,
+    stickyPos: hero?getComputedStyle(hero).position:null,
+    sortLabel: document.querySelector('[data-testid="pos-sort"]')?.textContent?.trim(),
+    kbd: !!document.querySelector(".pos-kbd"),
+    tiles: document.querySelectorAll('[data-testid^="pos-product-"]').length,
+  };
+});
+for (const [w,h] of [[393,852],[768,900],[1440,900]]) for (const th of ["dark","light"]) {
+  if (w===768 && th==="light") continue;
+  const ctx=await br.newContext({viewport:{width:w,height:h},locale:"ar-EG"});
+  await ctx.addInitScript(t=>localStorage.setItem("pharma-theme",t),th);
+  const p=await login(ctx);
+  await p.goto(B+"/ar/pos"); await p.waitForSelector('[data-testid^="pos-product-"]',{timeout:30000});
+  await p.waitForTimeout(700);
+  out[`${w}-${th}`]={rest:await measure(p)};
+  if (w!==768) await p.screenshot({path:`/downloads/shots/H-${w}-${th}-rest.png`});
+  await p.evaluate(()=>window.scrollBy(0,420)); await p.waitForTimeout(600);
+  out[`${w}-${th}`].compact=await measure(p);
+  if (w!==768) await p.screenshot({path:`/downloads/shots/H-${w}-${th}-compact.png`});
+  await ctx.close();
+}
+console.log(JSON.stringify(out,null,1));
+await br.close();

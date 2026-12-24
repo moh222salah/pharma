@@ -1,10 +1,25 @@
 "use client";
 
-import { FormArt, formHue, formOf } from "./FormArt";
+import { FormArt, coverWord, formHue, formOf } from "./FormArt";
 import { splitName } from "@/lib/names";
 
 /* A tile with no photograph gets a designed cover, not a grey box with a glyph: the dosage form
    the shelf is organised by, set in the panel's own gradient. It is information, not a placeholder. */
+/** A name cut at the last whole word inside the budget, so no tile shows half a word and an ellipsis. */
+function clampWords(text: string, max: number) {
+  const t = (text ?? "").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.55 ? cut.slice(0, space) : cut).trim()}…`;
+}
+
+type SortKey = "default" | "name" | "price_asc" | "price_desc" | "expiry";
+const SORT_LABEL: Record<SortKey, string> = {
+  default: "sort_default", name: "sort_name", price_asc: "sort_price_asc",
+  price_desc: "sort_price_desc", expiry: "sort_expiry",
+};
+
 const FORM_WORD: Record<string, { ar: string; en: string }> = {
   capsule: { ar: "كبسولات", en: "Capsules" },
   tablet: { ar: "أقراص", en: "Tablets" },
@@ -46,6 +61,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [rx, setRx] = useState({ no: "", doctor: "" });
   const [tab, setTab] = useState<string>("all");
   const [shown, setShown] = useState(60);
+  const [sort, setSort] = useState<SortKey>("default");
+  const [sortOpen, setSortOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const sortLabel = (k: SortKey) => key(SORT_LABEL[k] as Parameters<typeof key>[0]);
   const [cartOpen, setCartOpen] = useState(false);
   const [paid, setPaid] = useState("");
   const [discount, setDiscount] = useState("");
@@ -128,6 +147,25 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   }, [catalog]);
 
   useEffect(() => { setShown(60); }, [tab, query]);
+
+  // The band compacts once the shelf starts to scroll under it, and comes back at the top.
+  useEffect(() => {
+    const onScroll = () => setCompact(window.scrollY > 24);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // A cashier works without a mouse: "/" reaches the search from anywhere, Escape empties it.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      const typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+      if (e.key === "/" && !typing) { e.preventDefault(); searchRef.current?.focus(); }
+      if (e.key === "Escape" && typing) setQuery("");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const filtered = useMemo(() => {
     const all = catalog?.products ?? [];
     const byTab =
@@ -140,6 +178,20 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     // a cashier scanning an item that is not a favourite must still find it.
     return all.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q)));
   }, [catalog, query, tab]);
+
+  /** The order the cashier asked for, applied to whatever the search and the chips left. */
+  const ordered = useMemo(() => {
+    const rows = [...filtered];
+    if (sort === "name") rows.sort((a, b) => (locale === "ar" ? a.name_ar : a.name_en).localeCompare(locale === "ar" ? b.name_ar : b.name_en, "ar"));
+    if (sort === "price_asc") rows.sort((a, b) => a.price - b.price);
+    if (sort === "price_desc") rows.sort((a, b) => b.price - a.price);
+    if (sort === "expiry") rows.sort((a, b) => {
+      const ea = Math.min(...a.batches.map((x) => new Date(x.expiry_date).getTime()), Infinity);
+      const eb = Math.min(...b.batches.map((x) => new Date(x.expiry_date).getTime()), Infinity);
+      return ea - eb;
+    });
+    return rows;
+  }, [filtered, sort, locale]);
 
   const totals = useMemo(() => {
     const subtotal = round2(cart.reduce((s, l) => s + l.qty * l.unit_price, 0));
@@ -220,9 +272,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
      and the phone's keyboard stays down; only a barcode scan or Enter in the search field
      puts the caret back where the next scan lands. */
   function addToCart(product: CatalogProduct, refocusSearch = false) {
-    // No open shift means no sale can be recorded, so the shelf must not put a line in the
-    // cart: a basket that fills and then refuses to charge is a trap at the counter.
-    if (!shift) { setToast(key("open_shift_first")); return; }
+    // A basket is never blocked: the shift is enforced at collection, where the payment step
+    // opens one in a tap. A shelf that refuses to sell is a broken till at the counter.
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter((l) => l.product_id === product.id).reduce((s, l) => s + l.qty, 0);
     if (available - inCart <= 0) { setToast(`${key("out_of_stock")} — ${locale === "ar" ? product.name_ar : product.name_en}`); return; }
@@ -405,62 +456,96 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   return (
     <div className="grid gap-4 pb-24 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px]">
       <section className="min-w-0">
-        <div className="card card-pad min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[240px] flex-1">
+        {/* One hero band, one rail: the search, the favourites toggle, the category chips and the
+            sort control sit on a single 44px baseline, so the shelf starts a fifth of the way down
+            the screen instead of a third. It sticks to the top of the shelf and compacts on scroll
+            without changing its height, so nothing jumps under the cashier's finger. */}
+        <div className="pos-hero card min-w-0" data-pos-hero data-compact={compact ? "1" : undefined}>
+          <div className="pos-hero-head">
+            <h1 className="pos-hero-title">{key("nav_pos")}</h1>
+            <span className="pos-hero-status">
+              {catalog.branch_name_ar}
+              <span aria-hidden> · </span>
+              {shift ? `${key("shift_open")} ${shift.opened_at ? fmtTime(shift.opened_at) : ""}` : key("no_shift")}
+            </span>
+          </div>
+
+          <div className="pos-rail">
+            <div className="pos-rail-search">
               <input
                 ref={searchRef}
                 data-testid="pos-search" aria-label={key("availability_search")}
-                className="input ps-10"
+                className="input ps-10 pe-14"
                 placeholder={key("search_placeholder")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && filtered[0]) addToCart(filtered[0], true); }}
+                onKeyDown={(e) => { if (e.key === "Enter" && filtered[0]) addToCart(filtered[0], true); if (e.key === "Escape") setQuery(""); }}
               />
               <span className="pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-muted">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
               </span>
+              {query ? (
+                <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label={key("clear_cart")}
+                        data-testid="pos-search-clear"
+                        className="absolute inset-y-0 end-1.5 my-auto grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-surface-2">
+                  ✕
+                </button>
+              ) : (
+                <kbd className="pos-kbd" aria-hidden>/</kbd>
+              )}
             </div>
-            {fromCache ? <span className="badge-muted">{key("install_note")}</span> : null}
-          </div>
 
-          {/* One row, whatever the width: two named views and a picker that holds every
-              category. Eleven chips wrapped into four rows pushed the shelf off a phone
-              screen, and two ragged rows read as noise on a laptop. */}
-          <div className="mt-3 flex items-center gap-1.5">
             <button
               role="tab" aria-selected={tab === "fav"} data-testid="pos-tab-fav"
-              onClick={() => setTab("fav")}
-              className={`btn btn-sm shrink-0 border ${tab === "fav" ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
+              onClick={() => setTab(tab === "fav" ? "all" : "fav")}
+              className={`btn btn-sm pos-rail-btn shrink-0 border ${tab === "fav" ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
             >
               <span aria-hidden>★</span>{key("favourites")}
             </button>
-            <button
-              role="tab" aria-selected={tab === "all"} data-testid="pos-tab-all"
-              onClick={() => setTab("all")}
-              className={`btn btn-sm shrink-0 border ${tab === "all" ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
-            >
-              {key("all_items")}
-            </button>
-          </div>
 
-          {/* Categories are chips a thumb can hit, in one row that scrolls sideways: the shop's
-              thirteen categories are a shelf the cashier walks along, not a list behind a control. */}
-          <div className="scroll-x mt-2 flex items-center gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label={key("categories")} data-testid="pos-category-chips">
-            {tabs.map(([c, n]) => (
-              <button
-                key={c} role="tab" aria-selected={tab === c} data-testid={`pos-chip-${c}`}
-                onClick={() => setTab(tab === c ? "all" : c)}
-                className={`btn btn-sm shrink-0 border ${tab === c ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
-              >
-                {c}
-                <span className={`ms-1 tabular-nums ${tab === c ? "opacity-80" : "text-muted"}`}>{n}</span>
+            <span className="pos-rail-sep" aria-hidden />
+
+            <div className="chip-row pos-rail-chips" role="tablist" aria-label={key("categories")} data-testid="pos-category-chips">
+              {tabs.map(([c, n]) => (
+                <button
+                  key={c} role="tab" aria-selected={tab === c} data-testid={`pos-chip-${c}`}
+                  onClick={() => setTab(tab === c ? "all" : c)}
+                  className={`btn btn-sm pos-rail-btn shrink-0 border ${tab === c ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
+                >
+                  {c}
+                  <span className={`ms-1 tabular-nums ${tab === c ? "opacity-80" : "text-muted"}`}>{n}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="relative shrink-0">
+              <button type="button" onClick={() => setSortOpen((v) => !v)} data-testid="pos-sort"
+                      aria-expanded={sortOpen} aria-label={key("sort")}
+                      className="btn btn-sm pos-rail-btn border border-line bg-surface text-ink hover:bg-surface-2">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M6 12h12M9 17h6" /></svg>
+                {sortLabel(sort)}
               </button>
-            ))}
+              {sortOpen ? (
+                <>
+                  <div className="fixed inset-0 z-30" onClick={() => setSortOpen(false)} aria-hidden />
+                  <div className="pop-in absolute end-0 top-11 z-40 w-52 overflow-hidden rounded-2xl border border-line bg-surface shadow-pop" role="menu" data-testid="pos-sort-menu">
+                    {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
+                      <button key={k} role="menuitemradio" aria-checked={sort === k}
+                              onClick={() => { setSort(k); setSortOpen(false); }}
+                              className={`flex w-full items-center justify-between px-3 py-2.5 text-start text-[13px] hover:bg-surface-2 ${sort === k ? "font-semibold text-accent" : "text-ink"}`}>
+                        {sortLabel(k)}
+                        {sort === k ? <span aria-hidden>✓</span> : null}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+            </div>
           </div>
+        </div>
 
           <div key={`${tab}|${query}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
-            {[...filtered.filter((p) => (stock[p.id] ?? 0) > 0), ...filtered.filter((p) => (stock[p.id] ?? 0) <= 0)].slice(0, shown).map((p) => {
+            {[...ordered.filter((p) => (stock[p.id] ?? 0) > 0), ...ordered.filter((p) => (stock[p.id] ?? 0) <= 0)].slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
               const near = p.batches.some((b) => {
@@ -489,11 +574,11 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                       count, price — so each one lands on the same baseline across the row, at
                       two across or six. The icon sits above the title because a six-up card is
                       ~110px wide and a title beside an icon would be cut to four letters. */}
-                  <span className="pos-art" data-form-cover><span className="pos-cover-word">{FORM_WORD[formOf(p.name_en, p.name_ar)][locale === "ar" ? "ar" : "en"]}</span></span>
+                  <span className="pos-art" data-form-cover><span className="pos-cover-word">{(() => { const w = coverWord([p.name_ar, p.name_en], p.category, p.form); return w.label ?? FORM_WORD[w.key][locale === "ar" ? "ar" : "en"]; })()}</span></span>
                   {/* One name, not two: a second line in the other language was cut to «Amoxicillin
                       500m...» on every six-up card, and a clipped name is the thing he rejected. */}
                   <span className="mt-2 block min-h-[52px] w-full min-w-0 md:min-h-[68px]">
-                  <span className="line-clamp-2 min-w-0 text-[12.5px] font-semibold leading-[1.3] md:line-clamp-3">{locale === "ar" ? p.name_ar : p.name_en}</span>
+                  <span className="line-clamp-2 min-w-0 text-[12.5px] font-semibold leading-[1.3] md:line-clamp-3">{clampWords(locale === "ar" ? splitName(p.name_ar).primary : splitName(p.name_en).primary, 46)}</span>
                   </span>
                   <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-1.5 pt-2">
                     <span className="flex w-full min-w-0 items-center justify-between gap-1">
@@ -534,7 +619,6 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               </div>
             ) : null}
           </div>
-        </div>
       </section>
 
       {cartOpen ? <div className="cart-backdrop lg:hidden" onClick={() => setCartOpen(false)} aria-hidden data-testid="pos-cart-backdrop" /> : null}
@@ -708,7 +792,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           </div>
 
           <button className="btn-primary mt-2 hidden h-12 w-full shrink-0 text-base lg:flex" onClick={() => setPayOpen(true)}
-                  disabled={!cart.length || busy || !shift} data-testid="pos-pay-open">
+                  disabled={!cart.length || busy} data-testid="pos-pay-open">
             {key("pay_action")} · {egp(totals.total, locale)}
           </button>
           {!shift ? <p className="mt-1.5 shrink-0 text-center text-[11px] text-warn">{key("open_shift_first")}</p> : null}
@@ -730,6 +814,20 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 </div>
                 <div className="mt-1 text-3xl font-bold tracking-tight tabular-nums" dir="ltr">{egp(totals.total, locale)}</div>
               </div>
+              {!shift ? (
+                /* Collection is where the shift matters, so this is where it is opened: the float
+                   is entered and one tap opens it, with the sale waiting behind it. */
+                <div className="border-b border-line bg-warn/10 px-4 py-3" data-testid="pos-shift-inline">
+                  <div className="text-xs font-semibold">{key("no_shift_warning")}</div>
+                  <div className="mt-2 flex gap-2">
+                    <input className="input" inputMode="decimal" value={openingCash}
+                           onChange={(e) => setOpeningCash(e.target.value)} aria-label={key("opening_cash")} data-testid="pos-opening-cash-inline" />
+                    <button className="btn-primary shrink-0" onClick={openShift} disabled={busy} data-testid="pos-open-shift-inline">
+                      {key("open_shift")}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               <div className="max-h-[60vh] overflow-y-auto p-4">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {(["cash", "card", "wallet", "credit"] as const).map((m) => (

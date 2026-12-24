@@ -717,3 +717,74 @@
 @media (prefers-reduced-motion: reduce) {
   .reveal-ready [data-reveal] { opacity: 1; transform: none; transition: none; }
 }
+
+/* A row of chips that scrolls says so: the last chip is never sliced by the edge, and the fade
+   on the trailing side is the hint that there is more of the shelf to the right. */
+.chip-row {
+  padding-inline-end: 1.5rem;
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 1.5rem);
+  mask-image: linear-gradient(to left, transparent 0, #000 1.5rem);
+}
+[dir="ltr"] .chip-row {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 1.5rem);
+  mask-image: linear-gradient(to right, transparent 0, #000 1.5rem);
+}
+
+/* The cashier hero: one band, one rail. Everything the cashier reaches for sits on a single
+   44px baseline, and the band compacts on scroll without changing its height. */
+.pos-hero {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 20;
+  padding: 0.75rem 0.9rem 0.85rem;
+  background-image: linear-gradient(180deg, rgb(var(--surface-2) / .55), rgb(var(--surface) / 0));
+  box-shadow: 0 1px 0 rgb(var(--line)), 0 10px 24px -18px rgb(var(--ink) / .45);
+  transition: box-shadow .24s var(--ease, cubic-bezier(.2,.7,.2,1));
+}
+.pos-hero::before {
+  content: "";
+  position: absolute; inset-inline: 0; top: 0; height: 3px;
+  background: linear-gradient(90deg, rgb(var(--accent)), rgb(var(--accent) / .34));
+  border-start-start-radius: inherit; border-start-end-radius: inherit;
+}
+.pos-hero[data-compact="1"] { box-shadow: 0 1px 0 rgb(var(--line)), 0 16px 32px -20px rgb(var(--ink) / .55); }
+.pos-hero-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; min-height: 1.6rem; }
+.pos-hero-title {
+  font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2;
+  transition: font-size .24s var(--ease, cubic-bezier(.2,.7,.2,1)), opacity .24s var(--ease, cubic-bezier(.2,.7,.2,1));
+}
+.pos-hero[data-compact="1"] .pos-hero-title { font-size: 1rem; }
+.pos-hero-status {
+  font-size: 11.5px; color: rgb(var(--muted));
+  transition: opacity .2s var(--ease, cubic-bezier(.2,.7,.2,1)), transform .2s var(--ease, cubic-bezier(.2,.7,.2,1));
+  white-space: nowrap;
+}
+.pos-hero[data-compact="1"] .pos-hero-status { opacity: 0; transform: translateY(-4px); }
+.pos-rail { display: flex; align-items: center; gap: .5rem; margin-top: .55rem; min-width: 0; }
+.pos-rail-search { position: relative; flex: 1 1 auto; min-width: 9rem; max-width: 24rem; }
+.pos-rail-btn { min-height: 2.75rem; }
+.pos-rail-sep { width: 1px; align-self: stretch; margin-block: .35rem; background: rgb(var(--line)); flex: 0 0 auto; }
+.pos-rail-chips { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .375rem; overflow-x: auto; scroll-snap-type: x proximity; padding-block: .125rem; }
+.pos-rail-chips > * { scroll-snap-align: start; }
+.pos-kbd {
+  position: absolute; inset-block: 0; inset-inline-end: .5rem; margin: auto 0;
+  display: grid; place-items: center; width: 1.25rem; height: 1.25rem;
+  font-size: 10px; color: rgb(var(--muted));
+  border: 1px solid rgb(var(--line)); border-radius: .375rem;
+}
+@media (max-width: 767px) {
+  .pos-hero { padding: .6rem .7rem .7rem; top: .25rem; }
+  .pos-hero-title { font-size: 1.0625rem; }
+  /* The phone keeps one row that scrolls as a whole: search first at a comfortable width. */
+  .pos-rail { overflow-x: auto; scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(to left, transparent 0, #000 1.25rem); mask-image: linear-gradient(to left, transparent 0, #000 1.25rem); }
+  .pos-rail-search { flex: 0 0 15rem; }
+  .pos-rail-sep { display: none; }
+  .pos-rail-chips { flex: 0 0 auto; overflow: visible; }
+  .chip-row { -webkit-mask-image: none; mask-image: none; }
+}
+.pop-in { animation: pop-in .16s var(--ease, cubic-bezier(.2,.7,.2,1)) both; transform-origin: top right; }
+@keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pos-hero-title, .pos-hero-status, .pos-hero { transition: none; }
+  .pop-in { animation: none; }
+}
