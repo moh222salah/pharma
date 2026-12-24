@@ -1,3 +1,9 @@
+## 1.3.0-alpha.9 — Intelligent checkout and touch mode
+- Added an optional Touch Mode toggle with larger product targets and checkout controls while retaining Workstation as the default.
+- Added a live stock intelligence strip using existing catalog values for low-stock, near-expiry, and expired quantities; product cards now show item-level signals.
+- Displayed the FEFO-selected batch number and expiry date on each cart line when that catalog batch exists; surfaced an explicit unassigned-batch notice otherwise.
+- No customer profiles, loyalty points, or prescription workflows were invented; no database, API, pricing, stock deduction, or sale payload changes.
+
 ## 1.3.0-alpha.8 — Premium cashier workstation
 - Reworked the POS workspace hierarchy with a dedicated cashier command bar, live connectivity and sync visibility, a high-visibility barcode/name/SKU search field, product result count, and clearer catalog cards with SKU/barcode references.
 - Improved checkout scanning ergonomics and cart clarity with a visible line quantity count and a stronger total panel.

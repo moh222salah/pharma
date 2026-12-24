@@ -30,6 +30,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [lastSale, setLastSale] = useState<PendingSale | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [touchMode, setTouchMode] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const applyCatalog = useCallback((data: Catalog) => {
@@ -80,6 +81,17 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     if (!q) return list.slice(0, 24);
     return list.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q))).slice(0, 30);
   }, [catalog, query]);
+
+  const intelligence = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const lowStock = (catalog?.products ?? []).filter((p) => p.stock > 0 && p.stock <= p.min_stock).length;
+    const nearExpiry = (catalog?.products ?? []).filter((p) => p.batches.some((b) =>
+      b.qty_on_hand > 0 && !b.expired && b.expiry_date >= today &&
+      (new Date(b.expiry_date).getTime() - Date.now()) / 86400000 <= catalog!.expiry_warn_days
+    )).length;
+    const expired = (catalog?.products ?? []).filter((p) => p.expired_qty > 0).length;
+    return { lowStock, nearExpiry, expired };
+  }, [catalog]);
 
   const totals = useMemo(() => {
     const subtotal = round2(cart.reduce((s, l) => s + l.qty * l.unit_price, 0));
@@ -255,18 +267,23 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;
 
   return (
-    <div className="pos-workspace">
+    <div className={`pos-workspace${touchMode ? " pos-touch-mode" : ""}`}>
       <div className="pos-commandbar">
         <div className="min-w-0">
           <div className="pos-eyebrow">{locale === "ar" ? "نقطة البيع · PHARMA POS" : "POINT OF SALE · PHARMA POS"}</div>
           <h2 className="pos-title">{locale === "ar" ? "مساحة البيع الذكية" : "Smart checkout workspace"}</h2>
           <p className="pos-subtitle">{locale === "ar" ? "بحث فوري، مراجعة دقيقة، وإتمام أسرع لكل فاتورة." : "Instant product lookup, precise review, and a faster checkout for every sale."}</p>
         </div>
-        <div className="pos-live-status">
-          <span className={online ? "pos-status-dot is-online" : "pos-status-dot is-offline"} />
-          <span>{online ? key("online_badge") : key("offline_badge")}</span>
-          <span className="pos-status-divider" />
-          <span>{pending > 0 ? `${pending} · ${key("pending_badge")}` : key("synced_all")}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={`pos-mode-toggle${touchMode ? " is-active" : ""}`} onClick={() => setTouchMode((value) => !value)} aria-pressed={touchMode}>
+            <span aria-hidden="true">▦</span>{touchMode ? (locale === "ar" ? "وضع اللمس مفعّل" : "Touch mode on") : (locale === "ar" ? "وضع اللمس" : "Touch mode")}
+          </button>
+          <div className="pos-live-status">
+            <span className={online ? "pos-status-dot is-online" : "pos-status-dot is-offline"} />
+            <span>{online ? key("online_badge") : key("offline_badge")}</span>
+            <span className="pos-status-divider" />
+            <span>{pending > 0 ? `${pending} · ${key("pending_badge")}` : key("synced_all")}</span>
+          </div>
         </div>
       </div>
       <div className="pos-layout grid gap-4 xl:grid-cols-[minmax(0,1fr)_410px]">
@@ -295,6 +312,16 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </div>
             {fromCache ? <span className="badge-muted">{key("install_note")}</span> : null}
           </div>
+          {(intelligence.lowStock + intelligence.nearExpiry + intelligence.expired) > 0 ? (
+            <section className="pos-intelligence" aria-label={locale === "ar" ? "تنبيهات المخزون والصلاحية" : "Stock and expiry insights"}>
+              <div className="pos-intelligence-heading"><span className="pos-intelligence-pulse" />{locale === "ar" ? "مساعد المخزون الذكي" : "INTELLIGENT STOCK ASSIST"}</div>
+              <div className="pos-intelligence-items">
+                {intelligence.lowStock > 0 ? <span className="pos-insight is-warning"><b>{intelligence.lowStock}</b>{locale === "ar" ? " أصناف منخفضة المخزون" : " low-stock items"}</span> : null}
+                {intelligence.nearExpiry > 0 ? <span className="pos-insight is-caution"><b>{intelligence.nearExpiry}</b>{locale === "ar" ? " أصناف قريبة الصلاحية" : " near-expiry items"}</span> : null}
+                {intelligence.expired > 0 ? <span className="pos-insight is-danger"><b>{intelligence.expired}</b>{locale === "ar" ? " أصناف بها كميات منتهية" : " items with expired quantity"}</span> : null}
+              </div>
+            </section>
+          ) : null}
 
           <div className="pos-product-grid mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {filtered.map((p) => {
@@ -313,6 +340,11 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 >
                   <span className="pos-product-name line-clamp-2 text-sm font-semibold leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
                   <span className="pos-product-code">{p.sku}{p.barcode ? ` · ${p.barcode}` : ""}</span>
+                  <span className="pos-product-signals">
+                    {p.stock > 0 && p.stock <= p.min_stock ? <span className="pos-mini-signal is-warning">{locale === "ar" ? "مخزون منخفض" : "Low stock"}</span> : null}
+                    {p.expired_qty > 0 ? <span className="pos-mini-signal is-danger">{locale === "ar" ? "منتهي" : "Expired"} · {p.expired_qty}</span> : null}
+                    {near ? <span className="pos-mini-signal is-caution">{locale === "ar" ? "قريب الصلاحية" : "Near expiry"}</span> : null}
+                  </span>
                   <span className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{egp(p.price, locale)}</span>
                     <span className={`whitespace-nowrap text-[11px] tabular-nums ${left <= 0 ? "text-red-600" : near ? "text-amber-600" : "text-ink/40"}`}>
@@ -368,6 +400,12 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   <div className="min-w-0 flex-1">
                     <div className="line-clamp-2 text-sm leading-snug">{locale === "ar" ? l.name_ar : l.name_en}</div>
                     <div className="text-xs tabular-nums text-ink/45">{egp(l.unit_price, locale)} {l.tax_rate ? `· ${l.tax_rate}%` : ""}</div>
+                    {(() => {
+                      const product = catalog.products.find((item) => item.id === l.product_id);
+                      const batch = product?.batches.find((item) => item.id === l.batch_id);
+                      return batch ? <div className="pos-line-batch">{locale === "ar" ? "تشغيلة" : "Batch"}: <b>{batch.batch_no}</b><span>·</span>{locale === "ar" ? "الصلاحية" : "Exp"}: <b>{batch.expiry_date}</b><span className="pos-fefo-tag">FEFO</span></div>
+                        : <div className="pos-line-batch is-unassigned">{locale === "ar" ? "لا توجد تشغيلة متاحة مرتبطة بهذا الصنف" : "No eligible batch linked to this item"}</div>;
+                    })()}
                   </div>
                   <div className="flex items-center gap-1">
                     <button className="btn-ghost btn-sm px-2" onClick={() => changeQty(l.key, -1)} aria-label={locale === "ar" ? "تقليل الكمية" : "Decrease quantity"}>−</button>
