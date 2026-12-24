@@ -1,16 +1,8 @@
-import { chromium } from "@playwright/test";
-const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}});
-await p.goto("http://localhost:3100/ar/login");
-await p.getByLabel("البريد الإلكتروني").fill("p0.owner@pharma.local");
-await p.getByLabel("كلمة المرور").fill(process.env.P0_OWNER_PASS);
-await p.getByRole("button",{name:"تسجيل الدخول"}).click();
-await p.waitForURL(/\/ar\/today/);
-for (const r of ["purchases","customers"]){
-  await p.goto(`http://localhost:3100/ar/${r}`); await p.waitForTimeout(1400);
-  const d=await p.evaluate(()=>({
-    ths:[...document.querySelectorAll("thead th")].map(t=>t.innerText.trim()),
-    stats:[...document.querySelectorAll(".card")].slice(0,4).map(c=>c.innerText.replace(/\n/g," | ")),
-  }));
-  console.log(r, JSON.stringify(d));
-}
-await b.close();
+import pg from "pg"; import fs from "node:fs";
+const db=new pg.Client({connectionString:fs.readFileSync("/tmp/pharma-db-url","utf8").trim(),ssl:{rejectUnauthorized:false}});
+await db.connect();
+const r=await db.query(`select sku,name_ar,name_en from products where sku like 'PH-%' limit 6`);
+const latin=await db.query(`select count(*)::int n from products where sku like 'PH-%' and name_ar !~ '[\\u0600-\\u06FF]'`);
+const same=await db.query(`select count(*)::int n from products where sku like 'PH-%' and name_ar = name_en`);
+console.log(JSON.stringify({sample:r.rows, latinAr:latin.rows[0].n, same:same.rows[0].n}));
+await db.end();

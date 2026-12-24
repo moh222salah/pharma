@@ -14,7 +14,9 @@ export function egp(value: number | string, locale = "ar"): string {
   }).format(safe);
   // The currency is written by hand, without the abbreviation's trailing dot: inside a
   // left-to-right isolate that dot lands at the start of the figure and reads as a stray mark.
-  return `${LRI}${formatted} ${locale === "ar" ? "ج.م" : "EGP"}${PDI}`;
+  // A non-breaking space holds the figure and its currency on one line: a receipt that breaks
+  // "43.75 ج." onto one line and "م" onto the next reads as a mistake at the counter.
+  return `${LRI}${formatted}\u00A0${locale === "ar" ? "ج.م" : "EGP"}${PDI}`;
 }
 
 /** Plain number with Western digits, no currency. */

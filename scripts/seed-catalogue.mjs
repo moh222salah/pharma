@@ -31,7 +31,7 @@ const CATEGORY = [
 ];
 const category = (ar, en, grp) => CATEGORY.find(([re]) => re.test(ar) || re.test(en) || re.test(grp))?.[1] ?? "أدوية";
 
-const branch = (await db.query(`select id from branches where code='BR3'`)).rows[0];
+const branches = (await db.query(`select id, code from branches where not is_test order by code`)).rows;
 const existing = new Set((await db.query(`select sku from products where sku like 'PH-%'`)).rows.map((r) => r.sku));
 let added = 0, priced = 0, skipped = 0;
 const sources = [];
@@ -47,7 +47,7 @@ for (const [i, it] of items.entries()) {
     added++;
   }
   const row = (await db.query(`select id from products where sku=$1`, [sku])).rows[0];
-  if (row && branch) {
+  for (const branch of branches) if (row) {
     await db.query(
       `insert into product_prices (product_id, branch_id, price) values ($1,$2,$3)
        on conflict (product_id, branch_id) do update set price=excluded.price, updated_at=now()`,
@@ -61,7 +61,7 @@ for (const [i, it] of items.entries()) {
     );
     priced++;
   }
-  sources.push(`| ${sku} | ${it.name_ar} | ${it.name_en} | ${it.price.toFixed(2)} | ${it.date ?? "—"} | ${it.source} |`);
+  if (row) sources.push(`| ${sku} | ${it.name_ar} | ${it.name_en} | ${it.price.toFixed(2)} | ${it.date ?? "—"} | ${it.source} |`);
 }
 fs.writeFileSync("data/catalogue-sources.md",
   `# Catalogue price sources\n\nRead on 2026-12-24 from the Egyptian price log at adwya.org, which records EDA price changes.\nEvery row below is one item, its price in EGP, the date the price log recorded, and the page it was read from.\nWhere a price could not be read for a specific pack it is absent from the catalogue rather than guessed.\n\n| code | item (ar) | item (en) | price EGP | price date | source |\n| --- | --- | --- | --- | --- | --- |\n${sources.join("\n")}\n`);

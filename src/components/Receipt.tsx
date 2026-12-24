@@ -1,6 +1,7 @@
 import type { PendingSale } from "@/lib/types";
 import { fmtDateTime } from "@/lib/dates";
 import { egp } from "@/lib/money";
+import { splitName } from "@/lib/names";
 
 export function ReceiptBody({
   sale,
@@ -26,15 +27,19 @@ export function ReceiptBody({
         <div className="mt-1 text-[10px] opacity-70">{sale.client_id.slice(0, 8)}</div>
       </div>
       <div className="my-2 border-t border-dashed border-black/40" />
-      {sale.lines.map((l, i) => (
-        <div key={i} className="mb-1">
-          <div>{l.name_snapshot}</div>
-          <div className="flex justify-between">
-            <span>{l.qty} × {egp(l.unit_price, "ar")}</span>
-            <span>{egp(l.line_total, "ar")}</span>
+      {sale.lines.map((l, i) => {
+        const { primary, secondary } = splitName(l.name_snapshot);
+        return (
+          <div key={i} className="mb-1">
+            <div>{primary}</div>
+            {secondary ? <div className="text-[10px] opacity-70" dir="ltr">{secondary}</div> : null}
+            <div className="flex justify-between whitespace-nowrap">
+              <span>{l.qty} × {egp(l.unit_price, "ar")}</span>
+              <span>{egp(l.line_total, "ar")}</span>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
       <div className="my-2 border-t border-dashed border-black/40" />
       <Row label="الإجمالي قبل الضريبة" value={egp(sale.subtotal, "ar")} />
       {sale.discount > 0 ? <Row label="خصم" value={egp(-sale.discount, "ar")} /> : null}

@@ -37,6 +37,7 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel, emptyLab
   emptyLabel?: string;
 }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
+  const niceMax = niceCeil(max);
   // A tap on a bar answers the question the bar raises: how much was that hour, and off how many
   // invoices. The rest dim so the chosen hour is the only thing in focus; tapping it again clears.
   const [picked, setPicked] = useState<number | null>(null);
@@ -61,43 +62,75 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel, emptyLab
           <span className="tabular-nums" dir="ltr">{peakText}</span>
         </div>
       ) : null}
-      <div className="relative flex h-36 items-stretch justify-center gap-1 overflow-hidden border-b border-line sm:h-44 sm:gap-2" dir="ltr">
-        {/* Grid lines at three heights, quiet: the eye needs a scale even when the bars are few. */}
-        {[0, 1, 2].map((g) => (
-          <span key={g} aria-hidden className="pointer-events-none absolute inset-x-0 z-0 border-t"
-                style={{ top: `${g * 33}%`, borderColor: "rgb(var(--ink) / .05)" }} />
-        ))}
-        {rows.every((r) => r.value === 0) ? (
-          <div className="z-10 flex h-full w-full flex-col items-center justify-center gap-1 text-center">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-surface-2 text-muted" aria-hidden>
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M4 19V5M4 19h16M8 19v-6M12 19v-9M16 19v-4" /></svg>
-            </span>
-            <p className="text-xs text-muted">{emptyLabel ?? "—"}</p>
+      {/* A bar without a scale is a shape, not a reading. The axis names the top of the plot and
+          the half-way line, and the bars are drawn against it, so one hour of trade is measured
+          rather than guessed at from a slab that fills the panel. */}
+      <div className="flex gap-1.5" dir="ltr">
+        <div className="relative h-36 w-9 shrink-0 sm:h-44" aria-hidden>
+          {[niceMax, niceMax / 2, 0].map((v) => (
+            <span key={v} className="absolute end-0 -translate-y-1/2 text-[10px] tabular-nums leading-none text-muted"
+                  style={{ top: `${(1 - v / niceMax) * 100}%` }}>{axisFmt(v)}</span>
+          ))}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="relative flex h-36 items-stretch justify-center gap-1 border-b border-line sm:h-44 sm:gap-2">
+            {/* Grid lines at the axis heights, quiet: the eye reads the bar against the tick. */}
+            {[0, 0.5, 1].map((g) => (
+              <span key={g} aria-hidden className="pointer-events-none absolute inset-x-0 z-0 border-t"
+                    style={{ top: `${g * 100}%`, borderColor: "rgb(var(--ink) / .05)" }} />
+            ))}
+            {rows.every((r) => r.value === 0) ? (
+              <div className="z-10 flex h-full w-full flex-col items-center justify-center gap-1 text-center">
+                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-surface-2 text-muted" aria-hidden>
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M4 19V5M4 19h16M8 19v-6M12 19v-9M16 19v-4" /></svg>
+                </span>
+                <p className="text-xs text-muted">{emptyLabel ?? "—"}</p>
+              </div>
+            ) : null}
+            {rows.map((r, i) => (
+              <button
+                type="button"
+                key={r.hour}
+                onClick={() => setPicked(picked === r.hour ? null : r.hour)}
+                aria-pressed={picked === r.hour}
+                className={`group relative flex min-w-0 flex-1 basis-0 items-end justify-center rounded-t-md outline-none transition-opacity duration-200 focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                  picked === null || picked === r.hour ? "opacity-100" : "opacity-35"
+                }`}
+                /* One hour of trade must not become a slab the width of the panel: a bar keeps a
+                   bar's width at any viewport, and the plot area keeps its air. */
+                style={{ maxWidth: 44 }}
+                title={r.title}
+              >
+                {r.value > 0
+                  ? <div className={`col-bar w-full ${picked === r.hour ? "brightness-110" : ""}`} style={{ height: `${(r.value / niceMax) * 100}%`, minHeight: 4, animationDelay: `${i * 0.03}s` }} />
+                  : <span aria-hidden className="mb-0 h-[2px] w-3/5 rounded-full bg-line" />}
+              </button>
+            ))}
           </div>
-        ) : null}
-        {rows.map((r, i) => (
-          <button
-            type="button"
-            key={r.hour}
-            onClick={() => setPicked(picked === r.hour ? null : r.hour)}
-            aria-pressed={picked === r.hour}
-            className={`group flex min-w-0 flex-1 basis-0 flex-col items-center justify-end gap-1 rounded-t-md outline-none transition-opacity duration-200 focus-visible:ring-2 focus-visible:ring-accent/40 ${
-              picked === null || picked === r.hour ? "opacity-100" : "opacity-35"
-            }`}
-            /* One hour of trade must not become a slab the width of the panel: a bar keeps a
-               bar's width and the plot area keeps its air. */
-            style={rows.length <= 6 ? { maxWidth: 64 } : undefined}
-            title={r.title}
-          >
-            {r.value > 0
-              ? <div className={`col-bar w-full ${picked === r.hour ? "brightness-110" : ""}`} style={{ height: `${Math.sqrt(r.value / max) * 88}%`, minHeight: 4, animationDelay: `${i * 0.03}s` }} />
-              : <span aria-hidden className="h-[2px] w-3/5 rounded-full bg-line" />}
-            <span className={`text-[10px] tabular-nums ${picked === r.hour ? "font-semibold text-ink" : "text-muted"}`}>{r.hour}</span>
-          </button>
-        ))}
+          <div className="mt-1 flex justify-center gap-1 sm:gap-2">
+            {rows.map((r) => (
+              <span key={r.hour} style={{ maxWidth: 44 }}
+                    className={`min-w-0 flex-1 basis-0 text-center text-[10px] tabular-nums ${picked === r.hour ? "font-semibold text-ink" : "text-muted"}`}>{r.hour}</span>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
+}
+
+/** A scale that ends on a number a person reads: 1, 2, 2.5, 5 or 10 times a power of ten. */
+function niceCeil(v: number) {
+  if (!(v > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const n = v / p;
+  const m = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+  return m * p;
+}
+/** Axis money as a cashier reads it at a glance: 1.2k rather than 1,234.00. */
+function axisFmt(v: number) {
+  if (v >= 1000) return `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}k`;
+  return `${Math.round(v)}`;
 }
 
 /** The same column, read as a week: one bar a day, the weekday under it. */

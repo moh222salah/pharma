@@ -204,9 +204,12 @@
   .h2 { @apply text-base font-semibold; }
   .muted { @apply text-sm text-muted; }
   .label { @apply mb-1 block text-xs font-medium text-muted; }
+  /* A placeholder is a hint, not a ghost: it uses the muted token at full strength, which passes
+     contrast in both themes, instead of a faded version that reads as an empty box. */
+  .input::placeholder, input::placeholder { color: rgb(var(--muted)); opacity: 1; }
   .input:focus-visible { outline: none; }
   .input {
-    @apply w-full rounded-xl border bg-surface px-3 py-2.5 text-sm placeholder:text-muted/70
+    @apply w-full rounded-xl border bg-surface px-3 py-2.5 text-sm
            focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30;
     border-color: rgb(var(--border) / calc(var(--border-alpha) * 1.4));
     min-height: 44px;
@@ -677,7 +680,8 @@
     radial-gradient(120% 120% at 50% 0%, rgb(var(--teal) / .18), transparent 70%),
     linear-gradient(150deg, rgb(var(--accent) / .12), rgb(var(--accent) / .03) 72%);
   box-shadow: inset 0 0 0 1px rgb(var(--accent) / .10); }
-.pos-cover-word { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgb(var(--accent) / .9); }
+.pos-cover-word { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgb(var(--ink) / .78); }
+[data-theme="dark"] .pos-cover-word { color: rgb(200 216 244); }
 .pos-art .form-art { background: transparent; box-shadow: none; height: 3.5rem; width: 3.5rem; }
 .pos-art svg { height: 3rem; width: 3rem; }
 .pos-add { display: grid; flex: none; place-items: center; height: 1.9rem; width: 1.9rem; border-radius: 999px;

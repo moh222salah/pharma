@@ -1,6 +1,7 @@
 "use client";
 
 import { FormArt, formHue, formOf } from "./FormArt";
+import { splitName } from "@/lib/names";
 
 /* A tile with no photograph gets a designed cover, not a grey box with a glyph: the dosage form
    the shelf is organised by, set in the panel's own gradient. It is information, not a placeholder. */
@@ -43,7 +44,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
   const [scan, setScan] = useState("");
   const [rx, setRx] = useState({ no: "", doctor: "" });
-  const [tab, setTab] = useState<string>("fav");
+  const [tab, setTab] = useState<string>("all");
+  const [shown, setShown] = useState(60);
   const [cartOpen, setCartOpen] = useState(false);
   const [paid, setPaid] = useState("");
   const [discount, setDiscount] = useState("");
@@ -125,6 +127,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [catalog]);
 
+  useEffect(() => { setShown(60); }, [tab, query]);
   const filtered = useMemo(() => {
     const all = catalog?.products ?? [];
     const byTab =
@@ -132,10 +135,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       : tab === "fav" ? all.filter((p) => p.favourite)
       : all.filter((p) => (p.category ?? "") === tab);
     const q = query.trim().toLowerCase();
-    if (!q) return byTab.slice(0, 30);
+    if (!q) return byTab;
     // A search or a scanned barcode looks through the whole catalogue, not only the open tab:
     // a cashier scanning an item that is not a favourite must still find it.
-    return all.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q))).slice(0, 40);
+    return all.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q)));
   }, [catalog, query, tab]);
 
   const totals = useMemo(() => {
@@ -217,6 +220,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
      and the phone's keyboard stays down; only a barcode scan or Enter in the search field
      puts the caret back where the next scan lands. */
   function addToCart(product: CatalogProduct, refocusSearch = false) {
+    // No open shift means no sale can be recorded, so the shelf must not put a line in the
+    // cart: a basket that fills and then refuses to charge is a trap at the counter.
+    if (!shift) { setToast(key("open_shift_first")); return; }
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter((l) => l.product_id === product.id).reduce((s, l) => s + l.qty, 0);
     if (available - inCart <= 0) { setToast(`${key("out_of_stock")} — ${locale === "ar" ? product.name_ar : product.name_en}`); return; }
@@ -436,25 +442,25 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             >
               {key("all_items")}
             </button>
-            <div className="relative min-w-0 flex-1">
-              <select
-                data-testid="pos-category-select"
-                aria-label={key("categories")}
-                value={tabs.some(([c]) => c === tab) ? tab : ""}
-                onChange={(e) => setTab(e.target.value || "all")}
-                className={`h-9 w-full appearance-none rounded-xl border ps-3 pe-8 text-xs font-medium outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 ${
-                  tabs.some(([c]) => c === tab) ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink"
-                }`}
+          </div>
+
+          {/* Categories are chips a thumb can hit, in one row that scrolls sideways: the shop's
+              thirteen categories are a shelf the cashier walks along, not a list behind a control. */}
+          <div className="scroll-x mt-2 flex items-center gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label={key("categories")} data-testid="pos-category-chips">
+            {tabs.map(([c, n]) => (
+              <button
+                key={c} role="tab" aria-selected={tab === c} data-testid={`pos-chip-${c}`}
+                onClick={() => setTab(tab === c ? "all" : c)}
+                className={`btn btn-sm shrink-0 border ${tab === c ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
               >
-                <option value="">{key("categories")}{tabs.length ? ` (${tabs.length})` : ""}</option>
-                {tabs.map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}
-              </select>
-              <svg viewBox="0 0 24 24" className="pointer-events-none absolute inset-y-0 end-2.5 my-auto h-3.5 w-3.5 text-muted" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6" /></svg>
-            </div>
+                {c}
+                <span className={`ms-1 tabular-nums ${tab === c ? "opacity-80" : "text-muted"}`}>{n}</span>
+              </button>
+            ))}
           </div>
 
           <div key={`${tab}|${query}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
-            {[...filtered.filter((p) => (stock[p.id] ?? 0) > 0), ...filtered.filter((p) => (stock[p.id] ?? 0) <= 0)].map((p) => {
+            {[...filtered.filter((p) => (stock[p.id] ?? 0) > 0), ...filtered.filter((p) => (stock[p.id] ?? 0) <= 0)].slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
               const near = p.batches.some((b) => {
@@ -513,6 +519,20 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               );
             })}
             {!filtered.length ? <div className="col-span-full"><div className="muted">{key("empty_checked")}</div></div> : null}
+            {filtered.length > shown ? (
+              <div className="col-span-full flex justify-center py-2">
+                <button type="button" className="btn btn-sm border border-line bg-surface text-ink hover:bg-surface-2" data-testid="pos-show-more"
+                        onClick={() => setShown((n) => n + 60)}>
+                  {key("load_more")} · {filtered.length - shown}
+                </button>
+              </div>
+            ) : filtered.length ? (
+              <div className="col-span-full flex items-center gap-2 py-3 text-[11px] text-muted" data-shelf-end>
+                <span className="h-px flex-1 bg-line" aria-hidden />
+                {key("shelf_end")} · {filtered.length}
+                <span className="h-px flex-1 bg-line" aria-hidden />
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
@@ -523,25 +543,23 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         aria-modal={cartOpen ? true : undefined}
         aria-label={key("cart")}
         data-open={cartOpen ? "1" : undefined}
-        className={`${cartOpen ? "cart-sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-t-3xl border-t border-line bg-bg shadow-pop lg:static lg:z-auto lg:block lg:max-h-none lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none" : "hidden lg:block"}`}
+        className={`${cartOpen ? "cart-sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-t-3xl border-t border-line bg-bg shadow-pop lg:static lg:z-auto lg:flex lg:max-h-none lg:h-[calc(100dvh-11rem)] lg:rounded-3xl lg:border lg:bg-surface lg:shadow-pop" : "hidden lg:sticky lg:top-[10rem] lg:flex lg:h-[calc(100dvh-11rem)] lg:flex-col lg:rounded-3xl lg:border lg:border-line lg:bg-surface lg:shadow-pop"}`}
       >
-        <div className={cartOpen ? "scroll-y min-h-0 flex-1 space-y-3 overflow-y-auto p-3" : "space-y-3"}>
+        <div className={cartOpen ? "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3" : "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden"}>
         {!shift ? (
-          <div className="card card-pad border-warn/30 bg-warn/10">
+          /* Closed is one unambiguous state: a banner that says so, the float to open with, and
+             a shelf and cart that take nothing until it is open. */
+          <div className="card card-pad shrink-0 border-warn/30 bg-warn/10" data-testid="pos-shift-closed">
             <div className="text-sm font-semibold">{key("no_shift_warning")}</div>
+            <div className="mt-1 text-[11px] text-muted">{key("open_shift_first")}</div>
             <div className="mt-2 flex gap-2">
               <input className="input" inputMode="decimal" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} aria-label={key("opening_cash")} />
               <button className="btn-primary" onClick={openShift} disabled={busy}>{key("open_shift")}</button>
             </div>
           </div>
-        ) : (
-          <div className="card flex items-center justify-between px-4 py-2.5 text-xs">
-            <span className="badge-ok">{key("shift_open")}</span>
-            <span className="tabular-nums text-muted">{shift.opened_at ? fmtTime(shift.opened_at) : key("shift_open")}</span>
-          </div>
-        )}
+        ) : null}
 
-        <div className="card card-pad">
+        <div className="card card-pad flex min-h-0 flex-1 flex-col">
           {/* The grab handle is the sheet's own edge: it says the panel came up from
               the bottom and can go back down. It is not a control on a desktop. */}
           <div className="mx-auto -mt-1 mb-2 h-1.5 w-11 rounded-full bg-ink/15 lg:hidden" aria-hidden />
@@ -555,11 +573,21 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               ) : null}
             </h2>
             <div className="flex items-center gap-1">
+              {shift ? (
+                <span className="hidden items-center gap-1.5 rounded-full bg-success/10 px-2 py-1 text-[11px] font-medium text-success lg:inline-flex" data-testid="pos-shift-open">
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success" />
+                  {key("shift_open")}
+                  <span className="tabular-nums text-muted">{shift.opened_at ? fmtTime(shift.opened_at) : ""}</span>
+                </span>
+              ) : null}
               {cart.length ? <button className="btn-ghost btn-sm" onClick={() => setCart([])} data-testid="pos-clear-cart">{key("clear_cart")}</button> : null}
               <button className="btn-ghost btn-sm px-3 lg:hidden" onClick={() => setCartOpen(false)} aria-label={key("close")} data-testid="pos-close-cart">✕</button>
             </div>
           </div>
 
+          {/* Everything a cashier touches scrolls here, basket included, so the money and the pay
+              control below can hold the bottom of the pane however long the sale gets. */}
+          <div className="scroll-y -me-1 mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pe-1">
           {!cart.length ? (
             <div className="flex flex-col items-center gap-2 py-8 text-center">
               <span className="grid h-14 w-14 place-items-center rounded-2xl bg-surface-2 text-muted"><Icon name="pos" className="h-6 w-6" /></span>
@@ -579,7 +607,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                         style={{ background: `linear-gradient(90deg, hsl(${formHue(l.name_en, l.name_ar)} 52% 52%), hsl(${formHue(l.name_en, l.name_ar)} 52% 52% / .34))` }} />
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="line-clamp-2 text-[13px] font-semibold leading-snug">{locale === "ar" ? l.name_ar : l.name_en}</div>
+                      {/* Arabic first at the readable size, the Latin name small beneath it, and
+                          nothing at all when the two are the same text. */}
+                      <div className="line-clamp-2 text-[13px] font-semibold leading-snug">{splitName(l.name_ar).primary}</div>
+                      {(() => { const sec = splitName(l.name_ar).secondary; return sec ? <div className="line-clamp-1 text-[10.5px] text-muted" dir="ltr">{sec}</div> : null; })()}
                       <div className="mt-0.5 text-[11px] tabular-nums text-muted">{egp(l.unit_price, locale)} / {l.tax_rate ? `${l.tax_rate}%` : key("unit_price_short")}</div>
                     </div>
                     <button type="button" onClick={() => setCart(cart.filter((x) => x.key !== l.key))}
@@ -617,7 +648,52 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </ul>
           )}
 
-          <div className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
+            <div className="grid grid-cols-2 gap-2">
+              <input className="input" value={rx.no} onChange={(e) => setRx({ ...rx, no: e.target.value })}
+                     placeholder={key("prescription_no")} aria-label={key("prescription_no")} data-testid="pos-rx-no" />
+              <input className="input" value={rx.doctor} onChange={(e) => setRx({ ...rx, doctor: e.target.value })}
+                     placeholder={key("doctor_name")} aria-label={key("doctor_name")} data-testid="pos-rx-doctor" />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <button type="button" className="btn-ghost btn-sm flex-1" onClick={() => setCart([])} disabled={!cart.length} data-testid="pos-hold">
+                {key("hold_cart")}
+              </button>
+              <button type="button" className="btn-ghost btn-sm flex-1" onClick={() => setCart([])} disabled={!cart.length} data-testid="pos-clear-cart-2">
+                {key("clear_cart")}
+              </button>
+            </div>
+
+            <div className="card card-pad">
+              {expense.open ? (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <input className="input" inputMode="decimal" placeholder={key("amount")} value={expense.amount}
+                           onChange={(e) => setExpense({ ...expense, amount: e.target.value })} />
+                    <input className="input" placeholder={key("return_reason")} value={expense.reason}
+                           onChange={(e) => setExpense({ ...expense, reason: e.target.value })} />
+                  </div>
+                  <div className="flex gap-2">
+                    <button className="btn-primary btn-sm flex-1" data-testid="expense-save" onClick={recordExpense}>{key("save")}</button>
+                    <button className="btn-ghost btn-sm" onClick={() => setExpense({ open: false, amount: "", reason: "" })}>{key("cancel")}</button>
+                  </div>
+                </div>
+              ) : (
+                <button className="btn-ghost btn-sm w-full" onClick={() => setExpense({ ...expense, open: true })} data-testid="cash-expense">
+                  {key("cash_expense")}
+                </button>
+              )}
+            </div>
+
+            <p className="text-center text-[11px] text-muted">{key("fefo_note")}</p>
+            <div className="flex items-center justify-between px-1 text-xs text-muted">
+              <span>{online ? key("online_badge") : key("offline_badge")}</span>
+              <span data-testid="pos-pending">{pending > 0 ? `${key("pending_badge")} · ${pending}` : key("synced_all")}</span>
+            </div>
+          </div>
+
+          {/* The figure and the control that takes the money, pinned as one block. */}
+          <div className="mt-3 shrink-0 space-y-1 border-t border-line pt-3 text-sm">
             <Line label={key("subtotal")} value={egp(totals.subtotal, locale)} />
             <Line label={key("tax")} value={egp(totals.tax, locale)} />
             <div className="flex items-center justify-between">
@@ -631,54 +707,12 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <input className="input" value={rx.no} onChange={(e) => setRx({ ...rx, no: e.target.value })}
-                   placeholder={key("prescription_no")} aria-label={key("prescription_no")} data-testid="pos-rx-no" />
-            <input className="input" value={rx.doctor} onChange={(e) => setRx({ ...rx, doctor: e.target.value })}
-                   placeholder={key("doctor_name")} aria-label={key("doctor_name")} data-testid="pos-rx-doctor" />
-          </div>
-
-          <button className="btn-primary mt-3 hidden h-12 w-full text-base lg:flex" onClick={() => setPayOpen(true)}
-                  disabled={!cart.length || busy} data-testid="pos-pay-open">
+          <button className="btn-primary mt-2 hidden h-12 w-full shrink-0 text-base lg:flex" onClick={() => setPayOpen(true)}
+                  disabled={!cart.length || busy || !shift} data-testid="pos-pay-open">
             {key("pay_action")} · {egp(totals.total, locale)}
           </button>
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <button type="button" className="btn-ghost btn-sm flex-1" onClick={() => setCart([])} disabled={!cart.length} data-testid="pos-hold">
-              {key("hold_cart")}
-            </button>
-            <button type="button" className="btn-ghost btn-sm flex-1" onClick={() => setCart([])} disabled={!cart.length} data-testid="pos-clear-cart-2">
-              {key("clear_cart")}
-            </button>
-          </div>
-          <p className="mt-2 text-center text-[11px] text-muted">{key("fefo_note")}</p>
+          {!shift ? <p className="mt-1.5 shrink-0 text-center text-[11px] text-warn">{key("open_shift_first")}</p> : null}
         </div>
-
-        <div className="card card-pad">
-          {expense.open ? (
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-2">
-                <input className="input" inputMode="decimal" placeholder={key("amount")} value={expense.amount}
-                       onChange={(e) => setExpense({ ...expense, amount: e.target.value })} />
-                <input className="input" placeholder={key("return_reason")} value={expense.reason}
-                       onChange={(e) => setExpense({ ...expense, reason: e.target.value })} />
-              </div>
-              <div className="flex gap-2">
-                <button className="btn-primary btn-sm flex-1" data-testid="expense-save" onClick={recordExpense}>{key("save")}</button>
-                <button className="btn-ghost btn-sm" onClick={() => setExpense({ open: false, amount: "", reason: "" })}>{key("cancel")}</button>
-              </div>
-            </div>
-          ) : (
-            <button className="btn-ghost btn-sm w-full" onClick={() => setExpense({ ...expense, open: true })} data-testid="cash-expense">
-              {key("cash_expense")}
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center justify-between px-1 text-xs text-muted">
-          <span>{online ? key("online_badge") : key("offline_badge")}</span>
-          <span data-testid="pos-pending">{pending > 0 ? `${key("pending_badge")} · ${pending}` : key("synced_all")}</span>
-        </div>
-
         </div>
 
         {payOpen ? (

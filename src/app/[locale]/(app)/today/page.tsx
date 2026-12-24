@@ -350,7 +350,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 <circle cx={((weekRows.length - 0.5) / weekRows.length) * 100} cy={30 - (weekRows[weekRows.length - 1].value / weekMax) * 26} r="1.6"
                         fill="#fff" stroke="rgb(12 35 78 / .5)" strokeWidth=".6" vectorEffect="non-scaling-stroke" />
               </svg>
-              <div className="mt-0.5 flex justify-between text-[9px] text-white/55">
+              <div className="mt-0.5 flex justify-between text-[10px] text-white/75">
                 {weekRows.map((r) => <span key={r.key}>{r.label}</span>)}
               </div>
             </div>
