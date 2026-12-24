@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { requirePage } from "@/lib/guard";
 import { one } from "@/lib/db";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader } from "@/components/ui";
 import { PosTerminal } from "@/components/PosTerminal";
 import { RegisterSW } from "@/components/RegisterSW";
 
@@ -22,7 +21,8 @@ export default async function PosPage({ params }: { params: Promise<{ locale: st
   return (
     <>
       <RegisterSW />
-      <PageHeader title={t(safe, "nav_pos")} subtitle={t(safe, "fefo_note")} variant="plain" />
+      {/* The cashier hero band is this page's title: a second heading above it printed
+          «الكاشير» twice and cost the shelf a third of a phone screen. */}
       <PosTerminal locale={safe} cashierName={user.name} branchId={branchId} />
     </>
   );

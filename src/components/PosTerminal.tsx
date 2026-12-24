@@ -1,6 +1,7 @@
 "use client";
 
 import { FormArt, coverWord, formHue, formOf } from "./FormArt";
+import { TOP_CATEGORIES, topCategory } from "@/lib/categories";
 import { splitName } from "@/lib/names";
 
 /* A tile with no photograph gets a designed cover, not a grey box with a glyph: the dosage form
@@ -62,6 +63,11 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [tab, setTab] = useState<string>("all");
   const [shown, setShown] = useState(60);
   const [sort, setSort] = useState<SortKey>("default");
+  const [group, setGroup] = useState<string | null>(null);
+  const [shiftPanel, setShiftPanel] = useState(false);
+  const chipRail = useRef<HTMLDivElement | null>(null);
+  const chipRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
   const [sortOpen, setSortOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   const sortLabel = (k: SortKey) => key(SORT_LABEL[k] as Parameters<typeof key>[0]);
@@ -137,16 +143,42 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     return () => { document.body.style.overflow = previous; };
   }, [cartOpen]);
 
+  // Thirteen top-level tabs, in the order the shop named them, with the imported group kept as a
+  // secondary filter inside the one it belongs to (the map lives in lib/categories.ts).
   const tabs = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of catalog?.products ?? []) {
-      const c = p.category ?? "";
-      if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
+      const c = topCategory(p.category);
+      counts.set(c, (counts.get(c) ?? 0) + 1);
     }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    return TOP_CATEGORIES.filter((c) => (counts.get(c) ?? 0) > 0).map((c) => [c, counts.get(c)!] as [string, number]);
   }, [catalog]);
 
-  useEffect(() => { setShown(60); }, [tab, query]);
+  /** The supplier groups that sit inside the open top-level category. */
+  const groups = useMemo(() => {
+    if (!catalog || tab === "all" || tab === "fav") return [] as [string, number][];
+    const counts = new Map<string, number>();
+    for (const p of catalog.products) {
+      if (topCategory(p.category) !== tab) continue;
+      const g = (p.category ?? "").trim();
+      if (g) counts.set(g, (counts.get(g) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [catalog, tab]);
+
+  useEffect(() => { setShown(60); setGroup(null); }, [tab, query]);
+
+  // The active indicator is measured from the chip it belongs to, so it slides between chips
+  // instead of blinking from one to the other, and it follows the rail's own scroll.
+  useEffect(() => {
+    const el = chipRefs.current[tab];
+    const rail = chipRail.current;
+    if (!el || !rail) { setInd(null); return; }
+    const r = el.getBoundingClientRect();
+    const rr = rail.getBoundingClientRect();
+    setInd({ x: r.left - rr.left + rail.scrollLeft, w: r.width });
+    if (r.left < rr.left || r.right > rr.right) el.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [tab, tabs.length]);
 
   // The band compacts once the shelf starts to scroll under it, and comes back at the top.
   useEffect(() => {
@@ -171,13 +203,13 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     const byTab =
       tab === "all" ? all
       : tab === "fav" ? all.filter((p) => p.favourite)
-      : all.filter((p) => (p.category ?? "") === tab);
+      : all.filter((p) => topCategory(p.category) === tab && (!group || (p.category ?? "") === group));
     const q = query.trim().toLowerCase();
     if (!q) return byTab;
     // A search or a scanned barcode looks through the whole catalogue, not only the open tab:
     // a cashier scanning an item that is not a favourite must still find it.
     return all.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q)));
-  }, [catalog, query, tab]);
+  }, [catalog, query, tab, group]);
 
   /** The order the cashier asked for, applied to whatever the search and the chips left. */
   const ordered = useMemo(() => {
@@ -454,8 +486,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;
 
   return (
-    <div className="grid gap-4 pb-24 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px]">
-      <section className="min-w-0">
+    <>
         {/* One hero band, one rail: the search, the favourites toggle, the category chips and the
             sort control sit on a single 44px baseline, so the shelf starts a fifth of the way down
             the screen instead of a third. It sticks to the top of the shelf and compacts on scroll
@@ -505,10 +536,13 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
             <span className="pos-rail-sep" aria-hidden />
 
-            <div className="chip-row pos-rail-chips" role="tablist" aria-label={key("categories")} data-testid="pos-category-chips">
+            <div ref={chipRail} className="chip-row pos-rail-chips" role="tablist" aria-label={key("categories")} data-testid="pos-category-chips">
+              <span aria-hidden className="pos-chip-ind"
+                    style={{ width: ind?.w ?? 0, transform: `translateX(${ind?.x ?? 0}px)`, opacity: ind ? 1 : 0 }} />
               {tabs.map(([c, n]) => (
                 <button
                   key={c} role="tab" aria-selected={tab === c} data-testid={`pos-chip-${c}`}
+                  ref={(el) => { chipRefs.current[c] = el; }}
                   onClick={() => setTab(tab === c ? "all" : c)}
                   className={`btn btn-sm pos-rail-btn shrink-0 border ${tab === c ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
                 >
@@ -523,7 +557,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                       aria-expanded={sortOpen} aria-label={key("sort")}
                       className="btn btn-sm pos-rail-btn border border-line bg-surface text-ink hover:bg-surface-2">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M6 12h12M9 17h6" /></svg>
-                {sortLabel(sort)}
+                <span className="hidden md:inline">{sortLabel(sort)}</span>
               </button>
               {sortOpen ? (
                 <>
@@ -544,7 +578,27 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           </div>
         </div>
 
-          <div key={`${tab}|${query}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
+      <div className="grid gap-4 pb-24 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <section className="min-w-0">
+          {groups.length > 1 ? (
+            <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1" data-testid="pos-group-filter">
+              <span className="shrink-0 text-[11px] text-muted">{key("group_filter")}</span>
+              <button type="button" onClick={() => setGroup(null)}
+                      className={`btn btn-sm shrink-0 border ${!group ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink"}`}>
+                {key("all_items")}
+              </button>
+              {groups.map(([g, n]) => (
+                <button key={g} type="button" onClick={() => setGroup(group === g ? null : g)}
+                        className={`btn btn-sm shrink-0 border ${group === g ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink"}`}>
+                  {g}<span className="ms-1 tabular-nums text-muted">{n}</span>
+                </button>
+              ))}
+            </div>
+
+          ) : null}
+
+
+          <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
             {[...ordered.filter((p) => (stock[p.id] ?? 0) > 0), ...ordered.filter((p) => (stock[p.id] ?? 0) <= 0)].slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
@@ -631,16 +685,22 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       >
         <div className={cartOpen ? "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3" : "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden"}>
         {!shift ? (
-          /* Closed is one unambiguous state: a banner that says so, the float to open with, and
-             a shelf and cart that take nothing until it is open. */
-          <div className="card card-pad shrink-0 border-warn/30 bg-warn/10" data-testid="pos-shift-closed">
-            <div className="text-sm font-semibold">{key("no_shift_warning")}</div>
-            <div className="mt-1 text-[11px] text-muted">{key("open_shift_first")}</div>
-            <div className="mt-2 flex gap-2">
-              <input className="input" inputMode="decimal" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} aria-label={key("opening_cash")} />
-              <button className="btn-primary" onClick={openShift} disabled={busy}>{key("open_shift")}</button>
+          /* The pane belongs to the basket, so a closed shift is one line: it says so, and the
+             float only appears when the cashier taps to open one. */
+          shiftPanel ? (
+            <div className="card card-pad flex shrink-0 items-center gap-2 border-warn/30 bg-warn/10" data-testid="pos-shift-closed">
+              <input className="input h-10 flex-1" inputMode="decimal" value={openingCash}
+                     onChange={(e) => setOpeningCash(e.target.value)} aria-label={key("opening_cash")} data-testid="pos-opening-cash" />
+              <button className="btn-primary btn-sm shrink-0" onClick={openShift} disabled={busy}>{key("open_shift")}</button>
+              <button className="btn-ghost btn-sm shrink-0" onClick={() => setShiftPanel(false)} aria-label={key("cancel")}>✕</button>
             </div>
-          </div>
+          ) : (
+            <button type="button" onClick={() => setShiftPanel(true)} data-testid="pos-shift-notice"
+                    className="flex shrink-0 items-center justify-between rounded-xl border border-warn/25 bg-warn/10 px-3 py-2 text-[11.5px] text-warn">
+              <span>{key("no_shift_notice")}</span>
+              <span className="font-semibold">{key("open_shift")}</span>
+            </button>
+          )
         ) : null}
 
         <div className="card card-pad flex min-h-0 flex-1 flex-col">
@@ -934,6 +994,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         </div>
       ) : null}
     </div>
+    </>
   );
 }
 

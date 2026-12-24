@@ -1,30 +1,60 @@
-import { chromium } from "@playwright/test";
-const b=await chromium.launch();
-for (const w of [1440,390]) for (const theme of ["day","night"]){
-  const ctx=await b.newContext({viewport:{width:w,height:w===390?844:900},deviceScaleFactor:w===390?2:1.5});
-  await ctx.addInitScript(t=>{try{localStorage.setItem("pharma-theme",t)}catch{}}, theme==="night"?"dark":"light");
-  const p=await ctx.newPage(); const errs=[];
-  p.on("console",m=>{if(m.type()==="error")errs.push(m.text().slice(0,70))});
-  await p.goto("http://localhost:3100/ar/login");
-  await p.getByLabel("البريد الإلكتروني").fill("p0.owner@pharma.local");
-  await p.getByLabel("كلمة المرور").fill(process.env.P0_OWNER_PASS);
+import { chromium } from "playwright";
+const B="http://localhost:3100"; const out={};
+const br=await chromium.launch();
+async function login(ctx){
+  const p=await ctx.newPage();
+  await p.goto(B+"/ar/login");
+  await p.getByLabel("البريد الإلكتروني").fill("p0.cashier@pharma.local");
+  await p.getByLabel("كلمة المرور").fill(process.env.P0_CASHIER_PASS);
   await p.getByRole("button",{name:"تسجيل الدخول"}).click();
-  await p.waitForURL(/\/ar\/today/); await p.waitForTimeout(1600);
-  await p.screenshot({path:`/downloads/shots/hero2-${theme}-${w}.png`});
-  const d=await p.evaluate(()=>{
-    const hero=document.querySelector('[data-hero="dashboard"]');
-    const r=hero.getBoundingClientRect();
-    const quick=document.querySelector('nav.grid')?.getBoundingClientRect();
-    const tiles=[...document.querySelectorAll('.quick-icon, .stat-icon')].slice(0,4).map(t=>getComputedStyle(t).backgroundColor);
-    const action=document.querySelector('.hero-dash-action');
-    const acs=action?getComputedStyle(action):null;
-    const small=[...hero.querySelectorAll('*')].filter(e=>e.textContent.trim()&&parseFloat(getComputedStyle(e).fontSize)<12).length;
-    return {heroH:Math.round(r.height), quickTop:quick?Math.round(quick.top):null,
-      tilesNeutral:tiles, actionBg:acs?.backgroundColor, actionBorder:acs?.borderColor,
-      actionW:action?Math.round(action.getBoundingClientRect().width):null,
-      actionH:action?Math.round(action.getBoundingClientRect().height):null,
-      textUnder12:small, docOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
-  });
-  console.log(w, theme, JSON.stringify(d), "errors", errs.length);
+  await p.waitForURL(u=>!String(u).includes("login"),{timeout:30000});
+  return p;
 }
-await b.close();
+const m=(p)=>p.evaluate(()=>{
+  const hero=document.querySelector("[data-pos-hero]");
+  const rail=document.querySelector(".pos-rail");
+  const chips=document.querySelector(".pos-rail-chips");
+  const search=document.querySelector('[data-testid="pos-search"]');
+  const sort=document.querySelector('[data-testid="pos-sort"]');
+  const cs=[...document.querySelectorAll('[data-testid^="pos-chip-"]')];
+  const cr=chips.getBoundingClientRect();
+  const visible=cs.filter(c=>{const r=c.getBoundingClientRect();return r.right>cr.left+2&&r.left<cr.right-2;}).length;
+  const de=document.documentElement;
+  const h1=[...document.querySelectorAll("h1")].map(e=>e.textContent.trim());
+  const ind=document.querySelector(".pos-chip-ind");
+  return {
+    tabs:cs.length, visibleChips:visible, chipsScroll:Math.round(chips.scrollWidth-chips.clientWidth),
+    searchW:Math.round(search.getBoundingClientRect().width),
+    sortVisible: sort? (sort.getBoundingClientRect().right<=innerWidth+1):null,
+    railOverflow:Math.round(rail.scrollWidth-rail.clientWidth),
+    heroH:Math.round(hero.getBoundingClientRect().height),
+    h1s:h1, pageOvf:de.scrollWidth-de.clientWidth,
+    shiftNotice:!!document.querySelector('[data-testid="pos-shift-notice"]'),
+    shiftCard:!!document.querySelector('[data-testid="pos-shift-closed"]'),
+    groupFilter:!!document.querySelector('[data-testid="pos-group-filter"]'),
+    indW: ind?Math.round(ind.getBoundingClientRect().width):null,
+    indX: ind?Math.round(ind.getBoundingClientRect().left):null,
+  };
+});
+for (const [w,h] of [[393,852],[1440,900]]) for (const th of ["dark","light"]) {
+  const ctx=await br.newContext({viewport:{width:w,height:h},locale:"ar-EG"});
+  await ctx.addInitScript(t=>localStorage.setItem("pharma-theme",t),th);
+  const p=await login(ctx);
+  await p.goto(B+"/ar/pos"); await p.waitForSelector('[data-testid^="pos-product-"]',{timeout:30000});
+  await p.waitForTimeout(800);
+  const rest=await m(p);
+  // pick a category to see the indicator slide and the secondary filter appear
+  const chip=await p.$('[data-testid^="pos-chip-"]:nth-of-type(3)') || await p.locator('[data-testid^="pos-chip-"]').nth(2);
+  await p.locator('[data-testid^="pos-chip-"]').nth(2).click();
+  await p.waitForTimeout(600);
+  const after=await m(p);
+  out[`${w}-${th}`]={rest,afterChip:{indW:after.indW, indX:after.indX, groupFilter:after.groupFilter, tiles:await p.locator('[data-testid^="pos-product-"]').count()}};
+  await p.screenshot({path:`/downloads/shots/H2-${w}-${th}.png`});
+  // shift notice expands on tap
+  if (rest.shiftNotice && w>=1024) { await p.click('[data-testid="pos-shift-notice"]'); await p.waitForTimeout(400);
+    out[`${w}-${th}`].expanded=await m(p);
+    await p.screenshot({path:`/downloads/shots/H2-${w}-${th}-shift.png`}); }
+  await ctx.close();
+}
+console.log(JSON.stringify(out,null,1));
+await br.close();

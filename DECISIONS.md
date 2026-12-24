@@ -225,3 +225,20 @@ An owner with no chosen branch opens the till on the branch that actually holds 
 whichever branch sorts first: a register that opens on an empty shelf reads as a broken shop. The
 demo branch's catalogue carries demo prices and opening batches tagged DEMO-SEED, and the hero
 notice on every screen still says the figures are demo.
+
+## Catalogue categories: 67 imported groups mapped to the shop's 13
+
+The supplier price log carries 67 group names (عام، ادوية مضاد حيوي، ادوية الضغط، مضادات الالتهاب،
+ادوية السكر، ادوية قرحة المعدة، مسكّنات، ادوية الحساسية، …). The cashier cannot work a 67-chip rail,
+so the shelf shows the thirteen top-level categories the shop named, and the imported group stays
+available as a secondary filter inside the one it belongs to.
+
+- The map lives in `src/lib/categories.ts` as ordered rules, first match wins, on the group name:
+  antibiotics, pressure/heart, anti-inflammatory and pain, diabetes, stomach/ulcer, chest/allergy,
+  vitamins and supplements, cosmetics, supplies, mother and child, nutrition.
+- Anything the rules do not recognise lands in «أخرى» rather than disappearing. «عام» stays its own
+  top-level tab because the import uses it for 114 items whose group was never recorded.
+- Alternatives considered: keeping all 67 chips (rejected: unusable at a counter), deleting the
+  unmapped groups (rejected: items would vanish from the shelf), a hand-typed mapping table per item
+  (rejected: it would need the owner for 396 rows before the shelf worked).
+- The mapping is a display rule only: no product row changes, so a better map later is one file.

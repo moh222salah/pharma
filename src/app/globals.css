@@ -761,10 +761,20 @@
 }
 .pos-hero[data-compact="1"] .pos-hero-status { opacity: 0; transform: translateY(-4px); }
 .pos-rail { display: flex; align-items: center; gap: .5rem; margin-top: .55rem; min-width: 0; }
-.pos-rail-search { position: relative; flex: 1 1 auto; min-width: 9rem; max-width: 24rem; }
-.pos-rail-btn { min-height: 2.75rem; }
+.pos-rail-search { position: relative; flex: 0 0 18rem; min-width: 11rem; max-width: 20rem; }
+.pos-rail-btn { min-height: 2.75rem; font-size: 11.5px; padding-inline: .55rem; }
 .pos-rail-sep { width: 1px; align-self: stretch; margin-block: .35rem; background: rgb(var(--line)); flex: 0 0 auto; }
-.pos-rail-chips { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .375rem; overflow-x: auto; scroll-snap-type: x proximity; padding-block: .125rem; }
+.pos-rail-chips {
+  position: relative; flex: 1 1 auto; min-width: 0;
+  display: flex; align-items: center; gap: .375rem; overflow-x: auto;
+  scroll-snap-type: x proximity; padding-bottom: .45rem; padding-top: .125rem;
+}
+/* The active marker slides between chips on a measured transform, never blinking in place. */
+.pos-chip-ind {
+  position: absolute; left: 0; bottom: 0; height: 2px; border-radius: 2px;
+  background: rgb(var(--accent));
+  transition: transform .22s var(--ease, cubic-bezier(.2,.7,.2,1)), width .22s var(--ease, cubic-bezier(.2,.7,.2,1)), opacity .15s linear;
+}
 .pos-rail-chips > * { scroll-snap-align: start; }
 .pos-kbd {
   position: absolute; inset-block: 0; inset-inline-end: .5rem; margin: auto 0;
@@ -775,16 +785,22 @@
 @media (max-width: 767px) {
   .pos-hero { padding: .6rem .7rem .7rem; top: .25rem; }
   .pos-hero-title { font-size: 1.0625rem; }
-  /* The phone keeps one row that scrolls as a whole: search first at a comfortable width. */
-  .pos-rail { overflow-x: auto; scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(to left, transparent 0, #000 1.25rem); mask-image: linear-gradient(to left, transparent 0, #000 1.25rem); }
-  .pos-rail-search { flex: 0 0 15rem; }
+  /* One row on a phone too: the search holds a working width, the chips scroll inside their own
+     rail so the sort control stays on screen, and both edges fade rather than cut a chip. */
+  .pos-rail { overflow: hidden; -webkit-mask-image: none; mask-image: none; gap: .35rem; min-width: 0; }
+  .pos-rail-search { flex: 0 0 8.75rem; min-width: 0; max-width: none; }
+  .pos-rail-chips { flex: 1 1 0; min-width: 0; }
   .pos-rail-sep { display: none; }
-  .pos-rail-chips { flex: 0 0 auto; overflow: visible; }
-  .chip-row { -webkit-mask-image: none; mask-image: none; }
+  .pos-rail-chips { flex: 1 1 auto; min-width: 3rem; overflow-x: auto; }
+  .pos-rail-btn { padding-inline: .6rem; }
 }
 .pop-in { animation: pop-in .16s var(--ease, cubic-bezier(.2,.7,.2,1)) both; transform-origin: top right; }
 @keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .pos-hero-title, .pos-hero-status, .pos-hero { transition: none; }
   .pop-in { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pos-chip-ind { transition: none; }
 }
