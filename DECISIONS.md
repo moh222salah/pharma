@@ -160,3 +160,19 @@ show four and open the rest the same way.
 
 Motion is the panel's 200ms arrival only, and it is switched off under reduced motion. Everything
 is a native button, input or link, so the keyboard reaches it without a handler.
+
+## The catalogue import writes nothing until it is clean
+
+Upload is always a dry run: every sheet is validated against the same schema the write path uses,
+and the screen shows a per-row report with the sheet, the row number, the column and the problem,
+in the file's own row numbering so a person can go straight to the cell. The commit button exists
+only when the report is empty, and the commit re-runs every check before it writes — a stale tab
+cannot slip a row past it.
+
+A duplicate sku, an existing batch, an unknown branch code and an unreadable date are errors, not
+defaults. Nothing is upserted silently: a catalogue import that quietly overwrites a price or
+attaches stock to the wrong branch is worse than one that refuses and says why. The whole write is
+one transaction: all of it or none of it.
+
+The importer reads exactly the workbook the owner was given, by sheet name and column name, and
+nothing else. A workbook with different headers is refused sheet by sheet rather than guessed at.
