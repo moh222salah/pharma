@@ -1,8 +1,8 @@
-## 1.3.0-alpha.6 — Cashier workstation experience
+## 1.3.0-alpha.8 — Premium cashier workstation
 - Reworked the POS workspace hierarchy with a dedicated cashier command bar, live connectivity and sync visibility, a high-visibility barcode/name/SKU search field, product result count, and clearer catalog cards with SKU/barcode references.
 - Improved checkout scanning ergonomics and cart clarity with a visible line quantity count and a stronger total panel.
 - Added responsive workstation styling and restrained hover/focus motion; retained existing sale, payment, FEFO batch selection, shift, offline queue, and receipt-printing logic.
-- Presentation only in the POS component and shared stylesheet; no schema or API contract changes.
+- UI/CSS only in the POS component and shared stylesheet; no schema or API contract changes.
 
 ## 1.3.0-alpha.7 — Role-aware stock visibility
 
