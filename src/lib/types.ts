@@ -61,7 +61,7 @@ export type CartLine = {
   tax_rate: number;
 };
 
-export type Payment = { method: "cash" | "card" | "wallet" | "credit"; amount: number };
+export type Payment = { method: "cash" | "card" | "wallet" | "credit" | "instapay"; amount: number };
 
 export type PendingSale = {
   client_id: string;
@@ -98,6 +98,7 @@ export type PendingSale = {
   customer_name?: string | null;
   customer_phone?: string | null;
   prescription_no?: string | null;
+  payment_ref?: string;
   doctor_name?: string | null;
   server_id?: string;
   error?: string;

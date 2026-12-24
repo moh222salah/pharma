@@ -1,98 +1,144 @@
 import type { PendingSale } from "@/lib/types";
-import { fmtDateTime } from "@/lib/dates";
+import { fmtDate, fmtTime } from "@/lib/dates";
 import { egp } from "@/lib/money";
 import { splitName } from "@/lib/names";
 
+/** The receipt is a document, not a table dump: a header that names the pharmacy and the branch,
+    the meta a customer checks at the door, the items Arabic-first with the Latin name beneath,
+    the totals with الإجمالي as the largest figure, the way the money arrived, and a real Code128
+    of the receipt number so it can be scanned back into the system. */
 export function ReceiptBody({
-  sale,
-  header,
-  footer,
-  branchName,
-  cashier,
+  sale, header, footer, branchName, cashier, methodLabel, tenderedText, changeText,
 }: {
   sale: PendingSale;
   header: string;
   footer: string;
   branchName: string;
   cashier: string;
+  methodLabel?: string;
+  tenderedText?: string;
+  changeText?: string;
 }) {
   const created = new Date(sale.created_at);
+  const serial = ((sale as unknown as { serial_no?: string }).serial_no ?? sale.client_id).slice(0, 20).toUpperCase();
   return (
     <div className="receipt" dir="rtl" data-testid="receipt">
-      <div className="text-center">
-        <div className="text-sm font-bold">{header || "صيدلية"}</div>
-        <div>{branchName}</div>
-        <div>{fmtDateTime(created)}</div>
-        <div>كاشير: {cashier}</div>
-        <div className="mt-1 text-[10px] opacity-70">{sale.client_id.slice(0, 8)}</div>
+      <div className="rc-head">
+        <div className="rc-name">{header || "صيدلية"}</div>
+        <div className="rc-branch">{branchName}</div>
       </div>
-      <div className="my-2 border-t border-dashed border-black/40" />
-      {sale.lines.map((l, i) => {
-        const { primary, secondary } = splitName(l.name_snapshot);
-        return (
-          <div key={i} className="mb-1">
-            <div>{primary}</div>
-            {secondary ? <div className="text-[10px] opacity-70" dir="ltr">{secondary}</div> : null}
-            <div className="flex justify-between whitespace-nowrap">
-              <span>{l.qty} × {egp(l.unit_price, "ar")}</span>
-              <span>{egp(l.line_total, "ar")}</span>
+
+      <div className="rc-meta">
+        <span>إيصال</span><span className="rc-strong" dir="ltr">{serial}</span>
+        <span>التاريخ</span><span dir="ltr">{fmtDate(created)} · {fmtTime(created)}</span>
+        <span>الكاشير</span><span>{cashier}</span>
+        {sale.prescription_no ? (<><span>روشتة</span><span dir="ltr">{sale.prescription_no}</span></>) : null}
+      </div>
+
+      <div className="rc-rule" />
+
+      <div className="rc-items">
+        {sale.lines.map((l, i) => {
+          const { primary, secondary } = splitName(l.name_snapshot);
+          return (
+            <div key={i} className="rc-item">
+              <div className="rc-item-name">
+                <span>{primary}</span>
+                {secondary ? <span className="rc-item-latin" dir="ltr">{secondary}</span> : null}
+              </div>
+              <div className="rc-item-line">
+                <span className="rc-qty" dir="ltr">{l.qty} × {egp(l.unit_price, "ar")}</span>
+                <span className="rc-amount" dir="ltr">{egp(l.line_total, "ar")}</span>
+              </div>
             </div>
-          </div>
-        );
-      })}
-      <div className="my-2 border-t border-dashed border-black/40" />
-      <Row label="الإجمالي قبل الضريبة" value={egp(sale.subtotal, "ar")} />
-      {sale.discount > 0 ? <Row label="خصم" value={egp(-sale.discount, "ar")} /> : null}
-      <Row label="الضريبة" value={egp(sale.tax_total, "ar")} />
-      <div className="mt-1 flex justify-between text-sm font-bold">
-        <span>الإجمالي</span>
-        <span>{egp(sale.total, "ar")}</span>
+          );
+        })}
       </div>
-      <Row label="المدفوع" value={egp(sale.paid_total, "ar")} />
-      <Row label="الباقي" value={egp(sale.change_due, "ar")} />
-      <div className="my-2 border-t border-dashed border-black/40" />
-      <div className="text-center text-[10px]">{footer || "شكراً لتعاملكم معنا"}</div>
+
+      <div className="rc-rule" />
+
+      <div className="rc-totals">
+        <Row label="الإجمالي قبل الضريبة" value={egp(sale.subtotal, "ar")} />
+        {sale.discount > 0 ? <Row label="خصم" value={egp(-sale.discount, "ar")} /> : null}
+        <Row label="الضريبة" value={egp(sale.tax_total, "ar")} />
+      </div>
+      <div className="rc-grand">
+        <span>الإجمالي</span>
+        <span dir="ltr">{egp(sale.total, "ar")}</span>
+      </div>
+
+      <div className="rc-rule" />
+
+      <div className="rc-pay">
+        {methodLabel ? <Row label="طريقة الدفع" value={methodLabel} /> : null}
+        {tenderedText ? <Row label="المدفوع" value={tenderedText} /> : null}
+        {changeText ? <Row label="الباقي" value={changeText} /> : null}
+      </div>
+
+      <div className="rc-barcode">
+        {/* A real Code128 of the receipt number, generated by a barcode encoder. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/api/receipt/barcode?d=${encodeURIComponent(serial)}`} alt={serial} width={220} height={48} />
+        <span dir="ltr">{serial}</span>
+      </div>
+
+      <div className="rc-foot">{footer || "شكراً لتعاملكم معنا"}</div>
     </div>
   );
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between">
+    <div className="rc-row">
       <span>{label}</span>
-      <span>{value}</span>
+      <span dir="ltr">{value}</span>
     </div>
   );
 }
 
+/** The same receipt as a standalone HTML document, for the print job the counter sends to a
+    browser or a thermal printer. It carries the 80mm page rule and nothing from the app shell. */
 export function receiptHtml(sale: PendingSale, header: string, footer: string, branchName: string, cashier: string) {
-  const rows = sale.lines
-    .map(
-      (l) => `<div style="margin-bottom:4px"><div>${escapeHtml(l.name_snapshot)}</div>
-      <div style="display:flex;justify-content:space-between"><span>${l.qty} × ${l.unit_price.toFixed(2)}</span><span>${l.line_total.toFixed(2)}</span></div></div>`,
-    )
-    .join("");
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Receipt</title>
+  const created = new Date(sale.created_at);
+  const rows = sale.lines.map((l) => {
+    const { primary, secondary } = splitName(l.name_snapshot);
+    return `<tr><td class="n">${escapeHtml(primary)}${secondary ? `<div class="latin">${escapeHtml(secondary)}</div>` : ""}</td>
+      <td class="q" dir="ltr">${l.qty} × ${egp(l.unit_price, "ar")}</td>
+      <td class="a" dir="ltr">${egp(l.line_total, "ar")}</td></tr>`;
+  }).join("");
+  return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+<title>${escapeHtml(header || "صيدلية")} · ${sale.client_id.slice(0, 8)}</title>
 <style>
- @page { size: 80mm auto; margin: 4mm; }
- body { font-family: ui-monospace, "Courier New", monospace; font-size: 11px; width: 72mm; margin: 0 auto; color: #000; }
- .c { text-align: center; } .b { border-top: 1px dashed #000; margin: 6px 0; }
- .r { display: flex; justify-content: space-between; } .tot { font-weight: bold; font-size: 13px; }
-</style></head><body>
-<div class="c"><div style="font-weight:bold;font-size:13px">${escapeHtml(header)}</div><div>${escapeHtml(branchName)}</div>
-<div>${fmtDateTime(sale.created_at)}</div><div>كاشير: ${escapeHtml(cashier)}</div>
-<div style="font-size:9px;opacity:.7">${sale.client_id.slice(0, 8)}</div></div>
-<div class="b"></div>${rows}<div class="b"></div>
-<div class="r"><span>الإجمالي قبل الضريبة</span><span>${sale.subtotal.toFixed(2)}</span></div>
-${sale.discount ? `<div class="r"><span>خصم</span><span>-${sale.discount.toFixed(2)}</span></div>` : ""}
-<div class="r"><span>الضريبة</span><span>${sale.tax_total.toFixed(2)}</span></div>
-<div class="r tot"><span>الإجمالي</span><span>${sale.total.toFixed(2)}</span></div>
-<div class="r"><span>المدفوع</span><span>${sale.paid_total.toFixed(2)}</span></div>
-<div class="r"><span>الباقي</span><span>${sale.change_due.toFixed(2)}</span></div>
-<div class="b"></div><div class="c" style="font-size:10px">${escapeHtml(footer)}</div>
-</body></html>`;
+  @page { size: 80mm auto; margin: 3mm; }
+  body { font-family: ui-monospace, "Courier New", monospace; font-size: 11px; color: #000; margin: 0; }
+  .wrap { width: 74mm; margin: 0 auto; }
+  h1 { font-size: 14px; text-align: center; margin: 0; }
+  .sub { text-align: center; font-size: 10px; }
+  .meta { display: flex; justify-content: space-between; font-size: 10px; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  td { padding: 1.5px 0; vertical-align: top; }
+  .n { width: 55%; } .q { width: 25%; text-align: center; } .a { width: 20%; text-align: left; }
+  .latin { font-size: 9px; color: #444; }
+  .tot { display: flex; justify-content: space-between; font-size: 10px; }
+  .grand { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin: 3px 0; }
+  .rule { border-top: 1px dashed #000; margin: 4px 0; }
+  .foot { text-align: center; font-size: 9px; margin-top: 4px; }
+</style></head><body><div class="wrap">
+<h1>${escapeHtml(header || "صيدلية")}</h1>
+<div class="sub">${escapeHtml(branchName)}</div>
+<div class="meta"><span>${fmtDate(created)} ${fmtTime(created)}</span><span>${escapeHtml(cashier)}</span></div>
+<div class="rule"></div>
+<table>${rows}</table>
+<div class="rule"></div>
+<div class="tot"><span>الإجمالي قبل الضريبة</span><span dir="ltr">${egp(sale.subtotal, "ar")}</span></div>
+${sale.discount > 0 ? `<div class="tot"><span>خصم</span><span dir="ltr">${egp(-sale.discount, "ar")}</span></div>` : ""}
+<div class="tot"><span>الضريبة</span><span dir="ltr">${egp(sale.tax_total, "ar")}</span></div>
+<div class="grand"><span>الإجمالي</span><span dir="ltr">${egp(sale.total, "ar")}</span></div>
+<div class="rule"></div>
+<div class="foot">${escapeHtml(footer || "شكراً لتعاملكم معنا")}</div>
+</div></body></html>`;
 }
 
-function escapeHtml(value: string) {
-  return String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+function escapeHtml(s: string) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 }

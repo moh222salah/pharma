@@ -223,7 +223,7 @@ export async function POST(req: Request) {
       }
 
       for (const p of payments) {
-        const method = ["cash", "card", "wallet", "credit"].includes(p.method) ? p.method : "cash";
+        const method = ["cash", "card", "wallet", "credit", "instapay"].includes(p.method) ? p.method : "cash";
         await c.query(`insert into sale_payments (sale_id, method, amount) values ($1,$2,$3)`, [id, method, num(p.amount)]);
       }
       if (creditTotal > 0 && customerId) {
