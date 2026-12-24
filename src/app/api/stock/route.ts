@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 
@@ -56,12 +56,12 @@ export async function POST(req: Request) {
     const cost = body.cost === undefined || body.cost === null || body.cost === "" ? null : Number(body.cost);
     if (!branchId || !productId || !batchNo || !expiry) return fail(400, "missing_fields");
     if (!Number.isInteger(qty) || qty <= 0) return fail(400, "invalid_quantity");
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(expiry) || (cost !== null && (!Number.isFinite(cost) || cost < 0))) return fail(400, "invalid_batch_details");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry) || (cost !== null && (!Number.isFinite(cost) || cost < 0))) return fail(400, "invalid_batch_details");
     assertBranch(user, branchId);
 
     const id = await tx(async (c) => {
       const { rows: products } = await c.query(`select id from products where id = $1 and active`, [productId]);
-      if (!products.length) throw new Error("product_unavailable");
+      if (!products.length) throw new HttpError(409, "product_unavailable");
       const { rows } = await c.query(
         `insert into batches (id, product_id, branch_id, batch_no, expiry_date, qty_on_hand, cost, supplier)
          values ($1,$2,$3,$4,$5,$6,$7,$8)
