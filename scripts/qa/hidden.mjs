@@ -1,0 +1,18 @@
+import { chromium, devices } from "playwright";
+const BASE="http://127.0.0.1:3100"; const PASS=process.env.P0_OWNER_PASS;
+const b=await chromium.launch();
+const ctx=await b.newContext({...devices["iPhone 13"],viewport:{width:390,height:844},deviceScaleFactor:2});
+await ctx.addInitScript(()=>localStorage.setItem("pharma-theme","light"));
+const page=await ctx.newPage();
+await page.goto(`${BASE}/ar/login`,{waitUntil:"domcontentloaded"});
+await page.getByLabel("البريد الإلكتروني").fill("p0.owner@pharma.local");
+await page.getByLabel("كلمة المرور").fill(PASS);
+await page.getByRole("button",{name:"تسجيل الدخول"}).click();
+await page.waitForURL(/\/ar\/(today|pos|shifts)/,{timeout:30000});
+await page.waitForTimeout(900);
+const before=await page.evaluate(()=>[...document.querySelectorAll("[data-reveal]")].map((s,i)=>({i,op:getComputedStyle(s).opacity,h2:s.querySelector("h2")?.textContent?.slice(0,30),top:Math.round(s.getBoundingClientRect().top)})));
+await page.evaluate(async()=>{for(let y=0;y<document.body.scrollHeight;y+=300){window.scrollTo(0,y);await new Promise(r=>setTimeout(r,120));}window.scrollTo(0,document.body.scrollHeight);await new Promise(r=>setTimeout(r,600));});
+const after=await page.evaluate(()=>[...document.querySelectorAll("[data-reveal]")].map((s,i)=>({i,op:getComputedStyle(s).opacity,h2:s.querySelector("h2")?.textContent?.slice(0,30)})));
+console.log("BEFORE", JSON.stringify(before.filter(x=>x.op!=="1")));
+console.log("AFTER", JSON.stringify(after.filter(x=>x.op!=="1")));
+await b.close();

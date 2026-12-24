@@ -130,3 +130,16 @@ line is removed (the locale switch already shows the other language), the add bu
 count row, and the price gets its own line with no truncation. His taller card, his add button, his
 green/amber count states and his artwork all stay. Measured after: 0 clipped names and 0 clipped
 prices across all 29 cards at 1440, 1024, 768 and 390.
+
+## The home page after the rebuild (Dec 24)
+
+The four cards under the hero used to repeat the hero: today's sales, invoice count, cash, cards.
+Today's sales and the invoice count are already in the hero, larger, so the four now answer
+something the hero does not — cash, cards, the other methods, and the average invoice — each with
+the share of the day it represents. Nothing is lost: the day's total and count stay in the hero,
+where they belong.
+
+A "what needs you" block sits above the charts. Its four numbers are counted from rows (below the
+minimum, out of stock, batches inside the expiry window, shifts still open), never from a constant,
+and each one is a door to the screen where it is fixed. The owner's branch scope decides the count:
+an owner without a chosen branch sees the whole shop, a cashier sees their own.

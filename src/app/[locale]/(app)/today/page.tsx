@@ -71,7 +71,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
-      order by s.created_at desc limit 8`,
+      order by s.created_at desc limit 12`,
     [branchId],
   );
 
@@ -177,6 +177,38 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   );
   const healthTotal = (health?.good ?? 0) + (health?.low ?? 0) + (health?.out ?? 0);
 
+  // What needs a person, counted from the rows themselves rather than described.
+  const needs = await one<{ low: number; out: number; expiring: number; open_shifts: number }>(
+    `select
+       (select count(*)::int from (
+          select p.id from products p
+            left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
+             and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)
+           where p.active and p.min_stock > 0
+           group by p.id having coalesce(sum(b.qty_on_hand),0) between 1 and p.min_stock) l) as low,
+       (select count(*)::int from (
+          select p.id from products p
+            left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
+             and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)
+           where p.active
+           group by p.id having coalesce(sum(b.qty_on_hand),0) <= 0) o) as out,
+       (select count(*)::int from batches b join products p on p.id = b.product_id
+          join branches br on br.id = b.branch_id and not br.is_test
+         where p.active and b.qty_on_hand > 0
+           and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90
+           and ($1::uuid is null or b.branch_id = $1::uuid)) as expiring,
+       (select count(*)::int from shifts sh
+          join branches br on br.id = sh.branch_id and not br.is_test
+         where sh.closed_at is null and ($1::uuid is null or sh.branch_id = $1::uuid)) as open_shifts`,
+    [branchId],
+  );
+
+  // The week drawn small, so the hero carries the shape of the days behind today's figure.
+  const weekMax = Math.max(1, ...weekRows.map((r) => r.value));
+  const spark = weekRows
+    .map((r, i) => `${i ? "L" : "M"}${((i + 0.5) / weekRows.length) * 100} ${30 - (r.value / weekMax) * 26}`)
+    .join(" ");
+
   const quick = ([
     ["pos", "nav_pos"],
     ["stock", "nav_stock"],
@@ -230,6 +262,19 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               <span className="font-semibold tabular-nums" dir="ltr">{todayCount}</span>
             </div>
           </div>
+          <div className="order-last w-full sm:order-none sm:mt-4">
+            {/* The shape of the last seven days, so the day's figure is read against the week
+                rather than against nothing. Real rows only; a flat line is a real flat week. */}
+            <div className="mb-1 flex items-baseline justify-between gap-2">
+              <span className="text-[10px] font-medium tracking-wide text-white/55">{t(safe, "last_7_days")}</span>
+              <span className="text-[10px] text-white/55 tabular-nums" dir="ltr">
+                {egp(Math.max(...weekRows.map((r) => r.value)), safe)}
+              </span>
+            </div>
+            <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="h-9 w-full text-white/45" aria-hidden data-hero-spark>
+              <path d={spark} fill="none" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" className="trend-line" />
+            </svg>
+          </div>
           <Link href={`/${safe}/sales`} className="hero-dash-action w-fit self-start sm:self-auto">
             {t(safe, "nav_sales")}
             <svg viewBox="0 0 24 24" className="h-4 w-4 ltr:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
@@ -245,28 +290,49 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         ))}
       </nav>
       <div className="grid grid-cols-4 gap-2 sm:gap-3">
-        <Stat
-          index={0} icon="reports" tone="ok"
-          label={t(safe, "today_sales")}
-          value={<MoneyValue amount={totals?.total ?? 0} locale={safe} />}
-          hint={
-            delta === null ? notCashOrCard(safe, totals) : (
-              <span className="flex flex-wrap items-center gap-1">
-                <span className={`inline-flex items-center gap-0.5 font-semibold ${delta >= 0 ? "text-accent" : "text-danger"}`}>
-                  <span aria-hidden>{delta >= 0 ? "▲" : "▼"}</span>
-                  <span dir="ltr" className="tabular-nums">{Math.abs(delta)}%</span>
-                </span>
-                <span>{t(safe, "vs_yesterday")}</span>
-              </span>
-            )
-          }
-        />
-        <Stat index={1} icon="sales" label={t(safe, "today_count")} value={Number(totals?.count ?? 0)}
-          hint={<span>{t(safe, "avg_basket")} · <span className="tabular-nums">{egp(basket, safe)}</span></span>} />
-        <Stat index={2} icon="shifts" label={t(safe, "today_cash")} value={<MoneyValue amount={totals?.cash ?? 0} locale={safe} />} />
-        <Stat index={3} icon="pos" label={t(safe, "today_card")} value={<MoneyValue amount={totals?.card ?? 0} locale={safe} />} />
+        {/* The hero already carries today's sales, so these four say something the hero does
+            not: how the money arrived and what an invoice is worth. */}
+        <Stat index={0} icon="shifts" label={t(safe, "today_cash")} value={<MoneyValue amount={totals?.cash ?? 0} locale={safe} />}
+          hint={<span>{t(safe, "cash_share")} · <span className="tabular-nums" dir="ltr">{todayTotal > 0 ? Math.round((Number(totals?.cash ?? 0) / todayTotal) * 100) : 0}%</span></span>} />
+        <Stat index={1} icon="pos" label={t(safe, "today_card")} value={<MoneyValue amount={totals?.card ?? 0} locale={safe} />}
+          hint={<span>{t(safe, "card_share")} · <span className="tabular-nums" dir="ltr">{todayTotal > 0 ? Math.round((Number(totals?.card ?? 0) / todayTotal) * 100) : 0}%</span></span>} />
+        <Stat index={2} icon="reports" label={t(safe, "other_methods")} value={<MoneyValue amount={other} locale={safe} />}
+          hint={notCashOrCard(safe, totals)} />
+        <Stat index={3} icon="sales" label={t(safe, "avg_basket")} value={<MoneyValue amount={basket} locale={safe} />}
+          hint={<span>{t(safe, "today_count")} · <span className="tabular-nums">{todayCount}</span></span>} />
       </div>
 
+      {/* Four counts, each a door: the number is the rows, and the door is where they are fixed. */}
+      <section data-reveal className="card card-pad mb-4">
+        <div className="mb-3 flex items-baseline justify-between gap-2">
+          <h2 className="h2">{t(safe, "needs_me_now")}</h2>
+          <span className="text-xs text-muted">{t(safe, "needs_me_now_hint")}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          {([
+            ["low", "needs_low_stock", `/${safe}/stock`, "warn"],
+            ["out", "needs_out_of_stock", `/${safe}/stock`, "danger"],
+            ["expiring", "needs_near_expiry", `/${safe}/stock`, "warn"],
+            ["open_shifts", "needs_open_shifts", `/${safe}/shifts`, "accent"],
+          ] as const).map(([key, label, href, tone]) => {
+            const count = Number(needs?.[key] ?? 0);
+            return (
+              <Link key={key} href={href}
+                    className="press-soft group flex min-h-[64px] flex-col justify-between rounded-xl border border-line bg-surface px-3 py-2 transition-colors hover:border-accent/40 hover:bg-surface-2"
+                    data-need={key} data-count={count}>
+                <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                  {count > 0 ? <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${tone === "danger" ? "bg-danger" : tone === "accent" ? "bg-accent" : "bg-warn"}`} /> : null}
+                  {t(safe, label)}
+                </span>
+                <span className="flex items-baseline justify-between gap-1">
+                  <span className="text-xl font-bold tabular-nums leading-none" dir="ltr">{count}</span>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 text-muted transition-transform group-hover:-translate-x-0.5 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
       <div className="mt-4 grid gap-4 md:grid-cols-3 [&>*]:min-w-0">
         <section data-reveal data-reveal-delay="0" className="card card-pad md:col-span-2">
           <div className="mb-3 flex items-baseline justify-between gap-2">
