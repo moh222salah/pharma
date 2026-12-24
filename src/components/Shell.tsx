@@ -230,7 +230,7 @@ export function Shell({
             </div>
           </div>
         ) : null}
-        <main className={`flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
+        <main className={`flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-28 md:pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
         {showDock ? (
           <div className="dock no-print md:hidden">
             {DOCK.flatMap((key) => items.filter((i) => i.href === key)).map((item) => {

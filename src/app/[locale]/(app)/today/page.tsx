@@ -124,6 +124,10 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const todayTotal = Number(totals?.total ?? 0);
   const todayCount = Number(totals?.count ?? 0);
   const delta = yesterday > 0 ? Math.round(((todayTotal - yesterday) / yesterday) * 100) : null;
+  // A percentage against a tiny baseline is unreadable as growth: 100 EGP yesterday and 5,000 today
+  // prints as +4900%. Below a baseline of 1,000 the absolute difference is the honest comparison.
+  const showPercent = yesterday >= 1000 && delta !== null && Math.abs(delta) < 1000;
+  const comparison = showPercent ? `${delta! > 0 ? "+" : ""}${delta}%` : egp(yesterday, safe);
   const basket = todayCount > 0 ? todayTotal / todayCount : 0;
 
   const topItems = await q<{ name: string; qty: number; rev: string }>(
@@ -287,7 +291,6 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         <span aria-hidden className="hero-dash-arc" />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            <span className="hero-dash-eyebrow">{t(safe, "demo_notice")}</span>
             <h1 className="hero-dash-title">{t(safe, "today_title")}</h1>
             <p className="hero-dash-sub">
               {new Intl.DateTimeFormat(safe === "ar" ? "ar-EG-u-nu-latn" : "en-GB",
@@ -302,7 +305,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             <div className="hero-dash-fig">
               <div className="hero-dash-fig-label">{t(safe, "vs_yesterday_short")}</div>
               <div className="hero-dash-fig-value" dir="ltr">
-                {delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta}%`}
+                {comparison}
               </div>
             </div>
             <div className="hero-dash-fig">
@@ -317,7 +320,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             <div className="hero-dash-fig-value" dir="ltr">{egp(todayTotal, safe)}</div>
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
               <span className="hero-dash-fig-label">{t(safe, "vs_yesterday_short")}</span>
-              <span className="font-semibold tabular-nums" dir="ltr">{delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta}%`}</span>
+              <span className="font-semibold tabular-nums" dir="ltr">{comparison}</span>
               <span aria-hidden className="mx-1 h-3 w-px bg-white/25" />
               <span className="hero-dash-fig-label">{t(safe, "invoices_plural")}</span>
               <span className="font-semibold tabular-nums" dir="ltr">{todayCount}</span>
@@ -332,9 +335,25 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 {egp(Math.max(...weekRows.map((r) => r.value)), safe)}
               </span>
             </div>
-            <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="h-9 w-full text-white/45" aria-hidden data-hero-spark>
-              <path d={spark} fill="none" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" className="trend-line" />
-            </svg>
+            <div className="relative" dir="ltr">
+              <svg viewBox="0 0 100 34" preserveAspectRatio="none" className="h-14 w-full" aria-hidden data-hero-spark>
+                <defs>
+                  <linearGradient id="hero-week-fill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="rgb(255 255 255)" stopOpacity=".30" />
+                    <stop offset="100%" stopColor="rgb(255 255 255)" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                {/* the baseline, so a flat week still reads as a week */}
+                <line x1="0" y1="31" x2="100" y2="31" stroke="rgb(255 255 255 / .22)" strokeWidth=".6" vectorEffect="non-scaling-stroke" />
+                <path d={`${spark} L${((weekRows.length - 0.5) / weekRows.length) * 100} 31 L${(0.5 / weekRows.length) * 100} 31 Z`} fill="url(#hero-week-fill)" />
+                <path d={spark} fill="none" stroke="rgb(255 255 255 / .85)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" className="trend-line" />
+                <circle cx={((weekRows.length - 0.5) / weekRows.length) * 100} cy={30 - (weekRows[weekRows.length - 1].value / weekMax) * 26} r="1.6"
+                        fill="#fff" stroke="rgb(12 35 78 / .5)" strokeWidth=".6" vectorEffect="non-scaling-stroke" />
+              </svg>
+              <div className="mt-0.5 flex justify-between text-[9px] text-white/55">
+                {weekRows.map((r) => <span key={r.key}>{r.label}</span>)}
+              </div>
+            </div>
           </div>
           <Link href={`/${safe}/sales`} className="hero-dash-action w-fit self-start sm:self-auto">
             {t(safe, "nav_sales")}
@@ -516,6 +535,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           </section>
         </div>
       </div>
+      <p className="mt-4 text-center text-[11px] text-muted">{t(safe, "demo_notice")}</p>
     </>
   );
 }

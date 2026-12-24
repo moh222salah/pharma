@@ -276,7 +276,10 @@
   .side-group { @apply px-2.5 pb-1.5 text-[11px] font-semibold; color: rgb(var(--side-ink-muted)); }
   .side-card { @apply rounded-xl p-3 text-xs; background: rgb(var(--side-ink) / .05); }
   .side-scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--side-ink) / .18) transparent; }
-  .dock { @apply fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 items-stretch gap-1 rounded-2xl border border-line bg-surface/95 p-1.5 shadow-pop backdrop-blur; }
+  /* Pinned to the viewport, not to the page: it never moves with the scroll, and it keeps clear
+     of the home indicator on a phone. */
+  .dock { @apply fixed inset-x-3 z-30 grid grid-cols-5 items-stretch gap-1 rounded-2xl border border-line bg-surface/95 p-1.5 shadow-pop backdrop-blur;
+    bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); }
   .dock-item { @apply flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-muted transition-all duration-200; min-height: 48px; }
   .dock-active { @apply bg-accent-soft font-semibold text-accent; }
   /* Press state for the brand button, one step deeper than hover. */
