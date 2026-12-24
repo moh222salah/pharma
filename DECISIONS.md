@@ -176,3 +176,17 @@ one transaction: all of it or none of it.
 
 The importer reads exactly the workbook the owner was given, by sheet name and column name, and
 nothing else. A workbook with different headers is refused sheet by sheet rather than guessed at.
+
+## A voided shift is kept, named and left out of the figures
+
+A shift that was closed by mistake, or by a test, is marked void with a reason rather than deleted:
+the row stays in the record and the shifts screen lists it under «ورديات ملغاة» with the reason, so
+the history says what happened instead of a drawer quietly disappearing.
+
+A voided shift is not money. The «الفرق» tile sums the variances of the shifts that still stand, so
+a struck-out variance cannot leave a false loss on the owner's screen with a note next to it. The
+same rule the returns and purchases screens follow: keep the row, name the reason, keep it out of
+the totals.
+
+QA scripts may only drive a shift on a branch marked is_test. A script that can close a real drawer
+writes a false financial row into the shop's history, and no test is worth that.

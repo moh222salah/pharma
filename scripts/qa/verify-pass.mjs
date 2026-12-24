@@ -78,17 +78,8 @@ if(receiptHref){
   log("return",`status=${res.status()} body=${(await res.text()).slice(0,120)}`);
 }
 
-// close the shift with the counted cash the screen expects
-await p.goto(`${B}/ar/shifts`,{waitUntil:"networkidle"});
-const counted=p.locator('[data-testid="shift-counted"]').first();
-if(await counted.count()){
-  const expected=await p.locator("body").innerText();
-  const m=expected.match(/(?:المتوقع|expected)[^\d]{0,20}([\d,]+\.?\d*)/i);
-  await counted.fill(m?m[1].replace(/,/g,""):"0");
-  await p.locator('[data-testid="shift-close"]').first().click();
-  await p.waitForTimeout(1800);
-  log("shift","closed with counted="+(m?m[1]:"0"));
-} else log("shift","no close panel visible");
+// (closing a shift is not part of this script: it runs against a real branch, and a
+// scripted close there writes a false variance into the shop's history.)
 log("console errors (flow)",errs.length);
 await ctx.close();
 

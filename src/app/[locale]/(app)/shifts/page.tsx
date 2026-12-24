@@ -28,6 +28,18 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
     [user.role === "owner" ? user.active_branch_id ?? null : user.branch_id],
   );
 
+  // Voided shifts stay in the record with the reason they were voided: a drawer that was
+  // counted and then struck out is history, and hiding it would make the history lie. They are
+  // deliberately not part of the figures above: a voided variance is not money.
+  const voided = await q<any>(
+    `select s.id, s.opening_cash::text, s.counted_cash::text, s.expected_cash::text, s.variance::text,
+            s.opened_at, s.closed_at, s.voided_at, s.void_reason, u.name as user_name, b.name_ar as branch_ar
+       from shifts s join users u on u.id = s.user_id join branches b on b.id = s.branch_id and not b.is_test
+      where s.voided_at is not null and ($1::uuid is null or s.branch_id = $1::uuid)
+      order by s.opened_at desc limit 10`,
+    [user.role === "owner" ? user.active_branch_id ?? null : user.branch_id],
+  );
+
   // The drawer's own figures, from the same rows the table draws. A variance is counted
   // cash minus expected cash, and the note says which way it points.
   const openCount = history.filter((s) => s.status === "open").length;
@@ -111,6 +123,30 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
           </div>
         ))}
       </div>
+
+      {voided.length ? (
+        <section className="card card-pad mt-4" data-voided-shifts>
+          <h2 className="h2 mb-2">{t(safe, "shifts_voided")}</h2>
+          <ul className="divide-y divide-line">
+            {voided.map((s) => (
+              <li key={s.id} className="py-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-sm font-medium">{s.user_name} · {s.branch_ar}</span>
+                  <span className="text-[11px] text-muted" dir="ltr">{fmtDateTime(s.opened_at)}</span>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                  <span>{t(safe, "expected_cash")}: <b className="tabular-nums text-fg">{s.expected_cash ? egp(s.expected_cash, safe) : "—"}</b></span>
+                  <span>{t(safe, "counted_cash")}: <b className="tabular-nums text-fg">{s.counted_cash ? egp(s.counted_cash, safe) : "—"}</b></span>
+                </div>
+                <div className="mt-1 text-xs">
+                  <span className="text-muted">{t(safe, "void_reason")}: </span>
+                  <span>{s.void_reason ?? "—"}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </>
   );
 }

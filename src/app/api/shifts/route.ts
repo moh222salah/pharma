@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertBranch } from "@/lib/rbac";
+import { assertBranch, assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
@@ -109,6 +109,26 @@ export async function POST(req: Request) {
       });
       await audit({ user, action: "shift.close", entity: "shift", entityId: shift.id, summary: `counted ${counted} expected ${expected}`, ip: clientIp(req) });
       return ok({ ok: true, expected, counted, variance: round2(counted - expected) });
+    }
+
+    // A shift closed by mistake, or by a test, is marked void with its reason and kept in the
+    // record. Deleting it would hide a drawer that was counted; marking it says what happened.
+    if (action === "void") {
+      assertCan(user, "reports.all");
+      const id = str(body.shift_id, 64);
+      const reason = str(body.reason, 400);
+      if (!id) return fail(400, "missing_shift");
+      if (!reason) return fail(400, "missing_reason");
+      const shift = await one<{ id: string; voided_at: string | null }>(
+        `select id, voided_at::text from shifts where id = $1`, [id],
+      );
+      if (!shift) return fail(404, "not_found");
+      if (shift.voided_at) return fail(409, "already_void");
+      await tx(async (c) => {
+        await c.query(`update shifts set voided_at = now(), void_reason = $2 where id = $1`, [id, reason]);
+      });
+      await audit({ user, action: "shift.void", entity: "shift", entityId: id, summary: reason, ip: clientIp(req) });
+      return ok({ ok: true });
     }
 
     return fail(400, "unknown_action");

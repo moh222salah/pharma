@@ -1,5 +1,7 @@
 import { chromium } from "playwright";
+import { assertTestBranch } from "./_guard.mjs";
 const B="http://localhost:3100", OWN=process.env.P0_OWNER_PASS;
+await assertTestBranch(process.env.QA_USER ?? "qa.owner@pharma.local");
 const out={};
 const log=(k,v)=>{out[k]=v;console.log(k+": "+JSON.stringify(v));};
 const b=await chromium.launch();
