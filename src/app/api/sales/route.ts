@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
@@ -24,13 +24,15 @@ async function fefoAllocate(
   branchId: string,
   productId: string,
   qty: number,
+  preferredBatchId?: string | null,
 ): Promise<{ batch_id: string | null; qty: number }[]> {
   const { rows } = await c.query(
     `select id, qty_on_hand from batches
       where branch_id = $1 and product_id = $2 and qty_on_hand > 0
         and expiry_date >= current_date
-      order by expiry_date asc, received_at asc`,
-    [branchId, productId],
+      order by case when id = $3 then 0 else 1 end, expiry_date asc, received_at asc
+      for update`,
+    [branchId, productId, preferredBatchId ?? null],
   );
   const out: { batch_id: string | null; qty: number }[] = [];
   let left = qty;
@@ -118,26 +120,10 @@ export async function POST(req: Request) {
         }
 
         const qty = Math.round(num(l.qty));
-        const requestedBatch = str(l.batch_id, 64);
-        let allocations: { batch_id: string | null; qty: number }[] = [];
-        if (requestedBatch) {
-          const { rows: b } = await c.query(
-            `select id from batches where id = $1 and branch_id = $2 and product_id = $3`,
-            [requestedBatch, branchId, l.product_id],
-          );
-          allocations = b.length
-            ? [{ batch_id: requestedBatch, qty }]
-            : await fefoAllocate(c, branchId, l.product_id, qty);
-        } else {
-          allocations = await fefoAllocate(c, branchId, l.product_id, qty);
-        }
-
-        const shortfall = allocations.filter((a) => a.batch_id === null).reduce((s, a) => s + a.qty, 0);
+        const allocations = await fefoAllocate(c, branchId, l.product_id, qty, str(l.batch_id, 64));
+        const shortfall = allocations.filter((allocation) => allocation.batch_id === null).reduce((sum, allocation) => sum + allocation.qty, 0);
         if (shortfall > 0) {
-          await c.query(
-            `insert into sync_conflicts (client_id, branch_id, kind, detail) values ($1,$2,'stock',$3)`,
-            [clientId, branchId, JSON.stringify({ product_id: l.product_id, shortfall, reason: "no_batch_stock_on_server" })],
-          );
+          throw new HttpError(409, "insufficient_stock");
         }
 
         const firstBatch = allocations.find((a) => a.batch_id)?.batch_id ?? null;
