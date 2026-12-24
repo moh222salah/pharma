@@ -3,69 +3,98 @@
 @tailwind utilities;
 
 :root {
-  --bg: 243 246 251;
-  --surface: 255 255 255;
-  --surface-2: 246 248 252;
-  --border: 15 23 42;
-  --ink: 15 23 42;
-  --muted: 81 94 116;
-  /* Brand: deep blue #1D4ED8, ramp down to #1E40AF on hover, #1E3A8A on press. White on the
-     base is 6.7:1, so it carries AA at both sizes. Success, warning and danger stay their own
-     colours so nothing reads as the brand by accident. */
-  --accent: 29 78 216;
-  --accent-hover: 30 64 175;
-  --accent-press: 30 58 138;
-  --accent-soft: 239 246 255;
+  /* The owner's own palette, sampled from his h-pos screenshots. Pale canvas, white cards with a
+     tinted top rule, navy for depth, one blue action per view, four cool accents used only as rules,
+     washes, chips and data marks. */
+  --bg: 244 245 250;          /* canvas #F4F5FA */
+  --surface: 255 255 255;     /* #FFFFFF */
+  --surface-2: 232 239 247;   /* canvas-soft #E8EFF7 */
+  --border: 220 228 242;      /* line #DCE4F2 */
+  --ink: 12 35 78;            /* #0C234E */
+  --muted: 90 103 133;        /* #5A6785 */
+  /* Blue is the system's colour: rules, marks, links, focus. It is never a button fill except
+     where it is the only action on a dark surface. */
+  --accent: 52 90 174;        /* accent-blue #345AAE */
+  --accent-hover: 42 74 148;
+  --accent-press: 34 60 122;
+  --accent-soft: 232 239 247; /* canvas-soft wash */
   --accent-ink: 255 255 255;
-  --success: 18 130 104;
-  --warn: 180 83 9;
-  --danger: 190 30 45;
-  --offline: 146 64 14;
-  /* The shell is white by day and blue by night, from the same variables, so neither mode can
-     drift back to the old palette. */
+  /* Blue is the single primary action colour: one filled blue button per view. There is no warm
+     colour anywhere in the system — no orange, no amber, not in chips, charts or focus rings. */
+  --primary: 52 90 174;       /* #345AAE */
+  --primary-hover: 42 76 155; /* #2A4C9B */
+  --primary-press: 34 62 128;
+  --primary-soft: 231 237 249;/* #E7EDF9 */
+  /* The navy gradient, for the dashboard hero, the login and every dark surface. */
+  --deep-1: 12 35 78;         /* #0C234E */
+  --deep-2: 37 67 132;        /* #254384 */
+  --success: 58 159 147;      /* accent-green #3A9F93 */
+  --warn: 158 108 235;        /* accent-violet #9E6CEB — a warning is cool now, never amber */
+  --danger: 223 93 123;       /* accent-rose #DF5D7B */
+  --offline: 61 156 177;      /* accent-teal #3D9CB1 */
+  --teal: 61 156 177;         /* accent-teal #3D9CB1 */
+  --violet: 158 108 235;      /* accent-violet #9E6CEB */
   --side-bg: 255 255 255;
-  --side-ink: 15 23 42;
-  --side-ink-muted: 100 116 139;
-  --side-active-bg: 239 246 255;
-  --side-active-ink: 29 78 216;
-  --side-border: 15 23 42;
-  --shadow: 15 23 42;
-  --border-alpha: .095;
-  --ring: 29 78 216;
+  --side-ink: 12 35 78;
+  --side-ink-muted: 90 103 133;
+  --side-active-bg: 232 239 247;
+  --side-active-ink: 52 90 174;
+  --side-border: 220 228 242;
+  --shadow: 12 35 78;
+  --border-alpha: 1;
+  --ring: 52 90 174;
+  /* One easing for all functional motion, from the reference build. */
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --r-lg: 20px;
+  --r-md: 14px;
+  --r-sm: 10px;
 }
 
 [data-theme="dark"] {
-  --bg: 8 13 26;
-  --surface: 15 23 42;
-  --surface-2: 24 34 57;
-  --border: 148 163 184;
-  --ink: 236 242 252;
-  --muted: 154 168 192;
-  --accent: 37 99 235;
-  --accent-hover: 59 130 246;
-  --accent-press: 29 78 216;
-  --accent-soft: 23 41 82;
-  --accent-ink: 255 255 255;
-  --success: 52 199 158;
-  --warn: 245 176 65;
-  --danger: 248 113 113;
-  --offline: 245 176 65;
-  --side-bg: 12 19 37;
-  --side-ink: 226 232 240;
-  --side-ink-muted: 148 163 184;
-  --side-active-bg: 37 99 235;
+  /* Dark is the navy gradient and nothing else: #0C234E to #254384, white text, blue action. */
+  --bg: 12 35 78;
+  --surface: 19 44 90;
+  --surface-2: 27 56 108;
+  --border: 120 150 200;
+  --ink: 255 255 255;
+  --muted: 175 190 216;
+  --accent: 138 170 232;
+  --accent-hover: 165 191 240;
+  --accent-press: 112 146 214;
+  --accent-soft: 33 62 116;
+  --accent-ink: 12 35 78;
+  --primary: 138 170 232;
+  --primary-hover: 165 191 240;
+  --primary-press: 112 146 214;
+  --primary-soft: 33 62 116;
+  --deep-1: 12 35 78;
+  --deep-2: 37 67 132;
+  --success: 106 199 186;
+  --warn: 180 152 240;
+  --danger: 240 138 160;
+  --offline: 122 190 208;
+  --side-bg: 12 35 78;
+  --side-ink: 255 255 255;
+  --side-ink-muted: 175 190 216;
+  --side-active-bg: 37 67 132;
   --side-active-ink: 255 255 255;
-  --side-border: 148 163 184;
+  --side-border: 120 150 200;
   --shadow: 0 0 0;
-  --border-alpha: .18;
+  --border-alpha: .22;
 }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
   body {
     @apply bg-bg text-ink antialiased;
-    background-image: radial-gradient(60rem 30rem at 50% -12rem, rgb(var(--accent) / .09), transparent);
+    /* Two fixed colour fields painted behind the page, so the glass header has something real
+       to blur and the canvas never reads as flat grey. Blue top-inline-end, teal top-inline-start.
+       Both are cool: there is no warm colour anywhere in this system. */
+    background-image:
+      radial-gradient(900px 420px at 85% -80px, rgb(var(--accent) / .16), transparent 70%),
+      radial-gradient(700px 380px at 5% 0%, rgb(var(--teal) / .11), transparent 70%);
     background-repeat: no-repeat;
+    background-attachment: fixed;
     font-feature-settings: "ss01", "tnum";
     transition: background-color .2s ease, color .2s ease;
   }
@@ -78,13 +107,53 @@
 }
 
 @layer components {
+  /* The card is the identity's unit: a flat surface, one hairline, a soft shadow, and a 4px
+     tinted rule along the top edge that fades to 34% of its own colour toward the inline end.
+     The rule's colour is bound to what the card is about, never to its position in the DOM. */
   .card {
-    @apply rounded-2xl border bg-surface;
+    @apply border bg-surface;
+    position: relative;
+    border-radius: var(--r-lg);
     border-color: rgb(var(--border) / var(--border-alpha));
-    box-shadow: 0 1px 2px rgb(var(--shadow) / .04), 0 14px 34px -26px rgb(var(--shadow) / .5);
+    box-shadow: 0 1px 2px rgb(var(--shadow) / .06), 0 8px 24px rgb(var(--shadow) / .05);
+    --card-accent: var(--accent);
   }
-  .card-lift { transition: transform .2s cubic-bezier(.22,.61,.36,1), box-shadow .2s ease, border-color .2s ease; }
+  .card::before {
+    content: ""; position: absolute; z-index: 4; inset-block-start: 0; inset-inline: 0;
+    height: 4px; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(90deg, rgb(var(--card-accent)), rgb(var(--card-accent) / .34));
+  }
+  /* A soft bloom of the same colour at the inline-end top corner: light from a corner, not a
+     flat fill. It is painted as the card's own background, so it is clipped to the card and can
+     never push the page sideways. */
+  .card {
+    background-image: radial-gradient(150px 150px at calc(100% + 40px) -50px,
+      rgb(var(--card-accent) / .16), transparent 68%);
+  }
+  [dir="rtl"] .card {
+    background-image: radial-gradient(150px 150px at calc(0% - 40px) -50px,
+      rgb(var(--card-accent) / .16), transparent 68%);
+  }
+  .card > * { position: relative; z-index: 1; }
+  /* Three accents, each bound to a meaning: blue is the system, teal is stock, violet is money. */
+  .tint-teal { --card-accent: var(--teal); }
+  .tint-violet { --card-accent: var(--violet); }
+  .tint-green { --card-accent: var(--success); }
+  .tint-red { --card-accent: var(--danger); }
+  .tint-blue { --card-accent: var(--accent); }
+  .card-lift { transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
   .card-lift:hover { transform: translateY(-2px); @apply shadow-pop; border-color: rgb(var(--accent) / .35); }
+  /* The header is glass, not a bar: translucent surface over the page's colour fields, so what
+     scrolls under it blurs rather than disappearing behind a solid strip. */
+  .app-header {
+    background: rgb(var(--surface) / .68) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+    border-color: rgb(var(--border) / var(--border-alpha)) !important;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .app-header { background: rgb(var(--surface) / .97) !important; }
+  }
   .card-pad { @apply p-4 sm:p-5; }
   .h1 { @apply text-xl font-semibold tracking-tight sm:text-2xl; }
   .h2 { @apply text-base font-semibold; }
@@ -102,9 +171,11 @@
            transition-all duration-150 ease-out active:scale-[.985] disabled:pointer-events-none disabled:opacity-50;
     min-height: 44px;
   }
-  .btn-primary { @apply btn bg-accent text-accent-ink hover:bg-accent-hover shadow-sm;
-    background-image: linear-gradient(135deg, rgb(255 255 255 / .16), transparent 55%);
-    box-shadow: 0 8px 18px -10px rgb(var(--accent) / .9); }
+  .btn-primary { @apply btn text-white shadow-sm;
+    background-color: rgb(var(--primary));
+    background-image: linear-gradient(135deg, rgb(255 255 255 / .14), transparent 55%);
+    box-shadow: 0 8px 18px -10px rgb(var(--primary) / .9); }
+  .btn-primary:hover { background-color: rgb(var(--primary-hover)); }
   .btn-ghost { @apply btn border bg-surface text-ink hover:bg-surface-2; border-color: rgb(var(--border) / calc(var(--border-alpha) * 1.4)); }
   .btn-danger { @apply btn bg-danger text-white hover:brightness-95; }
   .btn-sm { @apply px-3 text-xs; min-height: 44px; }
@@ -160,7 +231,7 @@
   .dock-item { @apply flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-muted transition-all duration-200; min-height: 48px; }
   .dock-active { @apply bg-accent-soft font-semibold text-accent; }
   /* Press state for the brand button, one step deeper than hover. */
-  .btn-primary:active { background-color: rgb(var(--accent-press)); }
+  .btn-primary:active { background-color: rgb(var(--primary-press)); }
   .dock-pos { @apply bg-accent font-semibold text-accent-ink; }
 
   .page-icon { @apply grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-accent-ink animate-pop-in;
@@ -208,10 +279,18 @@
 @layer components {
   /* The dashboard hero: depth from a single light source rather than decorative blobs, and a
      separate treatment by day and by night. Every text pair on it is measured in the QA script. */
-  .hero-dash { position: relative; overflow: hidden; border-radius: 1.5rem; padding: 1.35rem 1.35rem 1.25rem;
+  .hero-dash { position: relative; overflow: hidden; border-radius: 22px; padding: 1.35rem 1.35rem 1.25rem;
     color: #fff; isolation: isolate;
-    background: linear-gradient(158deg, #1e3a8a 0%, #172554 55%, #0d1830 100%);
-    box-shadow: 0 24px 48px -32px rgb(13 24 48 / .75), inset 0 1px 0 rgb(255 255 255 / .10); }
+    background:
+      radial-gradient(520px 220px at 100% 0%, rgb(var(--teal) / .30), transparent 70%),
+      radial-gradient(600px 300px at 0% 100%, rgb(var(--accent) / .42), transparent 70%),
+      linear-gradient(135deg, #0c234e, #254384);
+    border: 1px solid rgb(255 255 255 / .12);
+    box-shadow: 0 20px 50px rgb(12 35 78 / .35);
+    --card-accent: var(--accent); }
+  .hero-dash::before { content: ""; position: absolute; z-index: 3; inset-block-start: 0; inset-inline: 0; height: 4px;
+    border-radius: inherit; pointer-events: none;
+    background: linear-gradient(90deg, rgb(var(--accent)), rgb(var(--accent) / .34)); }
   .hero-dash-light { position: absolute; inset: 0; z-index: -1;
     background: radial-gradient(120% 90% at 8% -25%, rgb(255 255 255 / .30) 0%, rgb(255 255 255 / .06) 38%, transparent 62%); }
   .hero-dash-arc { position: absolute; inset-inline-end: -12%; top: -40%; width: 62%; aspect-ratio: 1; z-index: -1;
@@ -231,9 +310,12 @@
     font-size: 12.5px; font-weight: 600; color: #fff; transition: background .2s, border-color .2s, transform .12s; }
   .hero-dash-action:hover { background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .6); }
   .hero-dash-action:active { transform: translateY(1px); background: rgb(255 255 255 / .18); }
-  [data-theme="dark"] .hero-dash { color: #eef2ff;
-    border: 1px solid rgb(96 165 250 / .16);
-    background: linear-gradient(158deg, #14234a 0%, #0b1730 58%, #070f1f 100%);
+  [data-theme="dark"] .hero-dash { color: #ffffff;
+    border: 1px solid rgb(120 150 200 / .18);
+    background:
+      radial-gradient(520px 220px at 100% 0%, rgb(var(--teal) / .26), transparent 70%),
+      radial-gradient(600px 300px at 0% 100%, rgb(var(--accent) / .34), transparent 70%),
+      linear-gradient(135deg, #0c234e, #254384);
     box-shadow: 0 24px 48px -34px rgb(0 0 0 / .9), inset 0 1px 0 rgb(255 255 255 / .07); }
   [data-theme="dark"] .hero-dash-light { background: radial-gradient(120% 90% at 8% -25%, rgb(96 165 250 / .26) 0%, rgb(96 165 250 / .05) 40%, transparent 64%); }
   .hero { position: relative; overflow: hidden; border-radius: 1.5rem; padding: 1.15rem 1.15rem; color: #fff;
