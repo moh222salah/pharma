@@ -12,7 +12,8 @@ export async function GET(req: Request) {
     assertCan(user, "products.read");
     const url = new URL(req.url);
     const branchId = url.searchParams.get("branch_id") || user.branch_id;
-    if (branchId && user.role !== "owner") assertBranch(user, branchId);
+    if (user.role !== "owner" && !branchId) return fail(403, "branch_forbidden");
+    if (branchId) assertBranch(user, branchId);
     const rows = await q(
       `select b.id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand,
               b.cost::text, b.supplier, b.received_at,
@@ -34,6 +35,7 @@ export async function GET(req: Request) {
          from branches br left join batches b on b.branch_id = br.id
         where ($1::uuid is null or br.id = $1::uuid)
         group by br.id order by br.code`,
+      [branchId ?? null],
     );
     return ok({ batches: rows, totals });
   } catch (err) {
