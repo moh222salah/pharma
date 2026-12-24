@@ -788,7 +788,7 @@
   /* One row on a phone too: the search holds a working width, the chips scroll inside their own
      rail so the sort control stays on screen, and both edges fade rather than cut a chip. */
   .pos-rail { overflow: hidden; -webkit-mask-image: none; mask-image: none; gap: .35rem; min-width: 0; }
-  .pos-rail-search { flex: 0 0 8.75rem; min-width: 0; max-width: none; }
+  .pos-rail-search { flex: 0 0 8.25rem; min-width: 0; max-width: none; }
   .pos-rail-chips { flex: 1 1 0; min-width: 0; }
   .pos-rail-sep { display: none; }
   .pos-rail-chips { flex: 1 1 auto; min-width: 3rem; overflow-x: auto; }

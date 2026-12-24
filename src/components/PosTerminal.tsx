@@ -527,11 +527,14 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </div>
 
             <button
-              role="tab" aria-selected={tab === "fav"} data-testid="pos-tab-fav"
+              role="tab" aria-selected={tab === "fav"} data-testid="pos-tab-fav" aria-label={key("favourites")}
               onClick={() => setTab(tab === "fav" ? "all" : "fav")}
               className={`btn btn-sm pos-rail-btn shrink-0 border ${tab === "fav" ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
             >
-              <span aria-hidden>★</span>{key("favourites")}
+              <span aria-hidden>★</span>
+              {/* On a phone the star carries the control alone: the label's width belongs to the
+                  category rail, which is where a cashier actually spends the tap. */}
+              <span className="hidden md:inline">{key("favourites")}</span>
             </button>
 
             <span className="pos-rail-sep" aria-hidden />
