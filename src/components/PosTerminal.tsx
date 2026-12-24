@@ -255,16 +255,33 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;
 
   return (
-    <div className="pos-layout grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="pos-workspace">
+      <div className="pos-commandbar">
+        <div className="min-w-0">
+          <div className="pos-eyebrow">{locale === "ar" ? "نقطة البيع · PHARMA POS" : "POINT OF SALE · PHARMA POS"}</div>
+          <h2 className="pos-title">{locale === "ar" ? "مساحة البيع الذكية" : "Smart checkout workspace"}</h2>
+          <p className="pos-subtitle">{locale === "ar" ? "بحث فوري، مراجعة دقيقة، وإتمام أسرع لكل فاتورة." : "Instant product lookup, precise review, and a faster checkout for every sale."}</p>
+        </div>
+        <div className="pos-live-status">
+          <span className={online ? "pos-status-dot is-online" : "pos-status-dot is-offline"} />
+          <span>{online ? key("online_badge") : key("offline_badge")}</span>
+          <span className="pos-status-divider" />
+          <span>{pending > 0 ? `${pending} · ${key("pending_badge")}` : key("synced_all")}</span>
+        </div>
+      </div>
+      <div className="pos-layout grid gap-4 xl:grid-cols-[minmax(0,1fr)_410px]">
       <section>
         <div className="card card-pad">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="h2">{locale === "ar" ? "كتالوج الأدوية والمنتجات" : "Medicine & product catalog"}</h2><p className="form-hint">{locale === "ar" ? "ابحث بالاسم أو الكود أو الباركود، ثم أضف للصرف" : "Search by name, SKU or barcode, then add to the sale"}</p></div><span className="badge-muted">{filtered.length} / {catalog.products.length}</span></div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[240px] flex-1">
+          <div className="pos-catalog-heading">
+            <div><div className="pos-section-kicker">{locale === "ar" ? "دليل المنتجات" : "PRODUCT DIRECTORY"}</div><h2 className="h2">{locale === "ar" ? "الأدوية والمنتجات" : "Medicines & products"}</h2><p className="form-hint">{locale === "ar" ? "امسح الباركود أو اكتب اسم الصنف أو كوده لإضافته فوراً." : "Scan a barcode or type a product name or SKU to add it instantly."}</p></div>
+            <span className="pos-result-count">{filtered.length} <span>/ {catalog.products.length}</span></span>
+          </div>
+          <div className="pos-search-row">
+            <div className="pos-search-box relative min-w-[240px] flex-1">
               <input
                 ref={searchRef}
                 data-testid="pos-search"
-                className="input ps-10"
+                className="input pos-search-input ps-11"
                 placeholder={key("search_placeholder")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -274,11 +291,12 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               <span className="pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-ink/35">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
               </span>
+              {query ? <button type="button" className="pos-search-clear" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label={locale === "ar" ? "مسح البحث" : "Clear search"}>×</button> : <kbd className="pos-search-hint">↵</kbd>}
             </div>
             {fromCache ? <span className="badge-muted">{key("install_note")}</span> : null}
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <div className="pos-product-grid mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {filtered.map((p) => {
               const left = stock[p.id] ?? 0;
               const near = p.batches.some((b) => {
@@ -293,7 +311,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   className="pos-product-card group flex h-full flex-col justify-between rounded-xl border border-black/5 bg-white p-3.5 text-start transition hover:border-teal-300 hover:bg-teal-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2"
                   style={{ minHeight: 92 }}
                 >
-                  <span className="line-clamp-2 text-sm font-medium leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
+                  <span className="pos-product-name line-clamp-2 text-sm font-semibold leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
+                  <span className="pos-product-code">{p.sku}{p.barcode ? ` · ${p.barcode}` : ""}</span>
                   <span className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <span className="whitespace-nowrap text-sm font-semibold tabular-nums">{egp(p.price, locale)}</span>
                     <span className={`whitespace-nowrap text-[11px] tabular-nums ${left <= 0 ? "text-red-600" : near ? "text-amber-600" : "text-ink/40"}`}>
@@ -336,7 +355,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
         <div className="card card-pad pos-cart-card">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="h2">{key("cart")}</h2>
+            <div><div className="pos-section-kicker">{locale === "ar" ? "الفاتورة الحالية" : "CURRENT TICKET"}</div><h2 className="h2">{key("cart")} <span className="pos-cart-count">{cart.reduce((sum, line) => sum + line.qty, 0)}</span></h2></div>
             {cart.length ? <button className="text-xs text-ink/50 hover:text-red-600" onClick={() => setCart([])}>{key("clear_cart")}</button> : null}
           </div>
 
@@ -369,7 +388,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               <input className="input w-24 py-1.5 text-end" inputMode="decimal" value={discount}
                      onChange={(e) => setDiscount(e.target.value)} placeholder="0" aria-label={key("discount")} />
             </div>
-            <div className="mt-1 flex items-center justify-between text-base font-semibold">
+            <div className="pos-grand-total mt-1 flex items-center justify-between text-base font-semibold">
               <span>{key("total")}</span>
               <span className="tabular-nums" data-testid="pos-total">{egp(totals.total, locale)}</span>
             </div>
@@ -398,10 +417,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           <p className="mt-2 text-center text-[11px] text-ink/40">{key("fefo_note")}</p>
         </div>
 
-        <div className="flex items-center justify-between px-1 text-xs text-ink/45">
-          <span>{online ? key("online_badge") : key("offline_badge")}</span>
-          <span data-testid="pos-pending">{pending > 0 ? `${key("pending_badge")} · ${pending}` : key("synced_all")}</span>
-        </div>
+        <div className="pos-sync-footnote"><span>{locale === "ar" ? "حالة المزامنة" : "SYNC STATUS"}</span><span data-testid="pos-pending">{pending > 0 ? `${key("pending_badge")} · ${pending}` : key("synced_all")}</span></div>
       </aside>
 
       {toast ? (
@@ -426,6 +442,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           </div>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }
