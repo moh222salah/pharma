@@ -20,7 +20,7 @@ export function ReceiptBody({
   changeText?: string;
 }) {
   const created = new Date(sale.created_at);
-  const serial = ((sale as unknown as { serial_no?: string }).serial_no ?? sale.client_id).slice(0, 20).toUpperCase();
+  const serial = sale.receipt_no ?? "—";
   return (
     <div className="receipt" dir="rtl" data-testid="receipt">
       <div className="rc-head">

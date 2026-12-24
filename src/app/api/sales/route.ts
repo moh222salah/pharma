@@ -120,17 +120,25 @@ export async function POST(req: Request) {
         );
       }
       const id = randomUUID();
+      // The receipt number is taken inside this transaction from the branch's own counter, so it is
+      // sequential and gapless per branch even when two tills commit at the same moment.
+      await c.query(`insert into branch_counters (branch_id) values ($1) on conflict (branch_id) do nothing`, [branchId]);
+      const seqRow = (await c.query(
+        `update branch_counters set receipt_seq = receipt_seq + 1 where branch_id = $1 returning receipt_seq`,
+        [branchId],
+      )).rows[0];
+      const receiptNo = `MOH-${String(seqRow.receipt_seq).padStart(6, "0")}`;
       await c.query(
         `insert into sales (id, client_id, branch_id, cashier_id, shift_id, subtotal, discount,
                             tax_total, total, paid_total, change_due, currency, created_offline,
-                            client_created_at, device_id, catalog_fetched_at, prescription_no, doctor_name)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'EGP',$12,$13,$14,$15,$16,$17)`,
+                            client_created_at, device_id, catalog_fetched_at, prescription_no, doctor_name, receipt_no)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'EGP',$12,$13,$14,$15,$16,$17,$18)`,
         [
           id, clientId, branchId, user.id, shiftId,
           num(body.subtotal), num(body.discount), num(body.tax_total), num(body.total),
           num(body.paid_total), num(body.change_due), !!body.created_offline,
           str(body.created_at, 40) ?? new Date().toISOString(), deviceId, catalogFetchedAt,
-          str(body.prescription_no, 60), str(body.doctor_name, 120),
+          str(body.prescription_no, 60), str(body.doctor_name, 120), receiptNo,
         ],
       );
 
@@ -268,16 +276,18 @@ export async function GET(req: Request) {
     if (branchId) assertBranch(user, branchId);
     const limit = Math.min(Number(url.searchParams.get("limit") ?? 50) || 50, 500);
     const offset = Math.max(Number(url.searchParams.get("offset") ?? 0) || 0, 0);
+    const clientId = url.searchParams.get("client_id");
     const rows = await q(
-      `select s.id, s.total::text, s.status, s.created_at, s.created_offline, s.client_id,
+      `select s.id, s.receipt_no, s.total::text, s.status, s.created_at, s.created_offline, s.client_id,
               u.name as cashier, b.name_ar as branch_ar, b.name_en as branch_en,
               (select count(*)::int from sale_lines sl where sl.sale_id = s.id) as line_count
          from sales s
          left join users u on u.id = s.cashier_id
          left join branches b on b.id = s.branch_id and not b.is_test
         where ($1::uuid is null or s.branch_id = $1::uuid)
+          and ($4::text is null or s.client_id = $4::text)
         order by s.created_at desc limit $2 offset $3`,
-      [branchId ?? null, limit, offset],
+      [branchId ?? null, limit, offset, clientId],
     );
     // The screen shows a page, so the page carries how many there are in all.
     const total = await one<{ n: number }>(

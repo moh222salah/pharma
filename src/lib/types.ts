@@ -99,6 +99,7 @@ export type PendingSale = {
   customer_phone?: string | null;
   prescription_no?: string | null;
   payment_ref?: string;
+  receipt_no?: string;
   doctor_name?: string | null;
   server_id?: string;
   error?: string;

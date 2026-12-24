@@ -394,7 +394,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       created_offline: offlineNow,
       lines: cart.map((l) => ({
         product_id: l.product_id, batch_id: l.batch_id,
-        name_snapshot: locale === "ar" ? l.name_ar : l.name_en,
+        // Both names travel with the sale: the receipt prints the Arabic name first and the
+        // Latin name small beneath it, and neither is lost when the catalogue changes later.
+        name_snapshot: `${l.name_ar} ${l.name_en}`.trim(),
         qty: l.qty, unit_price: l.unit_price, tax_rate: l.tax_rate,
         line_total: round2(l.qty * l.unit_price),
         tax_amount: round2((l.qty * l.unit_price * l.tax_rate) / 100),
@@ -425,7 +427,17 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     setRx({ no: "", doctor: "" });
     setCartOpen(false);
     setPending(await pendingCount());
-    if (navigator.onLine) { const result = await flushOutbox(); setPending(result.pending); }
+    if (navigator.onLine) {
+      const result = await flushOutbox(); setPending(result.pending);
+      // The receipt number is assigned at commit, so the receipt picks it up as soon as the sale
+      // lands: the paper carries MOH-000123, not a client id.
+      try {
+        const res = await fetch(`/api/sales?client_id=${encodeURIComponent(sale.client_id)}&limit=1`);
+        const json = await res.json();
+        const row = json?.sales?.[0];
+        if (row?.receipt_no) setLastSale((prev) => (prev && prev.client_id === sale.client_id ? { ...prev, receipt_no: row.receipt_no } : prev));
+      } catch { /* offline: the number arrives with the next sync */ }
+    }
     setToast(offlineNow ? key("sale_saved_offline") : key("sale_saved"));
     setBusy(false);
   }

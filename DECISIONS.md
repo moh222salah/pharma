@@ -242,3 +242,19 @@ available as a secondary filter inside the one it belongs to.
   unmapped groups (rejected: items would vanish from the shelf), a hand-typed mapping table per item
   (rejected: it would need the owner for 396 rows before the shelf worked).
 - The mapping is a display rule only: no product row changes, so a better map later is one file.
+
+## The receipt number: MOH-000123, sequential and gapless per branch
+
+A receipt is the document a customer brings back and a pharmacist matches in the system, so the
+number on it has to be short, human, and unique inside the branch that issued it.
+
+- Format `MOH-` plus six digits, allocated per branch from `branch_counters.receipt_seq` inside the
+  same transaction that writes the sale, with the counter row locked by the `update ... returning`.
+  Two tills committing at once therefore get two different numbers and neither skips a value.
+- The UUID `sales.id` and `sales.client_id` stay as internal identities; neither is printed.
+- Existing sales were backfilled in creation order per branch, and a unique index on
+  `(branch_id, receipt_no)` makes a duplicate impossible.
+- The barcode payload is the receipt number itself, so scanning the paper returns the sale.
+- Alternative considered: one global sequence (rejected: a branch's receipts would jump by however
+  much the other branches sold, which reads as missing invoices), and a date-prefixed number
+  (rejected: longer, and it changes meaning at midnight).
