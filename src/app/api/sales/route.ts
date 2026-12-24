@@ -78,14 +78,21 @@ export async function POST(req: Request) {
     if (!shiftId) return fail(409, "no_open_shift");
 
     const saleId = await tx(async (c) => {
-      const { rows: shiftRows } = await c.query(`select id from shifts where id = $1`, [shiftId]);
+      let { rows: shiftRows } = await c.query(
+        `select id, status, branch_id, user_id from shifts where id = $1 for update`,
+        [shiftId],
+      );
       if (!shiftRows.length) {
         await c.query(
           `insert into shifts (id, branch_id, user_id, opening_cash, opened_at)
-           values ($1,$2,$3,$4, coalesce($5::timestamptz, now()))
-           on conflict (id) do nothing`,
+           values ($1,$2,$3,$4, coalesce($5::timestamptz, now()))`,
           [shiftId, branchId, user.id, num(body.shift_opening_cash), str(body.shift_opened_at, 40)],
         );
+        shiftRows = [{ id: shiftId, status: "open", branch_id: branchId, user_id: user.id }];
+      }
+      const shift = shiftRows[0];
+      if (shift.status !== "open" || shift.branch_id !== branchId || shift.user_id !== user.id) {
+        throw new HttpError(409, "shift_not_open");
       }
       const id = randomUUID();
       await c.query(

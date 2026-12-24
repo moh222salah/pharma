@@ -50,7 +50,30 @@ export async function POST(req: Request) {
         const take = qty;
         const price = Number(line.unit_price);
         total += price * take;
-        rows.push({ lineId: line.id, productId: line.product_id, batchId: line.batch_id, qty: take, price });
+        const { rows: allocations } = await c.query(
+          "select sm.batch_id, (-sum(sm.qty))::int as sold_qty, b.expiry_date from stock_movements sm join batches b on b.id = sm.batch_id where sm.kind = 'sale' and sm.ref_type = 'sale' and sm.ref_id = $1 and sm.batch_id is not null group by sm.batch_id, b.expiry_date order by b.expiry_date asc, sm.batch_id asc",
+          [line.id],
+        );
+        if (!allocations.length) {
+          rows.push({ lineId: line.id, productId: line.product_id, batchId: line.batch_id, qty: take, price });
+        } else {
+          const { rows: returned } = await c.query(
+            "select batch_id, coalesce(sum(qty), 0)::int as qty from return_lines where sale_line_id = $1 group by batch_id",
+            [line.id],
+          );
+          const returnedByBatch = new Map(returned.map((item: any) => [item.batch_id, Number(item.qty)]));
+          let left = take;
+          for (const allocation of allocations) {
+            if (left <= 0) break;
+            const available = Number(allocation.sold_qty) - (returnedByBatch.get(allocation.batch_id) ?? 0);
+            const batchQty = Math.min(left, Math.max(0, available));
+            if (batchQty > 0) {
+              rows.push({ lineId: line.id, productId: line.product_id, batchId: allocation.batch_id, qty: batchQty, price });
+              left -= batchQty;
+            }
+          }
+          if (left > 0) throw new HttpError(409, "return_allocation_unavailable");
+        }
       }
       if (!rows.length) throw new Error("nothing_to_return");
 

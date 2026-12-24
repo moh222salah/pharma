@@ -40,6 +40,9 @@ export async function POST(req: Request) {
     const lines = Array.isArray(body.lines) ? body.lines : [];
     if (!fromBranch || !toBranch || fromBranch === toBranch) return fail(400, "bad_branches");
     if (!lines.length) return fail(400, "empty_transfer");
+    const batchIds = lines.map((line: any) => str(line.batch_id, 64));
+    if (batchIds.some((batchId: string | null) => !batchId) || new Set(batchIds).size !== batchIds.length) return fail(400, "invalid_transfer_lines");
+    if (lines.some((line: any) => !Number.isInteger(num(line.qty)) || num(line.qty) <= 0)) return fail(400, "invalid_transfer_qty");
     assertBranch(user, fromBranch);
 
     const result = await tx(async (c) => {
@@ -52,11 +55,10 @@ export async function POST(req: Request) {
       );
 
       for (const l of lines) {
-        const qty = Math.round(num(l.qty));
-        if (qty <= 0) continue;
+        const qty = num(l.qty);
         const { rows } = await c.query(
           `select id, product_id, batch_no, expiry_date, qty_on_hand from batches
-            where id = $1 and branch_id = $2 for update`,
+            where id = $1 and branch_id = $2 and expiry_date >= current_date for update`,
           [str(l.batch_id, 64), fromBranch],
         );
         const batch = rows[0];
