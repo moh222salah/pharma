@@ -64,7 +64,7 @@ export async function POST(req: Request) {
     const lines: LineIn[] = Array.isArray(body.lines) ? body.lines : [];
     if (!lines.length) return fail(400, "empty_sale");
     for (const l of lines) {
-      if (!l.product_id || !(num(l.qty) > 0)) return fail(400, "bad_line");
+      if (!l.product_id || !Number.isInteger(num(l.qty)) || num(l.qty) <= 0) return fail(400, "bad_line");
     }
 
     const payments = Array.isArray(body.payments) && body.payments.length
@@ -105,11 +105,11 @@ export async function POST(req: Request) {
         const { rows: prodRows } = await c.query(
           `select p.id, p.name_ar, p.name_en, p.tax_rate::text, pp.price::text as price
              from products p left join product_prices pp on pp.product_id = p.id and pp.branch_id = $2
-            where p.id = $1`,
+            where p.id = $1 and p.active`,
           [l.product_id, branchId],
         );
         const prod = prodRows[0];
-        if (!prod) continue;
+        if (!prod) throw new HttpError(409, "product_unavailable");
         const serverPrice = prod.price === null ? null : Number(prod.price);
         if (serverPrice !== null && Math.abs(serverPrice - num(l.unit_price)) > 0.005) {
           await c.query(
