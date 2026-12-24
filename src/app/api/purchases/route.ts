@@ -41,6 +41,7 @@ export async function POST(req: Request) {
     const branchId = str(body.branch_id, 64) ?? user.branch_id;
     const lines = Array.isArray(body.lines) ? body.lines : [];
     if (!branchId || !lines.length) return fail(400, "missing_fields");
+    if (lines.some((line: any) => !str(line.product_id, 64) || !Number.isInteger(num(line.qty_ordered)) || num(line.qty_ordered) <= 0 || (line.cost !== undefined && (!Number.isFinite(Number(line.cost)) || Number(line.cost) < 0)))) return fail(400, "invalid_purchase_lines");
     assertBranch(user, branchId);
 
     const result = await tx(async (c) => {
@@ -52,8 +53,7 @@ export async function POST(req: Request) {
         [id, branchId, str(body.supplier_id, 64), number, str(body.invoice_no, 60), str(body.notes, 300), user.id],
       );
       for (const l of lines) {
-        const qty = Math.round(num(l.qty_ordered));
-        if (!l.product_id || qty <= 0) continue;
+        const qty = num(l.qty_ordered);
         await c.query(
           `insert into purchase_lines (purchase_id, product_id, qty_ordered, cost)
            values ($1,$2,$3,$4)`,

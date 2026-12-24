@@ -38,16 +38,20 @@ export async function POST(req: Request) {
     const nameEn = str(body.name_en, 200) ?? nameAr;
     if (!nameAr) return fail(400, "missing_name");
     const sku = str(body.sku, 60) ?? `SKU-${Date.now()}`;
+    const taxRate = Number(body.tax_rate ?? 0);
+    const minStock = Number(body.min_stock ?? 0);
+    const prices = body.prices && typeof body.prices === "object" ? Object.entries(body.prices) : [];
+    if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100 || !Number.isInteger(minStock) || minStock < 0) return fail(400, "invalid_product_values");
+    if (prices.some(([, price]) => !Number.isFinite(Number(price)) || Number(price) < 0)) return fail(400, "invalid_product_price");
     const id = randomUUID();
     await tx(async (c) => {
       await c.query(
         `insert into products (id, sku, barcode, name_ar, name_en, form, unit, tax_rate, min_stock)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
         [id, sku, str(body.barcode, 60), nameAr, nameEn, str(body.form, 60), str(body.unit, 40),
-         num(body.tax_rate), Math.round(num(body.min_stock))],
+         taxRate, minStock],
       );
-      const prices = body.prices && typeof body.prices === "object" ? body.prices : {};
-      for (const [branchId, price] of Object.entries(prices)) {
+      for (const [branchId, price] of prices) {
         await c.query(
           `insert into product_prices (product_id, branch_id, price) values ($1,$2,$3)
            on conflict (product_id, branch_id) do update set price = excluded.price, updated_at = now()`,
@@ -72,6 +76,7 @@ export async function PATCH(req: Request) {
 
     if (priceChanges.length) {
       assertCan(user, "prices.write");
+      if (priceChanges.some(([, price]) => !Number.isFinite(Number(price)) || Number(price) < 0)) return fail(400, "invalid_product_price");
       for (const [branchId, price] of priceChanges) {
         await q(
           `insert into product_prices (product_id, branch_id, price) values ($1,$2,$3)

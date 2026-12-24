@@ -52,11 +52,16 @@ export async function POST(req: Request) {
     const productId = str(body.product_id, 64);
     const batchNo = str(body.batch_no, 60);
     const expiry = str(body.expiry_date, 10);
-    const qty = Math.round(num(body.qty));
-    if (!branchId || !productId || !batchNo || !expiry || qty <= 0) return fail(400, "missing_fields");
+    const qty = num(body.qty);
+    const cost = body.cost === undefined || body.cost === null || body.cost === "" ? null : Number(body.cost);
+    if (!branchId || !productId || !batchNo || !expiry) return fail(400, "missing_fields");
+    if (!Number.isInteger(qty) || qty <= 0) return fail(400, "invalid_quantity");
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(expiry) || (cost !== null && (!Number.isFinite(cost) || cost < 0))) return fail(400, "invalid_batch_details");
     assertBranch(user, branchId);
 
     const id = await tx(async (c) => {
+      const { rows: products } = await c.query(`select id from products where id = $1 and active`, [productId]);
+      if (!products.length) throw new Error("product_unavailable");
       const { rows } = await c.query(
         `insert into batches (id, product_id, branch_id, batch_no, expiry_date, qty_on_hand, cost, supplier)
          values ($1,$2,$3,$4,$5,$6,$7,$8)
@@ -65,7 +70,7 @@ export async function POST(req: Request) {
                        cost = coalesce(excluded.cost, batches.cost),
                        supplier = coalesce(excluded.supplier, batches.supplier)
          returning id`,
-        [randomUUID(), productId, branchId, batchNo, expiry, qty, body.cost === undefined ? null : num(body.cost), str(body.supplier, 120)],
+        [randomUUID(), productId, branchId, batchNo, expiry, qty, cost, str(body.supplier, 120)],
       );
       const batchId = rows[0].id as string;
       await c.query(
