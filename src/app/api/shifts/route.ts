@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
@@ -13,9 +13,10 @@ async function cashTotals(shiftId: string) {
        coalesce((select sum(sp.amount) from sale_payments sp
                   join sales s on s.id = sp.sale_id
                  where s.shift_id = $1 and sp.method = 'cash' and s.status <> 'void'), 0)::text as cash_sales,
-       coalesce((select sum(r.total) from returns r where r.branch_id is not null and r.created_at >=
-                  (select opened_at from shifts where id = $1) and r.branch_id =
-                  (select branch_id from shifts where id = $1)), 0)::text as cash_refunds`,
+       coalesce((select sum(r.total) from returns r join shifts sh on sh.id = $1
+                  where r.branch_id = sh.branch_id and r.user_id = sh.user_id
+                    and r.created_at >= sh.opened_at
+                    and r.created_at <= coalesce(sh.closed_at, now())), 0)::text as cash_refunds`,
     [shiftId],
   );
   return { cashSales: Number(row?.cash_sales ?? 0), cashRefunds: Number(row?.cash_refunds ?? 0) };
@@ -42,7 +43,7 @@ export async function GET() {
         ...totals,
         salesTotal: Number(sales?.total ?? 0),
         salesCount: Number(sales?.count ?? 0),
-        expectedCash: round2(Number((current as any).opening_cash) + totals.cashSales),
+        expectedCash: round2(Number((current as any).opening_cash) + totals.cashSales - totals.cashRefunds),
       };
     }
     const history = await q(
@@ -84,25 +85,36 @@ export async function POST(req: Request) {
     }
 
     if (action === "close") {
-      const shift = await one<{ id: string; branch_id: string; opening_cash: string }>(
-        `select id, branch_id, opening_cash::text from shifts where user_id = $1 and status = 'open'`,
-        [user.id],
-      );
-      if (!shift) return fail(400, "no_open_shift");
-      const totals = await cashTotals(shift.id);
-      const expected = round2(Number(shift.opening_cash) + totals.cashSales);
       const countedRaw = Number(body.counted_cash);
       if (!Number.isFinite(countedRaw) || countedRaw < 0) return fail(400, "invalid_counted_cash");
       const counted = round2(countedRaw);
-      await tx(async (c) => {
+      const closed = await tx(async (c) => {
+        const { rows: shiftRows } = await c.query(
+          `select id, branch_id, opening_cash::text from shifts where user_id = $1 and status = 'open' for update`,
+          [user.id],
+        );
+        const shift = shiftRows[0];
+        if (!shift) throw new HttpError(409, "no_open_shift");
+        const { rows: totalsRows } = await c.query(
+          `select
+             coalesce((select sum(sp.amount) from sale_payments sp join sales s on s.id = sp.sale_id
+                        where s.shift_id = $1 and sp.method = 'cash' and s.status <> 'void'), 0)::text as cash_sales,
+             coalesce((select sum(r.total) from returns r
+                        where r.branch_id = $2 and r.user_id = $3 and r.created_at >=
+                          (select opened_at from shifts where id = $1)), 0)::text as cash_refunds`,
+          [shift.id, shift.branch_id, user.id],
+        );
+        const expected = round2(Number(shift.opening_cash) + Number(totalsRows[0].cash_sales) - Number(totalsRows[0].cash_refunds));
+        const variance = round2(counted - expected);
         await c.query(
           `update shifts set status = 'closed', closed_at = now(), counted_cash = $2,
                   expected_cash = $3, variance = $4, notes = $5 where id = $1`,
-          [shift.id, counted, expected, round2(counted - expected), str(body.notes, 400)],
+          [shift.id, counted, expected, variance, str(body.notes, 400)],
         );
+        return { id: shift.id, expected, variance };
       });
-      await audit({ user, action: "shift.close", entity: "shift", entityId: shift.id, summary: `counted ${counted} expected ${expected}`, ip: clientIp(req) });
-      return ok({ ok: true, expected, counted, variance: round2(counted - expected) });
+      await audit({ user, action: "shift.close", entity: "shift", entityId: closed.id, summary: `counted ${counted} expected ${closed.expected}`, ip: clientIp(req) });
+      return ok({ ok: true, expected: closed.expected, counted, variance: closed.variance });
     }
 
     return fail(400, "unknown_action");
