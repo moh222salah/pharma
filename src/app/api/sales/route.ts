@@ -24,15 +24,14 @@ async function fefoAllocate(
   branchId: string,
   productId: string,
   qty: number,
-  preferredBatchId?: string | null,
 ): Promise<{ batch_id: string | null; qty: number }[]> {
   const { rows } = await c.query(
     `select id, qty_on_hand from batches
       where branch_id = $1 and product_id = $2 and qty_on_hand > 0
         and expiry_date >= current_date
-      order by case when id = $3 then 0 else 1 end, expiry_date asc, received_at asc
+      order by expiry_date asc, received_at asc
       for update`,
-    [branchId, productId, preferredBatchId ?? null],
+    [branchId, productId],
   );
   const out: { batch_id: string | null; qty: number }[] = [];
   let left = qty;
@@ -120,7 +119,7 @@ export async function POST(req: Request) {
         }
 
         const qty = Math.round(num(l.qty));
-        const allocations = await fefoAllocate(c, branchId, l.product_id, qty, str(l.batch_id, 64));
+        const allocations = await fefoAllocate(c, branchId, l.product_id, qty);
         const shortfall = allocations.filter((allocation) => allocation.batch_id === null).reduce((sum, allocation) => sum + allocation.qty, 0);
         if (shortfall > 0) {
           throw new HttpError(409, "insufficient_stock");

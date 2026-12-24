@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { egp, round2 } from "@/lib/money";
 import { t, type Dict } from "@/lib/i18n";
 import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
-import { getMeta, loadCatalog, pendingCount, queueOperation, queueSale, setMeta } from "@/lib/offline";
+import { getMeta, loadCatalog, listOutbox, pendingCount, queueOperation, queueSale, saveCatalog, setMeta } from "@/lib/offline";
 import { deviceId } from "@/lib/device";
 import { flushOutbox, refreshCatalog } from "@/lib/sync-client";
 import { ReceiptBody, receiptHtml } from "./Receipt";
@@ -109,58 +109,48 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       .sort((a, b) => a.expiry_date.localeCompare(b.expiry_date));
   }
 
-  function addToCart(product: CatalogProduct) {
-    const batches = eligibleBatches(product);
-    const planned = cart.filter((line) => line.product_id === product.id);
-    const nextBatch = batches.find((batch) =>
-      batch.qty_on_hand > planned.filter((line) => line.batch_id === batch.id).reduce((sum, line) => sum + line.qty, 0)
-    );
-    if (!nextBatch) {
-      setToast(`${key("out_of_stock")} — ${locale === "ar" ? product.name_ar : product.name_en}`);
-      return;
-    }
-    const lineKey = `${product.id}-${nextBatch.id}`;
-    setCart((prev) => {
-      const existing = prev.find((line) => line.key === lineKey);
-      if (existing) return prev.map((line) => line.key === lineKey ? { ...line, qty: line.qty + 1 } : line);
-      return [...prev, {
-        key: lineKey, product_id: product.id, batch_id: nextBatch.id,
+  function buildProductLines(product: CatalogProduct, quantity: number): CartLine[] | null {
+    let remaining = quantity;
+    const lines: CartLine[] = [];
+    for (const batch of eligibleBatches(product)) {
+      if (remaining <= 0) break;
+      const allocated = Math.min(remaining, batch.qty_on_hand);
+      if (allocated <= 0) continue;
+      lines.push({
+        key: `${product.id}-${batch.id}`, product_id: product.id, batch_id: batch.id,
         name_ar: product.name_ar, name_en: product.name_en,
-        qty: 1, unit_price: product.price, tax_rate: product.tax_rate,
-      }];
-    });
-    setQuery("");
-    searchRef.current?.focus();
+        qty: allocated, unit_price: product.price, tax_rate: product.tax_rate,
+      });
+      remaining -= allocated;
+    }
+    return remaining > 0 ? null : lines;
+  }
+
+  function replaceProductLines(product: CatalogProduct, quantity: number) {
+    const lines = buildProductLines(product, quantity);
+    if (!lines) {
+      setToast(`${key("out_of_stock")} — ${locale === "ar" ? product.name_ar : product.name_en}`);
+      return false;
+    }
+    setCart((prev) => [...prev.filter((line) => line.product_id !== product.id), ...lines]);
+    return true;
+  }
+
+  function addToCart(product: CatalogProduct) {
+    const current = cart.filter((line) => line.product_id === product.id).reduce((sum, line) => sum + line.qty, 0);
+    if (replaceProductLines(product, current + 1)) {
+      setQuery("");
+      searchRef.current?.focus();
+    }
   }
 
   function changeQty(lineKey: string, delta: number) {
     const line = cart.find((item) => item.key === lineKey);
     if (!line) return;
-    if (delta < 0) {
-      setCart((prev) => prev.map((item) => item.key === lineKey ? { ...item, qty: item.qty + delta } : item).filter((item) => item.qty > 0));
-      return;
-    }
     const product = catalog?.products.find((item) => item.id === line.product_id);
     if (!product) return;
-    const batches = eligibleBatches(product);
-    const planned = cart.filter((item) => item.product_id === product.id);
-    const nextBatch = batches.find((batch) =>
-      batch.qty_on_hand > planned.filter((item) => item.batch_id === batch.id).reduce((sum, item) => sum + item.qty, 0)
-    );
-    if (!nextBatch) {
-      setToast(`${key("out_of_stock")} — ${locale === "ar" ? line.name_ar : line.name_en}`);
-      return;
-    }
-    const nextKey = `${product.id}-${nextBatch.id}`;
-    setCart((prev) => {
-      const existing = prev.find((item) => item.key === nextKey);
-      if (existing) return prev.map((item) => item.key === nextKey ? { ...item, qty: item.qty + 1 } : item);
-      return [...prev, {
-        key: nextKey, product_id: product.id, batch_id: nextBatch.id,
-        name_ar: product.name_ar, name_en: product.name_en,
-        qty: 1, unit_price: product.price, tax_rate: product.tax_rate,
-      }];
-    });
+    const current = cart.filter((item) => item.product_id === product.id).reduce((sum, item) => sum + item.qty, 0);
+    replaceProductLines(product, Math.max(0, current + delta));
   }
 
   async function openShift() {
@@ -254,22 +244,66 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       status: "pending", attempts: 0,
     };
     await queueSale(sale);
-    setLastSale(sale);
-    setCart([]); setDiscount(""); setPaid("");
     setPending(await pendingCount());
+    let saleSynced = false;
     if (navigator.onLine) {
       const result = await flushOutbox();
       setPending(result.pending);
-      if (result.failed > 0) {
+      const queued = (await listOutbox()).find((item) => item.client_id === sale.client_id);
+      if (queued?.status === "conflict" || result.failed > 0 && queued?.status !== "synced") {
+        const fresh = await refreshCatalog(branchId);
+        if (fresh) applyCatalog(fresh);
+        setCart(sale.lines.map((item) => {
+          const product = catalog.products.find((candidate) => candidate.id === item.product_id);
+          return {
+            key: `${item.product_id}-${item.batch_id ?? "none"}`,
+            product_id: item.product_id, batch_id: item.batch_id,
+            name_ar: product?.name_ar ?? item.name_snapshot,
+            name_en: product?.name_en ?? item.name_snapshot,
+            qty: item.qty, unit_price: item.unit_price, tax_rate: item.tax_rate,
+          };
+        }));
+        setDiscount(String(sale.discount));
+        setPaid(sale.paid_total > 0 ? String(sale.paid_total) : "");
         setLastSale(null);
         setToast(key("error_generic"));
         setBusy(false);
         return;
       }
-      setToast(result.pending > 0 && result.synced === 0 ? key("sale_saved_offline") : key("sale_saved"));
-    } else {
-      setToast(key("sale_saved_offline"));
+      saleSynced = queued?.status === "synced";
     }
+
+    if (!saleSynced) {
+      const soldByProduct = new Map<string, number>();
+      const soldByBatch = new Map<string, number>();
+      for (const line of sale.lines) {
+        soldByProduct.set(line.product_id, (soldByProduct.get(line.product_id) ?? 0) + line.qty);
+        if (line.batch_id) soldByBatch.set(line.batch_id, (soldByBatch.get(line.batch_id) ?? 0) + line.qty);
+      }
+      const updated: Catalog = {
+        ...catalog,
+        products: catalog.products.map((product) => ({
+          ...product,
+          stock: Math.max(0, product.stock - (soldByProduct.get(product.id) ?? 0)),
+          batches: product.batches.map((batch) => ({
+            ...batch,
+            qty_on_hand: Math.max(0, batch.qty_on_hand - (soldByBatch.get(batch.id) ?? 0)),
+          })),
+        })),
+      };
+      setCatalog(updated);
+      setStock(Object.fromEntries(updated.products.map((product) => [product.id, product.stock])));
+      await saveCatalog(branchId, updated);
+    } else {
+      const fresh = await refreshCatalog(branchId);
+      if (fresh) applyCatalog(fresh);
+    }
+    setLastSale(sale);
+    setCart([]);
+    setDiscount("");
+    setPaid("");
+    setToast(saleSynced ? key("sale_saved") : key("sale_saved_offline"));
+    setPending(await pendingCount());
     setBusy(false);
   }
 
