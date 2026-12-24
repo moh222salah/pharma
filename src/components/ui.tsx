@@ -141,7 +141,10 @@ export function MoneyStat({
       </div>
       {share !== undefined ? (
         <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-surface-2">
-          <span className="bar-fill block h-full rounded-full" style={{ width: `${Math.max(2, Math.min(100, share))}%` }} />
+          {/* A zero share draws nothing: a 2% stub read as a stray dot at the card's edge. */}
+          {share > 0 ? (
+            <span className="bar-fill block h-full rounded-full" style={{ width: `${Math.min(100, share)}%` }} />
+          ) : null}
         </div>
       ) : null}
       {shareLabel ? <div className="mt-1 text-[10px] text-muted">{shareLabel}</div> : null}

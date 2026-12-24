@@ -60,7 +60,7 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel }: {
           <span className="tabular-nums" dir="ltr">{peakText}</span>
         </div>
       ) : null}
-      <div className="relative flex h-36 items-stretch gap-1 overflow-hidden border-b border-line sm:h-44 sm:gap-2" dir="ltr">
+      <div className="relative flex h-36 items-stretch justify-center gap-1 overflow-hidden border-b border-line sm:h-44 sm:gap-2" dir="ltr">
         <span aria-hidden className="pointer-events-none absolute inset-x-0 top-[12%] z-10 border-t border-dashed border-line" />
         {rows.map((r, i) => (
           <button
@@ -71,6 +71,9 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel }: {
             className={`group flex min-w-0 flex-1 basis-0 flex-col items-center justify-end gap-1 rounded-t-md outline-none transition-opacity duration-200 focus-visible:ring-2 focus-visible:ring-accent/40 ${
               picked === null || picked === r.hour ? "opacity-100" : "opacity-35"
             }`}
+            /* One hour of trade must not become a slab the width of the panel: a bar keeps a
+               bar's width and the plot area keeps its air. */
+            style={rows.length <= 6 ? { maxWidth: 64 } : undefined}
             title={r.title}
           >
             {r.value > 0

@@ -646,8 +646,14 @@
 [data-theme="dark"] .text-accent { color: rgb(147 197 253); }
 
 /* The product card on the till. */
+/* The cover of a product tile: a tinted field with the dosage form set in it, so a shelf with no
+   photographs still reads as a shelf of things rather than a grid of placeholders. */
 .pos-art { display: grid; place-items: center; height: 4.5rem; width: 100%; border-radius: .85rem;
-  background: radial-gradient(90% 120% at 50% 0%, rgb(var(--accent) / .14), rgb(var(--accent) / .04) 70%); }
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgb(var(--teal) / .18), transparent 70%),
+    linear-gradient(150deg, rgb(var(--accent) / .12), rgb(var(--accent) / .03) 72%);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent) / .10); }
+.pos-cover-word { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgb(var(--accent) / .9); }
 .pos-art .form-art { background: transparent; box-shadow: none; height: 3.5rem; width: 3.5rem; }
 .pos-art svg { height: 3rem; width: 3rem; }
 .pos-add { display: grid; flex: none; place-items: center; height: 1.9rem; width: 1.9rem; border-radius: 999px;

@@ -209,3 +209,19 @@ Depth is layered: a colour field behind the page, a glass surface over it, a hai
 The header is 68% surface with a real backdrop blur, over two fixed radial fields, so it has
 something to blur. Money cards lead with the figure and carry their share of the day as a hairline
 bar; shortcut cards lead with an icon. Two rows of the same shape would read as one strip.
+
+## The cashier is a register, not a page
+
+Two panes from 1024px up: the shelf and a persistent order pane, both full height. Below that the
+order pane becomes a sheet that rises from the bottom bar, and the shelf stays dense — two across at
+360, three at 393, four at 768, six at 1440. No view is allowed a dead region larger than a card.
+
+Each cart line is a card with a 4px rule coloured by the product's dosage form — the same colour its
+shelf tile carries — the name, the unit price under it small, a quantity stepper, and the line total
+at the far end, with remove on the row. The total is the largest element in the pane and the pay
+button is the one filled action.
+
+An owner with no chosen branch opens the till on the branch that actually holds stock, not on
+whichever branch sorts first: a register that opens on an empty shelf reads as a broken shop. The
+demo branch's catalogue carries demo prices and opening batches tagged DEMO-SEED, and the hero
+notice on every screen still says the figures are demo.

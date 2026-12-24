@@ -18,8 +18,17 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     let branchId = url.searchParams.get("branch_id") || user.branch_id || user.active_branch_id || null;
     if (!branchId) {
-      // Owner has no fixed branch: the till falls back to the first active branch.
-      const fallback = await one<{ id: string }>(`select b.id from branches b left join settings s on s.key = 'main_branch' where b.active and not b.is_test order by (s.value #>> '{}' = b.id::text) desc nulls last, b.code limit 1`);
+      // An owner with no chosen branch lands on the branch that actually has stock on the shelf,
+      // not on whichever branch sorts first: a till that opens on an empty shelf shows a shop
+      // where nothing is available and nothing costs anything, which reads as broken.
+      const fallback = await one<{ id: string }>(
+        `select b.id from branches b
+           left join settings s on s.key = 'main_branch'
+           left join batches bt on bt.branch_id = b.id and bt.qty_on_hand > 0
+          where b.active and not b.is_test
+          group by b.id, s.value
+          order by (s.value #>> '{}' = b.id::text) desc nulls last, sum(coalesce(bt.qty_on_hand,0)) desc, b.code
+          limit 1`);
       branchId = fallback?.id ?? null;
     }
     if (!branchId) return ok({ error: "no_branch" });
