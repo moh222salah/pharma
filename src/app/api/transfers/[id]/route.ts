@@ -1,5 +1,5 @@
 import { q, one, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 
@@ -48,12 +48,19 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       if (transfer.status !== "sent") return fail(409, "not_sent");
       const received = Array.isArray(body.lines) ? body.lines : [];
 
+      const lineIds = received.map((line: any) => str(line.line_id, 64));
+      if (lineIds.some((lineId: string | null) => !lineId) || new Set(lineIds).size !== lineIds.length) return fail(400, "invalid_transfer_lines");
       await tx(async (c) => {
+        const { rows: locked } = await c.query(`select status from transfers where id = $1 for update`, [id]);
+        if (!locked.length || locked[0].status !== "sent") throw new HttpError(409, "not_sent");
         const discrepancy: string[] = [];
-        const { rows: lineRows } = await c.query(`select * from transfer_lines where transfer_id = $1`, [id]);
+        const { rows: lineRows } = await c.query(`select * from transfer_lines where transfer_id = $1 for update`, [id]);
+        const knownIds = new Set(lineRows.map((line: any) => line.id));
+        if (lineIds.some((lineId: string | null) => !knownIds.has(lineId))) throw new HttpError(400, "invalid_transfer_line");
         for (const line of lineRows) {
           const input = received.find((r: any) => r.line_id === line.id);
-          const qty = input ? Math.round(num(input.qty)) : Number(line.qty);
+          const qty = input ? num(input.qty) : Number(line.qty);
+          if (!Number.isInteger(qty) || qty < 0 || qty > Number(line.qty)) throw new HttpError(400, "invalid_received_qty");
           await c.query(`update transfer_lines set received_qty = $2 where id = $1`, [line.id, qty]);
           if (qty !== Number(line.qty)) discrepancy.push(`${line.batch_no}: sent ${line.qty}, received ${qty}`);
           if (qty <= 0) continue;
@@ -95,7 +102,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       if (transfer.status !== "sent") return fail(409, "not_sent");
       assertBranch(user, transfer.from_branch);
       await tx(async (c) => {
-        const { rows: lineRows } = await c.query(`select * from transfer_lines where transfer_id = $1`, [id]);
+        const { rows: locked } = await c.query(`select status from transfers where id = $1 for update`, [id]);
+        if (!locked.length || locked[0].status !== "sent") throw new HttpError(409, "not_sent");
+        const { rows: lineRows } = await c.query(`select * from transfer_lines where transfer_id = $1 for update`, [id]);
         for (const line of lineRows) {
           const { rows: b } = await c.query(
             `select id from batches where product_id = $1 and branch_id = $2 and batch_no = $3 and expiry_date = $4`,

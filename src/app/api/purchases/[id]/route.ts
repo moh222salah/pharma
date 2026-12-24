@@ -1,5 +1,5 @@
 import { q, one, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 
@@ -46,20 +46,27 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const lines = Array.isArray(body.lines) ? body.lines : [];
     if (!lines.length) return fail(400, "missing_lines");
 
+    const lineIds = lines.map((line: any) => str(line.line_id, 64));
+    if (lineIds.some((lineId: string | null) => !lineId) || new Set(lineIds).size !== lineIds.length) return fail(400, "invalid_purchase_lines");
+    if (lines.some((line: any) => !Number.isInteger(num(line.qty)) || num(line.qty) <= 0)) return fail(400, "invalid_received_qty");
+
     await tx(async (c) => {
+      const { rows: lockedPurchase } = await c.query(`select status from purchases where id = $1 for update`, [id]);
+      if (!lockedPurchase.length || ["received", "cancelled"].includes(lockedPurchase[0].status)) throw new HttpError(409, "closed");
       for (const l of lines) {
-        const qty = Math.round(num(l.qty));
-        if (qty <= 0) continue;
+        const qty = num(l.qty);
         const batchNo = str(l.batch_no, 60);
         const expiry = str(l.expiry_date, 10);
-        if (!batchNo || !expiry) throw new Error("batch_and_expiry_required");
+        if (!batchNo || !expiry || !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) throw new HttpError(400, "batch_and_expiry_required");
 
         const { rows: lineRows } = await c.query(
-          `select * from purchase_lines where id = $1 and purchase_id = $2`,
+          `select * from purchase_lines where id = $1 and purchase_id = $2 for update`,
           [str(l.line_id, 64), id],
         );
         const line = lineRows[0];
-        if (!line) continue;
+        if (!line) throw new HttpError(400, "invalid_purchase_line");
+        const remaining = Number(line.qty_ordered) - Number(line.qty_received);
+        if (qty > remaining) throw new HttpError(409, "received_qty_exceeds_order");
 
         const { rows: created } = await c.query(
           `insert into batches (product_id, branch_id, batch_no, expiry_date, qty_on_hand, cost, supplier)
