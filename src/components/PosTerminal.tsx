@@ -47,6 +47,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [cartOpen, setCartOpen] = useState(false);
   const [paid, setPaid] = useState("");
   const [discount, setDiscount] = useState("");
+  const [payOpen, setPayOpen] = useState(false);
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
   const [lastSale, setLastSale] = useState<PendingSale | null>(null);
@@ -311,6 +312,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       return next;
     });
     setLastSale(sale);
+    setPayOpen(false);
     setCart([]); setDiscount(""); setPaid(""); setCustomerId(""); setNewCustomer({ name: "", phone: "" });
     setRx({ no: "", doctor: "" });
     setCartOpen(false);
@@ -636,54 +638,18 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                    placeholder={key("doctor_name")} aria-label={key("doctor_name")} data-testid="pos-rx-doctor" />
           </div>
 
-          <div className="mt-3 grid grid-cols-4 gap-2">
-            {(["cash", "card", "wallet", "credit"] as const).map((m) => (
-              <button key={m} data-testid={`pos-pay-${m}`} onClick={() => setMethod(m)}
-                className={`btn btn-sm ${method === m ? "bg-accent text-accent-ink" : "border border-line bg-surface"}`}>
-                {key(m === "cash" ? "pay_cash" : m === "card" ? "pay_card" : m === "wallet" ? "pay_wallet" : "pay_credit")}
-              </button>
-            ))}
-          </div>
-
-          {method === "credit" ? (
-            <div className="mt-2 space-y-2 rounded-lg border border-warn/30 bg-warn/10 p-2">
-              <select className="input" value={customerId} onChange={(e) => setCustomerId(e.target.value)}
-                      aria-label={key("customer")} data-testid="pos-customer">
-                <option value="">{key("customer")}</option>
-                {(catalog.customers ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}{c.phone ? ` · ${c.phone}` : ""}</option>
-                ))}
-              </select>
-              {!customerId ? (
-                <div className="flex gap-2">
-                  <input className="input" value={newCustomer.name} placeholder={key("customer_name")}
-                         aria-label={key("customer_name")} data-testid="pos-customer-name"
-                         onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} />
-                  <input className="input" value={newCustomer.phone} inputMode="tel" placeholder={key("customer_phone")}
-                         aria-label={key("customer_phone")} data-testid="pos-customer-phone"
-                         onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
-                </div>
-              ) : null}
-              <div className="text-xs text-muted">{key("total")} {egp(totals.total, locale)}</div>
-            </div>
-          ) : null}
-
-          {method === "cash" ? (
-            <div className="mt-2">
-              <label className="mb-1 block text-[11px] font-medium text-muted" htmlFor="pos-paid">{key("paid")}</label>
-              <input id="pos-paid" className="input text-end tabular-nums" inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)}
-                     placeholder={totals.total.toFixed(2)} aria-label={key("paid")} data-testid="pos-paid" />
-              {/* The change is an answer, not an input: it sits under the field, quiet. */}
-              <div className="mt-1.5 flex items-center justify-between rounded-lg bg-surface-2 px-2.5 py-1.5">
-                <span className="text-[11px] text-muted">{key("change_due")}</span>
-                <span className="text-sm font-semibold tabular-nums" data-testid="pos-change">{egp(totals.change, locale)}</span>
-              </div>
-            </div>
-          ) : null}
-
-          <button className="btn-primary mt-3 hidden h-12 w-full text-base lg:flex" onClick={completeSale} disabled={!cart.length || busy} data-testid="pos-complete">
-            {key("complete_sale")} · {egp(totals.total, locale)}
+          <button className="btn-primary mt-3 hidden h-12 w-full text-base lg:flex" onClick={() => setPayOpen(true)}
+                  disabled={!cart.length || busy} data-testid="pos-pay-open">
+            {key("pay_action")} · {egp(totals.total, locale)}
           </button>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <button type="button" className="btn-ghost btn-sm flex-1" onClick={() => setCart([])} disabled={!cart.length} data-testid="pos-hold">
+              {key("hold_cart")}
+            </button>
+            <button type="button" className="btn-ghost btn-sm flex-1" onClick={() => setCart([])} disabled={!cart.length} data-testid="pos-clear-cart-2">
+              {key("clear_cart")}
+            </button>
+          </div>
           <p className="mt-2 text-center text-[11px] text-muted">{key("fefo_note")}</p>
         </div>
 
@@ -714,6 +680,75 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         </div>
 
         </div>
+
+        {payOpen ? (
+          <div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+               role="dialog" aria-modal="true" aria-label={key("pay_action")} data-testid="pos-pay-sheet">
+            <div className="w-full max-w-lg overflow-hidden rounded-t-3xl border border-line bg-surface shadow-pop sm:rounded-3xl">
+              {/* The amount due is the anchor of the sheet, on the navy field, the way a cashier
+                  reads it across a counter. */}
+              <div className="relative px-5 pb-4 pt-5 text-white"
+                   style={{ background: "linear-gradient(135deg, #0c234e, #254384)" }}>
+                <div className="flex items-center justify-between">
+                  <span className="text-[12px] text-white/70">{key("amount_due")}</span>
+                  <button type="button" onClick={() => setPayOpen(false)} aria-label={key("close")}
+                          className="grid h-9 w-9 place-items-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white">✕</button>
+                </div>
+                <div className="mt-1 text-3xl font-bold tracking-tight tabular-nums" dir="ltr">{egp(totals.total, locale)}</div>
+              </div>
+              <div className="max-h-[60vh] overflow-y-auto p-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {(["cash", "card", "wallet", "credit"] as const).map((m) => (
+                  <button key={m} data-testid={`pos-pay-${m}`} onClick={() => setMethod(m)}
+                    className={`btn btn-sm ${method === m ? "bg-accent text-accent-ink" : "border border-line bg-surface"}`}>
+                    {key(m === "cash" ? "pay_cash" : m === "card" ? "pay_card" : m === "wallet" ? "pay_wallet" : "pay_credit")}
+                  </button>
+                ))}
+              </div>
+
+              {method === "credit" ? (
+                <div className="mt-2 space-y-2 rounded-lg border border-warn/30 bg-warn/10 p-2">
+                  <select className="input" value={customerId} onChange={(e) => setCustomerId(e.target.value)}
+                          aria-label={key("customer")} data-testid="pos-customer">
+                    <option value="">{key("customer")}</option>
+                    {(catalog.customers ?? []).map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}{c.phone ? ` · ${c.phone}` : ""}</option>
+                    ))}
+                  </select>
+                  {!customerId ? (
+                    <div className="flex gap-2">
+                      <input className="input" value={newCustomer.name} placeholder={key("customer_name")}
+                             aria-label={key("customer_name")} data-testid="pos-customer-name"
+                             onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} />
+                      <input className="input" value={newCustomer.phone} inputMode="tel" placeholder={key("customer_phone")}
+                             aria-label={key("customer_phone")} data-testid="pos-customer-phone"
+                             onChange={(e) => setNewCustomer({ ...newCustomer, phone: e.target.value })} />
+                    </div>
+                  ) : null}
+                  <div className="text-xs text-muted">{key("total")} {egp(totals.total, locale)}</div>
+                </div>
+              ) : null}
+
+              {method === "cash" ? (
+                <div className="mt-2">
+                  <label className="mb-1 block text-[11px] font-medium text-muted" htmlFor="pos-paid">{key("paid")}</label>
+                  <input id="pos-paid" className="input text-end tabular-nums" inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value)}
+                         placeholder={totals.total.toFixed(2)} aria-label={key("paid")} data-testid="pos-paid" />
+                  {/* The change is an answer, not an input: it sits under the field, quiet. */}
+                  <div className="mt-1.5 flex items-center justify-between rounded-lg bg-surface-2 px-2.5 py-1.5">
+                    <span className="text-[11px] text-muted">{key("change_due")}</span>
+                    <span className="text-sm font-semibold tabular-nums" data-testid="pos-change">{egp(totals.change, locale)}</span>
+                  </div>
+                </div>
+              ) : null}
+
+              <button className="btn-primary mt-3 hidden h-12 w-full text-base lg:flex" onClick={completeSale} disabled={!cart.length || busy} data-testid="pos-complete">
+                {key("complete_sale")} · {egp(totals.total, locale)}
+              </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         {cartOpen ? (
           <div className="shrink-0 border-t border-line bg-bg px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_20px_-16px_rgba(0,0,0,.45)]">

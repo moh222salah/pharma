@@ -397,6 +397,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               rows={hours}
               peakLabel={t(safe, "peak_hour")}
               invoicesLabel={t(safe, "invoices_plural")}
+              emptyLabel={t(safe, "hours_empty")}
               peakText={`${hours.reduce((a, b) => (b.value > a.value ? b : a), hours[0]).hour}:00 · ${egp(hours.reduce((a, b) => (b.value > a.value ? b : a), hours[0]).value, safe)}`}
             />
           ) : <Empty text={t(safe, "empty_checked")} />}

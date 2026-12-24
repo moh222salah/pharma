@@ -32,12 +32,23 @@ export function NeedsDoors({
   ] as const;
 
   const rows = open ? detail[open] : [];
+  const total = needs.low + needs.out + needs.expiring + needs.open_shifts;
+  if (total === 0) {
+    return (
+      <p className="flex items-center gap-2 py-2 text-sm text-muted" data-needs-calm>
+        <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full bg-surface-2 text-success">
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M5 13l4 4L19 7" /></svg>
+        </span>
+        {t(locale, "needs_calm")}
+      </p>
+    );
+  }
   const label = open ? t(locale, tiles.find(([k]) => k === open)![1] as any) : "";
 
   return (
     <>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-        {tiles.map(([key, labelKey, tone]) => {
+        {tiles.filter(([key]) => needs[key] > 0).map(([key, labelKey, tone]) => {
           const count = needs[key];
           const isOpen = open === key;
           return (

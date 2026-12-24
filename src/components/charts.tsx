@@ -29,11 +29,12 @@ export function ShareBars({ rows }: { rows: { label: string; value: number; text
  * hour visible while the busy hour still stands tallest, and the exact figure is on the
  * bar's title for anyone who wants the number.
  */
-export function HourColumns({ rows, peakLabel, peakText, invoicesLabel }: {
+export function HourColumns({ rows, peakLabel, peakText, invoicesLabel, emptyLabel }: {
   rows: { hour: number; value: number; count: number; amountText: string; title: string }[];
   peakLabel?: string;
   peakText?: string;
   invoicesLabel?: string;
+  emptyLabel?: string;
 }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   // A tap on a bar answers the question the bar raises: how much was that hour, and off how many
@@ -61,7 +62,19 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel }: {
         </div>
       ) : null}
       <div className="relative flex h-36 items-stretch justify-center gap-1 overflow-hidden border-b border-line sm:h-44 sm:gap-2" dir="ltr">
-        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-[12%] z-10 border-t border-dashed border-line" />
+        {/* Grid lines at three heights, quiet: the eye needs a scale even when the bars are few. */}
+        {[0, 1, 2].map((g) => (
+          <span key={g} aria-hidden className="pointer-events-none absolute inset-x-0 z-0 border-t"
+                style={{ top: `${g * 33}%`, borderColor: "rgb(var(--ink) / .05)" }} />
+        ))}
+        {rows.every((r) => r.value === 0) ? (
+          <div className="z-10 flex h-full w-full flex-col items-center justify-center gap-1 text-center">
+            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-surface-2 text-muted" aria-hidden>
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M4 19V5M4 19h16M8 19v-6M12 19v-9M16 19v-4" /></svg>
+            </span>
+            <p className="text-xs text-muted">{emptyLabel ?? "—"}</p>
+          </div>
+        ) : null}
         {rows.map((r, i) => (
           <button
             type="button"

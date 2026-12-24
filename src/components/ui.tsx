@@ -140,7 +140,7 @@ export function MoneyStat({
         <MoneyValue amount={amount} locale={locale} />
       </div>
       {share !== undefined ? (
-        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-surface-2">
+        <div className="bar-track mt-2 h-1.5 w-full">
           {/* A zero share draws nothing: a 2% stub read as a stray dot at the card's edge. */}
           {share > 0 ? (
             <span className="bar-fill block h-full rounded-full" style={{ width: `${Math.min(100, share)}%` }} />

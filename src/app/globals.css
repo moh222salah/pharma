@@ -43,6 +43,12 @@
   --shadow: 12 35 78;
   --border-alpha: 1;
   --ring: 52 90 174;
+  --cat-1: 52 90 174;
+  --cat-2: 61 156 177;
+  --cat-3: 58 159 147;
+  --cat-4: 158 108 235;
+  --cat-5: 223 93 123;
+  --cat-6: 90 103 133;
   /* One easing for all functional motion, from the reference build. */
   --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
   --r-lg: 20px;
@@ -51,36 +57,46 @@
 }
 
 [data-theme="dark"] {
-  /* Dark is the navy gradient and nothing else: #0C234E to #254384, white text, blue action. */
-  --bg: 12 35 78;
-  --surface: 19 44 90;
-  --surface-2: 27 56 108;
-  --border: 120 150 200;
-  --ink: 255 255 255;
-  --muted: 175 190 216;
-  --accent: 138 170 232;
-  --accent-hover: 165 191 240;
-  --accent-press: 112 146 214;
-  --accent-soft: 33 62 116;
-  --accent-ink: 12 35 78;
-  --primary: 138 170 232;
-  --primary-hover: 165 191 240;
-  --primary-press: 112 146 214;
-  --primary-soft: 33 62 116;
+  /* Dark is layered glass over deep navy, not a blue sheet: a near-black page, cards one step up,
+     and a raised step above that for anything that floats. Blue is the interactive colour only. */
+  --bg: 7 13 27;              /* page #070D1B */
+  --surface: 14 26 48;        /* card #0E1A30 */
+  --surface-2: 19 34 60;      /* raised #13223C */
+  --border: 120 160 255;      /* hairline, used at 10% */
+  --ink: 232 238 250;
+  --muted: 158 173 198;
+  --accent: 91 141 246;       /* interactive blue #5B8DF6, readable on the dark surface */
+  --accent-hover: 118 163 250;
+  --accent-press: 74 120 224;
+  --accent-soft: 26 44 78;
+  --accent-ink: 255 255 255;
+  --primary: 52 90 174;       /* a filled button keeps the deep blue with white text */
+  --primary-hover: 42 76 155;
+  --primary-press: 34 62 128;
+  --primary-soft: 22 38 70;
   --deep-1: 12 35 78;
   --deep-2: 37 67 132;
   --success: 106 199 186;
   --warn: 180 152 240;
   --danger: 240 138 160;
   --offline: 122 190 208;
-  --side-bg: 12 35 78;
-  --side-ink: 255 255 255;
-  --side-ink-muted: 175 190 216;
-  --side-active-bg: 37 67 132;
+  --teal: 122 190 208;
+  --violet: 180 152 240;
+  --side-bg: 10 20 40;
+  --side-ink: 236 242 252;
+  --side-ink-muted: 158 173 198;
+  --side-active-bg: 52 90 174;
   --side-active-ink: 255 255 255;
-  --side-border: 120 150 200;
+  --side-border: 120 160 255;
   --shadow: 0 0 0;
-  --border-alpha: .22;
+  --border-alpha: .10;
+  /* One ordered categorical ramp for every chart in the system, cool only. */
+  --cat-1: 91 141 246;
+  --cat-2: 122 190 208;
+  --cat-3: 106 199 186;
+  --cat-4: 180 152 240;
+  --cat-5: 240 138 160;
+  --cat-6: 158 173 198;
 }
 
 @layer base {
@@ -91,8 +107,8 @@
        to blur and the canvas never reads as flat grey. Blue top-inline-end, teal top-inline-start.
        Both are cool: there is no warm colour anywhere in this system. */
     background-image:
-      radial-gradient(900px 420px at 85% -80px, rgb(var(--accent) / .16), transparent 70%),
-      radial-gradient(700px 380px at 5% 0%, rgb(var(--teal) / .11), transparent 70%);
+      radial-gradient(900px 420px at 85% -80px, rgb(var(--accent) / .10), transparent 70%),
+      radial-gradient(700px 380px at 5% 0%, rgb(var(--teal) / .06), transparent 70%);
     background-repeat: no-repeat;
     background-attachment: fixed;
     font-feature-settings: "ss01", "tnum";
@@ -155,6 +171,11 @@
   .tint-green { --card-accent: var(--success); }
   .tint-red { --card-accent: var(--danger); }
   .tint-blue { --card-accent: var(--accent); }
+  [data-theme="dark"] .card {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 1px 2px rgb(0 0 0 / .4), 0 10px 28px rgb(0 0 0 / .35);
+    border-color: rgb(var(--border) / .10);
+  }
+  [data-theme="dark"] .money-card, [data-theme="dark"] .cart-line { background-color: rgb(var(--surface-2)); }
   .card-lift { transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
   .card-lift:hover { transform: translateY(-2px); @apply shadow-pop; border-color: rgb(var(--accent) / .35); }
   /* The header is glass, not a bar: translucent surface over the page's colour fields, so what
@@ -273,7 +294,7 @@
   :has(> .stat) > .stat:nth-child(3) { animation-delay: .1s; }
   :has(> .stat) > .stat:nth-child(4) { animation-delay: .15s; }
 
-  .bar-track { @apply h-2 overflow-hidden rounded-full; background: rgb(var(--border) / .07); }
+  .bar-track { @apply h-2 overflow-hidden rounded-full; background: rgb(var(--border) / .18); box-shadow: inset 0 0 0 1px rgb(var(--border) / .18); }
   .bar-fill { @apply block h-full rounded-full; background: linear-gradient(90deg, rgb(var(--accent)), rgb(var(--accent) / .65)); transform-origin: left; animation: grow-x .7s cubic-bezier(.22,.61,.36,1) both; }
   [dir="rtl"] .bar-fill { transform-origin: right; background: linear-gradient(270deg, rgb(var(--accent)), rgb(var(--accent) / .65)); }
   .col-bar { @apply w-full rounded-t-md transition-[filter] hover:brightness-110; background: linear-gradient(rgb(var(--accent)), rgb(var(--accent) / .35)); transform-origin: bottom; animation: grow-y .6s cubic-bezier(.22,.61,.36,1) both; }
