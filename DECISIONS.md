@@ -143,3 +143,20 @@ A "what needs you" block sits above the charts. Its four numbers are counted fro
 minimum, out of stock, batches inside the expiry window, shifts still open), never from a constant,
 and each one is a door to the screen where it is fixed. The owner's branch scope decides the count:
 an owner without a chosen branch sees the whole shop, a cashier sees their own.
+
+## The home screen opens in place, not in a page load
+
+The counters above the charts are buttons, not links: tapping one opens the rows behind it
+underneath, on the same screen, with the tile marked open. Every row inside still leads to the
+screen where the thing is fixed, and the panel carries its own way there, so the count is both a
+door and a drawer. A pharmacist reading the day should not lose the page to read one row.
+
+The latest-receipts list filters where it stands: a box that takes a serial number or an amount in
+Latin or Arabic digits, four method chips read from the payment rows each receipt was settled with
+(a sale split across methods is named "other" rather than being pushed into a clean case), a count
+that names itself correctly in both languages, and one tap that clears both the word and the chip.
+The list shows twelve rows and opens the rest without a page load; the expiry and low-stock lists
+show four and open the rest the same way.
+
+Motion is the panel's 200ms arrival only, and it is switched off under reduced motion. Everything
+is a native button, input or link, so the keyboard reaches it without a handler.

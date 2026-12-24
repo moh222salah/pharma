@@ -8,6 +8,7 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 import { egp } from "@/lib/money";
 import { Icon } from "@/components/Icon";
 import { Donut, HourColumns, ShareBars, TrendChart } from "@/components/charts";
+import { InvoiceList, NeedsDoors, ShowMore, type SaleRow } from "@/components/HomeInteractive";
 
 export const dynamic = "force-dynamic";
 
@@ -67,13 +68,25 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const other = Math.max(0, Number(totals?.total ?? 0) - Number(totals?.cash ?? 0) - Number(totals?.card ?? 0));
 
   const recent = await q(
-    `select s.id, s.serial_no, s.total::text, s.created_at, s.created_offline, b.name_${safe} as branch_ar
+    `select s.id, s.serial_no, s.total::text, s.created_at, s.created_offline, b.name_${safe} as branch_ar,
+            (select string_agg(distinct sp.method, '+') from sale_payments sp where sp.sale_id = s.id) as methods
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
-      order by s.created_at desc limit 12`,
+      order by s.created_at desc limit 20`,
     [branchId],
   );
+  // The list filters on how the money arrived, so each row carries the method that settled it.
+  // A sale split across methods is not one of the two clean cases: it is named "other".
+  const recentRows: SaleRow[] = recent.map((s: any) => ({
+    id: s.id,
+    serial: s.serial_no ?? "—",
+    time: fmtTime(s.created_at),
+    branch: s.branch_ar,
+    totalText: egp(s.total, safe),
+    offline: Boolean(s.created_offline),
+    method: s.methods === "cash" ? "cash" : s.methods === "card" ? "card" : "other",
+  }));
 
   const nearExpiry = await q(
     `select p.name_${safe} as name_ar, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, (b.expiry_date - (now() at time zone 'Africa/Cairo')::date) as days_left
@@ -81,7 +94,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       where p.active and b.qty_on_hand > 0 and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90
         and ($1::uuid is null or b.branch_id = $1::uuid)
         and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)
-      order by b.expiry_date asc limit 6`,
+      order by b.expiry_date asc limit 12`,
     [branchId],
   );
 
@@ -91,7 +104,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       where p.active and p.min_stock > 0
         and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)
       group by p.id having coalesce(sum(b.qty_on_hand),0) <= p.min_stock
-      order by stock asc limit 6`,
+      order by stock asc limit 12`,
     [branchId],
   );
 
@@ -203,6 +216,54 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     [branchId],
   );
 
+  // The rows behind each counter, so the count opens into the things it counts.
+  const outRows = await q<{ name_ar: string }>(
+    `select p.name_${safe} as name_ar from products p
+       left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
+        and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)
+      where p.active group by p.id, p.name_${safe} having coalesce(sum(b.qty_on_hand),0) <= 0
+      order by p.name_${safe} limit 5`,
+    [branchId],
+  );
+  const shiftRows = await q<{ branch: string; cashier: string | null; opened_at: string }>(
+    `select br.name_${safe} as branch, u.name as cashier,
+            to_char(sh.opened_at at time zone 'Africa/Cairo','HH24:MI') as opened_at
+       from shifts sh join branches br on br.id = sh.branch_id and not br.is_test
+       left join users u on u.id = sh.user_id
+      where sh.closed_at is null and ($1::uuid is null or sh.branch_id = $1::uuid)
+      order by sh.opened_at asc limit 5`,
+    [branchId],
+  );
+
+  const stockHref = (name: string) => `/${safe}/stock?q=${encodeURIComponent(name)}`;
+  const needDetail = {
+    low: lowStock.slice(0, 5).map((r: any) => ({
+      label: r.name_ar,
+      sub: `${t(safe, "min_stock")} ${r.min_stock}`,
+      meta: `${r.stock} / ${r.min_stock}`,
+      href: stockHref(r.name_ar),
+    })),
+    out: outRows.map((r) => ({ label: r.name_ar, sub: t(safe, "needs_out_of_stock"), meta: "0", href: stockHref(r.name_ar) })),
+    expiring: nearExpiry.slice(0, 5).map((r: any) => ({
+      label: r.name_ar,
+      sub: r.batch_no,
+      meta: `${fmtDate(r.expiry_date)} · ${r.qty_on_hand}`,
+      href: stockHref(r.name_ar),
+    })),
+    open_shifts: shiftRows.map((r) => ({
+      label: r.branch,
+      sub: r.cashier ?? "—",
+      meta: r.opened_at,
+      href: `/${safe}/shifts`,
+    })),
+  };
+  const needScreens = {
+    low: `/${safe}/stock`,
+    out: `/${safe}/stock`,
+    expiring: `/${safe}/stock`,
+    open_shifts: `/${safe}/shifts`,
+  } as const;
+
   // The week drawn small, so the hero carries the shape of the days behind today's figure.
   const weekMax = Math.max(1, ...weekRows.map((r) => r.value));
   const spark = weekRows
@@ -308,30 +369,17 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           <h2 className="h2">{t(safe, "needs_me_now")}</h2>
           <span className="text-xs text-muted">{t(safe, "needs_me_now_hint")}</span>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-          {([
-            ["low", "needs_low_stock", `/${safe}/stock`, "warn"],
-            ["out", "needs_out_of_stock", `/${safe}/stock`, "danger"],
-            ["expiring", "needs_near_expiry", `/${safe}/stock`, "warn"],
-            ["open_shifts", "needs_open_shifts", `/${safe}/shifts`, "accent"],
-          ] as const).map(([key, label, href, tone]) => {
-            const count = Number(needs?.[key] ?? 0);
-            return (
-              <Link key={key} href={href}
-                    className="press-soft group flex min-h-[64px] flex-col justify-between rounded-xl border border-line bg-surface px-3 py-2 transition-colors hover:border-accent/40 hover:bg-surface-2"
-                    data-need={key} data-count={count}>
-                <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
-                  {count > 0 ? <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${tone === "danger" ? "bg-danger" : tone === "accent" ? "bg-accent" : "bg-warn"}`} /> : null}
-                  {t(safe, label)}
-                </span>
-                <span className="flex items-baseline justify-between gap-1">
-                  <span className="text-xl font-bold tabular-nums leading-none" dir="ltr">{count}</span>
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 text-muted transition-transform group-hover:-translate-x-0.5 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
-                </span>
-              </Link>
-            );
-          })}
-        </div>
+        <NeedsDoors
+          locale={safe}
+          needs={{
+            low: Number(needs?.low ?? 0),
+            out: Number(needs?.out ?? 0),
+            expiring: Number(needs?.expiring ?? 0),
+            open_shifts: Number(needs?.open_shifts ?? 0),
+          }}
+          detail={needDetail}
+          screens={needScreens}
+        />
       </section>
       <div className="mt-4 grid gap-4 md:grid-cols-3 [&>*]:min-w-0">
         <section data-reveal data-reveal-delay="0" className="card card-pad md:col-span-2">
@@ -419,30 +467,8 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <section data-reveal data-reveal-delay="360" className="card card-pad">
           <h2 className="h2 mb-3">{t(safe, "recent_sales")}</h2>
-          {recent.length ? (
-            <>
-            <ul className="divide-y divide-line">
-              {recent.map((s: any) => (
-                <li key={s.id}>
-                  {/* The whole row is the target: a serial number on its own is a 34×16 box,
-                      which is not a thumb target, and a cashier taps the row anyway. */}
-                  <Link
-                    href={`/${safe}/receipt/${s.id}`}
-                    className="press-soft flex min-h-[44px] items-center justify-between gap-2 py-2 transition-colors hover:text-accent"
-                  >
-                    <span className="min-w-0">
-                      <span className="block font-mono text-sm text-accent" dir="ltr">#{s.serial_no ?? "—"}</span>
-                      <span className="block truncate text-[11px] text-muted">
-                        {s.branch_ar} · <span dir="ltr">{fmtTime(s.created_at)}</span>
-                        {s.created_offline ? <span className="ms-1 text-warn">· {t(safe, "offline_sale")}</span> : null}
-                      </span>
-                    </span>
-                    <span className="shrink-0 tabular-nums text-sm">{egp(s.total, safe)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            </>
+          {recentRows.length ? (
+            <InvoiceList locale={safe} rows={recentRows} initial={12} />
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
 
@@ -450,7 +476,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           <section data-reveal data-reveal-delay="420" className="card card-pad">
             <h2 className="h2 mb-2">{t(safe, "near_expiry_list")}</h2>
             {nearExpiry.length ? (
-              <ul className="space-y-1.5 text-sm">
+              <ShowMore locale={safe} initial={4} listClassName="space-y-1.5 text-sm">
                 {nearExpiry.map((r: any, i: number) => (
                   /* On a phone the date and the quantity get their own line: squeezed onto one
                      line with the name they wrap and the row reads as broken. */
@@ -466,14 +492,14 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                   </Link>
                   </li>
                 ))}
-              </ul>
+              </ShowMore>
             ) : <Empty text={t(safe, "empty_checked")} />}
           </section>
 
           <section data-reveal data-reveal-delay="480" className="card card-pad">
             <h2 className="h2 mb-2">{t(safe, "low_stock_list")}</h2>
             {lowStock.length ? (
-              <ul className="space-y-1.5 text-sm">
+              <ShowMore locale={safe} initial={4} listClassName="space-y-1.5 text-sm">
                 {lowStock.map((r: any, i: number) => (
                   <li key={i}>
                     <Link href={`/${safe}/stock?q=${encodeURIComponent(r.name_ar)}`}
@@ -483,7 +509,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                     </Link>
                   </li>
                 ))}
-              </ul>
+              </ShowMore>
             ) : <Empty text={t(safe, "empty_checked")} />}
           </section>
         </div>

@@ -313,6 +313,12 @@ const ar = {
   needs_out_of_stock: "أصناف نافدة",
   needs_near_expiry: "دفعات قاربت الانتهاء",
   needs_open_shifts: "ورديات لم تُغلق",
+  open_screen: "فتح الشاشة",
+  show_more: "عرض المزيد",
+  show_less: "عرض أقل",
+  clear_filter: "مسح",
+  no_match: "لا شيء يطابق",
+  search_invoices: "رقم الفاتورة أو المبلغ",
   cash_share: "من مبيعات اليوم",
   card_share: "من مبيعات اليوم",
   filtered_to: "مقصور على",
@@ -717,6 +723,12 @@ const en: typeof ar = {
   needs_out_of_stock: "Out of stock",
   needs_near_expiry: "Batches near expiry",
   needs_open_shifts: "Shifts not closed",
+  open_screen: "Open the screen",
+  show_more: "Show more",
+  show_less: "Show less",
+  clear_filter: "Clear",
+  no_match: "Nothing matches",
+  search_invoices: "Receipt no. or amount",
   cash_share: "of today",
   card_share: "of today",
   filtered_to: "Filtered to",
@@ -813,6 +825,17 @@ const en: typeof ar = {
 
 export type Dict = typeof ar;
 export const dictionaries: Record<Locale, Dict> = { ar, en };
+
+/** Arabic counts four ways and English two. A counter that prints "1 فواتير" is a bug a
+ *  pharmacist reads every day, so the number and its noun are decided together. */
+export function invoiceCount(locale: Locale, n: number): string {
+  if (locale === "en") return `${n} ${n === 1 ? "receipt" : "receipts"}`;
+  if (n === 0) return "لا فواتير";
+  if (n === 1) return "فاتورة واحدة";
+  if (n === 2) return "فاتورتان";
+  if (n <= 10) return `${n} فواتير`;
+  return `${n} فاتورة`;
+}
 
 export function t(locale: Locale, key: keyof Dict): string {
   return dictionaries[locale][key] ?? ar[key] ?? String(key);
