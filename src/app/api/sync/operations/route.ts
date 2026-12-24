@@ -117,7 +117,7 @@ export async function POST(req: Request) {
         if (!shiftId || !Number.isFinite(countedCashRaw) || countedCashRaw < 0) throw new Error("invalid_shift_close_payload");
         const countedCash = round2(countedCashRaw);
         const shift = await client.query(
-          `select id, branch_id, user_id, opening_cash::text, status
+          `select id, branch_id, user_id, opening_cash::text, opened_at, status
              from shifts where id = $1 for update`, [shiftId],
         );
         const s = shift.rows[0];
@@ -128,12 +128,15 @@ export async function POST(req: Request) {
           );
           businessResult = { shift_id: shiftId, already_closed: true, expected: Number(closed.rows[0].expected_cash), counted: Number(closed.rows[0].counted_cash), variance: Number(closed.rows[0].variance) };
         } else {
-          const totals = await client.query<{ cash_sales: string }>(
-            `select coalesce(sum(sp.amount),0)::text as cash_sales
-               from sale_payments sp join sales s on s.id = sp.sale_id
-              where s.shift_id = $1 and sp.method = 'cash' and s.status <> 'void'`, [shiftId],
+          const totals = await client.query<{ cash_sales: string; cash_refunds: string }>(
+            `select
+               coalesce((select sum(sp.amount) from sale_payments sp join sales sale on sale.id = sp.sale_id
+                          where sale.shift_id = $1 and sp.method = 'cash' and sale.status <> 'void'), 0)::text as cash_sales,
+               coalesce((select sum(r.total) from returns r
+                          where r.branch_id = $2 and r.user_id = $3 and r.created_at >= $4), 0)::text as cash_refunds`,
+            [shiftId, branchId, user.id, s.opened_at],
           );
-          const expected = round2(Number(s.opening_cash) + Number(totals.rows[0]?.cash_sales ?? 0));
+          const expected = round2(Number(s.opening_cash) + Number(totals.rows[0]?.cash_sales ?? 0) - Number(totals.rows[0]?.cash_refunds ?? 0));
           const variance = round2(countedCash - expected);
           await client.query(
             `update shifts set status='closed', closed_at=now(), counted_cash=$2,
