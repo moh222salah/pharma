@@ -190,3 +190,22 @@ the totals.
 
 QA scripts may only drive a shift on a branch marked is_test. A script that can close a real drawer
 writes a false financial row into the shop's history, and no test is worth that.
+
+## The identity: his palette, the 4px rule, glass, and gradient depth
+
+The system's colour is his, sampled from his own screenshots and then revised on his order: pale
+canvas, white cards, navy chrome, one blue action. There is no warm colour anywhere — the warning
+tone is violet, offline is teal, danger is rose — because he asked for the orange gone and a cool
+system kept cool rather than warmed up elsewhere.
+
+The signature is a 4px rule across the top of every card, gradient from its accent to 34% of
+itself, plus a bloom of the same colour at the inline-end top corner painted as the card's own
+background so it is clipped and can never push the page sideways. The rule's colour is bound to
+meaning — blue for the system, teal for stock, violet for money — never to a card's position in the
+DOM, because a rule that changes colour when a filter removes a sibling is decoration pretending
+to be information.
+
+Depth is layered: a colour field behind the page, a glass surface over it, a hairline, a shadow.
+The header is 68% surface with a real backdrop blur, over two fixed radial fields, so it has
+something to blur. Money cards lead with the figure and carry their share of the day as a hairline
+bar; shortcut cards lead with an icon. Two rows of the same shape would read as one strip.

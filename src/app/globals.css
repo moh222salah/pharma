@@ -34,12 +34,12 @@
   --offline: 61 156 177;      /* accent-teal #3D9CB1 */
   --teal: 61 156 177;         /* accent-teal #3D9CB1 */
   --violet: 158 108 235;      /* accent-violet #9E6CEB */
-  --side-bg: 255 255 255;
-  --side-ink: 12 35 78;
-  --side-ink-muted: 90 103 133;
-  --side-active-bg: 232 239 247;
-  --side-active-ink: 52 90 174;
-  --side-border: 220 228 242;
+  --side-bg: 12 35 78;
+  --side-ink: 255 255 255;
+  --side-ink-muted: 178 194 222;
+  --side-active-bg: 52 90 174;
+  --side-active-ink: 255 255 255;
+  --side-border: 120 150 200;
   --shadow: 12 35 78;
   --border-alpha: 1;
   --ring: 52 90 174;
@@ -127,12 +127,26 @@
      flat fill. It is painted as the card's own background, so it is clipped to the card and can
      never push the page sideways. */
   .card {
-    background-image: radial-gradient(150px 150px at calc(100% + 40px) -50px,
-      rgb(var(--card-accent) / .16), transparent 68%);
+    background-image:
+      radial-gradient(190px 190px at calc(100% + 40px) -60px, rgb(var(--card-accent) / .20), transparent 70%),
+      linear-gradient(148deg, rgb(var(--card-accent) / .07), transparent 56%);
   }
   [dir="rtl"] .card {
-    background-image: radial-gradient(150px 150px at calc(0% - 40px) -50px,
-      rgb(var(--card-accent) / .16), transparent 68%);
+    background-image:
+      radial-gradient(190px 190px at calc(0% - 40px) -60px, rgb(var(--card-accent) / .20), transparent 70%),
+      linear-gradient(212deg, rgb(var(--card-accent) / .07), transparent 56%);
+  }
+  /* A money card carries more of its own colour than a plain one: it is the instrument the
+     dashboard is read through. The wash is still a tint, never a fill. */
+  .money-card {
+    background-image:
+      radial-gradient(220px 200px at calc(100% + 30px) -70px, rgb(var(--card-accent) / .28), transparent 72%),
+      linear-gradient(150deg, rgb(var(--card-accent) / .12), rgb(var(--surface)) 62%);
+  }
+  [dir="rtl"] .money-card {
+    background-image:
+      radial-gradient(220px 200px at calc(0% - 30px) -70px, rgb(var(--card-accent) / .28), transparent 72%),
+      linear-gradient(210deg, rgb(var(--card-accent) / .12), rgb(var(--surface)) 62%);
   }
   .card > * { position: relative; z-index: 1; }
   /* Three accents, each bound to a meaning: blue is the system, teal is stock, violet is money. */
@@ -155,6 +169,16 @@
     .app-header { background: rgb(var(--surface) / .97) !important; }
   }
   .card-pad { @apply p-4 sm:p-5; }
+  /* A section field: a wide, soft gradient behind a group of glass surfaces. It is the layer that
+     makes the page feel lit rather than tiled. */
+  .section-field { position: relative; border-radius: 24px; padding: 2px; }
+  .section-field::before {
+    content: ""; position: absolute; inset: -6px; z-index: 0; border-radius: 28px; pointer-events: none;
+    background:
+      radial-gradient(520px 200px at 88% -10%, rgb(var(--teal) / .14), transparent 70%),
+      radial-gradient(620px 240px at 0% 110%, rgb(var(--accent) / .12), transparent 70%);
+  }
+  .section-field > * { position: relative; z-index: 1; }
   .h1 { @apply text-xl font-semibold tracking-tight sm:text-2xl; }
   .h2 { @apply text-base font-semibold; }
   .muted { @apply text-sm text-muted; }
@@ -220,7 +244,11 @@
   .page-enter { animation: fade-in .22s cubic-bezier(.22,.61,.36,1); }
   @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
   /* The menu keeps one deep green in both themes, so the working area reads as the page. */
-  .side { color: rgb(var(--side-ink)); background: rgb(var(--side-bg)); border-inline-end: 1px solid rgb(var(--side-border) / .08); }
+  /* The chrome is the deep navy gradient, so the white working area reads as the page and the
+     navigation reads as the building. */
+  .side { color: rgb(var(--side-ink));
+    background: linear-gradient(180deg, rgb(12 35 78), rgb(37 67 132));
+    border-inline-end: 1px solid rgb(255 255 255 / .08); }
   .side .muted, .side .text-muted { color: rgb(var(--side-ink-muted)); }
   .side .text-ink { color: rgb(var(--side-ink)); }
   .side .btn-ghost { background: rgb(var(--side-ink) / .05); border-color: rgb(var(--side-border) / .10); color: rgb(var(--side-ink)); }
@@ -259,9 +287,9 @@
   .tile-out { opacity: .72; }
 
   .glass { @apply flex items-center gap-3 rounded-2xl p-3 backdrop-blur; background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .12); }
-  .orb { position: absolute; border-radius: 9999px; filter: blur(60px); animation: drift 12s ease-in-out infinite alternate; }
-  .orb-a { width: 22rem; height: 22rem; top: -6rem; inset-inline-end: -5rem; background: rgb(45 212 170 / .28); }
-  .orb-b { width: 18rem; height: 18rem; bottom: -6rem; inset-inline-start: -4rem; background: rgb(56 189 248 / .18); animation-delay: -6s; }
+  .orb { position: absolute; border-radius: 9999px; filter: blur(60px); animation: drift 14s var(--ease) infinite alternate; }
+  .orb-a { width: 22rem; height: 22rem; top: -6rem; inset-inline-end: -5rem; background: rgb(var(--teal) / .34); }
+  .orb-b { width: 18rem; height: 18rem; bottom: -6rem; inset-inline-start: -4rem; background: rgb(var(--accent) / .30); animation-delay: -7s; }
   @keyframes drift { to { transform: translate3d(30px, 40px, 0) scale(1.12) } }
 
   @keyframes float { 50% { transform: translateY(-5px) } }

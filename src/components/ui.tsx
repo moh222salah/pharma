@@ -61,8 +61,8 @@ export function MoneyValue({ amount, locale }: { amount: number | string; locale
   const n = typeof amount === "string" ? Number(amount) : amount;
   const safe = Number.isFinite(n) ? n : 0;
   return (
-    <span className="flex min-w-0 items-baseline justify-start gap-1">
-      <CountUp value={safe} locale={locale} decimals={2} className="min-w-0 truncate" />
+    <span className="flex min-w-0 flex-nowrap items-baseline justify-start gap-1 whitespace-nowrap">
+      <CountUp value={safe} locale={locale} decimals={2} className="min-w-0" />
       <span className="shrink-0 text-[0.62em] font-medium text-muted">{locale === "ar" ? "ج.م" : "EGP"}</span>
     </span>
   );
@@ -96,12 +96,60 @@ export function Stat({
           and the text is allowed to shrink rather than run past the edge. */}
       {/* Four across on a phone leaves ~80px a card, so the value stacks: the figure on one line,
           its currency beneath it. A money figure is never cut and never loses its unit. */}
-      <div className="mt-1 min-w-0 text-[12px] font-semibold tabular-nums leading-tight tracking-tight sm:mt-1.5 sm:text-2xl max-sm:[&>span]:flex-col max-sm:[&>span]:items-start max-sm:[&>span]:gap-0">
+      <div className="mt-1 min-w-0 whitespace-nowrap text-[11.5px] font-semibold tabular-nums leading-tight tracking-tight sm:mt-1.5 sm:text-2xl">
         {typeof value === "number" ? <CountUp value={value} locale="ar" /> : value}
       </div>
       {hint ? <div className="mt-1 hidden text-xs text-muted sm:block">{hint}</div> : null}
     </div>
   );
+}
+
+/** A money card leads with the figure: the number is the subject, the label is its caption, and
+ *  the card carries a tinted gradient body so the row of them reads as one instrument, not as a
+ *  second row of buttons. */
+export function MoneyStat({
+  label,
+  amount,
+  locale,
+  share,
+  shareLabel,
+  tone = "accent",
+  index,
+  href,
+}: {
+  label: string;
+  amount: number | string;
+  locale: string;
+  share?: number;
+  shareLabel?: string;
+  tone?: "accent" | "teal" | "violet" | "green";
+  index?: number;
+  href?: string;
+}) {
+  const body = (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium text-muted">{label}</span>
+        {share !== undefined ? (
+          <span className="shrink-0 rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted" dir="ltr">
+            {share}%
+          </span>
+        ) : null}
+      </div>
+      <div className="mt-1.5 text-[15px] font-bold leading-none tracking-tight sm:text-[22px]" dir="ltr">
+        <MoneyValue amount={amount} locale={locale} />
+      </div>
+      {share !== undefined ? (
+        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-surface-2">
+          <span className="bar-fill block h-full rounded-full" style={{ width: `${Math.max(2, Math.min(100, share))}%` }} />
+        </div>
+      ) : null}
+      {shareLabel ? <div className="mt-1 text-[10px] text-muted">{shareLabel}</div> : null}
+    </>
+  );
+  const cls = `money-card card card-lift tint-${tone} stagger-in flex h-full flex-col justify-between px-3 py-2.5 sm:px-4 sm:py-3.5`;
+  const style = index === undefined ? undefined : ({ "--i": index } as React.CSSProperties);
+  return href ? <a href={href} className={cls} style={style}>{body}</a> : <div className={cls} style={style}>{body}</div>;
 }
 
 export function Empty({ text, action }: { text: string; action?: ReactNode }) {

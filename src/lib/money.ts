@@ -9,12 +9,12 @@ export function egp(value: number | string, locale = "ar"): string {
   const n = typeof value === "string" ? Number(value) : value;
   const safe = Number.isFinite(n) ? n : 0;
   const formatted = new Intl.NumberFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-EG", {
-    style: "currency",
-    currency: "EGP",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(safe);
-  return `${LRI}${formatted}${PDI}`;
+  // The currency is written by hand, without the abbreviation's trailing dot: inside a
+  // left-to-right isolate that dot lands at the start of the figure and reads as a stray mark.
+  return `${LRI}${formatted} ${locale === "ar" ? "ج.م" : "EGP"}${PDI}`;
 }
 
 /** Plain number with Western digits, no currency. */

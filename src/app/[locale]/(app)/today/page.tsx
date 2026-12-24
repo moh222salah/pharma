@@ -3,7 +3,7 @@ import { fmtDate, fmtTime } from "@/lib/dates";
 import { q, one } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader, Stat, Empty, MoneyValue } from "@/components/ui";
+import { PageHeader, Stat, Empty, MoneyValue, MoneyStat } from "@/components/ui";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { egp } from "@/lib/money";
 import { Icon } from "@/components/Icon";
@@ -350,17 +350,18 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           </Link>
         ))}
       </nav>
-      <div className="grid grid-cols-4 gap-2 sm:gap-3">
-        {/* The hero already carries today's sales, so these four say something the hero does
-            not: how the money arrived and what an invoice is worth. */}
-        <Stat index={0} icon="shifts" label={t(safe, "today_cash")} value={<MoneyValue amount={totals?.cash ?? 0} locale={safe} />}
-          hint={<span>{t(safe, "cash_share")} · <span className="tabular-nums" dir="ltr">{todayTotal > 0 ? Math.round((Number(totals?.cash ?? 0) / todayTotal) * 100) : 0}%</span></span>} />
-        <Stat index={1} icon="pos" label={t(safe, "today_card")} value={<MoneyValue amount={totals?.card ?? 0} locale={safe} />}
-          hint={<span>{t(safe, "card_share")} · <span className="tabular-nums" dir="ltr">{todayTotal > 0 ? Math.round((Number(totals?.card ?? 0) / todayTotal) * 100) : 0}%</span></span>} />
-        <Stat index={2} icon="reports" label={t(safe, "other_methods")} value={<MoneyValue amount={other} locale={safe} />}
-          hint={notCashOrCard(safe, totals)} />
-        <Stat index={3} icon="sales" label={t(safe, "avg_basket")} value={<MoneyValue amount={basket} locale={safe} />}
-          hint={<span>{t(safe, "today_count")} · <span className="tabular-nums">{todayCount}</span></span>} />
+      {/* The money row is a different animal from the shortcut row above it: the figure leads,
+          the label is its caption, and each card carries its own share of the day as a hairline
+          bar, so the four read as one instrument rather than four more buttons. */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        <MoneyStat index={0} locale={safe} label={t(safe, "today_cash")} amount={totals?.cash ?? 0} tone="accent"
+          share={todayTotal > 0 ? Math.round((Number(totals?.cash ?? 0) / todayTotal) * 100) : 0} shareLabel={t(safe, "cash_share")} />
+        <MoneyStat index={1} locale={safe} label={t(safe, "today_card")} amount={totals?.card ?? 0} tone="teal"
+          share={todayTotal > 0 ? Math.round((Number(totals?.card ?? 0) / todayTotal) * 100) : 0} shareLabel={t(safe, "card_share")} />
+        <MoneyStat index={2} locale={safe} label={t(safe, "other_methods")} amount={other} tone="violet"
+          share={todayTotal > 0 ? Math.round((other / todayTotal) * 100) : 0} shareLabel={notCashOrCard(safe, totals)} />
+        <MoneyStat index={3} locale={safe} label={t(safe, "avg_basket")} amount={basket} tone="green"
+          shareLabel={`${t(safe, "today_count")} · ${todayCount}`} />
       </div>
 
       {/* Four counts, each a door: the number is the rows, and the door is where they are fixed. */}
