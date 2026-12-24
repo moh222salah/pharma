@@ -130,6 +130,16 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   }
 
   function changeQty(lineKey: string, delta: number) {
+    const line = cart.find((item) => item.key === lineKey);
+    if (!line) return;
+    if (delta > 0) {
+      const available = stock[line.product_id] ?? 0;
+      const inCart = cart.filter((item) => item.product_id === line.product_id).reduce((sum, item) => sum + item.qty, 0);
+      if (inCart + delta > available) {
+        setToast(`${key("out_of_stock")} — ${locale === "ar" ? line.name_ar : line.name_en}`);
+        return;
+      }
+    }
     setCart((prev) => prev.map((l) => (l.key === lineKey ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0));
   }
 
@@ -326,9 +336,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           <div className="pos-product-grid mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {filtered.map((p) => {
               const left = stock[p.id] ?? 0;
+              const today = new Date().toISOString().slice(0, 10);
               const near = p.batches.some((b) => {
                 const days = (new Date(b.expiry_date).getTime() - Date.now()) / 86400000;
-                return b.qty_on_hand > 0 && days <= catalog.expiry_warn_days;
+                return b.qty_on_hand > 0 && !b.expired && b.expiry_date >= today && days >= 0 && days <= catalog.expiry_warn_days;
               });
               return (
                 <button
