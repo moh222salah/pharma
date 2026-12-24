@@ -12,6 +12,8 @@ export async function GET(req: Request) {
     assertCan(user, "purchases.manage");
     const url = new URL(req.url);
     const branchId = url.searchParams.get("branch_id") || (user.role === "owner" ? null : user.branch_id);
+    if (user.role !== "owner" && !branchId) return fail(403, "branch_forbidden");
+    if (branchId) assertBranch(user, branchId);
     const purchases = await q(
       `select p.id, p.number, p.invoice_no, p.status, p.created_at, p.received_at,
               s.name as supplier, b.name_ar as branch_ar,

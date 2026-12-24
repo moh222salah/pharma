@@ -32,6 +32,7 @@ export async function GET(req: Request) {
               coalesce(sum(b.qty_on_hand),0)::int as units,
               count(*) filter (where b.qty_on_hand > 0 and b.expiry_date <= current_date + 90)::int as near_expiry
          from branches br left join batches b on b.branch_id = br.id
+        where ($1::uuid is null or br.id = $1::uuid)
         group by br.id order by br.code`,
     );
     return ok({ batches: rows, totals });

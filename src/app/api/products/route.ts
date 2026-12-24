@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 
@@ -12,14 +12,16 @@ export async function GET(req: Request) {
     assertCan(user, "products.read");
     const url = new URL(req.url);
     const branchId = url.searchParams.get("branch_id") || user.branch_id;
+    if (user.role !== "owner" && !branchId) return fail(403, "branch_forbidden");
+    if (branchId) assertBranch(user, branchId);
     const rows = await q(
       `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit,
               p.tax_rate::text, p.min_stock, p.active,
-              (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id) as prices,
+              (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id and ($2::boolean or pp.branch_id = $1::uuid)) as prices,
               (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id and b.branch_id = $1::uuid) as stock_branch,
-              (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id) as stock_total
+              (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id and ($2::boolean or b.branch_id = $1::uuid)) as stock_total
          from products p order by p.name_ar`,
-      [branchId ?? null],
+      [branchId ?? null, user.role === "owner"],
     );
     return ok({ products: rows });
   } catch (err) {
