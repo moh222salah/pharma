@@ -811,7 +811,7 @@ const en: typeof ar = {
   error_generic: "Something went wrong, try again",
   forbidden: "You do not have permission for this",
   sales_by_hour: "Sales by hour",
-  other_methods: "Wallet and on account",
+  other_methods: "Other",
   show: "Show",
   shifts_sub: "Float, expected cash and closing difference",
   login_offline: "Keeps selling with no internet",
