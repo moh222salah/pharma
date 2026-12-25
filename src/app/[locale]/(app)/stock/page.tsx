@@ -19,10 +19,11 @@ export default async function StockPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; f?: string }>;
 }) {
   const { locale } = await params;
-  const { q: focus } = await searchParams;
+  const { q: focus, f } = await searchParams;
+  const expiry = f === "near" || f === "expired" ? f : null;
   const focusName = (focus ?? "").trim().slice(0, 80) || null;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "products.read");
@@ -46,8 +47,12 @@ export default async function StockPage({
        from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id and ($1::uuid is not null or not br.is_test)
       where p.active and ($1::uuid is null or b.branch_id = $1::uuid)
         and ($2::text is null or p.name_ar ilike '%' || $2 || '%')
+        and ($3::text is null
+             or (b.qty_on_hand > 0 and $3 = 'expired' and b.expiry_date < (now() at time zone 'Africa/Cairo')::date)
+             or (b.qty_on_hand > 0 and $3 = 'near' and b.expiry_date >= (now() at time zone 'Africa/Cairo')::date
+                 and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90))
       order by b.expiry_date asc limit 300`,
-    [branchId, focusName],
+    [branchId, focusName, expiry],
   );
   const products = await q<{ id: string; name_ar: string }>(`select id, name_ar from products where active order by name_ar`);
   const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active and not is_test order by code`);
@@ -65,14 +70,17 @@ export default async function StockPage({
       />
 
       {can(user.role, "settings.manage") ? (
-        <div className="mb-3">
+        <details className="mb-3">
+          <summary className="card flex min-h-[48px] cursor-pointer items-center gap-2 px-4 text-sm font-semibold">+ {t(safe, "opening_title")}</summary>
+          <div className="mt-2">
           <OpeningStock labels={{
             title: t(safe, "opening_title"), sub: t(safe, "opening_sub"), qty: t(safe, "qty"),
             open: t(safe, "opening_run"), warn: t(safe, "opening_warn"), file: t(safe, "opening_file"),
             dry: t(safe, "opening_dry"), rejected: t(safe, "opening_rejected"), commit: t(safe, "opening_commit"),
             done: t(safe, "opening_done"), failed: t(safe, "opening_failed"),
           }} />
-        </div>
+          </div>
+        </details>
       ) : null}
 
       {/* Arriving from a name on the home screen, the list says why it is short and how to get
@@ -93,7 +101,7 @@ export default async function StockPage({
           near: totals.reduce((sum, b) => sum + Number(b.near_expiry), 0),
         };
         return (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             {totals.map((b, i) => {
               const shown = money ? Number(b.stock_value) : Number(b.units);
               return (
@@ -131,7 +139,17 @@ export default async function StockPage({
           </div>
         );
       })()}
-            <ListTools target="stock" placeholder={t(safe, "search_placeholder")} locale={safe} />
+      <nav className="mb-2 mt-4 flex flex-wrap gap-1.5" data-testid="stock-expiry-filter">
+        {([[null, "all_items"], ["near", "near_expiry"], ["expired", "branch_expired"]] as const).map(([value, label]) => (
+          <Link key={label} scroll={false} aria-current={expiry === value ? "page" : undefined}
+                href={`/${safe}/stock${value || focusName ? `?${new URLSearchParams({ ...(focusName ? { q: focusName } : {}), ...(value ? { f: value } : {}) })}` : ""}`}
+                className={`btn btn-sm min-h-[40px] border ${expiry === value ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink"}`}>
+            {t(safe, label)}
+          </Link>
+        ))}
+      </nav>
+      {/* A new filter brings a new set of rows, so the list tools start over with them. */}
+      <ListTools key={expiry ?? "all"} target="stock" placeholder={t(safe, "search_placeholder")} locale={safe} />
 <div className="card mt-4 hidden overflow-x-auto md:block">
         {batches.length ? (
           <table data-table="stock" className="table min-w-[720px]">

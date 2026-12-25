@@ -39,10 +39,10 @@ export async function POST(req: Request) {
     const id = randomUUID();
     await tx(async (c) => {
       await c.query(
-        `insert into products (id, sku, barcode, name_ar, name_en, form, unit, tax_rate, min_stock)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        `insert into products (id, sku, barcode, name_ar, name_en, form, unit, tax_rate, min_stock, category)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
         [id, sku, str(body.barcode, 60), nameAr, nameEn, str(body.form, 60), str(body.unit, 40),
-         num(body.tax_rate), Math.round(num(body.min_stock))],
+         num(body.tax_rate), Math.round(num(body.min_stock)), str(body.category, 60)],
       );
       const prices = body.prices && typeof body.prices === "object" ? body.prices : {};
       for (const [branchId, price] of Object.entries(prices)) {
@@ -66,6 +66,7 @@ export async function PATCH(req: Request) {
     const body = await readJson(req);
     const id = str(body.id, 64);
     if (!id) return fail(400, "missing_id");
+    assertCan(user, "pos.sell");
     const priceChanges = body.prices && typeof body.prices === "object" ? Object.entries(body.prices) : [];
 
     if (priceChanges.length) {
@@ -85,7 +86,8 @@ export async function PATCH(req: Request) {
       values.push(body.active); fields.push(`active = $${values.length}`);
     }
     if (typeof body.favourite === "boolean") {
-      assertCan(user, "products.write");
+      // The till's star: whoever sells may keep the quick shelf.
+      assertCan(user, "pos.sell");
       values.push(body.favourite); fields.push(`favourite = $${values.length}`);
     }
     if (body.category !== undefined) {

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
+import { TOP_CATEGORIES } from "@/lib/categories";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -17,12 +19,16 @@ export function ProductForm({
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({
     name_ar: "", name_en: "", sku: "", barcode: "", form: "", unit: "",
-    tax_rate: "0", min_stock: "0", branch_id: branches[0]?.id ?? "", price: "",
+    tax_rate: "0", min_stock: "0", branch_id: branches[0]?.id ?? "", price: "", category: "",
   });
+  const [everywhere, setEverywhere] = useState(true);
+  const [note, setNote] = useState<"saved" | "failed" | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const more = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "more";
     setBusy(true);
+    setNote(null);
     try {
       const res = await fetch("/api/products", {
         method: "POST",
@@ -31,41 +37,78 @@ export function ProductForm({
           name_ar: form.name_ar, name_en: form.name_en, sku: form.sku || undefined,
           barcode: form.barcode, form: form.form, unit: form.unit,
           tax_rate: Number(form.tax_rate), min_stock: Number(form.min_stock),
-          prices: form.branch_id && form.price ? { [form.branch_id]: Number(form.price) } : {},
+          category: form.category || undefined,
+          prices: !form.price ? {} : everywhere
+            ? Object.fromEntries(branches.map((b) => [b.id, Number(form.price)]))
+            : { [form.branch_id]: Number(form.price) },
         }),
       });
       if (res.ok) {
-        setOpen(false);
+        setOpen(more);
+        setNote(more ? "saved" : null);
         setForm({ ...form, name_ar: "", name_en: "", sku: "", barcode: "", price: "" });
         router.refresh();
-      }
+      } else setNote("failed");
+    } catch {
+      setNote("failed");
     } finally {
       setBusy(false);
     }
   }
 
-  if (!open) return <button className="btn-primary btn-sm" onClick={() => setOpen(true)}>+ {t(locale, "new_product")}</button>;
+  const trigger = <button className="btn-primary btn-sm" onClick={() => { setNote(null); setOpen(true); }}>+ {t(locale, "new_product")}</button>;
+  if (!open) return trigger;
 
   return (
-    <form onSubmit={submit} className="card card-pad w-full max-w-2xl">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div><label className="label">{t(locale, "name_ar")}</label><input aria-label={t(locale, "name_ar")} className="input" required value={form.name_ar} onChange={(e) => setForm({ ...form, name_ar: e.target.value })} /></div>
-        <div><label className="label">{t(locale, "name_en")}</label><input aria-label={t(locale, "name_en")} className="input" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} dir="ltr" /></div>
-        <div><label className="label">{t(locale, "sku")}</label><input aria-label={t(locale, "sku")} className="input" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} dir="ltr" /></div>
-        <div><label className="label">{t(locale, "barcode")}</label><input aria-label={t(locale, "barcode")} className="input" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} dir="ltr" /></div>
-        <div><label className="label">{t(locale, "tax_rate")}</label><input aria-label={t(locale, "tax_rate")} className="input" inputMode="decimal" value={form.tax_rate} onChange={(e) => setForm({ ...form, tax_rate: e.target.value })} /></div>
-        <div><label className="label">{t(locale, "min_stock")}</label><input aria-label={t(locale, "min_stock")} className="input" inputMode="numeric" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} /></div>
-        <div><label className="label">{t(locale, "branch")}</label>
-          <select aria-label={t(locale, "branch")} className="input" value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })}>
-            {branches.map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
-          </select>
-        </div>
-        <div><label className="label">{t(locale, "price")}</label><input aria-label={t(locale, "price")} className="input" inputMode="decimal" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
-      </div>
-      <div className="mt-3 flex gap-2">
-        <button className="btn-primary" disabled={busy}>{t(locale, "save")}</button>
-        <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>{t(locale, "cancel")}</button>
-      </div>
-    </form>
+    <>
+      {trigger}
+      {createPortal(
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-3 backdrop-blur-sm sm:items-center">
+          <form onSubmit={submit} role="dialog" aria-modal="true" aria-label={t(locale, "new_product")}
+                onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+                className="flex max-h-[90vh] w-full max-w-2xl animate-pop-in flex-col overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-pop">
+            <div className="flex items-center justify-between border-b border-line p-4">
+              <h2 className="text-base font-bold">{t(locale, "new_product")}</h2>
+              <button type="button" className="btn-ghost btn-sm min-w-11" onClick={() => setOpen(false)} aria-label={t(locale, "close")}>✕</button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div><label className="label">{t(locale, "name_ar")}</label><input aria-label={t(locale, "name_ar")} className="input" value={form.name_ar} onChange={(e) => setForm({ ...form, name_ar: e.target.value })} required autoFocus /></div>
+                <div><label className="label">{t(locale, "name_en")}</label><input aria-label={t(locale, "name_en")} className="input" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} dir="ltr" /></div>
+                <div><label className="label">{t(locale, "barcode")}</label><input aria-label={t(locale, "barcode")} className="input" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} dir="ltr" /></div>
+                <div><label className="label">{t(locale, "sku")}</label><input aria-label={t(locale, "sku")} className="input" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} dir="ltr" /></div>
+                <div><label className="label">{t(locale, "category")}</label>
+                  <select aria-label={t(locale, "category")} className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                    <option value="">—</option>
+                    {TOP_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div><label className="label">{t(locale, "price")}</label><input aria-label={t(locale, "price")} className="input" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} inputMode="decimal" /></div>
+                <div><label className="label">{t(locale, "min_stock")}</label><input aria-label={t(locale, "min_stock")} className="input" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} inputMode="numeric" /></div>
+                <div><label className="label">{t(locale, "tax_rate")}</label><input aria-label={t(locale, "tax_rate")} className="input" value={form.tax_rate} onChange={(e) => setForm({ ...form, tax_rate: e.target.value })} inputMode="decimal" /></div>
+                <label className="flex min-h-[44px] items-center gap-2 text-sm sm:col-span-2">
+                  <input type="checkbox" checked={everywhere} onChange={(e) => setEverywhere(e.target.checked)} className="h-5 w-5" />
+                  {t(locale, "product_all_prices")}
+                </label>
+                {everywhere ? null : (
+                  <div className="sm:col-span-2"><label className="label">{t(locale, "branch")}</label>
+                    <select aria-label={t(locale, "branch")} className="input" value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })}>
+                      {branches.map((b) => <option key={b.id} value={b.id}>{locale === "ar" ? b.name_ar : b.name_en}</option>)}
+                    </select>
+                  </div>
+                )}
+              </div>
+              {note ? <p role="status" className={`mt-3 text-sm ${note === "saved" ? "text-success" : "text-danger"}`}>{t(locale, note === "saved" ? "product_saved" : "product_save_failed")}</p> : null}
+            </div>
+            <div className="flex flex-wrap gap-2 border-t border-line p-4">
+              <button className="btn-primary flex-1" disabled={busy}>{t(locale, "save")}</button>
+              <button className="btn-ghost" value="more" disabled={busy}>{t(locale, "product_save_more")}</button>
+              <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>{t(locale, "cancel")}</button>
+            </div>
+          </form>
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }

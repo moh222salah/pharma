@@ -60,9 +60,8 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
        ) x on true
       where p.active and br.active and not br.is_test
       group by p.id
-      having coalesce(sum(x.available), 0) > 0
       order by total desc, p.name_ar
-      limit 12`,
+      limit 24`,
   );
 
   const expiredHere = lowHere.reduce((n, p) => n + Number(p.expired ?? 0), 0);
@@ -70,7 +69,7 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
   return (
     <>
       <PageHeader title={t(safe, "availability_title")} subtitle={t(safe, "availability_sub")} />
-      <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+      <div className="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         <Stat label={t(safe, "low_stock_list")} value={num(lowHere.length, safe)} tone={lowHere.length ? "warn" : "ok"} icon="availability" index={0} />
         <Stat label={t(safe, "branch_expired")} value={num(expiredHere, safe)} tone={expiredHere ? "bad" : "ok"} index={1} />
         <Stat label={t(safe, "branch")} value={num(branches.length, safe)} index={2} />

@@ -17,7 +17,6 @@ test("tapping a product card selects it without touching the search field", asyn
   test.skip(!email || !password, "credentials not set");
   await login(page);
   await page.goto("/ar/pos");
-  await page.getByTestId("pos-tab-all").click();
 
   const search = page.getByTestId("pos-search");
   await search.fill("ا");
@@ -49,7 +48,6 @@ test("Enter in the search field still clears and refocuses for the next scan", a
   test.skip(!email || !password, "credentials not set");
   await login(page);
   await page.goto("/ar/pos");
-  await page.getByTestId("pos-tab-all").click();
 
   const search = page.getByTestId("pos-search");
   const name = await page.locator('[data-testid^="pos-product-"]').first().locator("span.line-clamp-2").innerText();

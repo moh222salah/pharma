@@ -159,10 +159,16 @@ aria-label={t(locale, "availability_search")}             id="avail-q"
                     onClick={() => setOpenId(open ? null : it.id)}
                     aria-expanded={open}
                   >
-                    <FormArt names={[it.name_ar]} />
+                    <FormArt names={[it.name_ar, it.name_en]} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{it.name_ar}</span>
                       <span className="block truncate text-xs text-muted" dir="ltr">{it.sku}</span>
+                      <span className="mt-1.5 flex flex-wrap gap-1">
+                        {it.branches.filter((b) => b.available > 0).map((b) => (
+                          <span key={b.branch_id} className="badge-muted text-[11px]">{b.branch} <b className="ms-1 tabular-nums" dir="ltr">{b.available}</b></span>
+                        ))}
+                        {it.total <= 0 ? <span className="badge-bad text-[11px]">{t(locale, "out_everywhere")}</span> : null}
+                      </span>
                     </span>
                     <span className="shrink-0 text-end">
                       <span className="block text-lg font-semibold tabular-nums" dir="ltr">{it.total}</span>

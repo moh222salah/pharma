@@ -1,6 +1,6 @@
 "use client";
 
-import { FormArt, coverWord, formHue, formOf } from "./FormArt";
+import { FormArt, formHue } from "./FormArt";
 import { TOP_CATEGORIES, topCategory } from "@/lib/categories";
 import { splitName } from "@/lib/names";
 
@@ -21,17 +21,6 @@ const SORT_LABEL: Record<SortKey, string> = {
   price_desc: "sort_price_desc", expiry: "sort_expiry",
 };
 
-const FORM_WORD: Record<string, { ar: string; en: string }> = {
-  capsule: { ar: "كبسولات", en: "Capsules" },
-  tablet: { ar: "أقراص", en: "Tablets" },
-  bottle: { ar: "شراب", en: "Syrup" },
-  inhaler: { ar: "بخاخ", en: "Inhaler" },
-  syringe: { ar: "حقن", en: "Injection" },
-  tube: { ar: "كريم", en: "Cream" },
-  drops: { ar: "نقط", en: "Drops" },
-  care: { ar: "مستلزمات", en: "Supplies" },
-  box: { ar: "صنف", en: "Item" },
-};
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { fmtDate } from "@/lib/dates";
 import { egp, round2 } from "@/lib/money";
@@ -70,10 +59,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [sort, setSort] = useState<SortKey>("default");
   const [group, setGroup] = useState<string | null>(null);
   const [shiftPanel, setShiftPanel] = useState(false);
-  const chipRail = useRef<HTMLDivElement | null>(null);
-  const chipRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
-  const [sortOpen, setSortOpen] = useState(false);
+  const [menu, setMenu] = useState<"cat" | "group" | "sort" | null>(null);
   const [compact, setCompact] = useState(false);
   const sortLabel = (k: SortKey) => key(SORT_LABEL[k] as Parameters<typeof key>[0]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -196,15 +182,6 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
   // The active indicator is measured from the chip it belongs to, so it slides between chips
   // instead of blinking from one to the other, and it follows the rail's own scroll.
-  useEffect(() => {
-    const el = chipRefs.current[tab];
-    const rail = chipRail.current;
-    if (!el || !rail) { setInd(null); return; }
-    const r = el.getBoundingClientRect();
-    const rr = rail.getBoundingClientRect();
-    setInd({ x: r.left - rr.left + rail.scrollLeft, w: r.width });
-    if (r.left < rr.left || r.right > rr.right) el.scrollIntoView({ inline: "nearest", block: "nearest" });
-  }, [tab, tabs.length]);
 
   // The band compacts once the shelf starts to scroll under it, and comes back at the top.
   useEffect(() => {
@@ -280,6 +257,21 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const pointsPreview = loyalty && loyalty.earn_per_point_egp > 0
     ? Math.floor(Math.max(0, totals.total - totals.tax - redeemQuote.value) / loyalty.earn_per_point_egp) : 0;
 
+
+  /** The star answers at once; if the server says no, it goes back and says so. */
+  async function toggleFavourite(product: CatalogProduct) {
+    const next = !product.favourite;
+    const mark = (value: boolean) => setCatalog((c) => c && { ...c, products: c.products.map((p) => (p.id === product.id ? { ...p, favourite: value } : p)) });
+    mark(next);
+    try {
+      const res = await fetch("/api/products", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: product.id, favourite: next }) });
+      if (!res.ok) throw new Error();
+      setToast(key(next ? "fav_added" : "fav_removed"));
+    } catch {
+      mark(!next);
+      setToast(key("fav_failed"));
+    }
+  }
 
   function firstBatch(product: CatalogProduct) {
     const today = new Date().toISOString().slice(0, 10);
@@ -605,81 +597,42 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               )}
             </div>
 
-            <button
-              role="tab" aria-selected={tab === "fav"} data-testid="pos-tab-fav" aria-label={key("favourites")}
-              onClick={() => setTab(tab === "fav" ? "all" : "fav")}
-              className={`btn btn-sm pos-rail-btn shrink-0 border ${tab === "fav" ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
-            >
-              <span aria-hidden>★</span>
-              {/* On a phone the star carries the control alone: the label's width belongs to the
-                  category rail, which is where a cashier actually spends the tap. */}
-              <span className="hidden md:inline">{key("favourites")}</span>
-            </button>
-
-            <span className="pos-rail-sep" aria-hidden />
-
-            <div ref={chipRail} className="chip-row pos-rail-chips" role="tablist" aria-label={key("categories")} data-testid="pos-category-chips">
-              <span aria-hidden className="pos-chip-ind"
-                    style={{ width: ind?.w ?? 0, transform: `translateX(${ind?.x ?? 0}px)`, opacity: ind ? 1 : 0 }} />
-              {tabs.map(([c, n]) => (
-                <button
-                  key={c} role="tab" aria-selected={tab === c} data-testid={`pos-chip-${c}`}
-                  ref={(el) => { chipRefs.current[c] = el; }}
-                  onClick={() => setTab(tab === c ? "all" : c)}
-                  className={`btn btn-sm pos-rail-btn shrink-0 border ${tab === c ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
-                >
-                  {c}
-                  <span className={`ms-1 tabular-nums ${tab === c ? "opacity-80" : "text-muted"}`}>{n}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="relative shrink-0">
-              <button type="button" onClick={() => setSortOpen((v) => !v)} data-testid="pos-sort"
-                      aria-expanded={sortOpen} aria-label={key("sort")}
-                      className="btn btn-sm pos-rail-btn border border-line bg-surface text-ink hover:bg-surface-2">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M6 12h12M9 17h6" /></svg>
-                <span className="hidden md:inline">{sortLabel(sort)}</span>
+            <div className="pos-rail-tools">
+              <button
+                type="button" aria-pressed={tab === "fav"} data-testid="pos-tab-fav" aria-label={key("favourites")}
+                onClick={() => setTab(tab === "fav" ? "all" : "fav")}
+                className={`btn btn-sm pos-rail-btn shrink-0 border ${tab === "fav" ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
+              >
+                <span aria-hidden>★</span>
+                <span className="hidden sm:inline">{key("favourites")}</span>
               </button>
-              {sortOpen ? (
-                <>
-                  <div className="fixed inset-0 z-30" onClick={() => setSortOpen(false)} aria-hidden />
-                  <div className="pop-in absolute end-0 top-11 z-40 w-52 overflow-hidden rounded-2xl border border-line bg-surface shadow-pop" role="menu" data-testid="pos-sort-menu">
-                    {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
-                      <button key={k} role="menuitemradio" aria-checked={sort === k}
-                              onClick={() => { setSort(k); setSortOpen(false); }}
-                              className={`flex w-full items-center justify-between px-3 py-2.5 text-start text-[13px] hover:bg-surface-2 ${sort === k ? "font-semibold text-accent" : "text-ink"}`}>
-                        {sortLabel(k)}
-                        {sort === k ? <span aria-hidden>✓</span> : null}
-                      </button>
-                    ))}
-                  </div>
-                </>
+              <RailMenu
+                testid="pos-category-select" label={key("categories")} open={menu === "cat"} onOpen={(v) => setMenu(v ? "cat" : null)}
+                text={tab === "all" || tab === "fav" ? key("all_items") : tab}
+                value={tab === "fav" ? "all" : tab} onPick={(v) => setTab(v)} grow
+                options={[
+                  { id: "all", label: key("all_items"), count: catalog.products.length, testid: "pos-chip-all" },
+                  ...tabs.map(([c, n]) => ({ id: c, label: c, count: n, testid: `pos-chip-${c}` })),
+                ]}
+              />
+              {groups.length > 1 ? (
+                <RailMenu
+                  testid="pos-group-filter" label={key("group_filter")} open={menu === "group"} onOpen={(v) => setMenu(v ? "group" : null)}
+                  text={group ?? key("group_filter")} value={group ?? ""} onPick={(v) => setGroup(v || null)} grow
+                  options={[{ id: "", label: key("all_items") }, ...groups.map(([g, n]) => ({ id: g, label: g, count: n }))]}
+                />
               ) : null}
+              <RailMenu
+                testid="pos-sort" label={key("sort")} open={menu === "sort"} onOpen={(v) => setMenu(v ? "sort" : null)}
+                text={sortLabel(sort)} value={sort} onPick={(v) => setSort(v as SortKey)}
+                options={(Object.keys(SORT_LABEL) as SortKey[]).map((k) => ({ id: k, label: sortLabel(k) }))}
+              />
             </div>
           </div>
         </div>
 
       <div className="grid gap-4 pb-24 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px]">
         <section className="min-w-0">
-          {groups.length > 1 ? (
-            <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1" data-testid="pos-group-filter">
-              <span className="shrink-0 text-[11px] text-muted">{key("group_filter")}</span>
-              <button type="button" onClick={() => setGroup(null)}
-                      className={`btn btn-sm shrink-0 border ${!group ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink"}`}>
-                {key("all_items")}
-              </button>
-              {groups.map(([g, n]) => (
-                <button key={g} type="button" onClick={() => setGroup(group === g ? null : g)}
-                        className={`btn btn-sm shrink-0 border ${group === g ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-ink"}`}>
-                  {g}<span className="ms-1 tabular-nums text-muted">{n}</span>
-                </button>
-              ))}
-            </div>
-
-          ) : null}
-
-
           <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
             {[...ordered.filter((p) => (stock[p.id] ?? 0) > 0), ...ordered.filter((p) => (stock[p.id] ?? 0) <= 0)].slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
@@ -690,11 +643,19 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 : null;
               const near = nearestDays !== null && nearestDays <= catalog.expiry_warn_days;
               return (
+                <div key={p.id} className="relative min-w-0">
                 <button
-                  key={p.id}
+                  type="button" aria-pressed={p.favourite} data-testid={`pos-fav-${p.sku}`}
+                  aria-label={p.favourite ? key("fav_remove") : key("fav_add")} title={p.favourite ? key("fav_remove") : key("fav_add")}
+                  onClick={() => toggleFavourite(p)}
+                  className={`pos-star ${p.favourite ? "pos-star-on" : ""}`}
+                >
+                  <svg key={String(p.favourite)} viewBox="0 0 24 24" className="h-4 w-4 animate-pop-in" fill={p.favourite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
+                </button>
+                <button
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
-                  className={`press group relative flex h-full min-h-[210px] flex-col overflow-hidden rounded-2xl border p-2.5 text-start transition-[border-color,box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card active:translate-y-0 active:scale-[.98] ${
+                  className={`press group relative flex h-full w-full min-h-[210px] flex-col overflow-hidden rounded-2xl border p-2.5 text-start transition-[border-color,box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card active:translate-y-0 active:scale-[.98] ${
                     left <= 0 ? "border-line bg-surface opacity-55" : inCart > 0 ? "border-accent bg-accent-soft" : "border-line bg-surface"
                   }`}
                 >
@@ -711,7 +672,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                       count, price — so each one lands on the same baseline across the row, at
                       two across or six. The icon sits above the title because a six-up card is
                       ~110px wide and a title beside an icon would be cut to four letters. */}
-                  <span className="pos-art" data-form-cover><span className="pos-cover-word">{(() => { const w = coverWord([p.name_ar, p.name_en], p.category, p.form); return w.label ?? FORM_WORD[w.key][locale === "ar" ? "ar" : "en"]; })()}</span></span>
+                  <span className="pos-art" data-form-cover><FormArt names={[p.name_ar, p.name_en, p.form, p.category]} /></span>
                   {/* One name, not two: a second line in the other language was cut to «Amoxicillin
                       500m...» on every six-up card, and a clipped name is the thing he rejected. */}
                   <span className="mt-2 block min-h-[52px] w-full min-w-0 md:min-h-[68px]">
@@ -743,9 +704,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     <span className="w-full whitespace-nowrap border-t border-line pt-1.5 text-[13px] font-bold tabular-nums leading-tight tracking-tight text-accent">{egp(p.price, locale)}</span>
                   </span>
                 </button>
+                </div>
               );
             })}
-            {!filtered.length ? <div className="col-span-full"><div className="muted">{key("empty_checked")}</div></div> : null}
+            {!filtered.length ? <div className="col-span-full"><div className="muted">{tab === "fav" && !query ? key("fav_empty") : key("empty_checked")}</div></div> : null}
             {filtered.length > shown ? (
               <div className="col-span-full flex justify-center py-2">
                 <button type="button" className="btn btn-sm border border-line bg-surface text-ink hover:bg-surface-2" data-testid="pos-show-more"
@@ -1223,6 +1185,39 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       ) : null}
     </div>
     </>
+  );
+}
+
+/** A drop-down on the till rail. On a phone the list spans the rail, so it never leaves the screen. */
+function RailMenu({ testid, label, text, value, options, open, onOpen, onPick, grow = false }: {
+  testid: string; label: string; text: string; value: string; open: boolean; grow?: boolean;
+  options: { id: string; label: string; count?: number; testid?: string }[];
+  onOpen: (v: boolean) => void; onPick: (id: string) => void;
+}) {
+  return (
+    <div className={`min-w-0 sm:relative ${grow ? "flex-1 sm:flex-none" : "shrink-0"}`}>
+      <button type="button" onClick={() => onOpen(!open)} data-testid={testid} aria-expanded={open} aria-label={`${label}: ${text}`}
+              className="btn btn-sm pos-rail-btn w-full justify-between gap-1.5 border border-line bg-surface text-ink hover:bg-surface-2 sm:w-auto">
+        <span className="max-w-[10rem] truncate">{text}</span>
+        <svg viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      {open ? (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => onOpen(false)} aria-hidden />
+          <div className="pop-in absolute inset-x-0 top-full z-40 mt-1 max-h-[60vh] overflow-y-auto rounded-2xl border border-line bg-surface py-1 shadow-pop sm:inset-x-auto sm:end-0 sm:w-64" role="menu" data-testid={`${testid}-menu`}>
+            {options.map((o) => (
+              <button key={o.id || "none"} type="button" role="menuitemradio" aria-checked={value === o.id} data-testid={o.testid}
+                      onClick={() => { onPick(o.id); onOpen(false); }}
+                      className={`flex min-h-[40px] w-full items-center gap-2 px-3 text-start text-[13px] hover:bg-surface-2 ${value === o.id ? "font-semibold text-accent" : "text-ink"}`}>
+                <span className="min-w-0 flex-1">{o.label}</span>
+                {o.count !== undefined ? <span className="text-xs tabular-nums text-muted">{o.count}</span> : null}
+                <span aria-hidden className="w-3">{value === o.id ? "✓" : ""}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </div>
   );
 }
 

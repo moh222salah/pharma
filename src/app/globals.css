@@ -782,17 +782,15 @@
   font-size: 10px; color: rgb(var(--muted));
   border: 1px solid rgb(var(--line)); border-radius: .375rem;
 }
+.pos-rail { position: relative; flex-wrap: wrap; }
+.pos-rail-tools { display: flex; align-items: center; gap: .4rem; min-width: 0; margin-inline-start: auto; }
+.pos-rail-search { flex: 1 1 14rem; max-width: none; }
 @media (max-width: 767px) {
   .pos-hero { padding: .6rem .7rem .7rem; top: .25rem; }
   .pos-hero-title { font-size: 1.0625rem; }
-  /* One row on a phone too: the search holds a working width, the chips scroll inside their own
-     rail so the sort control stays on screen, and both edges fade rather than cut a chip. */
-  .pos-rail { overflow: hidden; -webkit-mask-image: none; mask-image: none; gap: .35rem; min-width: 0; }
-  .pos-rail-search { flex: 0 0 8.25rem; min-width: 0; max-width: none; }
-  .pos-rail-chips { flex: 1 1 0; min-width: 0; }
-  .pos-rail-sep { display: none; }
-  .pos-rail-chips { flex: 1 1 auto; min-width: 3rem; overflow-x: auto; }
-  .pos-rail-btn { padding-inline: .6rem; }
+  .pos-rail { gap: .4rem; }
+  .pos-rail-search { flex: 1 1 100%; }
+  .pos-rail-tools { flex: 1 1 100%; }
 }
 .pop-in { animation: pop-in .16s var(--ease, cubic-bezier(.2,.7,.2,1)) both; transform-origin: top right; }
 @keyframes pop-in { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -860,3 +858,12 @@
 @media print and (min-width: 210mm) {
   .receipt { max-width: 186mm; font-size: 12.5px; }
 }
+
+/* The star sits on the card without being part of its tap. */
+.pos-star { position: absolute; top: .9rem; inset-inline-start: .9rem; z-index: 2; display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
+  border-radius: 999px; background: rgb(var(--surface) / .92); color: rgb(var(--muted)); box-shadow: 0 6px 14px -8px rgb(var(--shadow) / .5); transition: transform .15s ease, color .15s ease; }
+.pos-star:hover { transform: scale(1.1); }
+.pos-star:active { transform: scale(.9); }
+.pos-star-on { color: #f59e0b; }
+.pos-art .form-art { height: 3.75rem; width: 3.75rem; color: hsl(var(--h) 55% 45%); }
+.pos-art .form-art svg { filter: drop-shadow(0 6px 8px rgb(15 23 42 / .18)); }
