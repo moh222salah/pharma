@@ -40,6 +40,20 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
 
   return (
     <div className="pos-card" data-row data-testid={`catalogue-card-${p.sku}`}>
+      {canWrite ? (
+        <button
+          type="button"
+          onClick={() => patch({ active: !p.active })}
+          disabled={busy}
+          aria-pressed={p.active}
+          aria-label={p.active ? t(locale, "ready_off") : t(locale, "ready_on")}
+          title={p.active ? t(locale, "ready_off") : t(locale, "ready_on")}
+          data-testid={`catalogue-ready-${p.sku}`}
+          className={`pos-ready ${p.active ? "is-on" : ""}`}
+        >
+          <span aria-hidden>{p.active ? "✓" : "○"}</span>
+        </button>
+      ) : null}
       <span className="pos-art" data-form-cover>
         <FormArt names={[p.name_ar, p.name_en, p.category ?? ""]} />
         {p.category ? <span className="pos-art-tag">{p.category}</span> : null}
@@ -47,26 +61,23 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
       <span className="mt-2.5 block min-h-[38px] w-full min-w-0 px-1">
         <span dir={latin ? "ltr" : undefined} className="line-clamp-2 min-w-0 text-[13.5px] font-bold leading-[1.35] text-ink">{nm}</span>
       </span>
-      <span className="mt-1 flex w-full min-w-0 flex-wrap items-center gap-1 px-1">
+      <span className="mt-1 flex w-full min-w-0 items-center gap-1 px-1">
         <span className={`pos-chip-stock ${out ? "is-out" : low ? "is-near" : "is-quiet"}`} data-testid={`catalogue-stock-${p.sku}`}>
           {out ? t(locale, "out_of_stock") : `${num(p.stock_total, locale)}`}
         </span>
-        <span className="text-[11px] text-muted">{t(locale, "cost")}: {p.cost && Number(p.cost) > 0 ? egp(p.cost, locale) : t(locale, "stock_unpriced")}</span>
+        {p.cost && Number(p.cost) > 0 ? <span className="text-[11px] text-muted">{t(locale, "cost")}: {egp(p.cost, locale)}</span> : null}
       </span>
       <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-1 px-1 pt-2">
         <span className="pos-price">{priceText}</span>
         <span className={`text-[11px] font-semibold ${p.active ? "text-accent" : "text-muted"}`}>{p.active ? t(locale, "active") : t(locale, "inactive")}</span>
       </span>
+      {/* Two actions on one line. The ready state is a corner switch, the way the till keeps its
+          star in the corner, so the foot of every card is the same height. */}
       <span className="mt-1.5 flex w-full items-center gap-1 px-1">
         <button type="button" className="btn-ghost btn-sm" disabled={!canWrite} onClick={() => setEditing((v) => !v)} data-testid={`catalogue-edit-${p.sku}`}>
           {t(locale, "edit")}
         </button>
         <a className="btn-ghost btn-sm" href={`/${locale}/stock?focus=${encodeURIComponent(p.name_ar)}`}>{t(locale, "file")}</a>
-        {canWrite ? (
-          <button type="button" className="btn-ghost btn-sm ms-auto" disabled={busy} onClick={() => patch({ active: !p.active })} data-testid={`catalogue-ready-${p.sku}`}>
-            {p.active ? t(locale, "ready_off") : t(locale, "ready_on")}
-          </button>
-        ) : null}
       </span>
       {editing ? (
         <form

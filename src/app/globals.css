@@ -294,6 +294,10 @@
   .empty-icon { @apply mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-accent-soft text-accent; animation: float 3.5s ease-in-out infinite; }
   .stat { @apply relative overflow-hidden; animation: fade-up .35s cubic-bezier(.22,.61,.36,1) both; }
   .stat::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 4px; background: linear-gradient(rgb(var(--accent)), rgb(var(--accent) / .15)); }
+  /* A stat card is a reading, not an instrument with a coloured edge: the accent bar and the
+     card's top gradient both come off, so the row reads as four plain figures. */
+  .stat::before { content: none; }
+  .stat::after { background: rgb(var(--line)); }
   .stat-warn::after { background: rgb(var(--warn)); }
   .stat-bad::after { background: rgb(var(--danger)); }
   :has(> .stat) > .stat:nth-child(2) { animation-delay: .05s; }
@@ -897,3 +901,10 @@
 .pos-card .pos-add svg { height: 1rem; width: 1rem; }
 .pos-card .pos-add-off { background: transparent; box-shadow: none; color: rgb(var(--muted)); border: 2px dashed rgb(var(--line)); }
 .pos-star { top: .85rem; inset-inline-start: .85rem; }
+/* The catalogue card's ready switch sits where the till keeps its star: a corner control, not a
+   line of text that pushes the action row onto a second row. */
+.pos-ready { position: absolute; top: .85rem; inset-inline-start: .85rem; z-index: 2; display: grid; place-items: center;
+  height: 1.75rem; width: 1.75rem; border-radius: 999px; background: rgb(var(--surface) / .92); color: rgb(var(--muted));
+  box-shadow: inset 0 0 0 1px rgb(var(--line)); font-size: 12px; font-weight: 800; transition: color .2s ease, box-shadow .2s ease; }
+.pos-ready:hover { color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .5); }
+.pos-ready.is-on { color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .45); }

@@ -56,6 +56,13 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         <Stat label={t(safe, "category")} value={num(categories.size, safe)} icon="products" index={2} />
         <Stat label={t(safe, "favourites")} value={num(favourites.length, safe)} icon="labels" index={3} />
       </div>
+      {/* Cost is a fact about the whole catalogue, not about each card: while no item carries a
+          cost it is said once here, and every card stays clean. */}
+      {products.length && !products.some((p) => Number(p.cost) > 0) ? (
+        <p className="mb-2 text-xs text-muted" data-testid="catalogue-cost-note">
+          {t(safe, "cost")}: <span className="font-semibold">{t(safe, "stock_unpriced")}</span> — {t(safe, "stock_unpriced_hint")}
+        </p>
+      ) : null}
       <ListTools target="products" placeholder={t(safe, "search_placeholder")} locale={safe} />
       <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" data-list="products">
         {products.map((p) => (
