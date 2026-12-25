@@ -16,8 +16,9 @@ export type CatalogueRow = {
 };
 type BranchStock = { id: string; name: string; qty: number };
 
-export function CatalogueCard({ p, locale, canWrite, priceText, branchId, branchStocks = [] }: {
-  p: CatalogueRow; locale: Locale; canWrite: boolean; priceText: string; branchId: string | null; branchStocks?: BranchStock[];
+export function CatalogueCard({ p, locale, canWrite, priceText, branchId, branchStocks = [], canActivate = true }: {
+  p: CatalogueRow; locale: Locale; canWrite: boolean; priceText: string; branchId: string | null;
+  branchStocks?: BranchStock[]; canActivate?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,6 +56,7 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId, branch
 
   async function toggleActive() {
     const next = !active;
+    if (next && !canActivate) return;
     setActive(next);
     const ok = await patch({ active: next });
     if (!ok) setActive(!next);
@@ -64,9 +66,9 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId, branch
     <div className="pos-card cat-card" data-row data-testid={`catalogue-card-${p.sku}`}>
       {canWrite ? (
         <button
-          type="button" onClick={toggleActive} disabled={busy} aria-pressed={active}
+          type="button" onClick={toggleActive} disabled={busy || (!active && !canActivate)} aria-pressed={active}
           aria-label={active ? t(locale, "ready_off") : t(locale, "ready_on")}
-          title={active ? t(locale, "ready_off") : t(locale, "ready_on")}
+          title={active ? t(locale, "ready_off") : canActivate ? t(locale, "ready_on") : (locale === "ar" ? "أضف سعرًا لفرع واحد على الأقل أولًا" : "Add a price for at least one branch first")}
           data-testid={`catalogue-ready-${p.sku}`}
           className={`pos-ready ${active ? "is-on" : ""}`}
         >
