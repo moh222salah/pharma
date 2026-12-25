@@ -733,7 +733,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && shelf[0]) addToCart(shelf[0], true); if (e.key === "Escape") setQuery(""); }}
               />
-              <span className="pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-muted">
+              <span className="pos-rail-ico pos-rail-ico-search pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-muted">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
               </span>
               {query ? (
@@ -1376,7 +1376,7 @@ function RailMenu({ testid, label, text, shortText, value, options, open, onOpen
         <span className="min-w-0 flex-1 truncate">
           {shortText ? (<><span className="sm:hidden">{shortText}</span><span className="hidden sm:inline">{text}</span></>) : text}
         </span>
-        <svg viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9l6 6 6-6" /></svg>
+        <span className="pos-rail-ico shrink-0"><svg viewBox="0 0 24 24" className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9l6 6 6-6" /></svg></span>
       </button>
       {open ? (
         <>

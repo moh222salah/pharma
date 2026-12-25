@@ -48,6 +48,10 @@ for (const theme of ["light", "dark"]) {
         titleW: Math.round(t.width), statusW: Math.round(sr.width),
         statusText: s.textContent.trim(),
         clipped: s.scrollWidth > s.clientWidth + 1,
+        rowGap: Math.round(document.querySelector(".pos-rail").getBoundingClientRect().top - document.querySelector(".pos-hero-head").getBoundingClientRect().bottom),
+        ruleH: getComputedStyle(hero, "::before").height,
+        ruleInset: getComputedStyle(hero, "::before").insetInlineStart,
+        accents: document.querySelectorAll(".pos-rail-ico").length,
         fontSize: getComputedStyle(s).fontSize,
         scrollW: document.documentElement.scrollWidth,
       };

@@ -486,3 +486,19 @@ What was built:
 Measured: header 79px at 360/390/412; `scrollWidth` equals the viewport at 360, 390, 412, 768, 1440; the
 shift line stays on one row in both languages and both themes.
 
+## The phone hero: air between the rows, a drawn rule on top, one accent per filter icon
+
+Order: widen the space between the two hero rows on the phone only, make the blue mark on top of the
+hero a deliberate treatment instead of a stray edge, and put a distinctive colour above each filter icon.
+
+What was built:
+- The filter row drops away from the title row by 11px on a phone (measured head-bottom to rail-top;
+  it was 0 before). The card grows by the gap and nothing else moves: hero 90px tall, up from 79px.
+- The mark on top is now a rule: 3px, inset 15px from each corner, rounded ends, brand blue with the
+  lightest touch of glow under it. It reads as drawn on the card, not as a clipped edge. The laptop's
+  travelling highlight is untouched.
+- One accent, three controls: a 16px brand-blue bar sits 3px above the magnifier and above the chevron
+  of each filter control - same width, same height, same clearance - so the row reads as a set.
+  Phone only; the laptop header is exactly as he accepted it.
+- No new colour and no new surface: the accent is the same `--accent` the app already uses for its
+  interactive blue, and the marks are strokes, not fills.

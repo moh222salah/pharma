@@ -1787,3 +1787,48 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   background: rgb(var(--ok, 34 160 107));
   box-shadow: 0 0 0 3px rgb(var(--ok, 34 160 107) / .16);
 }
+
+/* ── His 22:35 pass, on the phone only ───────────────────────────────────────
+   Three things he asked for, and nothing else moves: air between the title row and the
+   filter row, a finished brand-blue rule across the top of the hero instead of a stray
+   edge, and one accent mark above every filter icon so the three controls read as one set. */
+@media (max-width: 767px) {
+  /* 1. Air. The rail drops away from the title row; the card grows by the gap only. */
+  .pos-hero.pos-stage .pos-rail { margin-top: .7rem; }
+
+  /* 2. The rule. Inset from the corners, rounded ends, brand blue with a soft light under
+     it, so it reads as drawn on purpose rather than a clipped edge. */
+  .pos-hero.pos-stage::before {
+    inset-inline: .95rem;
+    top: .34rem;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg,
+      rgb(var(--accent) / .5) 0%,
+      rgb(var(--accent)) 18%,
+      rgb(var(--accent)) 82%,
+      rgb(var(--accent) / .5) 100%);
+    box-shadow: 0 3px 12px -3px rgb(var(--accent) / .55);
+  }
+}
+
+/* 3. One accent, three controls: the same short brand-blue mark directly above the
+   magnifier, and above the chevron of each filter control. Same width, same height,
+   same clearance, so the row reads as a set instead of three different buttons. */
+.pos-hero.pos-stage .pos-rail-ico { display: inline-grid; place-items: center; }
+@media (max-width: 767px) {
+  .pos-hero.pos-stage .pos-rail-tools .pos-rail-ico { position: relative; }
+  .pos-hero.pos-stage .pos-rail-ico::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 50%;
+    margin-inline-start: -8px;
+    top: calc(50% - 13px);
+    width: 16px;
+    height: 2px;
+    border-radius: 999px;
+    background: rgb(var(--accent));
+    opacity: .9;
+    pointer-events: none;
+  }
+}
