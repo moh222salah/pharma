@@ -38,7 +38,7 @@ export async function GET(req: Request) {
     const rows = await q<Row>(
       `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category, p.favourite,
               p.tax_rate::text, p.min_stock,
-              pp.price::text as price,
+              coalesce(pp.price, (select min(x.price) from product_prices x where x.product_id = p.id))::text as price,
               coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= (now() at time zone 'Africa/Cairo')::date), 0)::text as stock,
               coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < (now() at time zone 'Africa/Cairo')::date), 0)::text as expired_qty,
               coalesce(json_agg(json_build_object(

@@ -34,6 +34,21 @@ for (const path of PAGES) {
   });
   if (hits.length) found.push({ path, hits });
 }
+// A navigation label is not a body label: the sidebar's «الرئيسية» must never appear as a tile hint.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+const walk = (dir) => readdirSync(dir).flatMap((f) => {
+  const p = `${dir}/${f}`;
+  return statSync(p).isDirectory() ? walk(p) : (p.endsWith(".tsx") || p.endsWith(".ts") ? [p] : []);
+});
+const offenders = [];
+for (const file of walk("src/app").concat(walk("src/components"))) {
+  if (file.includes("Shell.tsx")) continue;
+  const src = readFileSync(file, "utf8");
+  for (const m of src.matchAll(/(?:hint)=\{t\(safe,\s*"(nav_[a-z_]+)"/g)) offenders.push({ file, key: m[1] });
+}
 await br.close();
-if (found.length) { console.error(JSON.stringify({ ok: false, found }, null, 1)); process.exit(1); }
-console.log(JSON.stringify({ ok: true, pages: PAGES.length }));
+if (found.length || offenders.length) {
+  console.error(JSON.stringify({ ok: false, found, navKeysInBody: offenders }, null, 1));
+  process.exit(1);
+}
+console.log(JSON.stringify({ ok: true, pages: PAGES.length, navKeysInBody: 0 }));

@@ -62,8 +62,8 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
       <PageHeader title={t(safe, "sales_title")} />
 
       <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
-        <Stat label={t(safe, "sales_title")} value={egp(salesTotal, safe)} hint={t(safe, "nav_today")} icon="sales" index={0} />
-        <Stat label={t(safe, "today_count")} value={String(day?.receipts ?? 0)} hint={t(safe, "nav_today")} index={1} />
+        <Stat label={t(safe, "sales_title")} value={egp(salesTotal, safe)} hint={t(safe, "sales_today_hint")} icon="sales" index={0} />
+        <Stat label={t(safe, "today_count")} value={String(day?.receipts ?? 0)} hint={t(safe, "invoices_today")} index={1} />
         <Stat label={t(safe, "refund_total")} value={egp(refundsTotal, safe)}
               hint={`${t(safe, "returns_title")} ${num(dayReturns?.count ?? 0, safe)}`}
               tone={refundsTotal > 0 ? "warn" : "default"} index={2} />
@@ -75,7 +75,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
         {/* One block: the period, the filter and the rows it is filtering. */}
         <div className="border-b border-line p-3">
           <div className="mb-2 flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t(safe, "period")}>
-            {([["today", "nav_today"], ["7", "last_7_days"], ["30", "last_30_days"], ["all", "all_time"]] as const).map(([id, key]) => (
+            {([["today", "period_today"], ["7", "last_7_days"], ["30", "last_30_days"], ["all", "all_time"]] as const).map(([id, key]) => (
               <Link
                 key={id} href={`/${safe}/sales?period=${id}`} role="tab" aria-selected={period === id}
                 data-testid={`period-${id}`}

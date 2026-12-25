@@ -715,7 +715,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   {/* One name, not two: a second line in the other language was cut to «Amoxicillin
                       500m...» on every six-up card, and a clipped name is the thing he rejected. */}
                   <span className="mt-2 block min-h-[52px] w-full min-w-0 md:min-h-[68px]">
-                  <span className="line-clamp-2 min-w-0 text-[12.5px] font-semibold leading-[1.3] md:line-clamp-3">{clampWords(locale === "ar" ? splitName(p.name_ar).primary : splitName(p.name_en).primary, 46)}</span>
+                  <span className="line-clamp-2 min-w-0 text-[12.5px] font-semibold leading-[1.3]">{clampWords(locale === "ar" ? splitName(p.name_ar).primary : splitName(p.name_en).primary, 46)}</span>
                   </span>
                   <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-1.5 pt-2">
                     <span className="flex w-full min-w-0 items-center justify-between gap-1">
