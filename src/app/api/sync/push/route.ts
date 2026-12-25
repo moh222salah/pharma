@@ -64,7 +64,17 @@ export async function POST(req: Request) {
         } else if (stored.startsWith("exception:")) {
           results.push({ op_id: op.op_id, status: "exception", code: stored.slice("exception:".length) });
         } else {
-          results.push({ op_id: op.op_id, status: "retry", code: "in_flight" });
+          // A process may have died after the domain request reached the server. Never replay
+          // an indeterminate financial operation automatically; park it for explicit review.
+          const stale = await one<{ op_id: string }>(
+            `update sync_ops set result = 'exception:manual_review'
+               where op_id = $1 and result = 'processing'
+                 and received_at < now() - interval '2 minutes'
+             returning op_id`,
+            [op.op_id],
+          );
+          if (stale) results.push({ op_id: op.op_id, status: "exception", code: "manual_review" });
+          else results.push({ op_id: op.op_id, status: "retry", code: "in_flight" });
         }
         continue;
       }
@@ -76,6 +86,15 @@ export async function POST(req: Request) {
       if (taken) {
         results.push({ op_id: op.op_id, status: "exception", code: "seq_taken" });
         continue;
+      }
+
+      if (op.payload?.branch_id) {
+        try {
+          assertBranch(user, op.payload.branch_id);
+        } catch {
+          results.push({ op_id: op.op_id, status: "exception", code: "branch_forbidden" });
+          continue;
+        }
       }
 
       try {
@@ -98,38 +117,47 @@ export async function POST(req: Request) {
       }
 
       if (!endpoint) {
-        await q(`update sync_ops set result = 'exception' where op_id = $1`, [op.op_id]);
+        await q(`update sync_ops set result = 'exception:unknown_type' where op_id = $1`, [op.op_id]);
         results.push({ op_id: op.op_id, status: "exception", code: "unknown_type" });
         continue;
       }
 
-      if (op.payload?.branch_id) assertBranch(user, op.payload.branch_id);
-
+      let res: Response;
+      let data: any = {};
       try {
-        const res = await fetch(origin + endpoint, {
+        res = await fetch(origin + endpoint, {
           method: "POST",
           headers: { "content-type": "application/json", cookie },
           body: JSON.stringify(op.payload ?? {}),
         });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) {
+        data = await res.json().catch(() => ({}));
+      } catch {
+        // The request may have committed before its response was lost. Keep the inbox row and
+        // park it for review; deleting it here could replay a cash or stock mutation twice.
+        await q(`update sync_ops set result = 'exception:manual_review' where op_id = $1 and result = 'processing'`, [op.op_id]);
+        results.push({ op_id: op.op_id, status: "exception", code: "manual_review" });
+        continue;
+      }
+
+      if (res.ok) {
+        try {
           await q(`update sync_ops set result = 'applied', applied_at = now() where op_id = $1`, [op.op_id]);
           results.push({ op_id: op.op_id, status: "applied", ref: data.sale_id ?? data.return_id ?? data.id });
-        } else if (res.status >= 500 || res.status === 409 || data.error === "sale_not_found_yet") {
-          // The work is still valid, it just arrived before the document it refers to. The op
-          // row is dropped so the next flush sends it again instead of parking it as failed.
-          await q(`delete from sync_ops where op_id = $1`, [op.op_id]);
-          results.push({ op_id: op.op_id, status: "retry", code: data.error ?? "server_error" });
-        } else {
-          // The reason is kept on the op row, not only in this response: the device may never
-          // ask again, and 'exception' alone cannot be told apart from a bug months later.
-          const reason = String(data.error ?? `http_${res.status}`).slice(0, 120);
-          await q(`update sync_ops set result = $2 where op_id = $1`, [op.op_id, `exception:${reason}`]);
-          results.push({ op_id: op.op_id, status: "exception", code: reason });
+        } catch {
+          // The domain endpoint may already have committed. Leave the inbox row processing so
+          // the stale-operation guard parks it instead of allowing a second domain mutation.
+          results.push({ op_id: op.op_id, status: "retry", code: "ack_pending" });
         }
-      } catch {
-        await q(`delete from sync_ops where op_id = $1`, [op.op_id]);
-        results.push({ op_id: op.op_id, status: "retry", code: "network" });
+      } else if (data.error === "sale_not_found_yet") {
+        await q(`delete from sync_ops where op_id = $1 and result = 'processing'`, [op.op_id]);
+        results.push({ op_id: op.op_id, status: "retry", code: data.error });
+      } else if (res.status >= 500) {
+        await q(`update sync_ops set result = 'exception:manual_review' where op_id = $1 and result = 'processing'`, [op.op_id]);
+        results.push({ op_id: op.op_id, status: "exception", code: "manual_review" });
+      } else {
+        const reason = String(data.error ?? (res.status === 409 ? "conflict" : `http_${res.status}`)).slice(0, 120);
+        await q(`update sync_ops set result = $2 where op_id = $1`, [op.op_id, `exception:${reason}`]);
+        results.push({ op_id: op.op_id, status: "exception", code: reason });
       }
     }
 
