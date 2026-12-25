@@ -291,9 +291,9 @@
   .side-scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--side-ink) / .18) transparent; }
   /* Pinned to the viewport, not to the page: it never moves with the scroll, and it keeps clear
      of the home indicator on a phone. */
-  .dock { @apply fixed inset-x-3 z-30 grid grid-cols-5 items-stretch gap-1 rounded-2xl border border-line bg-surface/95 p-1.5 shadow-pop backdrop-blur;
-    bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); }
-  .dock-item { @apply flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-muted transition-all duration-200; min-height: 48px; }
+  .dock { @apply fixed inset-x-3 z-30 grid grid-cols-5 items-stretch gap-1 rounded-2xl border border-line bg-surface p-1 shadow-pop;
+    bottom: calc(.5rem + env(safe-area-inset-bottom, 0px)); }
+  .dock-item { @apply flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-muted transition-all duration-200; min-height: 44px; }
   .dock-active { @apply bg-accent-soft font-semibold text-accent; }
   /* Press state for the brand button, one step deeper than hover. */
   .btn-primary:active { background-color: rgb(var(--primary-press)); }
@@ -747,7 +747,7 @@
   position: sticky;
   top: 0.5rem;
   z-index: 20;
-  padding: 0.75rem 0.9rem 0.85rem;
+  padding: 0.55rem 0.8rem 0.6rem;
   background-image: linear-gradient(180deg, rgb(var(--surface-2) / .55), rgb(var(--surface) / 0));
   box-shadow: 0 1px 0 rgb(var(--line)), 0 10px 24px -18px rgb(var(--ink) / .45);
   transition: box-shadow .24s var(--ease, cubic-bezier(.2,.7,.2,1));
@@ -759,7 +759,7 @@
   border-start-start-radius: inherit; border-start-end-radius: inherit;
 }
 .pos-hero[data-compact="1"] { box-shadow: 0 1px 0 rgb(var(--line)), 0 16px 32px -20px rgb(var(--ink) / .55); }
-.pos-hero-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; min-height: 1.6rem; }
+.pos-hero-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; min-height: 1.3rem; }
 .pos-hero-title {
   font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2;
   transition: font-size .24s var(--ease, cubic-bezier(.2,.7,.2,1)), opacity .24s var(--ease, cubic-bezier(.2,.7,.2,1));
@@ -771,7 +771,7 @@
   white-space: nowrap;
 }
 .pos-hero[data-compact="1"] .pos-hero-status { opacity: 0; transform: translateY(-4px); }
-.pos-rail { display: flex; align-items: center; gap: .5rem; margin-top: .55rem; min-width: 0; }
+.pos-rail { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; min-width: 0; }
 .pos-rail-search { position: relative; flex: 0 0 18rem; min-width: 11rem; max-width: 20rem; }
 .pos-rail-btn { min-height: 2.75rem; font-size: 11.5px; padding-inline: .55rem; }
 .pos-rail-sep { width: 1px; align-self: stretch; margin-block: .35rem; background: rgb(var(--line)); flex: 0 0 auto; }
@@ -797,7 +797,7 @@
 .pos-rail-tools { display: flex; align-items: center; gap: .4rem; min-width: 0; margin-inline-start: auto; }
 .pos-rail-search { flex: 1 1 14rem; max-width: none; }
 @media (max-width: 767px) {
-  .pos-hero { padding: .6rem .7rem .7rem; top: .25rem; }
+  .pos-hero { padding: .45rem .6rem .5rem; top: .25rem; }
   .pos-hero-title { font-size: 1.0625rem; }
   .pos-rail { gap: .4rem; }
   .pos-rail-search { flex: 1 1 100%; }
@@ -882,7 +882,7 @@
 /* Till cards: one neutral card for every item, because the shop asked for the coloured background
    to go. The dosage form still shows in the drawing and its word, the shelf is read by shape and
    name, and an empty shelf is said by a red label rather than by washing the whole card out. */
-.pos-card { position: relative; display: flex; height: 100%; width: 100%; min-height: 178px; flex-direction: column; overflow: hidden;
+.pos-card { position: relative; display: flex; height: 100%; width: 100%; flex-direction: column; overflow: hidden;
   border-radius: 1.25rem; padding: .45rem .45rem .7rem; text-align: start; background: rgb(var(--surface));
   border: 1px solid rgb(var(--line)); box-shadow: 0 1px 2px rgb(15 23 42 / .04);
   transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
@@ -989,12 +989,14 @@
 /* The bottom lane is a surface of its own, not a bar laid over the shelf: it owns the bottom of
    the phone screen, paints its own background, and the page reserves its height, so a card can
    never sit underneath the dock or the floating cart. */
-.bottom-lane { position: fixed; inset-inline: 0; bottom: 0; z-index: 40;
-  padding: 3.7rem .75rem calc(.55rem + env(safe-area-inset-bottom, 0px));
-  background: rgb(var(--bg)); border-top: 1px solid rgb(var(--line));
-  box-shadow: 0 -12px 28px -24px rgb(15 23 42 / .45); }
+/* Nothing sits behind the dock: no plate, no blur, no fade. The shelf runs to the bottom of the
+   phone and the dock is a card resting on it, with the floating cart in the lane above. */
+.bottom-lane { position: fixed; inset-inline: 0; bottom: 0; z-index: 40; pointer-events: none;
+  padding: 3.1rem .75rem calc(.4rem + env(safe-area-inset-bottom, 0px));
+  background: none; border: 0; box-shadow: none; }
+.bottom-lane > * { pointer-events: auto; }
 .bottom-lane .dock { position: static; inset: auto; bottom: auto; width: 100%; }
-.pos-float-cart { bottom: calc(4.35rem + env(safe-area-inset-bottom, 0px)); }
+.pos-float-cart { bottom: calc(3.7rem + env(safe-area-inset-bottom, 0px)); }
 
 /* The bar sits above the page: a hairline under it, a whisper of tint, and it earns a shadow
    only once something scrolls beneath it. */
