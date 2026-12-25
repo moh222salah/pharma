@@ -2,6 +2,7 @@
 
 import { openDB, type IDBPDatabase } from "idb";
 import type { Catalog, PendingSale } from "./types";
+import { deviceId } from "./device";
 
 const DB_NAME = "pharma-offline";
 const VERSION = 1;
@@ -63,6 +64,7 @@ export async function queueSale(sale: PendingSale) {
   const d = await db();
   await d.put("outbox", {
     ...sale,
+    device_id: sale.device_id ?? deviceId(),
     op_id: sale.op_id ?? crypto.randomUUID(),
     seq: sale.seq ?? (await nextSeq()),
     type: "sale",
@@ -99,7 +101,7 @@ export async function pendingCount(): Promise<number> {
 export async function queueShiftClose(payload: any) {
   const d = await db();
   await d.put("returns", {
-    ...payload, op: "shift.close", type: "shift.close",
+    ...payload, device_id: payload.device_id ?? deviceId(), status: "pending", op: "shift.close", type: "shift.close",
     op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
     queued_at: new Date().toISOString(),
   });
@@ -110,7 +112,7 @@ export async function queueShiftClose(payload: any) {
 export async function queueCashMove(payload: any) {
   const d = await db();
   await d.put("returns", {
-    ...payload, op: "cash", type: "cash.move",
+    ...payload, device_id: payload.device_id ?? deviceId(), status: "pending", op: "cash", type: "cash.move",
     op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
     queued_at: new Date().toISOString(),
   });
@@ -121,7 +123,7 @@ export async function queueCashMove(payload: any) {
 export async function queueReturn(payload: any) {
   const d = await db();
   await d.put("returns", {
-    ...payload, op: "return", type: "return",
+    ...payload, device_id: payload.device_id ?? deviceId(), status: "pending", op: "return", type: "return",
     op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
     queued_at: new Date().toISOString(),
   });
@@ -134,6 +136,13 @@ export async function listReturns(): Promise<any[]> {
   const all = (await d.getAll("returns")) as any[];
   // Drawer movements and the shift close must reach the server in the order they happened.
   return all.sort((a, b) => String(a.queued_at ?? "").localeCompare(String(b.queued_at ?? "")));
+}
+
+export async function patchReturn(clientId: string, patch: Record<string, unknown>) {
+  const d = await db();
+  const existing = (await d.get("returns", clientId)) as Record<string, unknown> | undefined;
+  if (!existing) return;
+  await d.put("returns", { ...existing, ...patch });
 }
 
 export async function dropReturn(clientId: string) {
