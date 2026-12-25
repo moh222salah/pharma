@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/types";
 import { pendingCount } from "@/lib/offline";
 
 /**
- * Whether the till can actually reach the server, not merely whether the device has a network.
+ * Whether the cashier can actually reach the server, not merely whether the device has a network.
  * A phone on Wi-Fi with no route to us has navigator.onLine === true, so the heartbeat is what
  * decides: three seconds against /api/health, every 30 seconds, and immediately on regaining a
  * connection. It is a control, not a lamp: touching it opens what the state actually is — the

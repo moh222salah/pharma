@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     let branchId = url.searchParams.get("branch_id") || user.branch_id || user.active_branch_id || null;
     if (!branchId) {
       // An owner with no chosen branch lands on the branch that actually has stock on the shelf,
-      // not on whichever branch sorts first: a till that opens on an empty shelf shows a shop
+      // not on whichever branch sorts first: a cashier that opens on an empty shelf shows a shop
       // where nothing is available and nothing costs anything, which reads as broken.
       const fallback = await one<{ id: string }>(
         `select b.id from branches b

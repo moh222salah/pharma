@@ -86,7 +86,7 @@ export async function PATCH(req: Request) {
       values.push(body.active); fields.push(`active = $${values.length}`);
     }
     if (typeof body.favourite === "boolean") {
-      // The till's star: whoever sells may keep the quick shelf.
+      // The cashier's star: whoever sells may keep the quick shelf.
       assertCan(user, "pos.sell");
       values.push(body.favourite); fields.push(`favourite = $${values.length}`);
     }

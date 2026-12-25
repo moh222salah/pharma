@@ -1,6 +1,6 @@
 "use client";
 
-/* One card, two modes. The till's card sells; this one manages. Same frame and same name position,
+/* One card, two modes. The cashier's card sells; this one manages. Same frame and same name position,
    so the two screens read as one product — what changes is the foot of the card and the two facts a
    catalogue needs. Editing happens inside the card as an overlay, so the grid never reflows and the
    page never jumps: the panel opens over the card, saves, and the card is updated in place. */

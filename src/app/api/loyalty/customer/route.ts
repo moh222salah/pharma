@@ -5,7 +5,7 @@ import { one } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-/** The till's customer control: search by phone or name, and read the attached customer's snapshot. */
+/** The cashier's customer control: search by phone or name, and read the attached customer's snapshot. */
 export async function GET(req: Request) {
   try {
     const user = await requireUser();

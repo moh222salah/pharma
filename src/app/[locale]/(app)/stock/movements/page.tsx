@@ -7,7 +7,7 @@ import { num } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
-/** Every movement of every batch, read from the rows the till writes: sales, returns, receipts,
+/** Every movement of every batch, read from the rows the cashier writes: sales, returns, receipts,
    transfers, adjustments. Nothing here is derived or estimated. */
 export default async function MovementsPage({
   params, searchParams,

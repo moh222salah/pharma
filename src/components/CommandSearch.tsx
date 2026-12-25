@@ -6,7 +6,7 @@ import { t, type Dict, type Locale } from "@/lib/i18n";
 
 /**
  * Ctrl/Cmd + K opens the same list of places from anywhere, filtered as you type.
- * The till keeps its own scan box; this one is for moving between screens.
+ * The cashier keeps its own scan box; this one is for moving between screens.
  */
 export function CommandSearch({ locale, items }: { locale: Locale; items: { href: string; key: keyof Dict }[] }) {
   const router = useRouter();

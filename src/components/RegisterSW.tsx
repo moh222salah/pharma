@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 /**
- * Registers the service worker and makes sure the till screen itself is cached,
+ * Registers the service worker and makes sure the cashier screen itself is cached,
  * so the cashier can open it again with no connection at all.
  */
 export function RegisterSW() {
@@ -32,7 +32,7 @@ export function RegisterSW() {
         const res = await fetch(window.location.href, { cache: "reload" });
         if (res.ok) await cache.put(window.location.href, res.clone());
 
-        // The till screen is the one that has to open with no connection at all.
+        // The cashier screen is the one that has to open with no connection at all.
         const lang = document.documentElement.lang || "ar";
         for (const route of ["pos", "shifts"]) {
           const url = new URL(`/${lang}/${route}`, window.location.origin).toString();
@@ -42,7 +42,7 @@ export function RegisterSW() {
         }
         document.documentElement.dataset.shellCached = "1";
       } catch {
-        /* offline-first is best effort here; the till still works in the current tab */
+        /* offline-first is best effort here; the cashier still works in the current tab */
       }
     })();
 

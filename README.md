@@ -55,9 +55,9 @@ Real screens from the running system, Arabic and English, desktop and phone. Not
 <br>
 
 <div align="center">
-  <img src="docs/screens/pos-en-1440.png" alt="Till, English, 1440" width="880">
+  <img src="docs/screens/pos-en-1440.png" alt="Cashier, English, 1440" width="880">
   <br>
-  <sub><b>Till</b> — search by name or barcode, category tabs, stock on the tile, a cart with batch pick, and cash, card, wallet or credit.</sub>
+  <sub><b>Cashier</b> — search by name or barcode, category tabs, stock on the tile, a cart with batch pick, and cash, card, wallet or credit.</sub>
 </div>
 
 <br>
@@ -110,14 +110,14 @@ Real screens from the running system, Arabic and English, desktop and phone. Not
 
 The point of sale is designed for unreliable internet connections:
 
-1. The till loads a branch-aware snapshot of products, prices, stock, tax settings and shift information.
+1. The cashier loads a branch-aware snapshot of products, prices, stock, tax settings and shift information.
 2. The browser stores the working snapshot in IndexedDB.
 3. A completed offline sale is persisted to the local outbox before a network request is attempted.
 4. Queued sales are synchronized when connectivity returns.
 5. Each sale has a unique client identifier. Server-side idempotency ensures that retrying the same sale does not create a duplicate.
 6. Stock differences discovered during synchronization are recorded as conflicts for review.
 
-The service worker caches the application shell and till resources after the first successful load. Offline support is not a claim that every management screen or every operation is available without a network connection.
+The service worker caches the application shell and cashier resources after the first successful load. Offline support is not a claim that every management screen or every operation is available without a network connection.
 
 ### 2. Batch-aware inventory
 
@@ -316,7 +316,7 @@ The repository includes Playwright specifications for critical operational flows
 
 | Test | Coverage |
 | --- | --- |
-| `tests/offline.spec.ts` | The till remains available after network loss, completes an offline sale, reconnects and verifies that exactly one sale is stored on the server. |
+| `tests/offline.spec.ts` | The cashier remains available after network loss, completes an offline sale, reconnects and verifies that exactly one sale is stored on the server. |
 | `tests/ops.spec.ts` | Branch transfer receipt, purchase receiving into a batch, ESC/POS job content, acknowledgement and reason-tracked reprint audit event. |
 
 Run tests:

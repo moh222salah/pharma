@@ -24,7 +24,7 @@ export default async function AppLayout({
     ? (safe === "ar" ? user.active_branch_ar : user.active_branch_en) || (safe === "ar" ? "كل الفروع" : "All branches")
     : (safe === "ar" ? user.branch_name_ar : user.branch_name_en) || user.branch_name_ar || user.branch_name_en || "—";
 
-  // The header names the till by the branch's own stored code, so it reads «Pharma B1» rather than
+  // The header names the cashier by the branch's own stored code, so it reads «Pharma B1» rather than
   // a sentence, and it follows the branch the moment it changes.
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id ?? null;
   const codeRow = branchId

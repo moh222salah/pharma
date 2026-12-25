@@ -48,7 +48,7 @@ export function BranchSwitcher({ locale, onClose }: { locale: Locale; onClose: (
     }
   }
 
-  // A full reload, so every screen and the till's saved catalogue follow the new branch.
+  // A full reload, so every screen and the cashier's saved catalogue follow the new branch.
   async function operate(id: string | null) {
     if (await send("PATCH", { branch_id: id })) window.location.reload();
   }

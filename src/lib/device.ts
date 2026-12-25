@@ -2,7 +2,7 @@
 
 const KEY = "pharma-device-id";
 
-/** A stable id for this browser/till, created once and kept locally. */
+/** A stable id for this browser/cashier, created once and kept locally. */
 export function deviceId(): string {
   if (typeof window === "undefined") return "server";
   let id = window.localStorage.getItem(KEY);

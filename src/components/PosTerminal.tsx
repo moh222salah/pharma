@@ -96,7 +96,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
   // Sales the server refused. They are money on the counter: they stay on the screen until the
-  // cashier corrects them, and the till never reports them as synced.
+  // cashier corrects them, and the cashier never reports them as synced.
   const [refused, setRefused] = useState<PendingSale[]>([]);
   const [refusedOpen, setRefusedOpen] = useState(false);
   const [lastSale, setLastSale] = useState<PendingSale | null>(null);
@@ -388,7 +388,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
      puts the caret back where the next scan lands. */
   function addToCart(product: CatalogProduct, refocusSearch = false) {
     // A basket is never blocked: the shift is enforced at collection, where the payment step
-    // opens one in a tap. A shelf that refuses to sell is a broken till at the counter.
+    // opens one in a tap. A shelf that refuses to sell is a broken cashier at the counter.
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter((l) => l.product_id === product.id).reduce((s, l) => s + l.qty, 0);
     if (available - inCart <= 0) { setToast(`${key("out_of_stock")} — ${locale === "ar" ? product.name_ar : product.name_en}`); return; }
@@ -632,7 +632,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             the screen instead of a third. It sticks to the top of the shelf and compacts on scroll
             without changing its height, so nothing jumps under the cashier's finger. */}
         <div className="pos-hero card min-w-0" data-pos-hero data-compact={compact ? "1" : undefined}>
-          {/* The till's own band: the same navy field as every other page, kept to one line so it
+          {/* The cashier's own band: the same navy field as every other page, kept to one line so it
               costs the shelf nothing, and carrying two figures the cashier actually works with. */}
           <div className="pos-hero-head hero-band hero-band-sm">
             <span aria-hidden className="hero-glow hero-glow-a" />
@@ -1312,7 +1312,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   );
 }
 
-/** A drop-down on the till rail. On a phone the list spans the rail, so it never leaves the screen. */
+/** A drop-down on the cashier rail. On a phone the list spans the rail, so it never leaves the screen. */
 function RailMenu({ testid, label, text, value, options, open, onOpen, onPick, grow = false }: {
   testid: string; label: string; text: string; value: string; open: boolean; grow?: boolean;
   options: { id: string; label: string; count?: number; testid?: string }[];

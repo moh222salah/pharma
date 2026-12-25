@@ -1,4 +1,4 @@
-/** Small charts: plain elements, no chart library to ship to the till. */
+/** Small charts: plain elements, no chart library to ship to the cashier. */
 "use client";
 
 import { useState } from "react";

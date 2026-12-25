@@ -151,8 +151,8 @@ export function Shell({
     </nav>
   );
 
-  // The dock is the system's own navigation and it shows on every screen, the till included: the
-  // till keeps its cart on the floating button instead of a bar of its own.
+  // The dock is the system's own navigation and it shows on every screen, the cashier included: the
+  // cashier keeps its cart on the floating button instead of a bar of its own.
   const showDock = true;
 
   return (
@@ -299,8 +299,8 @@ export function Shell({
                 </Link>
               );
             })}
-            {/* The till fills this with the cart. Every other screen leaves it empty, so the dock
-                lays out five slots there and six on the till. */}
+            {/* The cashier fills this with the cart. Every other screen leaves it empty, so the dock
+                lays out five slots there and six on the cashier. */}
             <div id="dock-cart-slot" className="contents" />
           </div>
           </div>
