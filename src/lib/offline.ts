@@ -69,10 +69,28 @@ export async function patchSale(clientId: string, patch: Partial<PendingSale>) {
   await d.put("outbox", { ...existing, ...patch });
 }
 
+/** What is still waiting to be sent. A sale the server refused is not waiting: it is parked
+    until the cashier corrects it, and counting it as pending would promise a sync that will
+    never happen. */
 export async function pendingCount(): Promise<number> {
   const sales = await listOutbox();
   const ops = await listReturns();
-  return sales.filter((s) => s.status !== "synced").length + ops.length;
+  return sales.filter((s) => s.status !== "synced" && s.status !== "needs_attention").length + ops.length;
+}
+
+/** Sales the server refused. They stay on the device, visible, until a person deals with them. */
+export async function failedSales(): Promise<PendingSale[]> {
+  const all = await listOutbox();
+  return all.filter((s) => s.status === "needs_attention");
+}
+
+/** Send a refused sale again under a fresh op id: the old one is already recorded as refused on
+    the server, so reusing it would only be answered with the same refusal. */
+export async function retrySale(clientId: string) {
+  const d = await db();
+  const existing = (await d.get("outbox", clientId)) as PendingSale | undefined;
+  if (!existing) return;
+  await d.put("outbox", { ...existing, status: "pending", last_error: undefined, op_id: crypto.randomUUID(), seq: await nextSeq() });
 }
 
 export async function queueShiftClose(payload: any) {

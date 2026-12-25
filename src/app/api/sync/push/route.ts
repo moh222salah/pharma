@@ -51,9 +51,21 @@ export async function POST(req: Request) {
 
       // The op id is the identity of the work. Seeing it again means the device is
       // resending after a lost ack, so it comes back as a duplicate and nothing runs twice.
-      const seen = await one<{ op_id: string }>(`select op_id from sync_ops where op_id = $1`, [op.op_id]);
+      const seen = await one<{ op_id: string; result: string | null }>(
+        `select op_id, result from sync_ops where op_id = $1`, [op.op_id],
+      );
       if (seen) {
-        results.push({ op_id: op.op_id, status: "duplicate" });
+        // What the first attempt did decides the answer. 'duplicate' is reserved for work that
+        // is really on the books: a refused op comes back refused, with the same reason, so a
+        // device that retries it can never mistake a refusal for a sync.
+        const stored = String(seen.result ?? "");
+        if (stored === "applied") {
+          results.push({ op_id: op.op_id, status: "duplicate" });
+        } else if (stored.startsWith("exception:")) {
+          results.push({ op_id: op.op_id, status: "exception", code: stored.slice("exception:".length) });
+        } else {
+          results.push({ op_id: op.op_id, status: "retry", code: "in_flight" });
+        }
         continue;
       }
 
@@ -76,7 +88,9 @@ export async function POST(req: Request) {
         if (message.includes("sync_ops_device_id_seq_key")) {
           results.push({ op_id: op.op_id, status: "exception", code: "seq_taken" });
         } else if (message.includes("sync_ops_pkey")) {
-          results.push({ op_id: op.op_id, status: "duplicate" });
+          // Another request inserted the same op at the same moment; its outcome is not ours to
+          // guess, so the device asks again rather than being told it landed.
+          results.push({ op_id: op.op_id, status: "retry", code: "in_flight" });
         } else {
           throw err;
         }

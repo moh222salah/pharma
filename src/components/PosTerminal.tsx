@@ -34,13 +34,27 @@ import { egp, num, round2 } from "@/lib/money";
 import { fmtTime } from "@/lib/dates";
 import { t, type Dict } from "@/lib/i18n";
 import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
-import { getMeta, listOutbox, loadCatalog, pendingCount, queueCashMove, queueReturn, queueSale, setMeta } from "@/lib/offline";
+import { failedSales, getMeta, listOutbox, loadCatalog, pendingCount, queueCashMove, queueReturn, queueSale, retrySale, setMeta } from "@/lib/offline";
 import { deviceId } from "@/lib/device";
 import { flushOutbox, refreshCatalog } from "@/lib/sync-client";
 import { ReceiptBody, receiptHtml } from "./Receipt";
 import { receiptJobBase64, saleLines, sendViaUsb } from "@/lib/receipt-raster";
 import { fromBase64 } from "@/lib/escpos";
 import { Icon } from "./Icon";
+
+const REASON_KEY: Record<string, string> = {
+  credit_needs_customer: "reason_credit_needs_customer",
+  empty_sale: "reason_empty_sale",
+  bad_line: "reason_bad_line",
+  missing_branch: "reason_missing_branch",
+  missing_client_id: "reason_missing_client_id",
+  seq_taken: "reason_seq_taken",
+  no_open_shift: "reason_no_open_shift",
+};
+function reasonText(code: string | undefined, key: (k: keyof Dict) => string) {
+  const k = (code ? REASON_KEY[code] : undefined) as keyof Dict | undefined;
+  return k ? key(k) : key("reason_unknown");
+}
 
 export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale; cashierName: string; branchId: string }) {
   const key = (k: keyof Dict) => t(locale, k);
@@ -76,6 +90,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [ref, setRef] = useState("");
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
+  // Sales the server refused. They are money on the counter: they stay on the screen until the
+  // cashier corrects them, and the till never reports them as synced.
+  const [refused, setRefused] = useState<PendingSale[]>([]);
+  const [refusedOpen, setRefusedOpen] = useState(false);
   const [lastSale, setLastSale] = useState<PendingSale | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -412,6 +430,17 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     method === "cash" ? (paid.trim() === "" || Number(paid) >= totals.total)
     : method === "credit" ? Boolean(customerId || newCustomer.name.trim())
     : ref.trim().length >= 3;
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => { const rows = await failedSales(); if (alive) setRefused(rows); };
+    load();
+    const onSync = () => { load(); };
+    window.addEventListener("pharma:sync", onSync);
+    window.addEventListener("pharma:queued", onSync);
+    const id = window.setInterval(load, 8000);
+    return () => { alive = false; window.clearInterval(id); window.removeEventListener("pharma:sync", onSync); window.removeEventListener("pharma:queued", onSync); };
+  }, []);
 
   useEffect(() => {
     if (!payOpen) return;
@@ -755,6 +784,51 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               <span className="font-semibold">{key("open_shift")}</span>
             </button>
           )
+        ) : null}
+
+        {refused.length ? (
+          <div className="mb-2 shrink-0 rounded-xl border border-danger/40 bg-danger/10 p-2.5" data-testid="pos-refused-banner">
+            <button type="button" onClick={() => setRefusedOpen((v) => !v)} className="flex w-full items-center justify-between gap-2 text-start">
+              <span className="text-[12px] font-bold text-danger">
+                {num(refused.length, locale)} {key("refused_title")}
+              </span>
+              <span className="text-[11px] font-semibold text-danger underline">{refusedOpen ? key("close") : key("review")}</span>
+            </button>
+            {refusedOpen ? (
+              <ul className="mt-2 space-y-2">
+                {refused.map((r) => (
+                  <li key={r.client_id} className="rounded-lg border border-line bg-surface p-2" data-testid={`pos-refused-${r.client_id}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-bold tabular-nums">{egp(r.total, locale)}</span>
+                      <span className="text-[10.5px] text-muted">{fmtTime(r.created_at)}</span>
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-danger">{reasonText(r.last_error, key)}</div>
+                    <div className="mt-1.5 flex gap-1.5">
+                      <button type="button" className="btn-ghost btn-sm" data-testid={`pos-refused-fix-${r.client_id}`}
+                              onClick={() => {
+                                // The sale goes back into the basket with its lines and its money, so the
+                                // cashier corrects what the server refused and rings it again.
+                                setCart(r.lines.map((l) => ({
+                                  key: `${l.product_id}-${l.batch_id ?? "none"}`,
+                                  product_id: l.product_id, batch_id: l.batch_id,
+                                  name_ar: l.name_snapshot, name_en: "",
+                                  qty: l.qty, unit_price: l.unit_price, tax_rate: l.tax_rate,
+                                })));
+                                setMethod((r.payments?.[0]?.method as typeof method) ?? "cash");
+                                setRefusedOpen(false);
+                              }}>
+                        {key("fix_and_rering")}
+                      </button>
+                      <button type="button" className="btn-ghost btn-sm" data-testid={`pos-refused-retry-${r.client_id}`}
+                              onClick={async () => { await retrySale(r.client_id); setRefused(await failedSales()); window.dispatchEvent(new CustomEvent("pharma:queued")); }}>
+                        {key("send_again")}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         ) : null}
 
         <div className="card card-pad flex min-h-0 flex-1 flex-col">

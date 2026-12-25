@@ -1,10 +1,10 @@
 "use client";
 
 import type { Catalog, PendingSale } from "./types";
-import { deleteOutbox, dropReturn, getMeta, listOutbox, listReturns, saveCatalog, setMeta } from "./offline";
+import { deleteOutbox, dropReturn, failedSales, getMeta, listOutbox, listReturns, patchSale, pendingCount as pendingInQueue, saveCatalog, setMeta } from "./offline";
 import { deviceId } from "./device";
 
-export type SyncResult = { synced: number; pending: number; failed: number; unauthorized: boolean };
+export type SyncResult = { synced: number; pending: number; failed: number; unauthorized: boolean; refused?: number };
 
 type OpResult = { op_id: string; status: "applied" | "duplicate" | "exception" | "retry"; code?: string; ref?: string };
 
@@ -19,7 +19,7 @@ function opEnvelope(sale: PendingSale) {
  * retry stays queued.
  */
 export async function flushOutbox(): Promise<SyncResult> {
-  const sales = (await listOutbox()).filter((s) => s.status !== "synced");
+  const sales = (await listOutbox()).filter((s) => s.status !== "synced" && s.status !== "needs_attention");
   const others = await listReturns();
 
   type Item = { kind: "sale" | "other"; client_id: string; env: { op_id: string; seq: number; type: string; occurred_at: string; payload: unknown } };
@@ -68,15 +68,18 @@ export async function flushOutbox(): Promise<SyncResult> {
         else await dropReturn(item.client_id);
         synced += 1;
       } else if (result.status === "exception") {
-        // The server refused it; keep the record but stop retrying it forever.
-        if (item.kind === "other") await dropReturn(item.client_id);
+        // A refusal is not a sync. The sale stays on the device, marked, until a person fixes it:
+        // dropping it here would tell the cashier the money landed when it did not.
+        if (item.kind === "sale") await patchSale(item.client_id, { status: "needs_attention", last_error: result.code ?? "refused" });
+        else await dropReturn(item.client_id);
         failed += 1;
       }
     }
   }
 
-  const pending = (await listOutbox()).filter((s) => s.status !== "synced").length + (await listReturns()).length;
-  return { synced, pending, failed, unauthorized };
+  const pending = await pendingInQueue();
+  const refused = (await failedSales()).length;
+  return { synced, pending, failed, unauthorized, refused };
 }
 
 /** Pull what changed since the last pull and fold it into the cached catalogue. */
