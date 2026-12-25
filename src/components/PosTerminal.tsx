@@ -494,7 +494,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [payOpen, payValid, cart.length, shift, busy]);
+  }, [payOpen, payValid, refNo, cart.length, shift, busy]);
 
   async function completeSale() {
     if (!cart.length || !catalog) return;
@@ -1073,7 +1073,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           </div>
 
           <button className="btn-primary mt-2 flex h-12 w-full shrink-0 text-base" onClick={() => setPayOpen(true)}
-                  disabled={!cart.length || busy || !catalog.device_code || !catalog.installation_id} data-testid="pos-pay-open">
+                  disabled={!cart.length || busy || !catalog.branch_code || !catalog.device_code || !catalog.installation_id} data-testid="pos-pay-open">
             {key("pay_action")} · {egp(totals.total, locale)}
           </button>
         </div>
