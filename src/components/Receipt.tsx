@@ -80,7 +80,7 @@ export function ReceiptBody({
       <div className="rc-barcode">
         {/* A QR code carrying the exact receipt number; it remains available on the offline print path. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(barcodeSvg(serial))}`} alt={serial} width={160} height={160} />
+        {sale.receipt_no ? <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(barcodeSvg(serial))}`} alt={serial} width={160} height={160} /> : null}
         <span dir="ltr">{serial}</span>
       </div>
 
