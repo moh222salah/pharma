@@ -95,6 +95,11 @@ async function enqueueRecord(storeName: "outbox" | "returns", record: Record<str
 
   if (seq > current) await meta.put(seq, "seq");
   await tx.objectStore(storeName).put({ ...record, seq });
+  if (storeName === "outbox" && record.shift_id && record.receipt_no) {
+    const key = `shift_receipts:${record.shift_id}`;
+    const refs = (await meta.get(key) as string[] | undefined) ?? [];
+    if (!refs.includes(String(record.receipt_no))) await meta.put([...refs, String(record.receipt_no)], key);
+  }
   await tx.done;
   return seq;
 }
@@ -235,6 +240,12 @@ export async function listReturns(): Promise<any[]> {
 export async function dropReturn(clientId: string) {
   const d = await db();
   await d.delete("returns", clientId);
+}
+
+/** Receipt references remain available locally for an offline shift-close report after sales sync. */
+export async function listShiftReceipts(shiftId: string): Promise<string[]> {
+  const d = await db();
+  return ((await d.get("meta", `shift_receipts:${shiftId}`)) as string[] | undefined) ?? [];
 }
 
 export async function setMeta(key: string, value: unknown) {
