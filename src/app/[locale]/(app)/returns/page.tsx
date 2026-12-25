@@ -23,7 +23,7 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
     [branchId],
   );
   const history = await q<any>(
-    `select r.id, r.total::text, r.reason, r.created_at, r.voided_at, u.name as user_name, s.id as sale_id
+    `select r.id, r.total::text, r.reason, r.created_at, r.voided_at, u.name as user_name, s.id as sale_id, s.receipt_no, s.serial_no
        from returns r left join users u on u.id = r.user_id join sales s on s.id = r.sale_id
        join branches b on b.id = r.branch_id and not b.is_test
       where ($1::uuid is null or r.branch_id = $1::uuid) and r.voided_at is null
@@ -62,7 +62,7 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
               {history.map((r) => (
                 <tr key={r.id} data-row>
                   <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(r.created_at)}</td>
-                  <td className="font-mono text-xs">{r.sale_id.slice(0, 8)}</td>
+                  <td className="font-mono text-xs" dir="ltr">{r.receipt_no ?? `#${r.serial_no ?? r.sale_id.slice(0, 8)}`}</td>
                   <td>{r.user_name}</td>
                   <td className="text-muted">{r.reason ?? "—"}</td>
                   <td className="text-end tabular-nums">
