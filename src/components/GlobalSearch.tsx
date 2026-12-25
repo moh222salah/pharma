@@ -60,7 +60,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
   const [active, setActive] = useState(0);
   const [mounted, setMounted] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; right: number; width: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const sectionHits = SECTIONS.filter((sec) => !q.trim() || t(locale, sec.key as never).includes(q.trim()));
@@ -127,8 +127,10 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
     if (!box) return;
     const vw = window.innerWidth;
     const width = vw < 768 ? vw - 16 : Math.min(560, Math.max(320, box.width));
-    const left = vw < 768 ? 8 : Math.min(Math.max(8, box.left), vw - width - 8);
-    setPos({ top: Math.round(box.bottom + 8), left: Math.round(left), width: Math.round(width) });
+    // RTL: the panel's leading edge is its right edge, and it follows the field's right edge.
+    const right = vw < 768 ? 8 : Math.max(8, Math.round(vw - box.right));
+    const left = vw < 768 ? 8 : Math.max(8, Math.round(box.left));
+    setPos({ top: Math.round(box.bottom + 8), left, right, width: Math.round(width) });
   }, []);
 
   useEffect(() => {
@@ -171,8 +173,10 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
                 <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${i === active ? "bg-accent text-accent-ink" : "bg-surface-2 text-muted"}`}>
                   <Icon name={sec.icon} className="h-4 w-4" />
                 </span>
-                <span className="min-w-0 flex-1 truncate font-semibold">{t(locale, sec.key as never)}</span>
-                <span className="shrink-0 text-[10.5px] text-muted">{t(locale, sec.group as never)}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="font-semibold">{t(locale, sec.key as never)}</span>{" "}
+                  <span className="text-[11px] font-normal text-muted">{t(locale, sec.group as never)}</span>
+                </span>
               </button>
             </li>
           );
@@ -204,8 +208,10 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
                   onClick={() => go(hit.href)}
                   className={`relative flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-start text-[13px] ${i === active ? "bg-accent/10 text-ink before:absolute before:inset-y-1 before:start-0 before:w-[3px] before:rounded-full before:bg-accent" : "hover:bg-surface-2"}`}
                 >
-                  <span className="min-w-0 truncate">{REPORT_LABEL[hit.label] ? t(locale, REPORT_LABEL[hit.label] as never) : hit.label}</span>
-                  {hit.sub ? <span className="shrink-0 text-[11px] text-muted" dir="ltr">{hit.sub}</span> : null}
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="font-semibold">{REPORT_LABEL[hit.label] ? t(locale, REPORT_LABEL[hit.label] as never) : hit.label}</span>
+                    {hit.sub ? <span className="text-[11px] font-normal text-muted" dir="ltr"> {hit.sub}</span> : null}
+                  </span>
                 </button>
               </li>
             );
@@ -262,14 +268,12 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
           {/* The sheet owns the phone: a scrim under it, and nothing of the page showing
               through the results. It lives on the body, not inside the bar, so the header's
               blur cannot trap it and the full width is real. */}
-          <div data-search-sheet style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, width: pos?.width ?? 0 }}
-               className="fixed z-[70] rounded-xl border border-line bg-surface p-1.5 shadow-[0_24px_48px_-24px_rgb(15_23_42_/_0.35)] md:hidden">
-            <div className="mb-1 flex items-center justify-between px-1">
-              <span className="text-[11px] font-semibold text-muted">{t(locale, "search_everything")}</span>
-              <button onClick={() => setOpen(false)} className="btn-ghost btn-sm min-w-9" aria-label={t(locale, "close")} data-testid="search-sheet-close">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
-              </button>
-            </div>
+          <div data-search-sheet style={{ top: pos?.top ?? 0, right: pos?.right ?? 0, width: pos?.width ?? 0 }}
+               className="fixed z-[70] rounded-xl border border-line bg-surface p-1.5 pt-2 shadow-[0_24px_48px_-24px_rgb(15_23_42_/_0.35)] md:hidden">
+            <button onClick={() => setOpen(false)} aria-label={t(locale, "close")} data-testid="search-sheet-close"
+                    className="absolute start-1 top-1 z-10 grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink">
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
 
             <div className="mt-1 max-h-[60vh] overflow-y-auto">{results}</div>
             <div className="mt-1 flex items-center gap-3 border-t border-line px-1 pt-1.5 text-[10.5px] text-muted">
@@ -282,7 +286,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
       ) : null}
 
       {open && pos ? createPortal(
-        <div style={{ top: pos.top, left: pos.left, width: pos.width }} className="fixed z-[70] hidden rounded-xl border border-line bg-surface p-1.5 shadow-[0_24px_48px_-24px_rgb(15_23_42_/_0.35)] md:block" data-testid="search-desktop-panel">
+        <div style={{ top: pos.top, right: pos.right, width: pos.width }} className="fixed z-[70] hidden rounded-xl border border-line bg-surface p-1.5 shadow-[0_24px_48px_-24px_rgb(15_23_42_/_0.35)] md:block" data-testid="search-desktop-panel">
           <div className="max-h-[60vh] overflow-y-auto">{results}</div>
           <div className="mt-1 flex items-center gap-3 border-t border-line px-2.5 pt-1.5 text-[10.5px] text-muted">
             <span>↑↓ {t(locale, "search_nav_hint")}</span>
