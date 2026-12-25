@@ -32,21 +32,52 @@ export async function loadCatalog(branchId: string): Promise<Catalog | null> {
   return ((await d.get("catalog", branchId)) as Catalog) ?? null;
 }
 
-/** Monotonic per-device sequence: the server keeps (device_id, seq) unique. */
+/**
+ * Allocate a sequence and persist its operation in one IndexedDB transaction.
+ * IndexedDB serializes read-write transactions for the same stores across tabs,
+ * preventing two cashier tabs from claiming the same device sequence.
+ */
+async function enqueueRecord(storeName: "outbox" | "returns", record: Record<string, any>) {
+  const d = await db();
+  const tx = d.transaction(["meta", storeName], "readwrite");
+  const meta = tx.objectStore("meta");
+  const currentValue = Number((await meta.get("seq")) ?? 0);
+  const current = Number.isSafeInteger(currentValue) && currentValue >= 0 ? currentValue : 0;
+  const supplied = Number(record.seq);
+  const seq = Number.isSafeInteger(supplied) && supplied > 0 ? supplied : current + 1;
+
+  if (!Number.isSafeInteger(seq) || seq <= 0) {
+    tx.abort();
+    throw new Error("offline_sequence_exhausted");
+  }
+
+  if (seq > current) await meta.put(seq, "seq");
+  await tx.objectStore(storeName).put({ ...record, seq });
+  await tx.done;
+  return seq;
+}
+
+/** Monotonic per-device sequence, allocated atomically across browser tabs. */
 export async function nextSeq(): Promise<number> {
   const d = await db();
-  const current = ((await d.get("meta", "seq")) as number) ?? 0;
+  const tx = d.transaction("meta", "readwrite");
+  const meta = tx.objectStore("meta");
+  const currentValue = Number((await meta.get("seq")) ?? 0);
+  const current = Number.isSafeInteger(currentValue) && currentValue >= 0 ? currentValue : 0;
   const next = current + 1;
-  await d.put("meta", next, "seq");
+  if (!Number.isSafeInteger(next)) {
+    tx.abort();
+    throw new Error("offline_sequence_exhausted");
+  }
+  await meta.put(next, "seq");
+  await tx.done;
   return next;
 }
 
 export async function queueSale(sale: PendingSale) {
-  const d = await db();
-  await d.put("outbox", {
+  await enqueueRecord("outbox", {
     ...sale,
     op_id: sale.op_id ?? crypto.randomUUID(),
-    seq: sale.seq ?? (await nextSeq()),
     type: "sale",
   });
 }
@@ -94,28 +125,31 @@ export async function retrySale(clientId: string) {
 }
 
 export async function queueShiftClose(payload: any) {
-  const d = await db();
-  await d.put("returns", {
-    ...payload, op: "shift.close", type: "shift.close",
-    op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
+  await enqueueRecord("returns", {
+    ...payload,
+    op: "shift.close",
+    type: "shift.close",
+    op_id: payload.op_id ?? crypto.randomUUID(),
     queued_at: new Date().toISOString(),
   });
 }
 
 export async function queueCashMove(payload: any) {
-  const d = await db();
-  await d.put("returns", {
-    ...payload, op: "cash", type: "cash.move",
-    op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
+  await enqueueRecord("returns", {
+    ...payload,
+    op: "cash",
+    type: "cash.move",
+    op_id: payload.op_id ?? crypto.randomUUID(),
     queued_at: new Date().toISOString(),
   });
 }
 
 export async function queueReturn(payload: any) {
-  const d = await db();
-  await d.put("returns", {
-    ...payload, op: "return", type: "return",
-    op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
+  await enqueueRecord("returns", {
+    ...payload,
+    op: "return",
+    type: "return",
+    op_id: payload.op_id ?? crypto.randomUUID(),
     queued_at: new Date().toISOString(),
   });
 }
