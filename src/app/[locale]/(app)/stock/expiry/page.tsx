@@ -60,7 +60,9 @@ export default async function ExpiryPage({ params }: { params: Promise<{ locale:
                   <td className="p-2">{r.product}</td>
                   <td className="p-2 tabular-nums text-muted" dir="ltr">{r.batch_no}</td>
                   <td className="p-2 tabular-nums" dir="ltr">{fmtDate(new Date(r.expiry))}</td>
-                  <td className={`p-2 text-end tabular-nums ${r.days < 0 ? "text-danger" : r.days <= 90 ? "text-warn" : ""}`} dir="ltr">{r.days}</td>
+                  <td className={`p-2 text-end tabular-nums ${r.days < 0 ? "text-danger" : r.days <= 90 ? "text-warn" : ""}`}>
+                  {r.days < 0 ? `${t(safe, "expired_since")} ${Math.abs(r.days)} ${t(safe, "day_unit")}` : r.days === 0 ? t(safe, "expires_today") : `${r.days}`}
+                </td>
                   <td className="p-2 text-end tabular-nums" dir="ltr">{r.qty}</td>
                   <td className="p-2 text-end tabular-nums" dir="ltr">{egp(r.value, safe)}</td>
                 </tr>
