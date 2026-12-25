@@ -12,6 +12,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: winter catalogue QA
+        run: npm run test:catalog:winter
       - name: typecheck
         run: npm run typecheck
       - name: build
