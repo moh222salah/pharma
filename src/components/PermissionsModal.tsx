@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ACTIONS, SECTIONS, type ActionKey } from "@/lib/permissions";
 import type { Locale } from "@/lib/types";
@@ -43,6 +44,10 @@ export function PermissionsModal({
   const router = useRouter();
   const ar = locale === "ar";
   const [open, setOpen] = useState(false);
+  // The dialog lives on the body, not inside the hero it was opened from: a transformed ancestor
+  // would otherwise anchor a fixed backdrop to the band instead of the screen.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const panel = useRef<HTMLDivElement | null>(null);
@@ -152,7 +157,7 @@ export function PermissionsModal({
         {label}
       </button>
 
-      {open ? (
+      {open && mounted ? createPortal(
         <div className="perm-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
           <div className="perm-panel" role="dialog" aria-modal="true" aria-label={label} ref={panel} data-testid="perm-modal">
             <div className="perm-head">
@@ -295,7 +300,8 @@ export function PermissionsModal({
               {msg ? <span className="text-sm text-bad">{msg}</span> : null}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );
