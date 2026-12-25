@@ -57,6 +57,11 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [openingCash, setOpeningCash] = useState("0");
   const [method, setMethod] = useState<"cash" | "card" | "wallet" | "credit">("cash");
   const [customerId, setCustomerId] = useState("");
+  const [cust, setCust] = useState<{ id: string; name: string; phone: string | null; points: number; last_purchase: string | null; outstanding: number } | null>(null);
+  const [custQ, setCustQ] = useState("");
+  const [custHits, setCustHits] = useState<{ id: string; name: string; phone: string | null; points: number }[]>([]);
+  const [redeem, setRedeem] = useState("");
+  const [loyalty, setLoyalty] = useState<{ earn_per_point_egp: number; point_value_egp: number; max_redeem_percent: number } | null>(null);
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
   const [scan, setScan] = useState("");
   const [rx, setRx] = useState({ no: "", doctor: "" });
@@ -169,6 +174,26 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
   useEffect(() => { setShown(60); setGroup(null); }, [tab, query]);
 
+  useEffect(() => {
+    fetch("/api/loyalty/settings").then((r) => r.json()).then((j) => setLoyalty(j.settings ?? null)).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const term = custQ.trim();
+    if (term.length < 2) { setCustHits([]); return; }
+    const t = setTimeout(() => {
+      fetch(`/api/loyalty/customer?q=${encodeURIComponent(term)}`)
+        .then((r) => r.json()).then((j) => setCustHits(j.customers ?? [])).catch(() => setCustHits([]));
+    }, 180);
+    return () => clearTimeout(t);
+  }, [custQ]);
+
+  async function attachCustomer(id: string) {
+    const res = await fetch(`/api/loyalty/customer?id=${encodeURIComponent(id)}`);
+    const json = await res.json();
+    if (json.customer) { setCust(json.customer); setCustomerId(json.customer.id); setCustQ(""); setCustHits([]); }
+  }
+
   // The active indicator is measured from the chip it belongs to, so it slides between chips
   // instead of blinking from one to the other, and it follows the rail's own scroll.
   useEffect(() => {
@@ -234,6 +259,20 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     const paidNum = method === "cash" ? round2(Number(paid) || total) : total;
     return { subtotal, tax, disc, total, paidNum, change: round2(Math.max(0, paidNum - total)) };
   }, [cart, discount, paid, method]);
+
+  /** What the points in the box are worth on this invoice, before anything is applied. */
+  const redeemQuote = (() => {
+    const asked = Math.max(0, Math.floor(Number(redeem) || 0));
+    if (!loyalty || !cust || !asked) return { points: 0, value: 0, capped: false };
+    const capValue = (totals.total * loyalty.max_redeem_percent) / 100;
+    const byBalance = cust.points * loyalty.point_value_egp;
+    const value = Math.min(asked * loyalty.point_value_egp, capValue, byBalance);
+    const points = Math.floor(value / loyalty.point_value_egp);
+    return { points, value: Number((points * loyalty.point_value_egp).toFixed(2)), capped: points < asked };
+  })();
+  const pointsPreview = loyalty && loyalty.earn_per_point_egp > 0
+    ? Math.floor(Math.max(0, totals.total - totals.tax - redeemQuote.value) / loyalty.earn_per_point_egp) : 0;
+
 
   function firstBatch(product: CatalogProduct) {
     const today = new Date().toISOString().slice(0, 10);
@@ -405,9 +444,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         ? [{ method: "credit" as const, amount: totals.total }]
         : [{ method: method as "cash" | "card" | "wallet" | "instapay", amount: totals.paidNum }],
       payment_ref: ref.trim() || undefined,
-      customer_id: method === "credit" ? (customerId || null) : null,
-      customer_name: method === "credit" && !customerId ? newCustomer.name : null,
-      customer_phone: method === "credit" && !customerId ? newCustomer.phone : null,
+      customer_id: customerId || null,
+      redeem_points: redeemQuote.points,
+      customer_name: !customerId ? (method === "credit" ? newCustomer.name : null) : cust?.name ?? null,
+      customer_phone: !customerId ? (method === "credit" ? newCustomer.phone : null) : cust?.phone ?? null,
       prescription_no: rx.no.trim() || null,
       doctor_name: rx.doctor.trim() || null,
       subtotal: totals.subtotal, discount: totals.disc, tax_total: totals.tax,
@@ -423,7 +463,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     });
     setLastSale(sale);
     setPayOpen(false);
-    setCart([]); setDiscount(""); setPaid(""); setCustomerId(""); setNewCustomer({ name: "", phone: "" });
+    setCart([]); setDiscount(""); setPaid(""); setCustomerId(""); setCust(null); setRedeem("");
+    setNewCustomer({ name: "", phone: "" });
     setRx({ no: "", doctor: "" });
     setCartOpen(false);
     setPending(await pendingCount());
@@ -825,6 +866,55 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               ))}
             </ul>
           )}
+
+            {/* A customer is optional at this counter: anonymous stays the default, and attaching
+                one is a search, a name, and the points it carries. */}
+            <div className="rounded-xl border border-line bg-surface-2/40 p-2" data-testid="pos-customer-block">
+              {cust ? (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-[12.5px] font-semibold" data-testid="pos-customer-name">{cust.name}</div>
+                      <div className="text-[11px] text-muted tabular-nums" dir="ltr">
+                        {cust.phone ?? ""} · {cust.points} {key("points")}
+                      </div>
+                    </div>
+                    <button type="button" className="btn-ghost btn-sm shrink-0" data-testid="pos-customer-detach"
+                            onClick={() => { setCust(null); setCustomerId(""); setRedeem(""); }}>{key("change")}</button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input className="input h-9 w-20 text-end tabular-nums" inputMode="numeric" value={redeem}
+                           onChange={(e) => setRedeem(e.target.value)} aria-label={key("redeem_points")} data-testid="pos-redeem" placeholder="0" />
+                    <span className="text-[11px] text-muted">
+                      {redeemQuote.value > 0
+                        ? <>{key("redeem_value")} <b className="tabular-nums" dir="ltr">{egp(redeemQuote.value, locale)}</b>{redeemQuote.capped ? ` · ${key("redeem_capped")}` : ""}</>
+                        : <>{key("redeem_hint")}</>}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-muted" data-testid="pos-points-preview">
+                    {key("points_earn_preview")} <b className="tabular-nums">{pointsPreview}</b>
+                  </div>
+                </div>
+              ) : (
+                <div className="relative">
+                  <input className="input h-9" value={custQ} onChange={(e) => setCustQ(e.target.value)}
+                         placeholder={key("customer_search")} aria-label={key("customer_search")} data-testid="pos-customer-search" />
+                  {custHits.length ? (
+                    <ul className="absolute inset-x-0 top-10 z-30 max-h-52 overflow-y-auto rounded-xl border border-line bg-surface shadow-pop">
+                      {custHits.map((h) => (
+                        <li key={h.id}>
+                          <button type="button" onClick={() => attachCustomer(h.id)}
+                                  className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-[12.5px] hover:bg-surface-2">
+                            <span className="truncate">{h.name}</span>
+                            <span className="shrink-0 text-[11px] text-muted tabular-nums" dir="ltr">{h.phone} · {h.points}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              )}
+            </div>
 
             <div className="grid grid-cols-2 gap-2">
               <input className="input" value={rx.no} onChange={(e) => setRx({ ...rx, no: e.target.value })}

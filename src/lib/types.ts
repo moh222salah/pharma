@@ -100,6 +100,7 @@ export type PendingSale = {
   prescription_no?: string | null;
   payment_ref?: string;
   receipt_no?: string;
+  redeem_points?: number;
   doctor_name?: string | null;
   server_id?: string;
   error?: string;
