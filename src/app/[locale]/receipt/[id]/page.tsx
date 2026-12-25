@@ -42,7 +42,8 @@ export default async function ReceiptPage({
         <div className="text-center">
           <div className="text-sm font-bold">{sale.branch_ar}</div>
           <div className="text-[11px]">{sale.address ?? ""} {sale.phone ?? ""}</div>
-          <div className="mt-1 font-mono text-xs font-bold" dir="ltr" data-testid="receipt-number">{sale.receipt_no ?? `#${sale.serial_no ?? "—"}`}</div>\n          <div className="text-[11px]">{fmtDateTime(sale.created_at)}</div>
+          <div className="mt-1 font-mono text-xs font-bold" dir="ltr" data-testid="receipt-number">{sale.receipt_no ?? `#${sale.serial_no ?? "—"}`}</div>
+          <div className="text-[11px]">{fmtDateTime(sale.created_at)}</div>
           <div className="text-[11px]">كاشير: {sale.cashier ?? "—"}</div>
           <div className="mt-1 font-mono text-xs font-bold" dir="ltr" data-testid="receipt-number">{sale.receipt_no ?? `#${sale.serial_no ?? sale.id.slice(0, 8)}`}</div>
         </div>
@@ -61,7 +62,11 @@ export default async function ReceiptPage({
         {payments.map((p, i) => <Row key={i} label={methodLabel("ar", p.method)} value={egp(p.amount, "ar")} />)}
         <Row label={t(safe, "change_due")} value={egp(sale.change_due, "ar")} />
         <div className="my-2 border-t border-dashed border-black/30" />
-        <div className="my-2 text-center">\n          {sale.receipt_no ? <img src={`/api/receipt/barcode?d=${encodeURIComponent(sale.receipt_no)}`} alt={sale.receipt_no} width={220} height={48} /> : null}\n          <div className="font-mono text-xs" dir="ltr">{sale.receipt_no ?? `#${sale.serial_no ?? "—"}`}</div>\n        </div>\n        <div className="text-center text-[10px]">شكراً لتعاملكم معنا</div>
+        <div className="my-2 text-center">
+          {sale.receipt_no ? <img src={`/api/receipt/barcode?d=${encodeURIComponent(sale.receipt_no)}`} alt={sale.receipt_no} width={220} height={48} /> : null}
+          <div className="font-mono text-xs" dir="ltr">{sale.receipt_no ?? `#${sale.serial_no ?? "—"}`}</div>
+        </div>
+        <div className="text-center text-[10px]">شكراً لتعاملكم معنا</div>
       </div>
     </div>
   );
