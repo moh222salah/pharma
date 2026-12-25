@@ -43,7 +43,7 @@ export async function reserveReceiptNo(input: {
 }): Promise<string> {
   const branchCode = input.branchCode.trim().toUpperCase();
   const deviceCode = input.deviceCode.trim();
-  if (!/^[A-Z0-9]{2,8}$/.test(branchCode) || !/^\\d{2,4}$/.test(deviceCode)) {
+  if (!/^[A-Z0-9]{2,8}$/.test(branchCode) || !/^\d{2,4}$/.test(deviceCode)) {
     throw new Error("receipt_device_not_registered");
   }
   const now = input.now ?? new Date();
