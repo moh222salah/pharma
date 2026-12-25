@@ -278,12 +278,15 @@ export function Shell({
               const href = `/${locale}/${item.href}`;
               return (
                 <Link key={item.href} href={href} onClick={() => setOpen(false)}
-                      className={`dock-item ${item.href === "pos" ? "dock-pos" : pathname.startsWith(href) ? "dock-active" : ""}`}>
+                      className={`dock-item ${pathname.startsWith(href) ? "dock-active" : ""}`}>
                   <Icon name={item.icon} className="h-5 w-5" />
                   <span>{t(locale, item.key)}</span>
                 </Link>
               );
             })}
+            {/* The till fills this with the cart. Every other screen leaves it empty, so the dock
+                lays out five slots there and six on the till. */}
+            <div id="dock-cart-slot" className="contents" />
           </div>
           </div>
         ) : null}
