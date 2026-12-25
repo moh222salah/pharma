@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { FormArt, formHue } from "./FormArt";
 import { TOP_CATEGORIES, topCategory } from "@/lib/categories";
 import { splitName } from "@/lib/names";
@@ -58,6 +59,7 @@ function reasonText(code: string | undefined, key: (k: keyof Dict) => string) {
 
 export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale; cashierName: string; branchId: string }) {
   const key = (k: keyof Dict) => t(locale, k);
+  const [mounted, setMounted] = useState(false);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [fromCache, setFromCache] = useState(false);
   const [query, setQuery] = useState("");
@@ -120,6 +122,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       setShift(local ? { ...local, local: true } : null);
     }
   }, []);
+
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     let alive = true;
@@ -1203,25 +1207,29 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
       </aside>
 
-      {/* A phone keeps the cart one thumb away at the bottom of the shelf, above the bar, never
-          over a price: it has its own lane and its own shadow. */}
-      <button
-        type="button"
-        onClick={() => setCartOpen((v) => !v)}
-        aria-expanded={cartOpen}
-        aria-label={key("cart")}
-        data-testid="pos-float-cart"
-        className={`pos-float-cart lg:hidden ${payOpen || cartOpen ? "hidden" : ""}`}
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
-          <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
-        </svg>
-        <span className="pos-float-label">
-          <span className="pos-float-count" data-testid="pos-float-count">{cart.length ? cart.reduce((n, l) => n + l.qty, 0) : 0}</span>
-          <span className="pos-float-total" data-testid="pos-float-total">{egp(totals.total, locale)}</span>
-        </span>
-      </button>
+      {/* The cart is the dock's own slot on a phone: it is where the thumb already is, and a
+          raised tile inside the dock can never cover a product card. It carries the count and
+          what is owed, and it opens the same basket sheet. */}
+      {mounted ? createPortal(
+        <button
+          type="button"
+          onClick={() => setCartOpen((v) => !v)}
+          aria-expanded={cartOpen}
+          aria-label={key("cart")}
+          data-testid="pos-float-cart"
+          className={`dock-cart ${cartOpen ? "is-open" : ""}`}
+        >
+          <span className="dock-cart-glyph">
+            <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
+              <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
+            </svg>
+            <span className="dock-cart-count" data-testid="pos-float-count">{cart.reduce((n, l) => n + l.qty, 0)}</span>
+          </span>
+          <span className="dock-cart-total" data-testid="pos-float-total">{egp(totals.total, locale)}</span>
+        </button>,
+        document.getElementById("dock-cart-slot") ?? document.body,
+      ) : null}
 
       {toast ? (
         <div className="toast fixed bottom-4 start-1/2 z-40 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm text-accent-ink shadow-lg" role="status">{toast}</div>
