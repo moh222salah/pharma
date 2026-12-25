@@ -40,7 +40,8 @@ export default async function ReceiptPage({
       </div>
       <div className="receipt receipt-paper rounded-xl border border-dashed border-black/15 p-4" data-testid="receipt-card">
         <div className="text-center">
-          <div className="text-sm font-bold">{sale.branch_ar}</div>
+          {/* The code the sale was issued under, not the branch's code today. */}
+          <div className="text-sm font-bold">{sale.branch_ar} <span dir="ltr">· {sale.branch_code ?? ""}</span></div>
           <div className="text-[11px]">{sale.address ?? ""} {sale.phone ?? ""}</div>
           <div className="text-[11px]">{fmtDateTime(sale.created_at)}</div>
           <div className="text-[11px]">كاشير: {sale.cashier ?? "—"}</div>

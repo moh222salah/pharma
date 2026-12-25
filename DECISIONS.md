@@ -343,3 +343,18 @@ Reversal: create the account again through the users form (أحمد فتحي, ad
 demo) with a fresh password, then set the owner column of every id listed in that file back to the
 new id; the account row's own password cannot be restored, and the moved rows cannot be identified
 afterwards without that file, because the merge overwrote the column it would have to read.
+
+**Branch codes renumbered (2026-12-25).** He ordered the display codes changed: فرع الجيزة (the main
+branch) is B1, فرع الشيخ زايد B2, فرع المهندسين B3, and the branches he did not name keep their
+relative order — مدينة نصر B4, الهرم B5, العبور B6, مدينتي B7, التجمع الخامس B8. Only `short_code`
+moved; the stable `code` (BR1, BR2, BR3, B4 …) and every branch id are unchanged, so no link, session
+or stored reference moves. The change is one audit entry (`branches.renumber`).
+A receipt is a document, so the code it was issued under now lives on the sale (`sales.branch_code`,
+migration 026, backfilled from the codes in force at the time). Sales already issued keep printing
+their original code; only new sales carry the new one.
+Reversal, by branch id: dd7bab47-779d-4575-9c58-cf0ddd4d1946 B1→B3, 30dd7760-b6ef-4527-96af-f0b0e6fce99f
+B2→B4, f3159e3b-efca-4fee-9d57-041eb22e2bb7 B3→B1, f790fbc6-7988-4075-a6c3-be453ddc64e4 B4→B2,
+781a6efc-0300-4e47-82bb-b8fdcbd1960e stays B5, 31b4db9d-35bb-465d-a65b-8eb10ca14618 stays B6,
+65e70419-4bd7-44a0-a1d1-a307b9424800 stays B7, ff1e5afd-20b6-4648-bd85-9d45b7ca81a0 stays B8.
+Set them back in that order with `short_code` cleared first, because the codes are unique; and leave
+`sales.branch_code` alone, since it records what each receipt actually printed.

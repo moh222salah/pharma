@@ -1168,6 +1168,18 @@
 @keyframes perm-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes perm-rise { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .perm-backdrop, .perm-panel { animation: none; } }
-@media (max-width: 767px) { .perm-panel { max-height: 92vh; border-radius: .9rem; padding: .8rem; } .perm-names { grid-template-columns: 1fr; } }
+/* On a phone the dialog is a sheet: full height, one scroll inside it, the save control pinned
+   to its foot, and nothing from the page behind showing over or through it. */
+@media (max-width: 767px) {
+  .perm-backdrop { padding: 0; align-items: stretch; backdrop-filter: none; background: rgb(6 15 30 / .78); }
+  .perm-panel { max-height: 100dvh; height: 100dvh; border-radius: 0; padding: .8rem .8rem 0; overflow: hidden;
+    display: flex; flex-direction: column; box-shadow: none; }
+  .perm-panel > .perm-table-wrap, .perm-panel > .space-y-2 { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding-bottom: .5rem; }
+  .perm-names { grid-template-columns: 1fr; flex: none; }
+  .perm-head { flex: none; }
+  .perm-foot { position: sticky; bottom: 0; margin: 0 -.8rem; padding: .6rem .8rem calc(.6rem + env(safe-area-inset-bottom));
+    border-top: 1px solid rgb(var(--surface-2)); background: rgb(var(--surface)); }
+  .perm-card { border-radius: .65rem; }
+}
 
 .perm-field-label { display: block; margin-bottom: .2rem; font-size: 11px; font-weight: 700; color: rgb(var(--muted)); }

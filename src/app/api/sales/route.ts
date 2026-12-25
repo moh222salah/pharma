@@ -139,8 +139,10 @@ export async function POST(req: Request) {
       await c.query(
         `insert into sales (id, client_id, branch_id, cashier_id, shift_id, subtotal, discount,
                             tax_total, total, paid_total, change_due, currency, created_offline,
-                            client_created_at, device_id, catalog_fetched_at, prescription_no, doctor_name, receipt_no)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'EGP',$12,$13,$14,$15,$16,$17,$18)`,
+                            client_created_at, device_id, catalog_fetched_at, prescription_no, doctor_name, receipt_no,
+                            branch_code)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'EGP',$12,$13,$14,$15,$16,$17,$18,
+                 (select coalesce(short_code, code) from branches where id = $3))`,
         [
           id, clientId, branchId, user.id, shiftId,
           num(body.subtotal), num(body.discount), num(body.tax_total), num(body.total),

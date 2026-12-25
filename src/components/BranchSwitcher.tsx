@@ -87,7 +87,7 @@ export function BranchSwitcher({ locale, onClose }: { locale: Locale; onClose: (
           ) : null}
           {data?.branches.filter((b) => b.active)
             .slice()
-            // The main branch is pinned first; the rest read B1 to B6, so the list is the code
+            // The main branch is pinned first; the rest read B2 to B8, so the list is the code
             // order a person is told over the phone, not the order the rows happen to arrive in.
             .sort((a, b) => {
               if (a.id === data.main_id) return -1;
