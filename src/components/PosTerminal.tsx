@@ -641,7 +641,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               <div className="min-w-0">
                 <h1 className="hero-title pos-hero-title">{key("nav_pos")}</h1>
                 <span className="hero-sub pos-hero-status">
-                  {catalog.branch_name_ar}
+                  {/* The branch's own name in the language the page is in, not always the Arabic one. */}
+                  {locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
                   <span aria-hidden> · </span>
                   {shift ? `${key("shift_open")} ${shift.opened_at ? fmtTime(shift.opened_at) : ""}` : key("no_shift")}
                   {/* On a phone the two figures ride in this line: a chip would cost the shelf a row. */}
