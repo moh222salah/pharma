@@ -50,6 +50,23 @@ export async function GET(req: Request) {
         order by name limit 4`,
       [like],
     );
+    // The three documents of the day are matched on their number, and the reports on their name:
+    // a search that reaches every screen has to reach these too, not only the catalogue.
+    const purchases = digits
+      ? await q<any>(`select id, number, total::text from purchases where number::text like $1 || '%' order by created_at desc limit 4`, [digits])
+      : [];
+    const returns = digits
+      ? await q<any>(`select id, number, total::text from returns where number::text like $1 || '%' order by created_at desc limit 4`, [digits])
+      : [];
+    const transfers = digits
+      ? await q<any>(`select id, number from transfers where number::text like $1 || '%' order by created_at desc limit 4`, [digits])
+      : [];
+    const REPORT_NAMES: [string, string][] = [
+      ["reports_title", "/reports"], ["sales_title", "/sales"], ["stock_title", "/stock"],
+      ["shifts_title", "/shifts"], ["returns_title", "/returns"], ["purchases_title", "/purchases"],
+      ["transfers_title", "/transfers"], ["availability_title", "/availability"], ["audit_title", "/audit"],
+    ];
+    const reports = REPORT_NAMES.filter(([k]) => k.includes(term) || term.length > 1);
     const branches = await q<any>(
       `select id, name_ar from branches where active and not is_test and name_ar ilike $1 order by code limit 4`,
       [like],
@@ -80,6 +97,26 @@ export async function GET(req: Request) {
         key: "staff",
         href: "/users",
         items: staff.map((u) => ({ id: u.id, label: u.name, sub: u.email, href: "/users" })),
+      },
+      {
+        key: "purchases",
+        href: "/purchases",
+        items: purchases.map((r) => ({ id: r.id, label: `#${r.number ?? "—"}`, sub: r.total ?? "", href: "/purchases" })),
+      },
+      {
+        key: "returns",
+        href: "/returns",
+        items: returns.map((r) => ({ id: r.id, label: `#${r.number ?? "—"}`, sub: r.total ?? "", href: "/returns" })),
+      },
+      {
+        key: "transfers",
+        href: "/transfers",
+        items: transfers.map((r) => ({ id: r.id, label: `#${r.number ?? "—"}`, sub: "", href: "/transfers" })),
+      },
+      {
+        key: "reports",
+        href: "/reports",
+        items: reports.slice(0, 5).map(([k, href]) => ({ id: k, label: k, sub: href, href })),
       },
       {
         key: "branches",

@@ -898,10 +898,38 @@
 .pos-code { position: absolute; bottom: .3rem; inset-inline-start: .4rem; font-size: 9.5px; font-weight: 700; letter-spacing: .04em;
   font-variant-numeric: tabular-nums; color: rgb(var(--ink) / .55); background: rgb(var(--surface) / .9);
   border-radius: 999px; padding: .02rem .38rem; box-shadow: inset 0 0 0 1px rgb(var(--line)); }
-.pos-row { display: flex; width: 100%; min-width: 0; align-items: baseline; justify-content: space-between; gap: .35rem; padding-inline: .25rem; margin-top: .1rem; }
+.pos-row { display: flex; flex-wrap: nowrap; width: 100%; min-width: 0; align-items: baseline; justify-content: space-between;
+  gap: .35rem; padding-inline: .25rem; margin-top: .1rem; }
+/* The type takes what is left and the code keeps its width, so the two never stack: a wrapped
+   row put the type 17px above the code at 1440 while the phone happened to fit on one line. */
+.pos-row .pos-type { width: auto; flex: 1 1 auto; min-width: 0; margin-top: 0; }
 .pos-code-inline { flex: none; font-size: 9.5px; font-weight: 700; letter-spacing: .03em; font-variant-numeric: tabular-nums;
   color: rgb(var(--ink) / .5); white-space: nowrap; }
-.pos-float-cart { position: fixed; top: calc(.6rem + env(safe-area-inset-top, 0px)); inset-inline-start: .75rem; z-index: 45;
+.conn-pill { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding-inline: .5rem; border-radius: 999px;
+  background: rgb(var(--surface-2)); box-shadow: inset 0 0 0 1px rgb(var(--line)); color: rgb(var(--ink) / .8); }
+.conn-pill:hover { box-shadow: inset 0 0 0 1px rgb(var(--accent) / .45); }
+.conn-dot { position: relative; height: .5rem; width: .5rem; border-radius: 999px; background: rgb(var(--muted)); }
+.conn-dot.is-on { background: #059669; }
+.conn-dot.is-off { background: rgb(var(--danger)); }
+.conn-dot.is-live::after { content: ""; position: absolute; inset: -4px; border-radius: 999px; box-shadow: 0 0 0 2px rgb(5 150 105 / .25); animation: conn-pulse 2.4s ease-in-out infinite; }
+@keyframes conn-pulse { 0%,100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.35); opacity: .35; } }
+.conn-pending { display: grid; place-items: center; min-width: 1rem; height: 1rem; padding-inline: .2rem; border-radius: 999px;
+  background: rgb(var(--accent)); color: rgb(var(--accent-ink)); font-size: 9.5px; font-weight: 800; }
+.pos-bar { position: fixed; inset-inline: .6rem; bottom: calc(.6rem + env(safe-area-inset-bottom, 0px)); z-index: 40;
+  border-radius: 1.1rem; background: rgb(var(--surface) / .97); box-shadow: 0 -2px 30px -18px rgb(15 23 42 / .5), inset 0 0 0 1px rgb(var(--line));
+  backdrop-filter: blur(10px); }
+.pos-bar-open { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem .7rem; min-height: 56px; text-align: start; }
+.pos-bar-side { display: flex; min-width: 0; align-items: center; gap: .55rem; }
+.pos-bar-icon { position: relative; display: grid; place-items: center; height: 2.1rem; width: 2.1rem; border-radius: .7rem;
+  background: rgb(var(--accent) / .12); color: rgb(var(--accent)); }
+.pos-bar-count { position: absolute; top: -.35rem; inset-inline-end: -.35rem; display: grid; place-items: center; min-width: 1.1rem; height: 1.1rem;
+  padding-inline: .2rem; border-radius: 999px; background: rgb(var(--accent)); color: rgb(var(--accent-ink)); font-size: 10px; font-weight: 800; }
+.pos-bar-title { display: block; font-size: 12.5px; font-weight: 700; color: rgb(var(--ink)); }
+.pos-bar-sub { display: block; font-size: 10.5px; color: rgb(var(--muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pos-bar-total-wrap { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.pos-bar-label { font-size: 9.5px; font-weight: 600; color: rgb(var(--muted)); }
+.pos-bar-total { font-size: 1.05rem; font-weight: 800; color: rgb(var(--ink)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pos-float-cart { position: fixed; bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)); left: .8rem; right: auto; z-index: 41;
   display: grid; place-items: center; height: 2.75rem; width: 2.75rem; border-radius: 999px;
   background: rgb(var(--surface) / .96); color: rgb(var(--accent)); box-shadow: 0 10px 22px -14px rgb(15 23 42 / .55), inset 0 0 0 1px rgb(var(--line));
   backdrop-filter: blur(8px); transition: transform .18s ease, box-shadow .18s ease; }

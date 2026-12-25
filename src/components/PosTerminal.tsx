@@ -30,7 +30,7 @@ const SORT_LABEL: Record<SortKey, string> = {
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { fmtDate } from "@/lib/dates";
-import { egp, round2 } from "@/lib/money";
+import { egp, num, round2 } from "@/lib/money";
 import { fmtTime } from "@/lib/dates";
 import { t, type Dict } from "@/lib/i18n";
 import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
@@ -1139,15 +1139,15 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         ) : null}
       </aside>
 
-      {/* A phone keeps the cart one thumb away at the top of the shelf, and the bar below still
-          says what is owed: the same cart, reached from either end of the screen. */}
+      {/* A phone keeps the cart one thumb away at the bottom of the shelf, above the bar, never
+          over a price: it has its own lane and its own shadow. */}
       <button
         type="button"
         onClick={() => setCartOpen((v) => !v)}
         aria-expanded={cartOpen}
         aria-label={key("cart")}
         data-testid="pos-float-cart"
-        className="pos-float-cart lg:hidden"
+        className={`pos-float-cart lg:hidden ${payOpen ? "hidden" : ""}`}
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
@@ -1156,21 +1156,39 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         {cart.length ? <span className="pos-float-count">{cart.reduce((n, l) => n + l.qty, 0)}</span> : null}
       </button>
 
-      {/* On a phone the cart is always one tap away, with what is owed on the bar. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-3 py-2.5 lg:hidden" data-testid="pos-mobile-bar">
+      {/* The phone bar is the cart in one line: how much is in it on the near side, what is owed as
+          the strongest figure on the far side, and the whole bar opens it. The floating cart sits
+          above it, clear of both the bar and the shelf. */}
+      <div className={`pos-bar lg:hidden ${payOpen ? "hidden" : ""}`} data-testid="pos-mobile-bar">
         <button
           onClick={() => setCartOpen((v) => !v)}
-          className="btn-primary w-full justify-between"
+          className="pos-bar-open"
           data-testid="pos-open-cart"
           aria-expanded={cartOpen}
         >
-          <span className="flex items-center gap-2">
-            <span key={cart.reduce((n, l) => n + l.qty, 0)} className="animate-pop-in grid h-6 min-w-6 place-items-center rounded-full bg-accent-ink/20 px-1.5 text-xs tabular-nums" data-testid="pos-bar-count">
-              {cart.reduce((n, l) => n + l.qty, 0)}
+          <span className="pos-bar-side">
+            <span className="pos-bar-icon" aria-hidden>
+              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
+                <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
+              </svg>
+              {cart.length ? (
+                <span key={cart.reduce((n, l) => n + l.qty, 0)} className="animate-pop-in pos-bar-count" data-testid="pos-bar-count">
+                  {cart.reduce((n, l) => n + l.qty, 0)}
+                </span>
+              ) : null}
             </span>
-            <span>{cart.length ? key("cart") : key("cart_empty")}</span>
+            <span className="min-w-0">
+              <span className="pos-bar-title">{cart.length ? key("cart") : key("cart_empty")}</span>
+              <span className="pos-bar-sub" data-testid="pos-bar-lines">
+                {cart.length ? `${num(cart.length, locale)} ${key("cart_lines")} · ${num(cart.reduce((n, l) => n + l.qty, 0), locale)} ${key("cart_units")}` : key("cart_open_hint")}
+              </span>
+            </span>
           </span>
-          <span key={totals.total} className="animate-pop-in text-base font-bold tabular-nums" data-testid="pos-bar-total">{egp(totals.total, locale)}</span>
+          <span className="pos-bar-total-wrap">
+            <span className="pos-bar-label">{key("total")}</span>
+            <span key={totals.total} className="animate-pop-in pos-bar-total" data-testid="pos-bar-total">{egp(totals.total, locale)}</span>
+          </span>
         </button>
       </div>
 

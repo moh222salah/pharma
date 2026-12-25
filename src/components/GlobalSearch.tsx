@@ -15,6 +15,16 @@ const GROUP_LABEL: Record<string, string> = {
   suppliers: "supplier",
   staff: "users_title",
   branches: "branch",
+  purchases: "purchases_title",
+  returns: "returns_title",
+  transfers: "transfers_title",
+  reports: "reports_title",
+};
+
+const REPORT_LABEL: Record<string, string> = {
+  reports_title: "reports_title", sales_title: "sales_title", stock_title: "stock_title",
+  shifts_title: "shifts_title", returns_title: "returns_title", purchases_title: "purchases_title",
+  transfers_title: "transfers_title", availability_title: "availability_title", audit_title: "audit_title",
 };
 
 /**
@@ -124,7 +134,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
                   onClick={() => go(hit.href)}
                   className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start text-sm ${i === active ? "bg-accent-soft text-ink" : "hover:bg-surface-2"}`}
                 >
-                  <span className="min-w-0 truncate">{hit.label}</span>
+                  <span className="min-w-0 truncate">{REPORT_LABEL[hit.label] ? t(locale, REPORT_LABEL[hit.label] as never) : hit.label}</span>
                   {hit.sub ? <span className="shrink-0 text-[11px] text-muted" dir="ltr">{hit.sub}</span> : null}
                 </button>
               </li>
