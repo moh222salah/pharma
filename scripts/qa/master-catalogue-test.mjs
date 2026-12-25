@@ -11,6 +11,7 @@ for(const p of rows){
  assert.equal(p.reference_status,"reference_only_unverified");
  assert.equal(p.tax_review_required,true);
  assert.ok(p.source_url?.startsWith("https://"),"source URL required");
+ if(p.source_type==="eda_otc")assert.ok(p.source_url.includes("edaegypt.gov.eg")&&p.regulatory_reference,"EDA OTC tag must be backed by the EDA source");
  for(const key of ["price","barcode","qty_on_hand","batch_no","expiry_date","cost","supplier"])assert.equal(Object.hasOwn(p,key),false,`must not fabricate ${key}`);
  for(const name of [norm(p.name_ar),norm(p.name_en)].filter(x=>x.length>5)){
   assert.equal(names.has(name),false,"normalized product name duplicate");
