@@ -218,21 +218,22 @@ export function Shell({
             reach them without crowding the bar. */}
         {/* One row at every width, in his order: the shop's name (which opens the side menu), the
             search taking the free space, the live connection, the bell and sign out. */}
-        <header className="app-header sticky top-0 z-30 flex items-center gap-1 border-b border-line bg-surface/85 px-1.5 py-1.5 backdrop-blur-xl md:hidden">
-          <button type="button" onClick={() => setOpen(true)} data-testid="header-brand"
-                  className="press-soft flex min-h-11 min-w-0 shrink items-center gap-0.5 rounded-xl px-1 text-start">
-            <span className="whitespace-nowrap text-[13px] font-extrabold leading-tight text-ink">
-              <span className="min-[390px]:hidden">{shortLabel(branchLabel)}</span>
-              <span className="hidden min-[390px]:inline">{branchLabel}</span>
-            </span>
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M8 10l4 4 4-4" /></svg>
+        <header className="app-header sticky top-0 z-30 flex items-center gap-0 border-b border-line bg-surface/85 px-1 py-1.5 backdrop-blur-xl md:hidden">
+          <button className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
+            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
+          <span className="shrink-0 whitespace-nowrap text-[11.5px] font-extrabold leading-none text-ink" data-testid="header-brand">
+            <span className="min-[390px]:hidden">{shortLabel(branchLabel)}</span>
+            <span className="hidden min-[390px]:inline">{branchLabel}</span>
+          </span>
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
-          <NotificationBell locale={locale} />
+          <NotificationBell locale={locale} compact />
           <button onClick={signOut} aria-label={t(locale, "sign_out")} data-testid="header-signout"
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95">
-            <Icon name="signout" />
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform active:scale-95">
+            <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-accent/10 text-accent ring-1 ring-accent/20">
+              <Icon name="signout" className="h-[15px] w-[15px]" />
+            </span>
           </button>
         </header>
         {open ? (

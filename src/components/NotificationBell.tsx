@@ -12,7 +12,7 @@ type Counts = { low_stock: number; expiring: number; out_of_stock: number };
  * expiry warning, sales the server refused, and what is still waiting to sync. A count is
  * only shown when there is something behind it.
  */
-export function NotificationBell({ locale }: { locale: Locale }) {
+export function NotificationBell({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
   const [counts, setCounts] = useState<Counts>({ low_stock: 0, expiring: 0, out_of_stock: 0 });
   const [refused, setRefused] = useState(0);
   const [pending, setPending] = useState(0);
@@ -57,9 +57,19 @@ export function NotificationBell({ locale }: { locale: Locale }) {
       <button
         type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
         aria-label={t(locale, "notifications")} data-testid="header-bell"
-        className="relative grid h-11 w-11 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2"
+        className={compact
+          ? "relative grid h-10 w-10 place-items-center rounded-full transition-transform active:scale-95"
+          : "relative grid h-11 w-11 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2"}
       >
-        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        {compact ? (
+          <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-accent/10 text-accent ring-1 ring-accent/20">
+            <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6.5 9.5a5.5 5.5 0 1111 0c0 3.2 1.2 4.6 1.9 5.3.3.3.1.9-.3.9H4.9c-.4 0-.6-.6-.3-.9.7-.7 1.9-2.1 1.9-5.3z" />
+              <path d="M10 18.5a2.2 2.2 0 004 0" />
+            </svg>
+          </span>
+        ) : null}
+        <svg viewBox="0 0 24 24" className={compact ? "hidden" : "h-[18px] w-[18px]"} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6.5 9.5a5.5 5.5 0 1111 0c0 3.2 1.2 4.6 1.9 5.3.3.3.1.9-.3.9H4.9c-.4 0-.6-.6-.3-.9.7-.7 1.9-2.1 1.9-5.3z" />
           <path d="M10 18.5a2.2 2.2 0 004 0" />
         </svg>
