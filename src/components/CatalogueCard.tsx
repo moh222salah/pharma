@@ -14,8 +14,11 @@ export type CatalogueRow = {
   id: string; sku: string; name_ar: string; name_en: string; category: string | null;
   price: string | null; stock_total: number; min_stock: number; active: boolean; cost: string | null;
 };
+type BranchStock = { id: string; name: string; qty: number };
 
-export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p: CatalogueRow; locale: Locale; canWrite: boolean; priceText: string; branchId: string | null }) {
+export function CatalogueCard({ p, locale, canWrite, priceText, branchId, branchStocks = [] }: {
+  p: CatalogueRow; locale: Locale; canWrite: boolean; priceText: string; branchId: string | null; branchStocks?: BranchStock[];
+}) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(p.active);
@@ -90,6 +93,17 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
         <span className="text-[11px] text-muted">{t(locale, "min_stock")} {num(savedMin, locale)}</span>
         {p.cost && Number(p.cost) > 0 ? <span className="text-[11px] text-muted">· {t(locale, "cost")} {egp(p.cost, locale)}</span> : null}
       </span>
+      {branchStocks.length > 1 ? (
+        <span className="mt-1 flex w-full flex-wrap gap-1 px-1" data-testid={`catalogue-branch-stock-${p.sku}`}>
+          {branchStocks.map((branch) => (
+            <span key={branch.id} title={branch.name} className="rounded-md border border-line px-1.5 py-0.5 text-[9px] leading-4 text-muted">
+              <span className="font-semibold">{branch.name}:</span> {num(branch.qty, locale)} {branch.qty > 0
+                ? (locale === "ar" ? "متاح" : "available")
+                : (locale === "ar" ? "غير متاح" : "unavailable")}
+            </span>
+          ))}
+        </span>
+      ) : null}
 
       <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-1 px-1 pt-1.5">
         <span className="pos-price">{savedPrice ? egp(savedPrice, locale) : priceText}</span>
