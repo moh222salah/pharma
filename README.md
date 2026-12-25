@@ -399,3 +399,34 @@ The application's source-code license and the imported reference dataset license
 [Open the application](https://pharma-phi-three.vercel.app/) · [Report an issue](https://github.com/moh222salah/pharma/issues)
 
 </div>
+
+
+## Winter seasonal reference catalogue — Egypt (December 2026)
+
+A dated reference set is available in `data/winter-catalogue-2026-12.json`, covering cold/flu, cough and throat, nasal care, dry-skin and lip care, vitamins and minerals, supplements, clinical nutrition, baby winter care and medical devices. The set is sourced from the EDA June 2026 non-prescription list and public Egyptian pharmacy listings; it is not a complete national stock list or a live availability feed.
+
+Generate the four-sheet import workbook with:
+
+```bash
+npm run catalog:winter:export
+npm run test:catalog:winter
+```
+
+The workbook contains **inactive reference products only**. It intentionally has no branch prices, barcodes, batches, expiry dates or stock quantities. Use the catalogue import screen in dry-run mode first. A pharmacist/owner must verify the exact pack, EDA registration and dispensing status, then enter real branch prices and receive actual batches before activation. See [the source and safety notes](data/winter-catalogue-sources-2026-12.md).
+
+
+> **Inventory safety:** the legacy `scripts/grow-catalogue.mjs` command is intentionally disabled. Its former behavior created synthetic 100-unit opening batches across non-test branches. Never treat generated quantities as real stock. Import verified product references separately, then receive actual supplier batches with batch number and expiry through the normal receiving workflow.
+
+
+## Master pharmacy reference catalogue — Egypt (December 2026)
+
+The master source file `data/master-catalogue-2026-12.json` combines the existing 396-row price-log snapshot, 224-row Egyptian medicine-directory snapshot, and 111-row winter set into **731 name-deduplicated reference records**. All rows remain inactive and have no selling prices or stock quantities.
+
+Generate the full import workbook and validate the source data:
+
+```bash
+npm run catalog:master:export
+npm run test:catalog:master
+```
+
+The workbook is designed for the existing catalogue import screen. It contains the full product list, while price, batch and branch sheets are empty. Import in dry-run mode first. Verify the EDA status, tax treatment and exact pack, then set real branch prices and receive actual batches before activation.

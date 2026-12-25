@@ -14,6 +14,7 @@ export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }
   const router = useRouter();
   const [saleId, setSaleId] = useState(sales[0]?.id ?? "");
   const [lines, setLines] = useState<Line[] | null>(null);
+  const [saleRef, setSaleRef] = useState<string | null>(null);
   const [qty, setQty] = useState<Record<string, number>>({});
   const [reason, setReason] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -25,6 +26,7 @@ export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }
     if (!res.ok) { setMsg(t(locale, "error_generic")); return; }
     const data = await res.json();
     setLines(data.lines);
+    setSaleRef(data.sale?.receipt_no ?? null);
     setQty({});
   }
 
@@ -61,6 +63,7 @@ export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }
 
       {lines ? (
         <div className="mt-4">
+          <div className="mb-2 text-xs text-muted" data-testid="return-sale-reference">{t(locale, "receipt_numbers")}: <b dir="ltr" className="font-mono text-ink">{saleRef ?? "—"}</b></div>
           <table className="table">
             <thead><tr><th>{t(locale, "name_ar")}</th><th className="text-end">{t(locale, "qty")}</th><th className="text-end">{t(locale, "return_qty")}</th></tr></thead>
             <tbody>

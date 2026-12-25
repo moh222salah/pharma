@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { t, type Locale } from "@/lib/i18n";
-import { failedSales, pendingCount } from "@/lib/offline";
+import { failedOperationsCount, pendingCount } from "@/lib/offline";
 
 type Counts = { low_stock: number; expiring: number; out_of_stock: number };
 
@@ -30,7 +30,7 @@ export function NotificationBell({ locale, compact = false }: { locale: Locale; 
         }
       } catch { /* offline: the local numbers below still speak */ }
       if (alive) {
-        setRefused((await failedSales()).length);
+        setRefused(await failedOperationsCount());
         setPending(await pendingCount());
       }
     };

@@ -14,8 +14,12 @@ export type CatalogueRow = {
   id: string; sku: string; name_ar: string; name_en: string; category: string | null;
   price: string | null; stock_total: number; min_stock: number; active: boolean; cost: string | null;
 };
+type BranchStock = { id: string; name: string; qty: number };
 
-export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p: CatalogueRow; locale: Locale; canWrite: boolean; priceText: string; branchId: string | null }) {
+export function CatalogueCard({ p, locale, canWrite, priceText, branchId, branchStocks = [], canActivate = true }: {
+  p: CatalogueRow; locale: Locale; canWrite: boolean; priceText: string; branchId: string | null;
+  branchStocks?: BranchStock[]; canActivate?: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(p.active);
@@ -52,6 +56,7 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
 
   async function toggleActive() {
     const next = !active;
+    if (next && !canActivate) return;
     setActive(next);
     const ok = await patch({ active: next });
     if (!ok) setActive(!next);
@@ -61,9 +66,9 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
     <div className="pos-card cat-card" data-row data-testid={`catalogue-card-${p.sku}`}>
       {canWrite ? (
         <button
-          type="button" onClick={toggleActive} disabled={busy} aria-pressed={active}
+          type="button" onClick={toggleActive} disabled={busy || (!active && !canActivate)} aria-pressed={active}
           aria-label={active ? t(locale, "ready_off") : t(locale, "ready_on")}
-          title={active ? t(locale, "ready_off") : t(locale, "ready_on")}
+          title={active ? t(locale, "ready_off") : canActivate ? t(locale, "ready_on") : (locale === "ar" ? "أضف سعرًا لفرع واحد على الأقل أولًا" : "Add a price for at least one branch first")}
           data-testid={`catalogue-ready-${p.sku}`}
           className={`pos-ready ${active ? "is-on" : ""}`}
         >
@@ -90,6 +95,17 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
         <span className="text-[11px] text-muted">{t(locale, "min_stock")} {num(savedMin, locale)}</span>
         {p.cost && Number(p.cost) > 0 ? <span className="text-[11px] text-muted">· {t(locale, "cost")} {egp(p.cost, locale)}</span> : null}
       </span>
+      {branchStocks.length > 1 ? (
+        <span className="mt-1 flex w-full flex-wrap gap-1 px-1" data-testid={`catalogue-branch-stock-${p.sku}`}>
+          {branchStocks.map((branch) => (
+            <span key={branch.id} title={branch.name} className="rounded-md border border-line px-1.5 py-0.5 text-[9px] leading-4 text-muted">
+              <span className="font-semibold">{branch.name}:</span> {num(branch.qty, locale)} {branch.qty > 0
+                ? (locale === "ar" ? "متاح" : "available")
+                : (locale === "ar" ? "غير متاح" : "unavailable")}
+            </span>
+          ))}
+        </span>
+      ) : null}
 
       <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-1 px-1 pt-1.5">
         <span className="pos-price">{savedPrice ? egp(savedPrice, locale) : priceText}</span>

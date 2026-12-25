@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import { egp } from "@/lib/money";
-import { queueShiftClose } from "@/lib/offline";
+import { listShiftReceipts, queueShiftClose } from "@/lib/offline";
 import type { Locale } from "@/lib/types";
 
 export function ShiftPanel({ locale, openShiftId, openingCash, otherOpen }: {
@@ -16,8 +16,9 @@ export function ShiftPanel({ locale, openShiftId, openingCash, otherOpen }: {
   const router = useRouter();
   const [counted, setCounted] = useState("");
   const [notes, setNotes] = useState("");
-  const [result, setResult] = useState<{ expected: number; counted: number; variance: number } | null>(null);
+  const [result, setResult] = useState<{ expected: number; counted: number; variance: number; receiptNumbers: string[] } | null>(null);
   const [offlineClosed, setOfflineClosed] = useState(false);
+  const [offlineReceiptNumbers, setOfflineReceiptNumbers] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -30,11 +31,12 @@ export function ShiftPanel({ locale, openShiftId, openingCash, otherOpen }: {
       });
       if (res.ok) {
         const data = await res.json();
-        setResult({ expected: data.expected, counted: data.counted, variance: data.variance });
+        setResult({ expected: data.expected, counted: data.counted, variance: data.variance, receiptNumbers: Array.isArray(data.receipt_numbers) ? data.receipt_numbers : [] });
         router.refresh();
       } else if (res.status >= 500) {
         // The service worker answers 503 when there is no network: queue the close.
         await queueShiftClose({ client_id: crypto.randomUUID(), action: "close", counted_cash: Number(counted) || 0, notes });
+        setOfflineReceiptNumbers(openShiftId ? await listShiftReceipts(openShiftId) : []);
         setOfflineClosed(true);
       } else {
         setMsg(t(locale, "error_generic"));
@@ -42,6 +44,7 @@ export function ShiftPanel({ locale, openShiftId, openingCash, otherOpen }: {
     } catch {
       // No network: the close is recorded on the device and pushed with the queue.
       await queueShiftClose({ client_id: crypto.randomUUID(), action: "close", counted_cash: Number(counted) || 0, notes });
+      setOfflineReceiptNumbers(openShiftId ? await listShiftReceipts(openShiftId) : []);
       setOfflineClosed(true);
     } finally { setBusy(false); }
   }
@@ -51,6 +54,7 @@ export function ShiftPanel({ locale, openShiftId, openingCash, otherOpen }: {
       <div className="card card-pad">
         <div className="badge-ok">{t(locale, "shift_closed")}</div>
         <p className="mt-2 text-sm text-muted">{t(locale, "shift_closed_offline")}</p>
+        <div className="mt-2 text-xs">{t(locale, "receipt_numbers")} · {offlineReceiptNumbers.length}<div dir="ltr" className="mt-1 break-words font-mono text-[10px] text-muted">{offlineReceiptNumbers.join(" · ") || "—"}</div></div>
       </div>
     );
   }
@@ -92,6 +96,7 @@ export function ShiftPanel({ locale, openShiftId, openingCash, otherOpen }: {
           <div>{t(locale, "expected_cash")}: <b className="tabular-nums">{egp(result.expected, locale)}</b></div>
           <div>{t(locale, "counted_cash")}: <b className="tabular-nums">{egp(result.counted, locale)}</b></div>
           <div>{t(locale, "variance")}: <b className={`tabular-nums ${result.variance < 0 ? "text-danger" : "text-accent"}`}>{egp(result.variance, locale)}</b></div>
+          <div className="sm:col-span-3">{t(locale, "receipt_numbers")}: <b className="tabular-nums">{result.receiptNumbers.length}</b><div dir="ltr" className="mt-1 break-words font-mono text-[10px] text-muted">{result.receiptNumbers.join(" · ") || "—"}</div></div>
         </div>
       ) : null}
     </div>

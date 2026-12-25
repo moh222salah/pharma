@@ -830,8 +830,7 @@
 .receipt .rc-head { text-align: center; }
 .receipt .rc-name { font-size: 15px; font-weight: 700; letter-spacing: .01em; }
 .receipt .rc-branch { font-size: 11px; }
-.receipt .rc-sub { font-size: 9.5px; color: rgb(0 0 0 / .6); }
-.rc-meta { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; margin-top: 6px; font-size: 10.5px; }
+.receipt .rc-meta { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; margin-top: 6px; font-size: 10.5px; }
 .receipt .rc-meta span:nth-child(odd) { color: #555; }
 .receipt .rc-meta span:nth-child(even) { text-align: end; }
 .receipt .rc-strong { font-weight: 700; }
@@ -1045,3 +1044,16 @@
 /* Collapsed, the rail is icons: the wordmark steps aside and the toggle takes the head alone. */
 .side-rail .side-head > :first-child { display: none; }
 .side-rail .side-head { justify-content: center; }
+
+
+/* Keep item tiles visually neutral in both themes; artwork tiles retain their own surface. */
+.pos-product-card,
+.pos-product-card:hover,
+html.dark .pos-product-card,
+html.dark .pos-product-card:hover,
+.pos-card.cat-card,
+.pos-card.cat-card:hover,
+html.dark .pos-card.cat-card,
+html.dark .pos-card.cat-card:hover {
+  background: transparent;
+}

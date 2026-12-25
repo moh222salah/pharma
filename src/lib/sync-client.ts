@@ -1,7 +1,7 @@
 "use client";
 
 import type { Catalog, PendingSale } from "./types";
-import { deleteOutbox, dropReturn, failedSales, getMeta, listOutbox, listReturns, patchSale, pendingCount as pendingInQueue, saveCatalog, setMeta } from "./offline";
+import { deleteOutbox, dropReturn, failedOperationsCount, getInstallationId, getMeta, listOutbox, listReturns, loadCatalog, patchReturn, patchSale, pendingCount as pendingInQueue, saveCatalog, setMeta } from "./offline";
 import { deviceId } from "./device";
 
 export type SyncResult = { synced: number; pending: number; failed: number; unauthorized: boolean; refused?: number };
@@ -20,7 +20,7 @@ function opEnvelope(sale: PendingSale) {
  */
 export async function flushOutbox(): Promise<SyncResult> {
   const sales = (await listOutbox()).filter((s) => s.status !== "synced" && s.status !== "needs_attention");
-  const others = await listReturns();
+  const others = (await listReturns()).filter((op) => op.status !== "needs_attention");
 
   type Item = { kind: "sale" | "other"; client_id: string; env: { op_id: string; seq: number; type: string; occurred_at: string; payload: unknown } };
   const ops: Item[] = [
@@ -71,26 +71,64 @@ export async function flushOutbox(): Promise<SyncResult> {
         // A refusal is not a sync. The sale stays on the device, marked, until a person fixes it:
         // dropping it here would tell the cashier the money landed when it did not.
         if (item.kind === "sale") await patchSale(item.client_id, { status: "needs_attention", last_error: result.code ?? "refused" });
-        else await dropReturn(item.client_id);
+        else await patchReturn(item.client_id, { status: "needs_attention", last_error: result.code ?? "refused" });
         failed += 1;
       }
     }
   }
 
   const pending = await pendingInQueue();
-  const refused = (await failedSales()).length;
+  const refused = await failedOperationsCount();
   return { synced, pending, failed, unauthorized, refused };
 }
 
-/** Pull what changed since the last pull and fold it into the cached catalogue. */
+/** Pull changes using a branch-scoped cursor and merge them into the local catalogue. */
 export async function pullChanges(branchId: string): Promise<Catalog | null> {
-  const cursor = await getMeta<string>("pull_cursor");
+  const cursorKey = `pull_cursor:${branchId}`;
+  const cursor = await getMeta<string>(cursorKey);
   try {
     const res = await fetch(`/api/sync/pull?branch_id=${encodeURIComponent(branchId)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, { cache: "no-store" });
     if (!res.ok) return null;
     const data = await res.json();
-    if (data.cursor) await setMeta("pull_cursor", data.cursor);
-    return null;
+    const cached = await loadCatalog(branchId);
+    if (!cached) return null;
+
+    const products = new Map<string, Catalog["products"][number]>(cached.products.map((product) => [product.id, product] as const));
+    for (const row of Array.isArray(data.products) ? data.products : []) {
+      const previous = products.get(String(row.id));
+      const batches = Array.isArray(row.batches)
+        ? row.batches.map((batch: any) => ({ ...batch, qty_on_hand: Number(batch.qty_on_hand ?? 0) }))
+        : previous?.batches ?? [];
+      const stock = batches.reduce((sum: number, batch: any) => sum + (batch.expired ? 0 : Number(batch.qty_on_hand ?? 0)), 0);
+      const expiredQty = batches.reduce((sum: number, batch: any) => sum + (batch.expired ? Number(batch.qty_on_hand ?? 0) : 0), 0);
+      products.set(String(row.id), {
+        ...(previous ?? {
+          id: String(row.id), sku: String(row.sku ?? ""), barcode: row.barcode ?? null,
+          name_ar: String(row.name_ar ?? ""), name_en: String(row.name_en ?? ""),
+          form: null, unit: null, min_stock: 0, category: null, favourite: false,
+          price: 0, stock: 0, expired_qty: 0, batches: [],
+        }),
+        sku: String(row.sku ?? previous?.sku ?? ""),
+        barcode: row.barcode ?? previous?.barcode ?? null,
+        name_ar: String(row.name_ar ?? previous?.name_ar ?? ""),
+        name_en: String(row.name_en ?? previous?.name_en ?? ""),
+        tax_rate: Number(row.tax_rate ?? previous?.tax_rate ?? 0),
+        price: Number(row.price ?? previous?.price ?? 0),
+        batches,
+        stock,
+        expired_qty: expiredQty,
+      });
+    }
+
+    const updated: Catalog = {
+      ...cached,
+      products: [...products.values()],
+      customers: Array.isArray(data.customers) ? data.customers : cached.customers,
+      fetched_at: data.cursor ?? cached.fetched_at,
+    };
+    await saveCatalog(branchId, updated);
+    if (data.cursor) await setMeta(cursorKey, data.cursor);
+    return updated;
   } catch {
     return null;
   }
@@ -102,9 +140,26 @@ export async function refreshCatalog(branchId: string): Promise<Catalog | null> 
     if (!res.ok) return null;
     const data = (await res.json()) as Catalog;
     if (!Array.isArray(data.products)) return null;
+
+    // Device codes are provisioned once online and cached with the branch catalogue for offline use.
+    const installationId = await getInstallationId();
+    data.installation_id = installationId;
+    const registration = await fetch("/api/devices/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ branch_id: branchId, device_id: deviceId(), installation_id: installationId }),
+      cache: "no-store",
+    });
+    if (registration.ok) {
+      const registered = await registration.json();
+      data.device_code = String(registered.device_code ?? "");
+    } else {
+      const cached = await loadCatalog(branchId);
+      if (cached?.installation_id === installationId && cached.device_code) data.device_code = cached.device_code;
+    }
+
     await saveCatalog(branchId, data);
-    await pullChanges(branchId);
-    return data;
+    return (await pullChanges(branchId)) ?? data;
   } catch {
     return null;
   }

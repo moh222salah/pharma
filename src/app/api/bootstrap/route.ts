@@ -66,6 +66,7 @@ export async function GET(req: Request) {
 
     return ok({
       branch_id: branchId,
+      branch_code: String((branch as any)?.code ?? "").toUpperCase(),
       branch_name_ar: (branch as any)?.name_ar ?? "",
       branch_name_en: (branch as any)?.name_en ?? "",
       currency: "EGP",

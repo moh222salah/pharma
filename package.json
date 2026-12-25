@@ -12,7 +12,11 @@
     "test:e2e": "playwright test",
     "test:i18n": "node scripts/qa/i18n-scan.mjs",
     "test:loyalty": "node scripts/qa/loyalty-test2.mjs",
-    "test:fefo": "node scripts/qa/fefo-test.mjs"
+    "test:fefo": "node scripts/qa/fefo-test.mjs",
+    "catalog:winter:export": "node scripts/export-winter-catalogue.mjs",
+    "test:catalog:winter": "node scripts/qa/winter-catalogue-test.mjs",
+    "catalog:master:export": "node scripts/export-master-catalogue.mjs",
+    "test:catalog:master": "node scripts/qa/master-catalogue-test.mjs"
   },
   "dependencies": {
     "@zxing/library": "^0.21.3",

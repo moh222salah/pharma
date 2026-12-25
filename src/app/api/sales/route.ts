@@ -62,6 +62,25 @@ export async function POST(req: Request) {
     if (!branchId) return fail(400, "missing_branch");
     assertBranch(user, branchId);
 
+    // A till-generated receipt reference must belong to this exact branch installation.
+    const askedReceiptNo = str(body.receipt_no, 40);
+    if (askedReceiptNo) {
+      const match = askedReceiptNo.match(/^([A-Z0-9]{2,8})-(\d{2,4})-A-(\d{8})-(\d{4,6})$/);
+      const installationId = str(body.device_installation_id, 36);
+      if (!match || !installationId || !/^[0-9a-f-]{36}$/i.test(installationId)) {
+        return fail(400, "invalid_receipt_reference");
+      }
+      const branch = await one<{ code: string }>(`select code from branches where id = $1 and active and not is_test`, [branchId]);
+      if (!branch || String(branch.code).toUpperCase() !== match[1]) return fail(409, "receipt_branch_mismatch");
+      const registered = await one<{ device_code: string }>(
+        `select device_code from branch_devices where branch_id = $1 and installation_id = $2`,
+        [branchId, installationId],
+      );
+      if (!registered || registered.device_code !== match[2]) {
+        return fail(409, "receipt_device_not_registered");
+      }
+    }
+
     const existing = await one<{ id: string }>(`select id from sales where client_id = $1`, [clientId]);
     if (existing) return ok({ ok: true, duplicate: true, sale_id: existing.id });
 
@@ -122,20 +141,22 @@ export async function POST(req: Request) {
         );
       }
       const id = randomUUID();
-      // The receipt number is taken inside this transaction from the branch's own counter, so it is
-      // sequential and gapless per branch even when two tills commit at the same moment.
-      await c.query(`insert into branch_counters (branch_id) values ($1) on conflict (branch_id) do nothing`, [branchId]);
-      const seqRow = (await c.query(
-        `update branch_counters set receipt_seq = receipt_seq + 1 where branch_id = $1 returning receipt_seq`,
-        [branchId],
-      )).rows[0];
-      // The till made the number before the money was taken, so the paper, the preview and the
-      // barcode already carry it; the server keeps it. Only a caller that sends nothing (an older
-      // client, an import) falls back to the branch counter.
-      const asked = str(body.receipt_no, 40);
-      const receiptNo = asked && /^[A-Z0-9]{2,8}-\d{2}-[A-Z]-\d{8}-\d{4,6}$/.test(asked)
-        ? asked
-        : `MOH-${String(seqRow.receipt_seq).padStart(6, "0")}`;
+      // New tills bring the number they reserved before payment. Legacy clients only use
+      // the server counter as a compatibility fallback; it never renumbers a supplied reference.
+      let receiptNo = askedReceiptNo;
+      if (!receiptNo) {
+        await c.query(`insert into branch_counters (branch_id) values ($1) on conflict (branch_id) do nothing`, [branchId]);
+        const seqRow = (await c.query(
+          `update branch_counters set receipt_seq = receipt_seq + 1 where branch_id = $1 returning receipt_seq`,
+          [branchId],
+        )).rows[0];
+        receiptNo = `MOH-${String(seqRow.receipt_seq).padStart(6, "0")}`;
+      }
+      const refTaken = await c.query(
+        `select id from sales where branch_id = $1 and receipt_no = $2 limit 1`,
+        [branchId, receiptNo],
+      );
+      if (refTaken.rows[0]) throw new HttpError(409, "receipt_no_taken");
       await c.query(
         `insert into sales (id, client_id, branch_id, cashier_id, shift_id, subtotal, discount,
                             tax_total, total, paid_total, change_due, currency, created_offline,
@@ -314,7 +335,10 @@ export async function POST(req: Request) {
       ip: clientIp(req),
     });
     return ok({ ok: true, sale_id: saleId });
-  } catch (err) {
+  } catch (err: any) {
+    if (err?.code === "23505" && err?.constraint === "sales_receipt_no_branch_idx") {
+      return fail(409, "receipt_no_taken");
+    }
     return handleError(err);
   }
 }

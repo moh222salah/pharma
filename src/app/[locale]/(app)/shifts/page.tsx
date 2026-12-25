@@ -21,7 +21,9 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
   );
   const history = await q<any>(
     `select s.id, s.opening_cash::text, s.counted_cash::text, s.expected_cash::text, s.variance::text,
-            s.opened_at, s.closed_at, s.status, u.name as user_name, b.name_ar as branch_ar
+            s.opened_at, s.closed_at, s.status, u.name as user_name, b.name_ar as branch_ar,
+            (select array_agg(sa.receipt_no order by sa.created_at, sa.id) from sales sa where sa.shift_id = s.id and sa.status <> 'void' and sa.receipt_no is not null) as receipt_numbers,
+            (select count(*)::int from sales sa where sa.shift_id = s.id and sa.status <> 'void') as sales_count
        from shifts s join users u on u.id = s.user_id join branches b on b.id = s.branch_id and not b.is_test
       where ($1::uuid is null or s.branch_id = $1::uuid) and s.voided_at is null
       order by s.opened_at desc limit 30`,
@@ -71,7 +73,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
           <table data-table="shifts" className="table min-w-[720px]">
             <thead>
               <tr>
-                <th>{t(safe, "when")}</th><th>{t(safe, "actor")}</th><th>{t(safe, "branch")}</th>
+                <th>{t(safe, "when")}</th><th>{t(safe, "actor")}</th><th>{t(safe, "branch")}</th><th>{t(safe, "receipt_numbers")}</th>
                 <th className="text-end">{t(safe, "opening_cash")}</th><th className="text-end">{t(safe, "expected_cash")}</th>
                 <th className="text-end">{t(safe, "counted_cash")}</th><th className="text-end">{t(safe, "variance")}</th>
                 <th>{t(safe, "status")}</th>
@@ -83,6 +85,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
                   <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(s.opened_at)}</td>
                   <td>{s.user_name}</td>
                   <td className="text-muted">{s.branch_ar}</td>
+                  <td>{s.receipt_numbers?.length ? <details><summary className="cursor-pointer text-xs">{num(s.sales_count ?? s.receipt_numbers.length, safe)}</summary><div dir="ltr" className="mt-1 max-w-[280px] break-words font-mono text-[10px] text-muted">{s.receipt_numbers.join(" · ")}</div></details> : "—"}</td>
                   <td className="text-end tabular-nums">{egp(s.opening_cash, safe)}</td>
                   <td className="text-end tabular-nums">{s.expected_cash ? egp(s.expected_cash, safe) : "—"}</td>
                   <td className="text-end tabular-nums">{s.counted_cash ? egp(s.counted_cash, safe) : "—"}</td>
@@ -120,6 +123,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
                 </div>
               </div>
             </div>
+            {s.receipt_numbers?.length ? <details className="mt-2 text-xs"><summary className="cursor-pointer text-muted">{t(safe, "receipt_numbers")} · {num(s.sales_count ?? s.receipt_numbers.length, safe)}</summary><div dir="ltr" className="mt-1 break-words font-mono text-[10px]">{s.receipt_numbers.join(" · ")}</div></details> : null}
           </div>
         ))}
       </div>

@@ -39,6 +39,9 @@ export type Customer = { id: string; name: string; phone: string | null; balance
 
 export type Catalog = {
   branch_id: string;
+  branch_code?: string;
+  device_code?: string;
+  installation_id?: string;
   branch_name_ar: string;
   branch_name_en: string;
   currency: string;
@@ -68,6 +71,7 @@ export type PendingSale = {
   branch_id: string;
   shift_id: string;
   device_id?: string;
+  device_installation_id?: string;
   catalog_fetched_at?: string;
   shift_opening_cash?: number;
   shift_opened_at?: string;

@@ -10,7 +10,7 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await getSessionUser();
-  if (user) redirect(`/${safe}/today`);
+  if (user) redirect(`/${safe}/pos`);
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
