@@ -7,7 +7,7 @@
 - 111 winter-season rows from EDA and public Egyptian pharmacy listings dated 2026-12-25.
 - 731 records after exact normalized Arabic/English product-name de-duplication across the three source sets.
 
-- ${eda} winter medicine rows carry an explicit `source_type=eda_otc` tag and link to the EDA June 2026 non-prescription list; all other medicine rows remain unclassified until verified.
+- 13 winter medicine rows carry an explicit `source_type=eda_otc` tag and link to the EDA June 2026 non-prescription list; all other medicine rows remain unclassified until verified.
 
 ## Use and safety
 
