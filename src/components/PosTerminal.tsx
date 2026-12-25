@@ -636,7 +636,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
       <div className="grid gap-4 pb-24 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px]">
         <section className="min-w-0">
-          <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
+          <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]">
             {shelf.slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
@@ -658,53 +658,36 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 <button
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
-                  className={`press group relative flex h-full w-full min-h-[210px] flex-col overflow-hidden rounded-2xl border p-2.5 text-start transition-[border-color,box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card active:translate-y-0 active:scale-[.98] ${
-                    left <= 0 ? "border-line bg-surface opacity-55" : inCart > 0 ? "border-accent bg-accent-soft" : "border-line bg-surface"
-                  }`}
+                  style={{ "--h": formHue(p.name_ar, p.name_en, p.form, p.category) } as CSSProperties}
+                  className={`pos-card press group ${inCart > 0 ? "pos-card-in" : ""}`}
                 >
-                  {/* Six cards in a row must read as one shelf, so the card carries no category
-                      colour: the line across the top stops only when the shelf is empty, and a
-                      batch that is running out is a dot on the count, not a painted card. */}
-                  <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]"
-                        style={{ background: left <= 0 ? "rgb(var(--danger) / .6)" : "transparent" }} />
-                  {inCart > 0 ? (
-                    <span className="animate-pop-in absolute end-1.5 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10.5px] font-semibold tabular-nums text-accent-ink"
-                          aria-label={`${inCart}`}>{inCart}</span>
-                  ) : null}
-                  {/* Every card carries the same four slots in the same order — icon, title,
-                      count, price — so each one lands on the same baseline across the row, at
-                      two across or six. The icon sits above the title because a six-up card is
-                      ~110px wide and a title beside an icon would be cut to four letters. */}
-                  <span className="pos-art" data-form-cover><FormArt names={[p.name_ar, p.name_en, p.form, p.category]} /></span>
-                  {/* One name, not two: a second line in the other language was cut to «Amoxicillin
-                      500m...» on every six-up card, and a clipped name is the thing he rejected. */}
-                  <span className="mt-2 block min-h-[52px] w-full min-w-0 md:min-h-[68px]">
-                  <span className="line-clamp-2 min-w-0 text-[12.5px] font-semibold leading-[1.3]">{clampWords(locale === "ar" ? splitName(p.name_ar).primary : splitName(p.name_en).primary, 46)}</span>
+                  <span className="pos-art" data-form-cover>
+                    <FormArt names={[p.name_ar, p.name_en, p.form, p.category]} />
+                    {p.category ? <span className="pos-art-tag">{p.category}</span> : null}
                   </span>
-                  <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-1.5 pt-2">
-                    <span className="flex w-full min-w-0 items-center justify-between gap-1">
-                      <span data-testid={`pos-stock-${p.sku}`} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-medium tabular-nums ${
-                        left <= 0 ? "bg-danger/10 text-danger" : near ? "bg-warn/10 text-warn" : "bg-success/10 text-success"
-                      }`}>
-                        {near && left > 0 ? (
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-warn/15 px-1.5 py-0.5 text-[10px] font-semibold text-warn"
-                                data-testid={`pos-near-expiry-${p.sku}`} title={key("near_expiry")}>
-                            {nearestDays !== null && nearestDays <= 0 ? key("expires_today") : `${nearestDays} ${key("day_unit")}`}
-                          </span>
-                        ) : null}
+                  {inCart > 0 ? <span className="pos-count animate-pop-in" aria-label={`${inCart}`}>{inCart}</span> : null}
+                  <span className="mt-2.5 block min-h-[38px] w-full min-w-0 px-1">
+                    <span className="line-clamp-2 min-w-0 text-[13.5px] font-bold leading-[1.35] text-ink">{clampWords(locale === "ar" ? splitName(p.name_ar).primary : splitName(p.name_en).primary, 46)}</span>
+                  </span>
+                  <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-2 px-1 pt-2">
+                    <span className="flex flex-wrap items-center gap-1">
+                      <span data-testid={`pos-stock-${p.sku}`} className={`pos-chip-stock ${left <= 0 ? "is-out" : "is-ok"}`}>
                         {left <= 0
                           ? (p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock"))
                           : `${left} ${key("stock_left")}`}
                       </span>
-                      {left > 0 ? (
-                        <span className="pos-add" aria-hidden>
-                          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                      {near && left > 0 ? (
+                        <span className="pos-chip-stock is-near" data-testid={`pos-near-expiry-${p.sku}`} title={key("near_expiry")}>
+                          {nearestDays !== null && nearestDays <= 0 ? key("expires_today") : `${nearestDays} ${key("day_unit")}`}
                         </span>
                       ) : null}
                     </span>
-                    {/* The price owns its line. Beside the add button at six-up it was cut to
-                        «…68.00 ج.م.», and a money figure that is partly missing is worse than none. */}
-                    <span className="w-full whitespace-nowrap border-t border-line pt-1.5 text-[13px] font-bold tabular-nums leading-tight tracking-tight text-accent">{egp(p.price, locale)}</span>
+                    <span className="flex w-full flex-wrap items-center justify-between gap-1">
+                      <span className="pos-price">{egp(p.price, locale)}</span>
+                      <span className={`pos-add ms-auto ${left <= 0 ? "pos-add-off" : ""}`} aria-hidden>
+                        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                      </span>
+                    </span>
                   </span>
                 </button>
                 </div>
