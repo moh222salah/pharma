@@ -1045,3 +1045,16 @@
 /* Collapsed, the rail is icons: the wordmark steps aside and the toggle takes the head alone. */
 .side-rail .side-head > :first-child { display: none; }
 .side-rail .side-head { justify-content: center; }
+
+/* The laptop's cart: a control in the screen's own corner, at the end of the reading direction,
+   so it is bottom-left in Arabic and bottom-right in English. The shelf reserves its band. */
+.pos-cart-corner { position: fixed; inset-block-end: 1.25rem; inset-inline-end: 1.25rem; z-index: 45;
+  align-items: center; gap: .5rem; height: 3rem; padding-inline: .9rem; border-radius: 999px;
+  background: rgb(var(--accent)); color: rgb(var(--accent-ink)); font-weight: 800;
+  box-shadow: 0 18px 30px -18px rgb(var(--accent) / .9), inset 0 0 0 1px rgb(255 255 255 / .14);
+  transition: transform .18s ease, box-shadow .18s ease; }
+.pos-cart-corner:active { transform: scale(.97); }
+.pos-cart-corner-count { display: grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding-inline: .3rem;
+  border-radius: 999px; background: #fff; color: rgb(var(--accent)); font-size: 11.5px; font-weight: 800; }
+.pos-cart-corner-total { font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (min-width: 768px) { .pos-cart-corner { display: inline-flex; } }

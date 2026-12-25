@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { t, type Dict } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
-type Branch = { id: string; code: string; name_ar: string; name_en: string; address: string | null; phone: string | null; active: boolean };
+type Branch = { id: string; code: string; short_code?: string | null; name_ar: string; name_en: string; address: string | null; phone: string | null; active: boolean };
 type Data = { branches: Branch[]; main_id: string | null; active_id: string | null; can_manage: boolean };
 
 /** Branches in a window over the screen: pick the one to operate, name the main one, add another. */
@@ -85,14 +85,17 @@ export function BranchSwitcher({ locale, onClose }: { locale: Locale; onClose: (
               {data?.active_id ? null : <span className="text-xs text-accent">{tr("branches_current")}</span>}
             </button>
           ) : null}
-          {data?.branches.filter((b) => b.active).map((b) => {
+          {data?.branches.filter((b) => b.active)
+            .slice()
+            .sort((a, b) => (a.id === data.main_id ? -1 : b.id === data.main_id ? 1 : 0))
+            .map((b) => {
             const current = data.active_id === b.id;
             return (
               <div key={b.id} className={`stagger-in rounded-2xl border p-3 ${current ? "border-accent bg-accent-soft" : "border-line"}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold">{locale === "ar" ? b.name_ar : b.name_en}</div>
-                    <div className="truncate text-xs text-muted">{[b.code, b.address, b.phone].filter(Boolean).join(" · ")}</div>
+                    <div className="truncate text-xs text-muted">{[b.short_code ?? b.code, b.address, b.phone].filter(Boolean).join(" · ")}</div>
                   </div>
                   {data.main_id === b.id ? <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">★ {tr("branches_main")}</span> : null}
                 </div>

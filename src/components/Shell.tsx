@@ -55,11 +55,13 @@ export function Shell({
   locale,
   user,
   branchLabel,
+  branchCode,
   children,
 }: {
   locale: Locale;
   user: { name: string; role: string; email: string };
   branchLabel: string;
+  branchCode?: string | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -196,7 +198,13 @@ export function Shell({
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
                 <Icon name="stock" className="h-4 w-4" />
               </span>
-              <span className="max-w-[16ch] truncate text-sm font-medium">{branchLabel}</span>
+              <button type="button" onClick={() => setBranches(true)} data-testid="header-brand-desktop" dir="ltr"
+                      className="flex items-center gap-1.5 rounded-lg px-1 py-1 hover:bg-surface-2">
+                <span className="text-[13px] font-extrabold tracking-tight text-ink">Pharma</span>
+                {branchCode ? (
+                  <span dir="ltr" className="rounded-md bg-accent/10 px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-accent ring-1 ring-accent/20">{branchCode}</span>
+                ) : null}
+              </button>
             </button>
           </div>
           <div className="w-full"><GlobalSearch locale={locale} /></div>
@@ -222,10 +230,15 @@ export function Shell({
           <button className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
-          <span className="shrink-0 whitespace-nowrap text-[11.5px] font-extrabold leading-none text-ink" data-testid="header-brand">
-            <span className="min-[390px]:hidden">{shortLabel(branchLabel)}</span>
-            <span className="hidden min-[390px]:inline">{branchLabel}</span>
-          </span>
+          {/* The product mark, not a sentence: the Latin brand with the branch's stored code after
+              it. Tapping the group opens the branch picker, the same window the old name opened. */}
+          <button type="button" onClick={() => setBranches(true)} data-testid="header-brand" dir="ltr"
+                  className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-0.5 py-1 active:scale-95">
+            <span className="text-[12px] font-extrabold leading-none tracking-tight text-ink">Pharma</span>
+            {branchCode ? (
+              <span dir="ltr" className="rounded-md bg-accent/10 px-1 py-0.5 text-[10.5px] font-extrabold leading-none tabular-nums text-accent ring-1 ring-accent/20">{branchCode}</span>
+            ) : null}
+          </button>
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
           <NotificationBell locale={locale} compact />

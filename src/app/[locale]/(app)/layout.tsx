@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { Shell } from "@/components/Shell";
+import { q } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +24,16 @@ export default async function AppLayout({
     ? (safe === "ar" ? user.active_branch_ar : user.active_branch_en) || (safe === "ar" ? "كل الفروع" : "All branches")
     : (safe === "ar" ? user.branch_name_ar : user.branch_name_en) || user.branch_name_ar || user.branch_name_en || "—";
 
+  // The header names the till by the branch's own stored code, so it reads «Pharma B1» rather than
+  // a sentence, and it follows the branch the moment it changes.
+  const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id ?? null;
+  const codeRow = branchId
+    ? (await q<{ c: string | null }>(`select coalesce(short_code, code) as c from branches where id = $1`, [branchId]))[0]
+    : undefined;
+  const branchCode = codeRow?.c ?? null;
+
   return (
-    <Shell locale={safe} user={{ name: user.name, role: user.role, email: user.email }} branchLabel={branchLabel}>
+    <Shell locale={safe} user={{ name: user.name, role: user.role, email: user.email }} branchLabel={branchLabel} branchCode={branchCode}>
       {children}
     </Shell>
   );

@@ -639,16 +639,6 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               <span aria-hidden> · </span>
               {shift ? `${key("shift_open")} ${shift.opened_at ? fmtTime(shift.opened_at) : ""}` : key("no_shift")}
             </span>
-            <button type="button" onClick={() => setCartOpen(true)} data-testid="pos-cart-toggle"
-                    className="press-soft ms-auto hidden items-center gap-2 rounded-xl border border-line bg-surface px-2.5 py-1.5 text-[12px] font-semibold text-ink lg:inline-flex">
-              <svg viewBox="0 0 24 24" className="h-4 w-4 text-accent" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
-                <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
-              </svg>
-              <span className="tabular-nums">{cart.reduce((n, l) => n + l.qty, 0)}</span>
-              <span className="text-muted">·</span>
-              <span className="tabular-nums">{egp(totals.total, locale)}</span>
-            </button>
           </div>
 
           <div className="pos-rail">
@@ -710,7 +700,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           </div>
         </div>
 
-      <div className="grid gap-4 pb-40 lg:items-start lg:pb-0">
+      <div className="grid gap-4 pb-40 lg:items-start lg:pb-24">
         <section className="min-w-0">
           <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {shelf.slice(0, shown).map((p) => {
@@ -1223,6 +1213,24 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         ) : null}
 
       </aside>
+
+      {/* On a laptop the cart leaves the shelf and lives in the screen's own corner: bottom-left
+          in Arabic, bottom-right in English, because the page's direction decides which edge is
+          the end. The shelf reserves the band it sits in, so no card is ever under it. */}
+      <button
+        type="button"
+        onClick={() => setCartOpen(true)}
+        aria-label={key("cart")}
+        data-testid="pos-cart-toggle"
+        className={`pos-cart-corner hidden md:inline-flex ${payOpen ? "hidden" : ""}`}
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
+          <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
+        </svg>
+        <span className="pos-cart-corner-count">{cart.reduce((n, l) => n + l.qty, 0)}</span>
+        <span className="pos-cart-corner-total" dir="ltr">{egp(totals.total, locale)}</span>
+      </button>
 
       {/* The cart is the dock's own slot on a phone: it is where the thumb already is, and a
           raised tile inside the dock can never cover a product card. It carries the count and

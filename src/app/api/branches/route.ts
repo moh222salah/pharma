@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const user = await requireUser();
-    const rows = await q(`select id, code, name_ar, name_en, address, phone, active from branches where not is_test order by code`);
+    const rows = await q(`select id, code, short_code, name_ar, name_en, address, phone, active from branches where not is_test order by code`);
     const main = await q<{ id: string }>(`select value #>> '{}' as id from settings where key = 'main_branch'`);
     return ok({
       branches: rows,
