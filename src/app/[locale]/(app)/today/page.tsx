@@ -68,7 +68,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const other = Math.max(0, Number(totals?.total ?? 0) - Number(totals?.cash ?? 0) - Number(totals?.card ?? 0));
 
   const recent = await q(
-    `select s.id, s.serial_no, s.total::text, s.created_at, s.created_offline, b.name_${safe} as branch_ar,
+    `select s.id, s.receipt_no, s.serial_no, s.total::text, s.created_at, s.created_offline, b.name_${safe} as branch_ar,
             (select string_agg(distinct sp.method, '+') from sale_payments sp where sp.sale_id = s.id) as methods
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
@@ -80,7 +80,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   // A sale split across methods is not one of the two clean cases: it is named "other".
   const recentRows: SaleRow[] = recent.map((s: any) => ({
     id: s.id,
-    serial: s.serial_no ?? "—",
+    serial: s.receipt_no ?? s.serial_no ?? "—",
     time: fmtTime(s.created_at),
     branch: s.branch_ar,
     totalText: egp(s.total, safe),

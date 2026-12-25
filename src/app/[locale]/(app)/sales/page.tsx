@@ -23,7 +23,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
   const user = await requirePage(safe, "pos.sell");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
   const sales = await q(
-    `select s.id, s.serial_no, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar,
+    `select s.id, s.receipt_no, s.serial_no, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar,
             (select count(*)::int from sale_lines sl where sl.sale_id = s.id) as lines
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
@@ -103,7 +103,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
             <tbody>
               {sales.map((s: any) => (
                 <tr key={s.id} data-row>
-                  <td><Link className="font-mono text-xs text-accent" href={`/${safe}/receipt/${s.id}`} dir="ltr">#{s.serial_no ?? "—"}</Link></td>
+                  <td><Link className="font-mono text-xs text-accent" href={`/${safe}/receipt/${s.id}`} dir="ltr">{s.receipt_no ?? `#${s.serial_no ?? "—"}`}</Link></td>
                   <td className="hidden whitespace-nowrap text-xs text-muted sm:table-cell">{fmtDateTime(s.created_at)}</td>
                   <td className="whitespace-nowrap">{s.branch_ar}</td>
                   <td className="hidden text-muted sm:table-cell">{s.cashier}</td>

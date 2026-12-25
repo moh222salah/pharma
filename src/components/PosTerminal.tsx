@@ -2,6 +2,7 @@
 
 import { createPortal } from "react-dom";
 import { FormArt, formHue } from "./FormArt";
+import { nextReceiptNo } from "@/lib/receipt-no";
 import { TOP_CATEGORIES, topCategory } from "@/lib/categories";
 import { splitName } from "@/lib/names";
 
@@ -90,6 +91,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [discount, setDiscount] = useState("");
   const [payOpen, setPayOpen] = useState(false);
   const [ref, setRef] = useState("");
+  // The sale's one number: made when the payment step opens, held until the sale is done.
+  const [refNo, setRefNo] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
   // Sales the server refused. They are money on the counter: they stay on the screen until the
@@ -438,12 +441,19 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     } finally { setBusy(false); }
   }
 
-  /** Collection is only valid when the money is accounted for: cash covers the total, a card or
-      wallet carries its approval reference, and a credit sale names the customer. */
+  /** Collection is only valid when the money is accounted for: cash covers the total and a credit
+      sale names the customer. A card or wallet approval number is the terminal's, it is optional,
+      and it never holds a sale up. */
   const payValid =
     method === "cash" ? (paid.trim() === "" || Number(paid) >= totals.total)
     : method === "credit" ? Boolean(customerId || newCustomer.name.trim())
-    : ref.trim().length >= 3;
+    : true;
+
+  // One number per sale, made here the moment the payment step opens.
+  useEffect(() => {
+    if (payOpen && !refNo) setRefNo(nextReceiptNo("MOH"));
+    if (!payOpen && refNo) setRefNo(null);
+  }, [payOpen, refNo]);
 
   useEffect(() => {
     let alive = true;
@@ -494,7 +504,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       payments: method === "credit"
         ? [{ method: "credit" as const, amount: totals.total }]
         : [{ method: method as "cash" | "card" | "wallet" | "instapay", amount: totals.paidNum }],
-      payment_ref: ref.trim() || undefined,
+      receipt_no: refNo ?? undefined,
+      payment_ref: method === "card" ? ref.trim() || undefined : undefined,
       customer_id: customerId || null,
       redeem_points: redeemQuote.points,
       customer_name: !customerId ? (method === "credit" ? newCustomer.name : null) : cust?.name ?? null,
@@ -1060,6 +1071,12 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                           className="grid h-9 w-9 place-items-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white">✕</button>
                 </div>
                 <div className="mt-1 text-3xl font-bold tracking-tight tabular-nums" dir="ltr">{egp(totals.total, locale)}</div>
+                {/* The sale's own number, read-only: the same one the receipt prints and the
+                    barcode carries, whichever way the money arrives. */}
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-white/10 px-2.5 py-1.5">
+                  <span className="text-[11px] text-white/70">{key("sale_ref")}</span>
+                  <span data-testid="pos-sale-ref" dir="ltr" className="text-[12.5px] font-bold tabular-nums tracking-wide text-white">{refNo ?? "…"}</span>
+                </div>
               </div>
               {!shift ? (
                 /* Collection is where the shift matters, so this is where it is opened: the float
@@ -1186,9 +1203,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   </div>
                 ) : (
                   <div className="mt-3">
-                    <label className="mb-1 block text-[11px] font-medium text-muted" htmlFor="pos-ref">{key("approval_ref")}</label>
+                    <label className="mb-1 block text-[11px] font-medium text-muted" htmlFor="pos-ref">{key("approval_ref_optional")}</label>
                     <input id="pos-ref" className="input h-12 tabular-nums" value={ref} onChange={(e) => setRef(e.target.value)}
-                           placeholder={key("approval_ref_hint")} aria-label={key("approval_ref")} data-testid="pos-ref" dir="ltr" />
+                           placeholder={key("approval_ref_hint")} aria-label={key("approval_ref_optional")} data-testid="pos-ref" dir="ltr" />
                     <p className="mt-1 text-[11px] text-muted">{key("approval_ref_note")}</p>
                   </div>
                 )}

@@ -129,7 +129,13 @@ export async function POST(req: Request) {
         `update branch_counters set receipt_seq = receipt_seq + 1 where branch_id = $1 returning receipt_seq`,
         [branchId],
       )).rows[0];
-      const receiptNo = `MOH-${String(seqRow.receipt_seq).padStart(6, "0")}`;
+      // The till made the number before the money was taken, so the paper, the preview and the
+      // barcode already carry it; the server keeps it. Only a caller that sends nothing (an older
+      // client, an import) falls back to the branch counter.
+      const asked = str(body.receipt_no, 40);
+      const receiptNo = asked && /^[A-Z0-9]{2,8}-\d{2}-[A-Z]-\d{8}-\d{4,6}$/.test(asked)
+        ? asked
+        : `MOH-${String(seqRow.receipt_seq).padStart(6, "0")}`;
       await c.query(
         `insert into sales (id, client_id, branch_id, cashier_id, shift_id, subtotal, discount,
                             tax_total, total, paid_total, change_due, currency, created_offline,
