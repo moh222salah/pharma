@@ -79,3 +79,10 @@ The spec logs in, opens the till, disables the network, reloads the page (it sti
 ## Docs
 
 `ARCHITECTURE.md`, `SECURITY.md`, `DECISIONS.md`, `CONTENT_NEEDS.md`, `CHANGELOG.md`.
+
+
+## Egyptian medicines catalogue import
+
+Run `npm run db:import-catalog` with `DATABASE_URL` to add a starter catalogue of up to 1,000 Egyptian medicine records to every active branch. The importer preserves existing product records and branch prices, inserts source prices only where a branch price is missing, and is safe to rerun. It does **not** create stock batches or stock movements: physical opening quantities must come from a counted inventory file.
+
+Source: [Egyptian Drug Database (eg_drugs)](https://github.com/mahmoudfalous/eg-drugs), licensed under CC BY 4.0. Names, barcodes and retail prices are reference data; verify current prices and barcodes against supplier invoices / EDA before live selling.

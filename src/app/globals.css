@@ -133,13 +133,13 @@ html.dark .badge-muted { color: var(--muted); background: var(--surface-soft); }
 /* Point-of-sale workstation */
 .pos-layout { align-items: start; }
 .pos-checkout { min-width: 0; }
-.pos-product-card { min-height: 112px; background: linear-gradient(155deg,var(--surface-solid),var(--surface-soft)); border-color: var(--line); box-shadow: 0 1px 3px rgba(16,42,53,.035); }
+.pos-product-card { min-height: 112px; background: transparent; border-color: var(--line); box-shadow: 0 1px 3px rgba(16,42,53,.035); }
 .pos-product-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card); border-color: color-mix(in srgb,var(--brand) 45%,var(--line)); }
 .pos-cart-card { border-color: color-mix(in srgb,var(--brand) 20%,var(--line)); box-shadow: 0 12px 32px -24px rgba(8,127,140,.45),var(--shadow-card); }
 .pos-checkout .card { border-radius: 1.25rem; }
 .pos-checkout [data-testid="pos-total"] { color: var(--brand-strong); font-size: 1.35rem; }
 .pos-checkout .btn-primary[data-testid="pos-complete"] { min-height: 52px; font-size: .95rem; box-shadow: 0 12px 22px -14px var(--brand); }
-html.dark .pos-product-card { background: linear-gradient(155deg,#172d39,#13232e); }
+html.dark .pos-product-card { background: transparent; }
 html.dark .pos-checkout .bg-amber-50\/60 { background: rgba(194,138,40,.12); }
 @media (max-width: 1279px) { .pos-checkout { order: -1; } }
 @media (max-width: 639px) {
@@ -409,7 +409,7 @@ html.dark .stat-card { background: radial-gradient(circle at 100% 0%,rgba(75,194
 .pos-search-clear { font-size:1.25rem; }
 .pos-search-hint { font-size:.75rem; border:1px solid var(--line); }
 .pos-product-grid { gap:.7rem; }
-.pos-product-card { position:relative; min-height:126px; padding:1rem; border-radius:1.05rem; text-align:start; background:linear-gradient(150deg,var(--surface-solid),var(--surface-soft)); box-shadow:0 2px 8px rgba(12,42,60,.035); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease; }
+.pos-product-card { position:relative; min-height:126px; padding:1rem; border-radius:1.05rem; text-align:start; background:transparent; box-shadow:0 2px 8px rgba(12,42,60,.035); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease; }
 .pos-product-card::after { content:"+"; position:absolute; inset-inline-end:.7rem; top:.65rem; display:grid; place-items:center; width:1.45rem; height:1.45rem; border-radius:.5rem; color:var(--brand-strong); background:var(--brand-soft); opacity:0; transform:scale(.8); transition:all .2s ease; }
 .pos-product-card:hover::after,.pos-product-card:focus-visible::after { opacity:1; transform:scale(1); }
 .pos-product-name { padding-inline-end:1.1rem; color:var(--ink); }
@@ -468,3 +468,9 @@ html.dark .pos-intelligence { background:linear-gradient(110deg,color-mix(in srg
   .pos-intelligence,.pos-intelligence-pulse { animation:none; }
   .pos-mode-toggle { transition:none; }
 }
+
+/* Product tiles stay visually neutral in both themes. */
+.pos-product-card,
+.pos-product-card:hover,
+html.dark .pos-product-card,
+html.dark .pos-product-card:hover { background: transparent; }

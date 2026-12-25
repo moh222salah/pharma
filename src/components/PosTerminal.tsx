@@ -31,6 +31,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [touchMode, setTouchMode] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(48);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const applyCatalog = useCallback((data: Catalog) => {
@@ -75,12 +76,15 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     if (toast) { const id = window.setTimeout(() => setToast(null), 2600); return () => window.clearTimeout(id); }
   }, [toast]);
 
-  const filtered = useMemo(() => {
+  useEffect(() => { setVisibleLimit(48); }, [query, branchId]);
+
+  const matchingProducts = useMemo(() => {
     const list = catalog?.products ?? [];
     const q = query.trim().toLowerCase();
-    if (!q) return list.slice(0, 24);
-    return list.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q))).slice(0, 30);
+    if (!q) return list;
+    return list.filter((p) => [p.name_ar, p.name_en, p.sku, p.barcode ?? ""].some((v) => v.toLowerCase().includes(q)));
   }, [catalog, query]);
+  const filtered = useMemo(() => matchingProducts.slice(0, visibleLimit), [matchingProducts, visibleLimit]);
 
   const intelligence = useMemo(() => {
     const today = new Date().toISOString().slice(0, 10);
@@ -366,7 +370,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         <div className="card card-pad">
           <div className="pos-catalog-heading">
             <div><div className="pos-section-kicker">{locale === "ar" ? "دليل المنتجات" : "PRODUCT DIRECTORY"}</div><h2 className="h2">{locale === "ar" ? "الأدوية والمنتجات" : "Medicines & products"}</h2><p className="form-hint">{locale === "ar" ? "امسح الباركود أو اكتب اسم الصنف أو كوده لإضافته فوراً." : "Scan a barcode or type a product name or SKU to add it instantly."}</p></div>
-            <span className="pos-result-count">{filtered.length} <span>/ {catalog.products.length}</span></span>
+            <span className="pos-result-count">{matchingProducts.length} <span>/ {catalog.products.length}</span></span>
           </div>
           <div className="pos-search-row">
             <div className="pos-search-box relative min-w-[240px] flex-1">
@@ -411,7 +415,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   key={p.id}
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
-                  className="pos-product-card group flex h-full flex-col justify-between rounded-xl border border-black/5 bg-white p-3.5 text-start transition hover:border-teal-300 hover:bg-teal-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2"
+                  className="pos-product-card group flex h-full flex-col justify-between rounded-xl border border-black/5 p-3.5 text-start transition hover:border-teal-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2"
                   style={{ minHeight: 92 }}
                 >
                   <span className="pos-product-name line-clamp-2 text-sm font-semibold leading-snug">{locale === "ar" ? p.name_ar : p.name_en}</span>
@@ -433,6 +437,14 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               );
             })}
             {!filtered.length ? <div className="col-span-full rounded-2xl border border-dashed border-black/10 px-4 py-10 text-center"><div className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-xl bg-black/[.04] text-lg">⌕</div><p className="muted">{key("no_data")}</p></div> : null}
+            {matchingProducts.length > filtered.length ? (
+              <div className="col-span-full flex justify-center pt-3">
+                <button type="button" className="btn-ghost btn-sm" onClick={() => setVisibleLimit((current) => Math.min(current + 48, matchingProducts.length))}>
+                  {locale === "ar" ? `عرض المزيد · ${Math.min(48, matchingProducts.length - filtered.length)} صنف` : `Load more · ${Math.min(48, matchingProducts.length - filtered.length)} items`}
+                </button>
+              </div>
+            ) : null}
+            
           </div>
         </div>
       </section>
