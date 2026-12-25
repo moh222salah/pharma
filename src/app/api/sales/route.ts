@@ -72,11 +72,11 @@ export async function POST(req: Request) {
       }
       const branch = await one<{ code: string }>(`select code from branches where id = $1 and active and not is_test`, [branchId]);
       if (!branch || String(branch.code).toUpperCase() !== match[1]) return fail(409, "receipt_branch_mismatch");
-      const registered = await one<{ device_code: string; device_id: string }>(
-        `select device_code, device_id from branch_devices where branch_id = $1 and installation_id = $2`,
+      const registered = await one<{ device_code: string }>(
+        `select device_code from branch_devices where branch_id = $1 and installation_id = $2`,
         [branchId, installationId],
       );
-      if (!registered || registered.device_code !== match[2] || registered.device_id !== str(body.device_id, 64)) {
+      if (!registered || registered.device_code !== match[2]) {
         return fail(409, "receipt_device_not_registered");
       }
     }
