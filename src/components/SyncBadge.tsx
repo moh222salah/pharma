@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { flushOutbox } from "@/lib/sync-client";
-import { pendingCount } from "@/lib/offline";
+import { failedOperationsCount, pendingCount } from "@/lib/offline";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
@@ -10,6 +10,7 @@ import { Icon } from "./Icon";
 export function SyncBadge({ locale }: { locale: Locale }) {
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
+  const [refused, setRefused] = useState(0);
   const [busy, setBusy] = useState(false);
 
   const tick = useCallback(async () => {
@@ -23,6 +24,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
       }
     }
     setPending(await pendingCount());
+    setRefused(await failedOperationsCount());
   }, []);
 
   useEffect(() => {
@@ -31,6 +33,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
       const detail = (e as CustomEvent<{ pending: number }>).detail;
       setOnline(navigator.onLine);
       if (typeof detail?.pending === "number") setPending(detail.pending);
+      void failedOperationsCount().then(setRefused);
     };
     window.addEventListener("pharma:sync", onSync);
     const id = window.setInterval(tick, 15000);
@@ -52,11 +55,21 @@ export function SyncBadge({ locale }: { locale: Locale }) {
         <Icon name="wifi_off" className="h-3.5 w-3.5" />
         {t(locale, "offline_badge")}
         {pending > 0 ? <span className="tabular-nums">· <span dir="ltr">{pending}</span></span> : null}
+        {refused > 0 ? <span className="tabular-nums">· {t(locale, "notif_refused")} <span dir="ltr">{refused}</span></span> : null}
       </span>
     );
   }
 
   if (busy && pending > 0) return <span className="badge-muted">{t(locale, "syncing")}</span>;
+
+  if (refused > 0) {
+    return (
+      <span className="badge-bad" data-testid="refused-badge" title={t(locale, "notif_refused")}>
+        <Icon name="returns" className="h-3.5 w-3.5" />
+        {t(locale, "notif_refused")} · <span dir="ltr">{refused}</span>
+      </span>
+    );
+  }
 
   if (pending > 0) {
     return (
