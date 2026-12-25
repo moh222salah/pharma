@@ -697,7 +697,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
       <div className="grid gap-4 pb-40 lg:items-start lg:pb-0">
         <section className="min-w-0">
-          <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {shelf.slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
@@ -719,7 +719,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     <FormArt names={[p.name_ar, p.name_en, p.form, p.category]} />
                   </span>
                   {inCart > 0 ? <span className="pos-count animate-pop-in" aria-label={`${inCart}`}>{inCart}</span> : null}
-                  <span className="mt-1 block min-h-[28px] w-full min-w-0 px-1">
+                  <span className="mt-1 block min-h-[35px] w-full min-w-0 px-1">
                     {(() => {
                       const nm = tileName(clampWords(locale === "ar" ? splitName(p.name_ar).primary : splitName(p.name_en).primary, 46));
                       return <span dir={isLatin(nm) ? "ltr" : undefined} className="line-clamp-2 min-w-0 text-[13.5px] font-bold leading-[1.28] text-ink">{nm}</span>;
@@ -729,7 +729,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     <span className="pos-type" title={p.category ?? ""}>{p.form || p.category || ""}</span>
                     <span className="pos-code-inline">{p.sku}</span>
                   </span>
-                  <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-1.5 px-1 pt-1.5">
+                  <span className="flex w-full min-w-0 flex-col items-start gap-1 px-1 pt-1">
                     <span className="flex flex-wrap items-center gap-1">
                       {/* The shop asked for the availability badge to go: a shelf that is stocked is
                           the normal state, and a number on every card was noise. Only a shelf that

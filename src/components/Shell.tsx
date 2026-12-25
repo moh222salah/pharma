@@ -218,8 +218,8 @@ export function Shell({
             reach them without crowding the bar. */}
         {/* One row at every width, in his order: the shop's name (which opens the side menu), the
             search taking the free space, the live connection, the bell and sign out. */}
-        <header className="app-header sticky top-0 z-30 flex items-center gap-0 border-b border-line bg-surface/85 px-1 py-1.5 backdrop-blur-xl md:hidden">
-          <button className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
+        <header className="app-header sticky top-0 z-30 flex items-center gap-0 border-b border-line bg-surface/85 px-1 py-[3px] backdrop-blur-xl md:hidden">
+          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
           <span className="shrink-0 whitespace-nowrap text-[11.5px] font-extrabold leading-none text-ink" data-testid="header-brand">
@@ -230,7 +230,7 @@ export function Shell({
           <ConnectionDot locale={locale} />
           <NotificationBell locale={locale} compact />
           <button onClick={signOut} aria-label={t(locale, "sign_out")} data-testid="header-signout"
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform active:scale-95">
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform active:scale-95">
             <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-accent/10 text-accent ring-1 ring-accent/20">
               <Icon name="signout" className="h-[15px] w-[15px]" />
             </span>
@@ -270,7 +270,7 @@ export function Shell({
             </div>
           </div>
         ) : null}
-        <main className={`flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-40 md:pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
+        <main className={`flex-1 px-4 py-3 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-40 md:pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
         {showDock ? (
           <div className="bottom-lane no-print md:hidden">
           <div className="dock">

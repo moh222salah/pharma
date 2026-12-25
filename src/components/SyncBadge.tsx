@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { flushOutbox } from "@/lib/sync-client";
-import { pendingCount } from "@/lib/offline";
+import { failedSales, pendingCount } from "@/lib/offline";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
@@ -10,6 +10,7 @@ import { Icon } from "./Icon";
 export function SyncBadge({ locale }: { locale: Locale }) {
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
+  const [refused, setRefused] = useState(0);
   const [busy, setBusy] = useState(false);
 
   const tick = useCallback(async () => {
@@ -23,6 +24,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
       }
     }
     setPending(await pendingCount());
+    setRefused((await failedSales()).length);
   }, []);
 
   useEffect(() => {
@@ -31,6 +33,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
       const detail = (e as CustomEvent<{ pending: number }>).detail;
       setOnline(navigator.onLine);
       if (typeof detail?.pending === "number") setPending(detail.pending);
+      void failedSales().then((rows) => setRefused(rows.length));
     };
     window.addEventListener("pharma:sync", onSync);
     const id = window.setInterval(tick, 15000);
@@ -57,6 +60,17 @@ export function SyncBadge({ locale }: { locale: Locale }) {
   }
 
   if (busy && pending > 0) return <span className="badge-muted">{t(locale, "syncing")}</span>;
+
+  // A sale the server refused is not waiting to go: it is parked on the device until a person
+  // fixes it. The badge says so instead of claiming everything is synced.
+  if (refused > 0) {
+    return (
+      <span className="badge-bad" data-testid="refused-badge" title={t(locale, "refused_title")}>
+        <Icon name="returns" className="h-3.5 w-3.5" />
+        {t(locale, "notif_refused")} · <span dir="ltr">{refused}</span>
+      </span>
+    );
+  }
 
   if (pending > 0) {
     return (
