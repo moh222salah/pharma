@@ -413,3 +413,6 @@ npm run test:catalog:winter
 ```
 
 The workbook contains **inactive reference products only**. It intentionally has no branch prices, barcodes, batches, expiry dates or stock quantities. Use the catalogue import screen in dry-run mode first. A pharmacist/owner must verify the exact pack, EDA registration and dispensing status, then enter real branch prices and receive actual batches before activation. See [the source and safety notes](data/winter-catalogue-sources-2026-12.md).
+
+
+> **Inventory safety:** the legacy `scripts/grow-catalogue.mjs` command is intentionally disabled. Its former behavior created synthetic 100-unit opening batches across non-test branches. Never treat generated quantities as real stock. Import verified product references separately, then receive actual supplier batches with batch number and expiry through the normal receiving workflow.
