@@ -1076,6 +1076,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   disabled={!cart.length || busy || !catalog.branch_code || !catalog.device_code || !catalog.installation_id} data-testid="pos-pay-open">
             {key("pay_action")} · {egp(totals.total, locale)}
           </button>
+          {!catalog.branch_code || !catalog.device_code || !catalog.installation_id ? <p className="text-[10px] text-warn">{key("receipt_device_not_ready")}</p> : null}
         </div>
         </div>
 
