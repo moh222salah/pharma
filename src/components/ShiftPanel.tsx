@@ -16,7 +16,7 @@ export function ShiftPanel({ locale, openShiftId, openingCash, otherOpen }: {
   const router = useRouter();
   const [counted, setCounted] = useState("");
   const [notes, setNotes] = useState("");
-  const [result, setResult] = useState<{ expected: number; counted: number; variance: number } | null>(null);
+  const [result, setResult] = useState<{ expected: number; counted: number; variance: number; receiptNumbers: string[] } | null>(null);
   const [offlineClosed, setOfflineClosed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function ShiftPanel({ locale, openShiftId, openingCash, otherOpen }: {
       });
       if (res.ok) {
         const data = await res.json();
-        setResult({ expected: data.expected, counted: data.counted, variance: data.variance });
+        setResult({ expected: data.expected, counted: data.counted, variance: data.variance, receiptNumbers: Array.isArray(data.receipt_numbers) ? data.receipt_numbers : [] });
         router.refresh();
       } else if (res.status >= 500) {
         // The service worker answers 503 when there is no network: queue the close.
@@ -92,6 +92,7 @@ export function ShiftPanel({ locale, openShiftId, openingCash, otherOpen }: {
           <div>{t(locale, "expected_cash")}: <b className="tabular-nums">{egp(result.expected, locale)}</b></div>
           <div>{t(locale, "counted_cash")}: <b className="tabular-nums">{egp(result.counted, locale)}</b></div>
           <div>{t(locale, "variance")}: <b className={`tabular-nums ${result.variance < 0 ? "text-danger" : "text-accent"}`}>{egp(result.variance, locale)}</b></div>
+          <div className="sm:col-span-3">{t(locale, "receipt_numbers")}: <b className="tabular-nums">{result.receiptNumbers.length}</b><div dir="ltr" className="mt-1 break-words font-mono text-[10px] text-muted">{result.receiptNumbers.join(" · ") || "—"}</div></div>
         </div>
       ) : null}
     </div>
