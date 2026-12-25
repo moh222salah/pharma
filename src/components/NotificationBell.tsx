@@ -58,7 +58,7 @@ export function NotificationBell({ locale, compact = false }: { locale: Locale; 
         type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
         aria-label={t(locale, "notifications")} data-testid="header-bell"
         className={compact
-          ? "relative grid h-10 w-10 place-items-center rounded-full transition-transform active:scale-95"
+          ? "relative grid h-11 w-11 place-items-center rounded-full transition-transform active:scale-95"
           : "relative grid h-11 w-11 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2"}
       >
         {compact ? (
