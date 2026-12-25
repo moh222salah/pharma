@@ -1,12 +1,13 @@
 import { cookies } from "next/headers";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { one, q } from "./db";
+import { ALL_PERMISSIONS } from "./permissions";
 
 export const SESSION_COOKIE = "pharma_session";
 export const BRANCH_COOKIE = "pharma_branch";
 const SESSION_HOURS = 12;
 
-export type Role = "owner" | "manager" | "cashier";
+export type Role = string;
 
 export type SessionUser = {
   id: string;
@@ -21,6 +22,12 @@ export type SessionUser = {
   active_branch_id?: string | null;
   active_branch_ar?: string | null;
   active_branch_en?: string | null;
+  /** The permissions this person holds right now: their role's set, plus their own grants and denials. */
+  perms: string[];
+  role_name_ar?: string | null;
+  role_name_en?: string | null;
+  /** True for the owner role, which always holds everything. */
+  role_locked?: boolean;
 };
 
 export function hashPassword(password: string): string {
@@ -71,6 +78,22 @@ export async function destroySession() {
   store.delete(SESSION_COOKIE);
 }
 
+/**
+ * What a person may do: their role's permissions, with their own grants added and their own
+ * denials taken away. A denial on the role wins over nothing else, because it is stored per person.
+ */
+export async function effectivePermissions(userId: string, role: string): Promise<string[]> {
+  if (role === "owner") return [...ALL_PERMISSIONS];
+  const rows = await q<{ perm: string }>(
+    `select coalesce(u.perm, r.perm) as perm
+       from (select perm, allowed from user_permissions where user_id = $1) u
+       full join (select perm from role_permissions where role_key = $2) r on r.perm = u.perm
+      where coalesce(u.allowed, true)`,
+    [userId, role],
+  );
+  return rows.map((r) => r.perm);
+}
+
 export async function getSessionUser(): Promise<SessionUser | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
@@ -84,7 +107,14 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       where s.token_hash = $1 and s.expires_at > now() and u.active`,
     [sha256(token)],
   );
-  if (row?.role === "owner") {
+  if (!row) return null;
+  const roleRow = await one<{ name_ar: string; name_en: string; locked: boolean }>(
+    `select name_ar, name_en, locked from roles where key = $1`, [row.role]);
+  row.role_name_ar = roleRow?.name_ar ?? null;
+  row.role_name_en = roleRow?.name_en ?? null;
+  row.role_locked = roleRow?.locked ?? false;
+  row.perms = await effectivePermissions(row.id, row.role);
+  if (row.role === "owner") {
     const chosen = store.get(BRANCH_COOKIE)?.value;
     const branch = chosen && /^[0-9a-f-]{36}$/i.test(chosen)
       ? await one<{ id: string; name_ar: string; name_en: string }>(

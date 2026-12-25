@@ -48,7 +48,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         variant="plain"
         title={t(safe, "products_title")}
         subtitle={t(safe, "vat_notice")}
-        actions={can(user.role, "products.write") ? <ProductForm locale={safe} branches={branches} /> : null}
+        actions={can(user, "products.write") ? <ProductForm locale={safe} branches={branches} /> : null}
       />
             <div className="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         <Stat label={t(safe, "products_title")} value={num(active.length, safe)} hint={t(safe, "active")} icon="stock" index={0} />
@@ -69,7 +69,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
           <CatalogueCard
             key={p.id}
             locale={safe}
-            canWrite={can(user.role, "products.write")}
+            canWrite={can(user, "products.write")}
             priceText={priceOf(p)}
             branchId={user.active_branch_id ?? user.branch_id ?? null}
             p={{

@@ -9,6 +9,6 @@ import { can, type Permission } from "./rbac";
 export async function requirePage(locale: string, permission: Permission): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect(`/${locale}/login`);
-  if (!can(user.role, permission)) redirect(`/${locale}/today`);
+  if (!can(user, permission)) redirect(`/${locale}/today`);
   return user;
 }

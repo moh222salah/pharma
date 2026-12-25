@@ -16,29 +16,30 @@ import { ConnectionDot } from "./ConnectionDot";
 import { ToastHost } from "./ToastHost";
 import { BranchSwitcher } from "./BranchSwitcher";
 import { PageTransition } from "./PageTransition";
+import { sectionForHref, viewPerm } from "@/lib/permissions";
 
-type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[]; group: keyof Dict };
+type NavItem = { href: string; key: keyof Dict; icon: string; group: keyof Dict };
 
 const NAV: NavItem[] = [
-  { href: "today", key: "nav_today", icon: "today", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
-  { href: "pos", key: "nav_pos", icon: "pos", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
-  { href: "sales", key: "nav_sales", icon: "sales", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
-  { href: "returns", key: "nav_returns", icon: "returns", group: "nav_group_sell", roles: ["owner", "manager"] },
-  { href: "shifts", key: "nav_shifts", icon: "shifts", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
-  { href: "customers", key: "nav_customers", icon: "customers", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
-  { href: "products", key: "nav_products", icon: "products", group: "nav_group_stock", roles: ["owner", "manager", "cashier"] },
-  { href: "stock", key: "nav_stock", icon: "stock", group: "nav_group_stock", roles: ["owner", "manager", "cashier"] },
-  { href: "availability", key: "nav_availability", icon: "availability", group: "nav_group_stock", roles: ["owner", "manager", "cashier"] },
-  { href: "stock/movements", key: "nav_movements", icon: "transfers", group: "nav_group_stock", roles: ["owner", "manager"] },
-  { href: "stock/expiry", key: "nav_expiry", icon: "shifts", group: "nav_group_stock", roles: ["owner", "manager"] },
-  { href: "transfers", key: "nav_transfers", icon: "transfers", group: "nav_group_stock", roles: ["owner", "manager"] },
-  { href: "purchases", key: "nav_purchases", icon: "purchases", group: "nav_group_stock", roles: ["owner", "manager"] },
-  { href: "labels", key: "nav_labels", icon: "labels", group: "nav_group_stock", roles: ["owner", "manager", "cashier"] },
-  { href: "reports", key: "nav_reports", icon: "reports", group: "nav_group_admin", roles: ["owner", "manager"] },
-  { href: "integrations", key: "nav_integrations", icon: "integrations", group: "nav_group_admin", roles: ["owner", "manager"] },
-  { href: "print", key: "nav_print", icon: "print", group: "nav_group_admin", roles: ["owner", "manager", "cashier"] },
-  { href: "users", key: "nav_users", icon: "users", group: "nav_group_admin", roles: ["owner"] },
-  { href: "audit", key: "nav_audit", icon: "audit", group: "nav_group_admin", roles: ["owner", "manager"] },
+  { href: "today", key: "nav_today", icon: "today", group: "nav_group_sell" },
+  { href: "pos", key: "nav_pos", icon: "pos", group: "nav_group_sell" },
+  { href: "sales", key: "nav_sales", icon: "sales", group: "nav_group_sell" },
+  { href: "returns", key: "nav_returns", icon: "returns", group: "nav_group_sell" },
+  { href: "shifts", key: "nav_shifts", icon: "shifts", group: "nav_group_sell" },
+  { href: "customers", key: "nav_customers", icon: "customers", group: "nav_group_sell" },
+  { href: "products", key: "nav_products", icon: "products", group: "nav_group_stock" },
+  { href: "stock", key: "nav_stock", icon: "stock", group: "nav_group_stock" },
+  { href: "availability", key: "nav_availability", icon: "availability", group: "nav_group_stock" },
+  { href: "stock/movements", key: "nav_movements", icon: "transfers", group: "nav_group_stock" },
+  { href: "stock/expiry", key: "nav_expiry", icon: "shifts", group: "nav_group_stock" },
+  { href: "transfers", key: "nav_transfers", icon: "transfers", group: "nav_group_stock" },
+  { href: "purchases", key: "nav_purchases", icon: "purchases", group: "nav_group_stock" },
+  { href: "labels", key: "nav_labels", icon: "labels", group: "nav_group_stock" },
+  { href: "reports", key: "nav_reports", icon: "reports", group: "nav_group_admin" },
+  { href: "integrations", key: "nav_integrations", icon: "integrations", group: "nav_group_admin" },
+  { href: "print", key: "nav_print", icon: "print", group: "nav_group_admin" },
+  { href: "users", key: "nav_users", icon: "users", group: "nav_group_admin" },
+  { href: "audit", key: "nav_audit", icon: "audit", group: "nav_group_admin" },
 ];
 
 const GROUPS: (keyof Dict)[] = ["nav_group_sell", "nav_group_stock", "nav_group_admin"];
@@ -59,7 +60,7 @@ export function Shell({
   children,
 }: {
   locale: Locale;
-  user: { name: string; role: string; email: string };
+  user: { name: string; role: string; email: string; perms?: string[]; role_name_ar?: string | null; role_name_en?: string | null };
   branchLabel: string;
   branchCode?: string | null;
   children: React.ReactNode;
@@ -107,7 +108,12 @@ export function Shell({
   // Closing the drawer when the route changes keeps it from hanging over a new screen.
   useEffect(() => { setOpen(false); }, [pathname]);
   const other = locale === "ar" ? "en" : "ar";
-  const items = NAV.filter((n) => n.roles.includes(user.role));
+  // A screen shows in the navigation only when this person holds its view permission, so a
+  // custom role sees exactly the screens its matrix grants and nothing else.
+  const items = NAV.filter((n) => {
+    const section = sectionForHref(n.href);
+    return !section || (user.perms ?? []).includes(viewPerm(section.id)) || user.role === "owner";
+  });
 
   async function signOut() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -172,7 +178,7 @@ export function Shell({
         <button type="button" onClick={() => setBranches(true)} className="side-card mt-3 w-0 min-w-full text-start">
           <div className="truncate font-semibold">{branchLabel}</div>
           <div className="mt-0.5 truncate">{user.name}</div>
-          <div className="truncate">{t(locale, `role_${user.role}` as keyof Dict)}</div>
+          <div className="truncate">{locale === "ar" ? user.role_name_ar ?? user.role : user.role_name_en ?? user.role}</div>
         </button>
         <div className="side-foot mt-3 flex w-0 min-w-full items-center gap-2">
           <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">

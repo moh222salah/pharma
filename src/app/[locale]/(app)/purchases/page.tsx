@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function PurchasesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "purchases.manage");
+  const user = await requirePage(safe, "purchases.view");
 
   const suppliers = await q<{ id: string; name: string }>(`select id, name from suppliers where active order by name`);
   const products = await q<{ id: string; name_ar: string; sku: string }>(`select id, name_ar, sku from products where active order by name_ar`);

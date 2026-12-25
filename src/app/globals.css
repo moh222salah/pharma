@@ -1126,3 +1126,48 @@
 .perm-on { color: var(--ink, #0f172a); }
 .perm-off { color: var(--muted, #94a3b8); }
 @media (prefers-reduced-motion: reduce) { .perm summary::after { transition: none; } }
+
+/* The permission dialog: a matrix on a wide screen, one card per section on a phone. */
+.perm-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center;
+  padding: 1rem; background: rgb(6 15 30 / .55); backdrop-filter: blur(3px); animation: perm-fade .18s ease both; }
+.perm-panel { color: rgb(var(--ink)); width: 100%; max-width: 920px; max-height: 90vh; overflow: auto; background: rgb(var(--surface));
+  border: 1px solid rgb(var(--surface-2)); border-radius: 1.1rem; box-shadow: 0 24px 60px rgb(6 15 30 / .35);
+  padding: 1rem; animation: perm-rise .2s cubic-bezier(.2,.7,.2,1) both; }
+.perm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+.perm-names { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: .75rem; }
+.perm-locked { margin: 0 0 .6rem; font-size: 11.5px; color: rgb(var(--muted)); background: rgb(var(--surface-2));
+  border-radius: .6rem; padding: .45rem .6rem; }
+.perm-table-wrap { overflow-x: auto; border: 1px solid rgb(var(--surface-2)); border-radius: .8rem; }
+.perm-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.perm-table thead th { position: sticky; top: 0; background: rgb(var(--surface-2)); padding: .35rem .3rem;
+  font-weight: 700; color: rgb(var(--muted)); border-bottom: 1px solid rgb(var(--surface-2)); }
+.perm-table th.perm-sec { text-align: start; padding-inline-start: .6rem; min-width: 150px; position: sticky; inset-inline-start: 0;
+  background: rgb(var(--surface)); z-index: 1; }
+.perm-table thead th.perm-sec { background: rgb(var(--surface-2)); }
+.perm-table tbody th { font-weight: 600; border-bottom: 1px solid rgb(var(--surface-2)); }
+.perm-table td { text-align: center; border-bottom: 1px solid rgb(var(--surface-2)); padding: .18rem; }
+.perm-col, .perm-row { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: .2rem .25rem; border-radius: .4rem; }
+.perm-col:hover, .perm-row:hover { background: rgb(var(--surface-2)); }
+.perm-cell { width: 34px; height: 32px; border-radius: .5rem; border: 1px solid rgb(var(--surface-2));
+  background: rgb(var(--surface)); font-size: 13px; font-weight: 800; line-height: 1; cursor: pointer; }
+.perm-cell.perm-on { background: rgb(var(--accent)); border-color: rgb(var(--accent)); color: #fff; }
+.perm-cell.perm-grant { background: #0f766e; border-color: #0f766e; color: #fff; }
+.perm-cell.perm-deny { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.perm-cell.perm-inherit { color: rgb(var(--muted)); }
+.perm-none { color: rgb(var(--muted)); font-size: 11px; }
+.perm-card { border: 1px solid rgb(var(--surface-2)); border-radius: .75rem; padding: .55rem .6rem; }
+.perm-mini { font-size: 11px; font-weight: 700; color: rgb(var(--accent)); background: none; border: 0; cursor: pointer; padding: .25rem .35rem; border-radius: .4rem; }
+.perm-mini:hover { background: rgb(var(--surface-2)); }
+.perm-chip { min-height: 34px; padding: .3rem .6rem; border-radius: .6rem; border: 1px solid rgb(var(--surface-2));
+  background: rgb(var(--surface)); font-size: 11.5px; font-weight: 600; color: rgb(var(--muted)); cursor: pointer; }
+.perm-chip-on { background: rgb(var(--accent)); border-color: rgb(var(--accent)); color: #fff; }
+.perm-chip-grant { background: #0f766e; border-color: #0f766e; color: #fff; }
+.perm-chip-deny { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.perm-foot { display: flex; align-items: center; gap: .5rem; margin-top: .85rem; position: sticky; bottom: -.2rem;
+  background: rgb(var(--surface)); padding-top: .5rem; }
+@keyframes perm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes perm-rise { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .perm-backdrop, .perm-panel { animation: none; } }
+@media (max-width: 767px) { .perm-panel { max-height: 92vh; border-radius: .9rem; padding: .8rem; } .perm-names { grid-template-columns: 1fr; } }
+
+.perm-field-label { display: block; margin-bottom: .2rem; font-size: 11px; font-weight: 700; color: rgb(var(--muted)); }

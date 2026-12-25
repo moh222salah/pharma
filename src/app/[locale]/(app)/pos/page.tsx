@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function PosPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "pos.sell");
+  const user = await requirePage(safe, "pos.view");
   let branchId = user.branch_id ?? user.active_branch_id ?? null;
   if (!branchId) {
     const row = await one<{ id: string }>(`select b.id from branches b left join settings s on s.key = 'main_branch' where b.active and not b.is_test order by (s.value #>> '{}' = b.id::text) desc nulls last, b.code limit 1`);

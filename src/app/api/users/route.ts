@@ -31,7 +31,9 @@ export async function POST(req: Request) {
     const role = str(body.role, 20);
     const password = typeof body.password === "string" ? body.password : "";
     if (!email || !name || !role || password.length < 10) return fail(400, "missing_fields");
-    if (!["owner", "manager", "cashier"].includes(role)) return fail(400, "bad_role");
+    // Any role that exists is assignable: the three built-ins and whatever he has created since.
+    const known = await q<{ key: string }>(`select key from roles where voided_at is null and key = $1`, [role]);
+    if (!known.length) return fail(400, "bad_role");
     const id = randomUUID();
     await q(
       `insert into users (id, email, name, password_hash, role, branch_id) values ($1,$2,$3,$4,$5,$6)`,
@@ -55,8 +57,11 @@ export async function PATCH(req: Request) {
     const fields: string[] = [];
     const values: unknown[] = [];
     if (typeof body.active === "boolean") { values.push(body.active); fields.push(`active = $${values.length}`); }
-    if (str(body.role, 20) && ["owner", "manager", "cashier"].includes(str(body.role, 20)!)) {
-      values.push(str(body.role, 20)); fields.push(`role = $${values.length}`);
+    const nextRole = str(body.role, 20);
+    if (nextRole) {
+      const known = await q<{ key: string }>(`select key from roles where voided_at is null and key = $1`, [nextRole]);
+      if (!known.length) return fail(400, "bad_role");
+      values.push(nextRole); fields.push(`role = $${values.length}`);
     }
     if (typeof body.password === "string" && body.password.length >= 10) {
       values.push(hashPassword(body.password)); fields.push(`password_hash = $${values.length}`);

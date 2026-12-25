@@ -25,7 +25,7 @@ function notCashOrCard(locale: Locale, totals: { credit?: string; wallet?: strin
 export default async function TodayPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "pos.sell");
+  const user = await requirePage(safe, "today.view");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
 
   const totals = await one<{ total: string; count: string; cash: string; card: string; credit: string; wallet: string }>(

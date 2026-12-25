@@ -16,7 +16,7 @@ export default async function TransfersPage({
   const { locale } = await params;
   const { from: fromParam } = await searchParams;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "transfers.create");
+  const user = await requirePage(safe, "transfers.view");
 
   const branches = await q<{ id: string; name_ar: string; name_en: string }>(
     `select id, name_ar, name_en from branches where active and not is_test order by code`,

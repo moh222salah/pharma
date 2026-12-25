@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function ReturnsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "returns.create");
+  const user = await requirePage(safe, "returns.view");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
   const sales = await q<any>(
     `select s.id, s.receipt_no, s.serial_no, s.total::text, s.created_at, s.status, u.name as cashier

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function ExpiryPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "products.read");
+  const user = await requirePage(safe, "expiry.view");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
 
   const rows = await q<{ batch_no: string; product: string; expiry: string; days: number; qty: number; cost: string; value: string }>(

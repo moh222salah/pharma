@@ -26,7 +26,7 @@ export default async function StockPage({
   const expiry = f === "near" || f === "expired" ? f : null;
   const focusName = (focus ?? "").trim().slice(0, 80) || null;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "products.read");
+  const user = await requirePage(safe, "stock.view");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
 
   const totals = await q<any>(
@@ -69,12 +69,12 @@ export default async function StockPage({
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link className="btn-ghost btn-sm" href={`/${safe}/availability`}>{t(safe, "nav_availability")}</Link>
-            {can(user.role, "stock.receive") ? <ReceiveForm locale={safe} products={products} branches={branches} defaultBranch={branchId ?? branches[0]?.id} /> : null}
+            {can(user, "stock.receive") ? <ReceiveForm locale={safe} products={products} branches={branches} defaultBranch={branchId ?? branches[0]?.id} /> : null}
           </div>
         }
       />
 
-      {can(user.role, "settings.manage") ? (
+      {can(user, "settings.manage") ? (
         <details className="mb-3">
           <summary className="card flex min-h-[48px] cursor-pointer items-center gap-2 px-4 text-sm font-semibold">+ {t(safe, "opening_title")}</summary>
           <div className="mt-2">
@@ -98,7 +98,7 @@ export default async function StockPage({
         </div>
       ) : null}
       {(() => {
-        const money = can(user.role, "reports.branch");
+        const money = can(user, "reports.branch");
         const biggest = Math.max(1, ...totals.map((b) => (money ? Number(b.stock_value) : Number(b.units))));
         const all = {
           value: totals.reduce((sum, b) => sum + Number(b.stock_value), 0),
@@ -169,7 +169,7 @@ export default async function StockPage({
               <tr>
                 <th>{t(safe, "name_ar")}</th><th>{t(safe, "batch_no")}</th><th>{t(safe, "expiry")}</th>
                 <th>{t(safe, "branch")}</th><th className="text-end">{t(safe, "stock_left")}</th>
-                {can(user.role, "reports.branch") ? <th className="text-end">{t(safe, "cost")}</th> : null}
+                {can(user, "reports.branch") ? <th className="text-end">{t(safe, "cost")}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -193,7 +193,7 @@ export default async function StockPage({
                   <td className="text-muted">{b.branch_ar}</td>
                   <td className="text-end tabular-nums">{b.qty_on_hand}</td>
                   <td className="text-end tabular-nums text-muted">
-                    {can(user.role, "reports.branch") && b.cost ? egp(b.cost, safe) : "—"}
+                    {can(user, "reports.branch") && b.cost ? egp(b.cost, safe) : "—"}
                   </td>
                 </tr>
               ))}
@@ -215,7 +215,7 @@ export default async function StockPage({
               <div className="text-end">
                 <div className="text-base font-semibold tabular-nums">{b.qty_on_hand}</div>
                 <div className="text-[11px] tabular-nums text-muted">
-                  {can(user.role, "reports.branch") && b.cost ? egp(b.cost, safe) : ""}
+                  {can(user, "reports.branch") && b.cost ? egp(b.cost, safe) : ""}
                 </div>
               </div>
             </div>

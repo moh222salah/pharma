@@ -1,7 +1,7 @@
 import { q } from "@/lib/db";
 import { ListTools } from "@/components/ListTools";
 import { fmtDateTime } from "@/lib/dates";
-import { requireUser } from "@/lib/api";
+import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty } from "@/components/ui";
 import { egp, num } from "@/lib/money";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function ShiftsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requireUser();
+  const user = await requirePage(safe, "shifts.view");
   const current = await q<any>(
     `select s.id, s.opening_cash::text, s.opened_at, b.name_ar as branch_ar
        from shifts s join branches b on b.id = s.branch_id

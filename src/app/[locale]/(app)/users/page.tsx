@@ -5,46 +5,27 @@ import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat } from "@/components/ui";
 import { UserForm } from "@/components/UserForm";
 import { num } from "@/lib/money";
-import { ALL_PERMISSIONS, permissionsOf, type Permission } from "@/lib/rbac";
+import { ALL_PERMISSIONS, SECTIONS, ACTIONS, type ActionKey } from "@/lib/permissions";
+import { PermissionsModal, type RoleRow } from "@/components/PermissionsModal";
 
 export const dynamic = "force-dynamic";
 
-// What each permission actually lets a person do, in his two languages. The role column says
-// "owner"; this list says what that means, which is the only way to see that nothing is missing.
-const PERM_LABELS: Record<Permission, { ar: string; en: string }> = {
-  "pos.sell": { ar: "البيع على الكاشير", en: "Sell at the till" },
-  "returns.create": { ar: "تسجيل المرتجعات", en: "Record returns" },
-  "products.read": { ar: "عرض الأصناف", en: "View products" },
-  "products.write": { ar: "إضافة وتعديل الأصناف", en: "Add and edit products" },
-  "prices.write": { ar: "تعديل الأسعار", en: "Change prices" },
-  "stock.receive": { ar: "استلام مخزون", en: "Receive stock" },
-  "stock.adjust": { ar: "تسوية المخزون", en: "Adjust stock" },
-  "shifts.own": { ar: "فتح وإغلاق ورديته", en: "Open and close his own shift" },
-  "reports.branch": { ar: "تقارير الفرع", en: "Branch reports" },
-  "reports.all": { ar: "تقارير كل الفروع", en: "Reports across all branches" },
-  "users.manage": { ar: "إدارة المستخدمين والصلاحيات", en: "Manage users and roles" },
-  "branches.manage": { ar: "إدارة الفروع", en: "Manage branches" },
-  "audit.read": { ar: "قراءة سجل الحركات", en: "Read the audit log" },
-  "settings.manage": { ar: "الإعدادات", en: "Manage settings" },
-  "transfers.create": { ar: "إرسال تحويل بين الفروع", en: "Send a transfer" },
-  "transfers.receive": { ar: "استلام تحويل", en: "Receive a transfer" },
-  "purchases.manage": { ar: "المشتريات والموردين", en: "Purchases and suppliers" },
-  "print.manage": { ar: "الطباعة والطابعات", en: "Printing and printers" },
-};
-
-function PermissionList({ role, locale }: { role: string; locale: Locale }) {
-  const granted = permissionsOf(role as never);
+function PermissionList({ perms, locale }: { perms: string[]; locale: Locale }) {
+  const held = new Set(perms);
   return (
-    <ul className="perm-list" data-perm-count={`${granted.length}/${ALL_PERMISSIONS.length}`}>
-      {ALL_PERMISSIONS.map((perm) => {
-        const on = granted.includes(perm);
-        return (
-          <li key={perm} className={on ? "perm-on" : "perm-off"}>
-            <span className="perm-mark" aria-hidden>{on ? "✓" : "—"}</span>
-            <span>{PERM_LABELS[perm][locale === "ar" ? "ar" : "en"]}</span>
-          </li>
-        );
-      })}
+    <ul className="perm-list" data-perm-count={`${perms.length}/${ALL_PERMISSIONS.length}`}>
+      {SECTIONS.flatMap((s) =>
+        (Object.entries(s.actions) as [ActionKey, string][]).map(([action, perm]) => {
+          const on = held.has(perm);
+          const actionLabel = ACTIONS.find((a) => a.key === action);
+          return (
+            <li key={perm} className={on ? "perm-on" : "perm-off"}>
+              <span className="perm-mark" aria-hidden>{on ? "✓" : "—"}</span>
+              <span>{s[locale]} · {actionLabel ? actionLabel[locale] : action}</span>
+            </li>
+          );
+        }),
+      )}
     </ul>
   );
 }
@@ -52,83 +33,136 @@ function PermissionList({ role, locale }: { role: string; locale: Locale }) {
 export default async function UsersPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  await requirePage(safe, "users.manage");
+  await requirePage(safe, "users.view");
+
   const users = await q<any>(
-    `select u.id, u.email, u.name, u.role, u.active, u.demo, b.name_ar as branch_ar
-       from users u left join branches b on b.id = u.branch_id
+    `select u.id, u.email, u.name, u.role, u.active, u.demo, b.name_ar as branch_ar,
+            r.name_ar as role_ar, r.name_en as role_en, coalesce(r.locked, false) as role_locked
+       from users u
+       left join branches b on b.id = u.branch_id
+       left join roles r on r.key = u.role
       where u.voided_at is null order by u.created_at`,
   );
   const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active and not is_test order by code`);
 
+  const roleRows = await q<RoleRow>(
+    `select key, name_ar, name_en, is_system, locked from roles where voided_at is null order by locked desc, is_system desc, name_ar`,
+  );
+  const rolePerms = await q<{ role_key: string; perm: string }>(`select role_key, perm from role_permissions`);
+  const overrides = await q<{ user_id: string; perm: string; allowed: boolean }>(`select user_id, perm, allowed from user_permissions`);
+
+  const roles: RoleRow[] = roleRows.map((r) => ({
+    ...r,
+    perms: r.locked ? ALL_PERMISSIONS : rolePerms.filter((p) => p.role_key === r.key).map((p) => p.perm),
+  }));
+
+  // What each person actually holds: their role's set, plus their own grants, minus their own denials.
+  const heldBy = (u: any) => {
+    const base = new Set(u.role_locked ? ALL_PERMISSIONS : roles.find((r) => r.key === u.role)?.perms ?? []);
+    for (const o of overrides.filter((x) => x.user_id === u.id)) {
+      if (o.allowed) base.add(o.perm); else base.delete(o.perm);
+    }
+    return [...base];
+  };
+
   const live = users.filter((u) => u.active);
-  const roles = new Set(users.map((u) => u.role));
+  const roleCount = new Set(users.map((u) => u.role)).size;
 
   return (
     <>
-      <PageHeader title={t(safe, "users_title")} actions={<UserForm locale={safe} branches={branches} />} />
+      <PageHeader
+        title={t(safe, "users_title")}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <PermissionsModal locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="role-new" label={`+ ${t(safe, "new_role")}`} variant="ghost" />
+            <UserForm locale={safe} branches={branches} roles={roles.map((r) => ({ key: r.key, name: safe === "ar" ? r.name_ar : r.name_en }))} />
+          </div>
+        }
+      />
       <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <Stat label={t(safe, "users_title")} value={num(users.length, safe)} icon="sales" index={0} />
         <Stat label={t(safe, "active")} value={num(live.length, safe)} tone="ok" index={1} />
         <Stat label={t(safe, "inactive")} value={num(users.length - live.length, safe)} tone={users.length - live.length ? "warn" : "ok"} index={2} />
-        <Stat label={t(safe, "role")} value={num(roles.size, safe)} index={3} />
+        <Stat label={t(safe, "role")} value={num(roleCount, safe)} index={3} />
       </div>
-            <ListTools target="users" placeholder={t(safe, "search_placeholder")} locale={safe} />
-<div className="card hidden overflow-x-auto md:block">
-        <table data-table="users" className="table min-w-[640px]">
-          <thead><tr><th>{t(safe, "name")}</th><th>{t(safe, "email")}</th><th>{t(safe, "role")}</th><th>{t(safe, "branch")}</th><th>{t(safe, "status")}</th></tr></thead>
+      <ListTools target="users" placeholder={t(safe, "search_placeholder")} locale={safe} />
+
+      <div className="card hidden overflow-x-auto md:block">
+        <table data-table="users" className="table min-w-[720px]">
+          <thead><tr><th>{t(safe, "name")}</th><th>{t(safe, "email")}</th><th>{t(safe, "role")}</th><th>{t(safe, "branch")}</th><th>{t(safe, "status")}</th><th /></tr></thead>
           <tbody>
-            {users.map((u) => (
-              <tr key={u.id} data-row>
-                <td>
-                  <span className="inline-flex flex-wrap items-center gap-1">
-                    {u.name}
-                    {u.demo ? <span className="badge-muted">{t(safe, "demo_data")}</span> : null}
-                  </span>
-                </td>
-                <td className="font-mono text-xs" dir="ltr">{u.email}</td>
-                <td>
-                  <details className="perm" data-testid={`perms-${u.role}`}>
-                    <summary>
-                      <span className="badge-muted">{t(safe, `role_${u.role}` as any)}</span>
-                      <span className="perm-count" dir="ltr">{permissionsOf(u.role).length}/{ALL_PERMISSIONS.length}</span>
-                    </summary>
-                    <PermissionList role={u.role} locale={safe} />
-                  </details>
-                </td>
-                <td className="text-muted">{u.branch_ar ?? "—"}</td>
-                <td>{u.active ? <span className="badge-ok">{t(safe, "active")}</span> : <span className="badge-bad">{t(safe, "inactive")}</span>}</td>
-              </tr>
-            ))}
+            {users.map((u) => {
+              const perms = heldBy(u);
+              return (
+                <tr key={u.id} data-row>
+                  <td>
+                    <span className="inline-flex flex-wrap items-center gap-1">
+                      {u.name}
+                      {u.demo ? <span className="badge-muted">{t(safe, "demo_data")}</span> : null}
+                    </span>
+                  </td>
+                  <td className="font-mono text-xs" dir="ltr">{u.email}</td>
+                  <td>
+                    <details className="perm" data-testid={`perms-${u.role}`}>
+                      <summary>
+                        <span className="badge-muted">{safe === "ar" ? u.role_ar ?? u.role : u.role_en ?? u.role}</span>
+                        <span className="perm-count" dir="ltr">{perms.length}/{ALL_PERMISSIONS.length}</span>
+                      </summary>
+                      <PermissionList perms={perms} locale={safe} />
+                    </details>
+                  </td>
+                  <td className="text-muted">{u.branch_ar ?? "—"}</td>
+                  <td>{u.active ? <span className="badge-ok">{t(safe, "active")}</span> : <span className="badge-bad">{t(safe, "inactive")}</span>}</td>
+                  <td className="text-end">
+                    <PermissionsModal
+                      locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user"
+                      user={{ id: u.id, name: u.name, email: u.email, role: u.role, perms, overrides: overrides.filter((o) => o.user_id === u.id) }}
+                      label={t(safe, "edit_permissions")} variant="ghost"
+                    />
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       <div className="space-y-2 md:hidden" data-list="users">
-        {users.map((u) => (
-          <div key={u.id} className="card press-soft p-3" data-row>
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1 text-sm font-medium">
-                  {u.name}
-                  {u.demo ? <span className="badge-muted">{t(safe, "demo_data")}</span> : null}
+        {users.map((u) => {
+          const perms = heldBy(u);
+          return (
+            <div key={u.id} className="card press-soft p-3" data-row>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1 text-sm font-medium">
+                    {u.name}
+                    {u.demo ? <span className="badge-muted">{t(safe, "demo_data")}</span> : null}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[11px] text-muted" dir="ltr">{u.email}</div>
+                  <div className="mt-0.5 text-[11px] text-muted">{u.branch_ar ?? "—"}</div>
                 </div>
-                <div className="mt-0.5 font-mono text-[11px] text-muted" dir="ltr">{u.email}</div>
-                <div className="mt-0.5 text-[11px] text-muted">{u.branch_ar ?? "—"}</div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="badge-muted">{safe === "ar" ? u.role_ar ?? u.role : u.role_en ?? u.role}</span>
+                  {u.active ? <span className="badge-ok">{t(safe, "active")}</span> : <span className="badge-bad">{t(safe, "inactive")}</span>}
+                </div>
               </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className="badge-muted">{t(safe, `role_${u.role}` as any)}</span>
-                {u.active ? <span className="badge-ok">{t(safe, "active")}</span> : <span className="badge-bad">{t(safe, "inactive")}</span>}
+              <details className="perm mt-2" data-testid={`perms-m-${u.role}`}>
+                <summary>
+                  <span className="perm-count" dir="ltr">{perms.length}/{ALL_PERMISSIONS.length}</span>
+                  <span className="text-[11px] text-muted">{t(safe, "permissions")}</span>
+                </summary>
+                <PermissionList perms={perms} locale={safe} />
+              </details>
+              <div className="mt-2">
+                <PermissionsModal
+                  locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user"
+                  user={{ id: u.id, name: u.name, email: u.email, role: u.role, perms, overrides: overrides.filter((o) => o.user_id === u.id) }}
+                  label={t(safe, "edit_permissions")} variant="ghost"
+                />
               </div>
             </div>
-            <details className="perm mt-2" data-testid={`perms-m-${u.role}`}>
-              <summary>
-                <span className="perm-count" dir="ltr">{permissionsOf(u.role).length}/{ALL_PERMISSIONS.length}</span>
-                <span className="text-[11px] text-muted">{t(safe, "permissions")}</span>
-              </summary>
-              <PermissionList role={u.role} locale={safe} />
-            </details>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );

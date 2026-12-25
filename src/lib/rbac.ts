@@ -1,51 +1,18 @@
-import type { Role, SessionUser } from "./auth";
+import type { SessionUser } from "./auth";
+import { ALL_PERMISSIONS, LOCKED_ROLE } from "./permissions";
 
-export type Permission =
-  | "pos.sell"
-  | "returns.create"
-  | "products.read"
-  | "products.write"
-  | "prices.write"
-  | "stock.receive"
-  | "stock.adjust"
-  | "shifts.own"
-  | "reports.branch"
-  | "reports.all"
-  | "users.manage"
-  | "branches.manage"
-  | "audit.read"
-  | "settings.manage"
-  | "transfers.create"
-  | "transfers.receive"
-  | "purchases.manage"
-  | "print.manage";
+export type Permission = string;
 
-const MATRIX: Record<Role, Permission[]> = {
-  owner: [
-    "pos.sell", "returns.create", "products.read", "products.write", "prices.write",
-    "stock.receive", "stock.adjust", "shifts.own", "reports.branch", "reports.all",
-    "users.manage", "branches.manage", "audit.read", "settings.manage",
-    "transfers.create", "transfers.receive", "purchases.manage", "print.manage",
-  ],
-  manager: [
-    "pos.sell", "returns.create", "products.read", "stock.receive", "stock.adjust",
-    "shifts.own", "reports.branch", "audit.read",
-    "transfers.create", "transfers.receive", "purchases.manage", "print.manage",
-  ],
-  cashier: ["pos.sell", "products.read", "shifts.own", "print.manage"],
-};
+export { ALL_PERMISSIONS };
 
-/** Every permission the system defines, in the order the matrix lists them. */
-export const ALL_PERMISSIONS: Permission[] = Array.from(
-  new Set(Object.values(MATRIX).flat()),
-);
-
-export function permissionsOf(role: Role): Permission[] {
-  return MATRIX[role] ?? [];
-}
-
-export function can(role: Role, permission: Permission): boolean {
-  return MATRIX[role]?.includes(permission) ?? false;
+/**
+ * Whether a signed-in person holds a permission. The owner role is locked: it holds every
+ * permission the app defines and cannot lose one, so there is always a way back in.
+ */
+export function can(user: SessionUser | null | undefined, permission: Permission): boolean {
+  if (!user) return false;
+  if (user.role === LOCKED_ROLE) return true;
+  return Array.isArray(user.perms) && user.perms.includes(permission);
 }
 
 export class HttpError extends Error {
@@ -57,11 +24,11 @@ export class HttpError extends Error {
 }
 
 export function assertCan(user: SessionUser, permission: Permission) {
-  if (!can(user.role, permission)) throw new HttpError(403, "forbidden");
+  if (!can(user, permission)) throw new HttpError(403, "forbidden");
 }
 
 /** Branch scope: owner may act on any branch, everyone else only their own. */
 export function assertBranch(user: SessionUser, branchId: string) {
-  if (user.role === "owner") return;
+  if (user.role === LOCKED_ROLE) return;
   if (!user.branch_id || user.branch_id !== branchId) throw new HttpError(403, "branch_forbidden");
 }

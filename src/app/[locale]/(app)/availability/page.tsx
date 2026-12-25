@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function AvailabilityPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "products.read");
+  const user = await requirePage(safe, "availability.view");
 
   const branches = await q<{ id: string; name_ar: string }>(
     `select id, name_ar from branches where active and not is_test order by code`,

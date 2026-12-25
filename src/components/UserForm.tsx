@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
-export function UserForm({ locale, branches }: { locale: Locale; branches: { id: string; name_ar: string }[] }) {
+export function UserForm({ locale, branches, roles }: { locale: Locale; branches: { id: string; name_ar: string }[]; roles?: { key: string; name: string }[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,9 +35,11 @@ export function UserForm({ locale, branches }: { locale: Locale; branches: { id:
         <div>
           <label className="label">{t(locale, "role")}</label>
           <select aria-label={t(locale, "role")} className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-            <option value="cashier">{t(locale, "role_cashier")}</option>
-            <option value="manager">{t(locale, "role_manager")}</option>
-            <option value="owner">{t(locale, "role_owner")}</option>
+            {(roles?.length ? roles : [
+              { key: "cashier", name: t(locale, "role_cashier") },
+              { key: "manager", name: t(locale, "role_manager") },
+              { key: "owner", name: t(locale, "role_owner") },
+            ]).map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
           </select>
         </div>
         <div>

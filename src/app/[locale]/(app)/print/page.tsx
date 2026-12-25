@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function PrintPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "print.manage");
+  const user = await requirePage(safe, "print.view");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
 
   const jobs = await q<any>(

@@ -33,7 +33,7 @@ export default async function AppLayout({
   const branchCode = codeRow?.c ?? null;
 
   return (
-    <Shell locale={safe} user={{ name: user.name, role: user.role, email: user.email }} branchLabel={branchLabel} branchCode={branchCode}>
+    <Shell locale={safe} user={{ name: user.name, role: user.role, email: user.email, perms: user.perms, role_name_ar: user.role_name_ar, role_name_en: user.role_name_en }} branchLabel={branchLabel} branchCode={branchCode}>
       {children}
     </Shell>
   );

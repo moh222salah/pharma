@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function IntegrationsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "products.read");
+  const user = await requirePage(safe, "integrations.view");
 
   const channels = [];
   for (const channel of ["einvoice", "tracking"] as const) {
@@ -41,7 +41,7 @@ export default async function IntegrationsPage({ params }: { params: Promise<{ l
   return (
     <>
       <PageHeader title={t(safe, "integrations_title")} subtitle={t(safe, "integrations_sub")} />
-      <IntegrationPanel locale={safe} initial={channels} canManage={can(user.role, "settings.manage")} />
+      <IntegrationPanel locale={safe} initial={channels} canManage={can(user, "settings.manage")} />
       <section className="card card-pad mt-4">
         <h2 className="h2 mb-1">{t(safe, "exports_title")}</h2>
         <p className="mb-3 text-xs text-muted">{t(safe, "exports_hint")}</p>

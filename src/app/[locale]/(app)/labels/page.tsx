@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function LabelsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "products.read");
+  const user = await requirePage(safe, "labels.view");
   const rows = await q<any>(
     `select b.id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand,
             p.name_ar, p.name_en, p.sku, p.barcode, p.label_note,

@@ -18,7 +18,7 @@ export default async function MovementsPage({
   const { locale } = await params;
   const { kind } = await searchParams;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "products.read");
+  const user = await requirePage(safe, "movements.view");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
   const filter = ["sale", "return", "receive", "transfer_in", "transfer_out", "adjust"].includes(kind ?? "") ? kind : null;
 
