@@ -32,7 +32,7 @@ export function flushOutbox(): Promise<SyncResult> {
  * from the outbox only once the server has acked it. Anything not acknowledged stays queued.
  */
 async function flushOutboxInternal(): Promise<SyncResult> {
-  const sales = (await listOutbox()).filter((s) => s.status !== "synced");
+  const sales = (await listOutbox()).filter((s) => s.status !== "synced" && s.status !== "conflict");
   const others = (await listReturns()).filter((item) => item.status !== "exception");
 
   type Item = { kind: "sale" | "other"; client_id: string; env: { op_id: string; seq: number; type: string; occurred_at: string; payload: unknown } };
@@ -91,7 +91,7 @@ async function flushOutboxInternal(): Promise<SyncResult> {
   const remainingSales = (await listOutbox()).filter((s) => s.status !== "synced");
   const remainingOther = await listReturns();
   const pending = remainingSales.length + remainingOther.length;
-  const retryablePending = remainingSales.length + remainingOther.filter((item) => item.status !== "exception").length;
+  const retryablePending = remainingSales.filter((item) => item.status !== "conflict").length + remainingOther.filter((item) => item.status !== "exception").length;
   return { synced, pending, retryablePending, failed, unauthorized };
 }
 
