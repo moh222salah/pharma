@@ -36,9 +36,11 @@ export async function loadCatalog(branchId: string): Promise<Catalog | null> {
 /** Monotonic per-device sequence: the server keeps (device_id, seq) unique. */
 export async function nextSeq(): Promise<number> {
   const d = await db();
-  const current = ((await d.get("meta", "seq")) as number) ?? 0;
+  const transaction = d.transaction("meta", "readwrite");
+  const current = ((await transaction.store.get("seq")) as number) ?? 0;
   const next = current + 1;
-  await d.put("meta", next, "seq");
+  await transaction.store.put(next, "seq");
+  await transaction.done;
   return next;
 }
 
