@@ -1,0 +1,26 @@
+import { chromium } from "playwright";
+const B="http://localhost:3100"; const out={};
+const br=await chromium.launch();
+const ctx=await br.newContext({viewport:{width:1440,height:900},locale:"ar-EG"});
+await ctx.addInitScript(()=>localStorage.setItem("pharma-theme","dark"));
+const p=await ctx.newPage();
+await p.goto(B+"/ar/login");
+await p.getByLabel("البريد الإلكتروني").fill("p0.cashier@pharma.local");
+await p.getByLabel("كلمة المرور").fill(process.env.P0_CASHIER_PASS);
+await p.getByRole("button",{name:"تسجيل الدخول"}).click();
+await p.waitForURL(u=>!String(u).includes("login"),{timeout:30000});
+// one real sale so the movement ledger has rows to show
+await p.goto(B+"/ar/pos"); await p.waitForSelector('[data-testid^="pos-product-"]',{timeout:30000});
+await p.waitForTimeout(600);
+await p.locator('[data-testid^="pos-product-"]').nth(0).click();
+await p.click('[data-testid="pos-pay-open"]'); await p.waitForTimeout(500);
+await p.click('[data-testid="pos-quick-exact"]'); await p.waitForTimeout(300);
+await p.click('[data-testid="pos-complete"]'); await p.waitForTimeout(2200);
+await p.goto(B+"/ar/stock/movements"); await p.waitForTimeout(1200);
+out.movements = await p.evaluate(()=>({rows: document.querySelectorAll("tbody tr").length, text: document.body.innerText.slice(0,160).replace(/\n/g," | ")}));
+await p.screenshot({path:"/downloads/shots/ST-movements-1440-dark.png"});
+await p.goto(B+"/ar/stock/expiry"); await p.waitForTimeout(1200);
+out.expiry = await p.evaluate(()=>({rows: document.querySelectorAll("tbody tr").length, stats: [...document.querySelectorAll(".card")].slice(0,1).map(e=>e.innerText.slice(0,80))}));
+await p.screenshot({path:"/downloads/shots/ST-expiry-1440-dark.png"});
+console.log(JSON.stringify(out,null,1));
+await br.close();

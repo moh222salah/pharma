@@ -863,10 +863,27 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                       <select className="mt-2 block w-full truncate rounded-lg border border-line bg-surface px-2 py-1 text-[11px]"
                               value={l.batch_id ?? ""} aria-label={key("batch")} data-testid={`pos-batch-${l.product_id}`}
                               onChange={(e) => pickBatch(l.key, e.target.value)}>
-                        {batches.map((b) => (
-                          <option key={b.id} value={b.id}>{fmtDate(b.expiry_date)} · {b.qty_on_hand} {key("stock_left")}</option>
-                        ))}
+                        {batches.map((b) => {
+                          const days = Math.round((new Date(b.expiry_date).getTime() - Date.now()) / 86400000);
+                          return (
+                            <option key={b.id} value={b.id}>
+                              {fmtDate(b.expiry_date)} · {days} {key("days_left")} · {b.qty_on_hand} {key("stock_left")}
+                            </option>
+                          );
+                        })}
                       </select>
+                    );
+                  })()}
+                  {(() => {
+                    const product = catalog?.products.find((p) => p.id === l.product_id);
+                    const open = (product?.batches ?? []).filter((b) => b.qty_on_hand > 0);
+                    if (open.length < 2) return null;
+                    const fefo = [...open].sort((a, b) => new Date(a.expiry_date).getTime() - new Date(b.expiry_date).getTime())[0];
+                    if (!l.batch_id || l.batch_id === fefo.id) return null;
+                    return (
+                      <p className="mt-1 text-[10.5px] text-warn" data-testid={`pos-override-${l.product_id}`}>
+                        {key("override_warning")}
+                      </p>
                     );
                   })()}
                 </li>

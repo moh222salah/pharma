@@ -235,6 +235,12 @@ export async function POST(req: Request) {
         }
 
         const firstBatch = allocations.find((a) => a.batch_id)?.batch_id ?? null;
+        // A cashier may take a different batch than FEFO would, but the override is recorded with
+        // their name against the batch they chose, so the shelf's own rule can be audited later.
+        if (requestedBatch && firstBatch && requestedBatch !== firstBatch) {
+          await audit({ user, action: "stock.batch_override", entity: "batch", entityId: requestedBatch,
+            summary: `product ${l.product_id} · qty ${qty} · over ${firstBatch}`, ip: clientIp(req) });
+        }
         const share = subtotalForShare > 0 ? round2((invoiceDiscount * num(l.line_total)) / subtotalForShare) : 0;
         const netTotal = round2(num(l.line_total) + num(l.tax_amount) - share);
         const { rows: lineRows } = await c.query(
