@@ -27,6 +27,12 @@ export function SyncBadge({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     tick();
+    const onSync = (e: Event) => {
+      const detail = (e as CustomEvent<{ pending: number }>).detail;
+      setOnline(navigator.onLine);
+      if (typeof detail?.pending === "number") setPending(detail.pending);
+    };
+    window.addEventListener("pharma:sync", onSync);
     const id = window.setInterval(tick, 15000);
     const onOnline = () => tick();
     const onOffline = () => setOnline(false);
@@ -36,6 +42,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
       window.clearInterval(id);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      window.removeEventListener("pharma:sync", onSync);
     };
   }, [tick]);
 

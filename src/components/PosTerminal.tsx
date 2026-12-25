@@ -118,10 +118,12 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     })();
     const onOnline = async () => {
       setOnline(true);
-      const fresh = await refreshCatalog(branchId);
-      if (fresh) { await applyCatalog(fresh); setFromCache(false); }
+      // The queue goes first: a sale rung up offline is the shop's money and it lands before any
+      // catalogue refresh is attempted.
       await flushOutbox();
       setPending(await pendingCount());
+      const fresh = await refreshCatalog(branchId);
+      if (fresh) { await applyCatalog(fresh); setFromCache(false); }
     };
     const onOffline = () => setOnline(false);
     window.addEventListener("online", onOnline);
@@ -461,6 +463,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       status: "pending", attempts: 0,
     };
     await queueSale(sale);
+    // A queued sale asks the engine to drain now: online it lands within the same second, offline
+    // it stays queued until the network is back and the online event starts the drain.
+    window.dispatchEvent(new CustomEvent("pharma:queued"));
     // The shelf is now short by what was just sold, even before the server hears about it.
     setStock((prev) => {
       const next = { ...prev };
