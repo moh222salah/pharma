@@ -398,3 +398,5 @@ Measured (local production build, live data): hero 196px (ar, 390) / 192px (en, 
 `top: auto`, and its bottom edge sits 1102px above the viewport top after a full page scroll.
 Frame cost at 1440 with the pointer moving over the hero: 228 frames, 16.7ms average, 16.7ms p95,
 16.8ms worst, none over 32ms.
+
+<!-- deployment trigger: 2026-12-25T19:25:41Z -->
