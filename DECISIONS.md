@@ -358,3 +358,13 @@ B2→B4, f3159e3b-efca-4fee-9d57-041eb22e2bb7 B3→B1, f790fbc6-7988-4075-a6c3-b
 65e70419-4bd7-44a0-a1d1-a307b9424800 stays B7, ff1e5afd-20b6-4648-bd85-9d45b7ca81a0 stays B8.
 Set them back in that order with `short_code` cleared first, because the codes are unique; and leave
 `sales.branch_code` alone, since it records what each receipt actually printed.
+
+**His till-page design met Claude's on the same screen (2026-12-25, 20:55).** Claude had pushed three
+commits to main (b60ab2c, 7ca47e7, 62ff32d) that restyle the till with the command-center styles and
+the Alexandria/Manrope type stack. My rebuild of the same band collided with the last one in
+`globals.css`, where both append a block. Resolution follows the standing order: Claude's block is
+kept exactly as it is and mine is appended after it, touching no selector of theirs, so their code
+runs and the new work sits on top. My part is the rail moved inside the navy field and the
+pointer-driven light; their part is the command-center styling and the font stack.
+Reversal: drop the `.pos-stage` block at the end of `globals.css` and the `pos-stage` wrapper in
+`PosTerminal.tsx`; everything above it is Claude's and is untouched by this commit.
