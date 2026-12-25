@@ -3,7 +3,7 @@ import { ListTools } from "@/components/ListTools";
 import { fmtDateTime } from "@/lib/dates";
 import { requireUser } from "@/lib/api";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader, Empty, Stat } from "@/components/ui";
+import { PageHeader, Empty } from "@/components/ui";
 import { egp, num } from "@/lib/money";
 import { ShiftPanel } from "@/components/ShiftPanel";
 
@@ -61,14 +61,7 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
           { label: t(safe, "variance"), value: counted.length ? egp(varianceTotal, safe) : "—" },
         ]}
       />
-      <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
-        <Stat label={t(safe, "shift_open")} value={num(openCount, safe)} index={0} icon="shifts" />
-        <Stat label={t(safe, "shift_closed")} value={num(closedCount, safe)} index={1} />
-        <Stat label={t(safe, "variance")} value={counted.length ? egp(varianceTotal, safe) : "—"}
-              hint={`${t(safe, "counted_cash")} − ${t(safe, "expected_cash")}`}
-              tone={varianceTotal < 0 ? "bad" : varianceTotal > 0 ? "warn" : "ok"} index={2} />
-        <Stat label={t(safe, "shown_total")} value={num(history.length, safe)} index={3} />
-      </div>
+      {/* The hero owns the drawer's figures; a second card row repeating them was noise. */}
       <ShiftPanel locale={safe} openShiftId={current[0]?.id ?? null} openingCash={current[0]?.opening_cash ?? "0"}
         otherOpen={otherOpenRow ? { name: otherOpenRow.user_name, branch: otherOpenRow.branch_ar } : null} />
       <div className="card mb-3 p-3">

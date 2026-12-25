@@ -317,3 +317,14 @@ them as expired. FEFO therefore has nothing to order yet, and the near-expiry ba
 
 **Receipt counters untouched.** No sale was rung up while doing this; his first invoice is still
 MOH-000001.
+
+**The hero owns the figures; the card row under it is gone (الورديات, المبيعات).** The hero band
+now carries open/closed/variance on الورديات and sales today/receipts/refunds on المبيعات, so the
+row of stat cards directly under each hero repeated the same numbers a second time on the same
+screen. It was removed on those two pages only. المخزون keeps its branch card and its opening-stock
+card: those are per-branch detail, not a copy of the totals, and the branch card is the only place
+the per-branch quantity lives. Nothing else on either page changed.
+Reversal word: put the row back by re-adding the `grid grid-cols-2 … xl:grid-cols-4` block of
+`<Stat>` items under the `<PageHeader>` on either page; the figures it read (`openCount`,
+`closedCount`, `varianceTotal`, `history.length`, `salesTotal`, `refundsTotal`, `netTotal`) are
+still computed in the page and only `netTotal` was dropped, so restore that line first.

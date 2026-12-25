@@ -4,7 +4,7 @@ import { fmtDateTime } from "@/lib/dates";
 import { q } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
-import { PageHeader, Empty, Stat } from "@/components/ui";
+import { PageHeader, Empty } from "@/components/ui";
 import { egp, num } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
@@ -52,9 +52,6 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
       [branchId],
     )
   )[0];
-  const salesTotal = Number(day?.sales_total ?? 0);
-  const refundsTotal = Number(dayReturns?.refunds ?? 0);
-  const netTotal = Math.round((salesTotal - refundsTotal) * 100) / 100;
   const listed = sales.reduce((sum: number, s: any) => sum + Number(s.total), 0);
 
   return (
@@ -68,16 +65,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
         ]}
       />
 
-      <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
-        <Stat label={t(safe, "sales_title")} value={egp(salesTotal, safe)} hint={t(safe, "sales_today_hint")} icon="sales" index={0} />
-        <Stat label={t(safe, "today_count")} value={String(day?.receipts ?? 0)} hint={t(safe, "invoices_today")} index={1} />
-        <Stat label={t(safe, "refund_total")} value={egp(refundsTotal, safe)}
-              hint={`${t(safe, "returns_title")} ${num(dayReturns?.count ?? 0, safe)}`}
-              tone={refundsTotal > 0 ? "warn" : "default"} index={2} />
-        <Stat label={t(safe, "net_sales")} value={egp(netTotal, safe)}
-              hint={`${t(safe, "sales_title")} − ${t(safe, "refund_total")}`} tone="ok" index={3} />
-      </div>
-
+      {/* The hero owns the day's money; the cards that repeated it are gone. */}
       <div className="card overflow-hidden">
         {/* One block: the period, the filter and the rows it is filtering. */}
         <div className="border-b border-line p-3">
