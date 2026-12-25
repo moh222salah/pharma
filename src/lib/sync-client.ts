@@ -1,7 +1,7 @@
 "use client";
 
 import type { Catalog, PendingSale } from "./types";
-import { deleteOutbox, dropReturn, failedSales, getMeta, listOutbox, listReturns, patchSale, pendingCount as pendingInQueue, saveCatalog, setMeta } from "./offline";
+import { deleteOutbox, dropReturn, failedOperationsCount, getMeta, listOutbox, listReturns, patchReturn, patchSale, pendingCount as pendingInQueue, saveCatalog, setMeta } from "./offline";
 import { deviceId } from "./device";
 
 export type SyncResult = { synced: number; pending: number; failed: number; unauthorized: boolean; refused?: number };
@@ -20,7 +20,7 @@ function opEnvelope(sale: PendingSale) {
  */
 export async function flushOutbox(): Promise<SyncResult> {
   const sales = (await listOutbox()).filter((s) => s.status !== "synced" && s.status !== "needs_attention");
-  const others = await listReturns();
+  const others = (await listReturns()).filter((op) => op.status !== "needs_attention");
 
   type Item = { kind: "sale" | "other"; client_id: string; env: { op_id: string; seq: number; type: string; occurred_at: string; payload: unknown } };
   const ops: Item[] = [
@@ -71,14 +71,14 @@ export async function flushOutbox(): Promise<SyncResult> {
         // A refusal is not a sync. The sale stays on the device, marked, until a person fixes it:
         // dropping it here would tell the cashier the money landed when it did not.
         if (item.kind === "sale") await patchSale(item.client_id, { status: "needs_attention", last_error: result.code ?? "refused" });
-        else await dropReturn(item.client_id);
+        else await patchReturn(item.client_id, { status: "needs_attention", last_error: result.code ?? "refused" });
         failed += 1;
       }
     }
   }
 
   const pending = await pendingInQueue();
-  const refused = (await failedSales()).length;
+  const refused = await failedOperationsCount();
   return { synced, pending, failed, unauthorized, refused };
 }
 
