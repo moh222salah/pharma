@@ -281,3 +281,39 @@ Online versus offline is the decision that mattered:
 Alternatives considered: one batch per line with a manual picker (rejected: it hides what the shelf
 actually did and makes returns land in the wrong batch); rejecting offline short sales (rejected: it
 deletes a real sale); silently trimming the quantity (rejected: it rewrites what the customer paid).
+
+## Catalogue growth and the uniform opening shelf, 2026-12-25
+
+He ordered: every item present in every current branch, more than 500 items, at least 100 units
+each, and the coloured background removed from the item card.
+
+**Where the extra items came from.** The catalogue grew from 396 to 616 by reading the Egyptian drug
+directory at adwya.org/medicines, the same family of source the first 396 came from. Each entry
+carries its Arabic name, its Latin name, its pharmaceutical form, its therapeutic group and its
+indicative price in EGP; the file records the page each price was read from in
+`data/catalogue-sources-2026-12-25.md`. A card shows two prices when the site also offers a cheaper
+equivalent: the first is the preparation's own package price and that is the one used, the second is
+the alternative and is ignored. An item whose price could not be read stayed out rather than
+carrying a guessed figure, which is why the catalogue stops at 616 rather than being padded.
+
+**One price per branch.** Every real branch now carries its own price row for every product, at the
+catalogue price. A branch price that differs from the catalogue is his to set later; inventing a
+branch-by-branch difference today would be a figure with no source.
+
+**The shelf opened at 100 units per item in every real branch.** His words are the authority for a
+uniform quantity, so this overrode the earlier rule that kept demo stock off his branches. Each
+branch holds one opening batch per product, batch number `OPENING`, 100 units, recorded as a
+`receive` movement with reference `opening_stock`, so the ledger explains where the units came from
+and the app's own one-click opening-stock action still sees an honest history.
+
+**Cost is 0, and the screen says unpriced rather than zero.** He gave quantity, not cost. Stock
+valued at 0.00 ج.م reads as a worthless shop, so the stock screen shows «غير مسعّرة» beside the
+counted units whenever the value is zero and the units are not, and names what it is waiting for:
+his stock file with a cost per item. A zero cost is a known unknown, not a price.
+
+**No expiry dates.** He gave none. The opening batches carry no expiry, the till says
+«بدون تاريخ انتهاء» in the batch picker, and the expiry report leaves them out instead of treating
+them as expired. FEFO therefore has nothing to order yet, and the near-expiry badge stays off.
+
+**Receipt counters untouched.** No sale was rung up while doing this; his first invoice is still
+MOH-000001.

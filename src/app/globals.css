@@ -676,10 +676,7 @@
 /* The cover of a product tile: a tinted field with the dosage form set in it, so a shelf with no
    photographs still reads as a shelf of things rather than a grid of placeholders. */
 .pos-art { display: grid; place-items: center; height: 4.5rem; width: 100%; border-radius: .85rem;
-  background:
-    radial-gradient(120% 120% at 50% 0%, rgb(var(--teal) / .18), transparent 70%),
-    linear-gradient(150deg, rgb(var(--accent) / .12), rgb(var(--accent) / .03) 72%);
-  box-shadow: inset 0 0 0 1px rgb(var(--accent) / .10); }
+  background: none; box-shadow: none; }
 .pos-cover-word { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgb(var(--ink) / .78); }
 [data-theme="dark"] .pos-cover-word { color: rgb(200 216 244); }
 .pos-art .form-art { background: transparent; box-shadow: none; height: 3.5rem; width: 3.5rem; }
@@ -695,7 +692,7 @@
 @keyframes donut-in { from { opacity: 0; transform: rotate(-220deg) scale(.8); } }
 .pos-art { position: relative; overflow: hidden; }
 .pos-art::after { content: ""; position: absolute; inset-block: 0; width: 40%; left: -60%; transform: skewX(-20deg);
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent); transition: left .55s ease; }
+  background: linear-gradient(90deg, transparent, rgb(var(--ink) / .07), transparent); transition: left .55s ease; }
 .group:hover .pos-art::after { left: 130%; }
 .group:active .pos-art svg { animation: pos-bounce .35s ease; }
 .group:active .pos-add { transform: scale(1.3); }

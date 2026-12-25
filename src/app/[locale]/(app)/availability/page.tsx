@@ -24,15 +24,15 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
   // stock, so they stay out.
   const lowHere = await q<any>(
     `select p.id, p.name_ar, p.sku,
-            coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= (now() at time zone 'Africa/Cairo')::date), 0)::int as sellable,
+            coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)), 0)::int as sellable,
             coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < (now() at time zone 'Africa/Cairo')::date), 0)::int as expired,
-            min(b.expiry_date) filter (where b.qty_on_hand > 0 and b.expiry_date >= (now() at time zone 'Africa/Cairo')::date) as nearest_expiry
+            min(b.expiry_date) filter (where b.qty_on_hand > 0 and (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)) as nearest_expiry
        from products p
        left join batches b on b.product_id = p.id and b.branch_id = $1::uuid
       where p.active
       group by p.id, p.name_ar, p.sku
       having count(b.id) > 0
-         and coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= (now() at time zone 'Africa/Cairo')::date), 0) <= 5
+         and coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)), 0) <= 5
       order by sellable asc, p.name_ar
       limit 10`,
     [shelfBranch],
@@ -52,9 +52,9 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
        from products p
        cross join branches br
        left join lateral (
-         select coalesce(sum(b.qty_on_hand) filter (where b.expiry_date >= (now() at time zone 'Africa/Cairo')::date), 0)::int as available,
+         select coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)), 0)::int as available,
                 coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < (now() at time zone 'Africa/Cairo')::date), 0)::int as expired,
-                min(b.expiry_date) filter (where b.qty_on_hand > 0 and b.expiry_date >= (now() at time zone 'Africa/Cairo')::date) as nearest
+                min(b.expiry_date) filter (where b.qty_on_hand > 0 and (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)) as nearest
            from batches b
           where b.product_id = p.id and b.branch_id = br.id
        ) x on true

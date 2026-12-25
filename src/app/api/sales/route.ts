@@ -31,7 +31,7 @@ async function fefoAllocate(
   const { rows } = await c.query(
     `select id, qty_on_hand from batches
       where branch_id = $1 and product_id = $2 and qty_on_hand > 0
-        and expiry_date >= (now() at time zone 'Africa/Cairo')::date
+        and (expiry_date is null or expiry_date >= (now() at time zone 'Africa/Cairo')::date)
         and ($3::uuid is null or id <> $3::uuid)
       order by expiry_date asc, received_at asc
       for update`,
@@ -205,7 +205,8 @@ export async function POST(req: Request) {
             [requestedBatch, branchId, l.product_id],
           );
           const batch = b[0];
-          const expired = batch ? new Date(batch.expiry_date) < new Date(new Date().toISOString().slice(0, 10)) : true;
+          // A batch with no expiry never expires: only a date in the past does.
+          const expired = batch ? (batch.expiry_date ? new Date(batch.expiry_date) < new Date(new Date().toISOString().slice(0, 10)) : false) : true;
           if (!batch || expired) {
             allocations = await fefoAllocate(c, branchId, l.product_id, qty);
           } else {

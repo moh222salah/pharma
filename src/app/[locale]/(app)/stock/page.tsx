@@ -100,6 +100,13 @@ export default async function StockPage({
           units: totals.reduce((sum, b) => sum + Number(b.units), 0),
           near: totals.reduce((sum, b) => sum + Number(b.near_expiry), 0),
         };
+        /* A counted shelf whose cost has not arrived is unpriced, not worthless: 61,600 units at
+           0.00 ج.م would read as an empty shop. The quantity is real, so the card says what it
+           knows and names what it is waiting for. */
+        const valueNode = (value: string | number, units: string | number) =>
+          Number(value) === 0 && Number(units) > 0
+            ? <span className="text-sm text-muted" title={t(safe, "stock_unpriced_hint")}>{t(safe, "stock_unpriced")}</span>
+            : <MoneyValue amount={String(value)} locale={safe} />;
         return (
           <div className="grid gap-3 sm:grid-cols-3">
             {totals.map((b, i) => {
@@ -109,7 +116,7 @@ export default async function StockPage({
                   key={b.id}
                   index={i}
                   title={b.name_ar}
-                  value={money ? <MoneyValue amount={b.stock_value} locale={safe} /> : num(b.units, safe)}
+                  value={money ? valueNode(b.stock_value, b.units) : num(b.units, safe)}
                   share={shown / biggest}
                   metrics={[
                     { label: t(safe, "quantity"), value: num(b.units, safe) },
@@ -126,7 +133,7 @@ export default async function StockPage({
               <BranchCard
                 index={totals.length}
                 title={t(safe, "all_branches")}
-                value={<MoneyValue amount={all.value} locale={safe} />}
+                value={valueNode(all.value, all.units)}
                 share={1}
                 showShare={false}
                 metrics={[

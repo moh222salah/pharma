@@ -276,7 +276,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   function firstBatch(product: CatalogProduct) {
     const today = new Date().toISOString().slice(0, 10);
     const batches = [...product.batches]
-      .filter((b) => b.qty_on_hand > 0 && !b.expired && b.expiry_date >= today)
+      .filter((b) => b.qty_on_hand > 0 && !b.expired && (!b.expiry_date || b.expiry_date >= today))
       .sort((a, b) => a.expiry_date.localeCompare(b.expiry_date));
     return batches[0] ?? null;
   }
