@@ -64,7 +64,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         </p>
       ) : null}
       <ListTools target="products" placeholder={t(safe, "search_placeholder")} locale={safe} />
-      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6" data-list="products">
+      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-list="products">
         {products.map((p) => (
           <CatalogueCard
             key={p.id}

@@ -58,6 +58,10 @@ export function Shell({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [branches, setBranches] = useState(false);
+  // The rail remembers how he left it: a collapsed menu is a preference, not a per-visit choice.
+  const [rail, setRail] = useState(false);
+  useEffect(() => { try { setRail(localStorage.getItem("pharma-rail") === "1"); } catch {} }, []);
+  const toggleRail = () => setRail((v) => { const next = !v; try { localStorage.setItem("pharma-rail", next ? "1" : "0"); } catch {} return next; });
   const headerRef = useRef<HTMLElement | null>(null);
 
   // The header earns its shadow only once something has scrolled under it.
@@ -133,8 +137,21 @@ export function Shell({
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[max-content_minmax(0,1fr)]">
-      <aside className="side hidden p-3 md:sticky md:top-0 md:flex md:h-screen md:flex-col">
-        <Brand locale={locale} compact onBranches={() => setBranches(true)} />
+      <aside className={`side hidden p-3 md:sticky md:top-0 md:flex md:h-screen md:flex-col ${rail ? "side-rail" : ""}`}>
+        <div className="flex items-center justify-between gap-2">
+          <Brand locale={locale} compact onBranches={() => setBranches(true)} />
+          <button
+            type="button"
+            onClick={toggleRail}
+            aria-expanded={!rail}
+            aria-label={t(locale, rail ? "menu_expand" : "menu_collapse")}
+            title={t(locale, rail ? "menu_expand" : "menu_collapse")}
+            data-testid="rail-toggle"
+            className="side-toggle grid h-11 w-11 shrink-0 place-items-center rounded-xl"
+          >
+            <Icon name="chevron" className={`h-4 w-4 transition-transform duration-300 ${rail ? "rotate-180" : ""}`} />
+          </button>
+        </div>
         <div className="side-scroll mt-5 min-h-0 flex-1 overflow-y-auto">{nav}</div>
         {/* w-0 min-w-full: long names wrap inside the column and never widen it past the menu. */}
         <button type="button" onClick={() => setBranches(true)} className="side-card mt-3 w-0 min-w-full text-start">
@@ -142,7 +159,7 @@ export function Shell({
           <div className="mt-0.5 truncate">{user.name}</div>
           <div className="truncate">{t(locale, `role_${user.role}` as keyof Dict)}</div>
         </button>
-        <div className="mt-3 flex w-0 min-w-full items-center gap-2">
+        <div className="side-foot mt-3 flex w-0 min-w-full items-center gap-2">
           <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
             {other === "ar" ? "العربية" : "English"}
           </Link>

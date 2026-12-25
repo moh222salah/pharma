@@ -56,11 +56,12 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
       ) : null}
       <span className="pos-art" data-form-cover>
         <FormArt names={[p.name_ar, p.name_en, p.category ?? ""]} />
-        {p.category ? <span className="pos-art-tag">{p.category}</span> : null}
+        <span className="pos-code">{p.sku}</span>
       </span>
-      <span className="mt-2.5 block min-h-[38px] w-full min-w-0 px-1">
+      <span className="mt-1.5 block min-h-[34px] w-full min-w-0 px-1">
         <span dir={latin ? "ltr" : undefined} className="line-clamp-2 min-w-0 text-[13.5px] font-bold leading-[1.35] text-ink">{nm}</span>
       </span>
+      <span className="pos-type" title={p.category ?? ""}>{p.category ?? ""}</span>
       <span className="mt-1 flex w-full min-w-0 items-center gap-1 px-1">
         <span className={`pos-chip-stock ${out ? "is-out" : low ? "is-near" : "is-quiet"}`} data-testid={`catalogue-stock-${p.sku}`}>
           {out ? t(locale, "out_of_stock") : `${num(p.stock_total, locale)}`}
