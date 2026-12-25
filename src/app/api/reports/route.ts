@@ -49,7 +49,8 @@ export async function GET(req: Request) {
 
     const shifts = await q(
       `select s.id, u.name as user_name, b.name_ar as branch_ar, s.opened_at, s.closed_at,
-              s.opening_cash::text, s.counted_cash::text, s.expected_cash::text, s.variance::text, s.status
+              s.opening_cash::text, s.counted_cash::text, s.expected_cash::text, s.variance::text, s.status,
+              (select array_agg(sa.receipt_no order by sa.created_at, sa.id) from sales sa where sa.shift_id = s.id and sa.status <> 'void' and sa.receipt_no is not null) as receipt_numbers
          from shifts s join users u on u.id = s.user_id join branches b on b.id = s.branch_id and not b.is_test
         where s.opened_at::date between $1::date and $2::date
           and ($3::uuid is null or s.branch_id = $3::uuid)
