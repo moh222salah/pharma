@@ -65,7 +65,7 @@ export async function POST(req: Request) {
     // A till-generated receipt reference must belong to this exact branch installation.
     const askedReceiptNo = str(body.receipt_no, 40);
     if (askedReceiptNo) {
-      const match = askedReceiptNo.match(/^([A-Z0-9]{2,8})-(\\d{2,4})-A-(\\d{8})-(\\d{4,6})$/);
+      const match = askedReceiptNo.match(/^([A-Z0-9]{2,8})-(\d{2,4})-A-(\d{8})-(\d{4,6})$/);
       const installationId = str(body.device_installation_id, 36);
       if (!match || !installationId || !/^[0-9a-f-]{36}$/i.test(installationId)) {
         return fail(400, "invalid_receipt_reference");
