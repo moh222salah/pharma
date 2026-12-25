@@ -37,8 +37,8 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
             (select round(coalesce(sum(b.qty_on_hand * coalesce(b.cost,0)) / nullif(sum(b.qty_on_hand),0), 0), 2)::text
                from batches b where b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)) as cost,
             p.category, p.favourite
-       from products p where p.active order by p.name_ar`,
-    [branchScope],
+       from products p where (p.active or $2::boolean) order by p.name_ar`,
+    [branchScope, user.role === "owner"],
   );
 
   const active = products.filter((p) => p.active);
@@ -92,6 +92,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
               name: branchName(b),
               qty: Number(p.branch_stock?.[b.id] ?? 0),
             }))}
+            canActivate={branches.some((b) => Number(p.prices?.[b.id]) > 0)}
             p={{
               id: p.id, sku: p.sku, name_ar: p.name_ar, name_en: p.name_en, category: p.category,
               price: mineBranch ? (p.prices?.[mineBranch] ?? null) : null,
