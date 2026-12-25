@@ -107,8 +107,12 @@ export async function POST(req: Request) {
           [shift.id, counted, expected, round2(counted - expected), str(body.notes, 400)],
         );
       });
+      const receiptRows = await q<{ receipt_no: string }>(
+        `select receipt_no from sales where shift_id = $1 and status <> 'void' and receipt_no is not null order by created_at, id`,
+        [shift.id],
+      );
       await audit({ user, action: "shift.close", entity: "shift", entityId: shift.id, summary: `counted ${counted} expected ${expected}`, ip: clientIp(req) });
-      return ok({ ok: true, expected, counted, variance: round2(counted - expected) });
+      return ok({ ok: true, expected, counted, variance: round2(counted - expected), receipt_numbers: receiptRows.map((row) => row.receipt_no) });
     }
 
     // A shift closed by mistake, or by a test, is marked void with its reason and kept in the
