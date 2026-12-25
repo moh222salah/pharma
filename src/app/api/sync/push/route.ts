@@ -51,9 +51,20 @@ export async function POST(req: Request) {
 
       // The op id is the identity of the work. Seeing it again means the device is
       // resending after a lost ack, so it comes back as a duplicate and nothing runs twice.
-      const seen = await one<{ op_id: string }>(`select op_id from sync_ops where op_id = $1`, [op.op_id]);
+      const seen = await one<{ op_id: string; result: string }>(
+        `select op_id, result from sync_ops where op_id = $1`,
+        [op.op_id],
+      );
       if (seen) {
-        results.push({ op_id: op.op_id, status: "duplicate" });
+        if (seen.result === "applied") {
+          results.push({ op_id: op.op_id, status: "duplicate" });
+        } else if (seen.result.startsWith("exception:") || seen.result === "exception") {
+          results.push({ op_id: op.op_id, status: "exception", code: seen.result.replace(/^exception:?/, "") || "rejected" });
+        } else {
+          // Another request has accepted this operation but has not committed its business action yet.
+          // Never acknowledge it as a duplicate until the first request marks it applied.
+          results.push({ op_id: op.op_id, status: "retry", code: "operation_in_progress" });
+        }
         continue;
       }
 
@@ -68,7 +79,7 @@ export async function POST(req: Request) {
 
       try {
         await q(
-          `insert into sync_ops (op_id, device_id, seq, type, payload) values ($1,$2,$3,$4,$5)`,
+          `insert into sync_ops (op_id, device_id, seq, type, result, payload) values ($1,$2,$3,$4,'processing',$5)`,
           [op.op_id, deviceId, op.seq, type, JSON.stringify(op.payload ?? {})],
         );
       } catch (err: any) {

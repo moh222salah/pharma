@@ -17,6 +17,16 @@ export function SyncBadge({ locale }: { locale: Locale }) {
     const connected = navigator.onLine;
     setOnline(connected);
     let count = await pendingCount();
+    if (count > 0 && "serviceWorker" in navigator) {
+      try {
+        const registration = await navigator.serviceWorker.ready as ServiceWorkerRegistration & {
+          sync?: { register: (tag: string) => Promise<void> };
+        };
+        await registration.sync?.register("pharma-outbox");
+      } catch {
+        // Browsers without Background Sync continue through the foreground retry loop.
+      }
+    }
     if (connected && count > 0) {
       setBusy(true);
       try {
