@@ -32,6 +32,7 @@ export function ReceiptBody({
         <span>إيصال</span><span className="rc-strong" dir="ltr">{serial}</span>
         <span>التاريخ</span><span dir="ltr">{fmtDate(created)} · {fmtTime(created)}</span>
         <span>الكاشير</span><span>{cashier}</span>
+        {sale.payment_ref ? (<><span className="rc-sub">موافقة الجهاز</span><span className="rc-sub" dir="ltr">{sale.payment_ref}</span></>) : null}
         {sale.prescription_no ? (<><span>روشتة</span><span dir="ltr">{sale.prescription_no}</span></>) : null}
       </div>
 

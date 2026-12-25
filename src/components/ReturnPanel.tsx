@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 import { egp } from "@/lib/money";
 import type { Locale } from "@/lib/types";
 
-type Sale = { id: string; serial_no: number | null; total: string; created_at: string; cashier: string | null };
+type Sale = { id: string; serial_no: number | null; receipt_no?: string | null; total: string; created_at: string; cashier: string | null };
 type Line = { id: string; qty: number; refunded_qty: number; unit_price: string; name_snapshot: string };
 
 export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }) {
@@ -51,7 +51,7 @@ export function ReturnPanel({ locale, sales }: { locale: Locale; sales: Sale[] }
           <select aria-label={t(locale, "find_sale")} className="input" value={saleId} onChange={(e) => setSaleId(e.target.value)}>
             {sales.map((s) => (
               <option key={s.id} value={s.id}>
-                <span dir="ltr" className="font-mono">#{s.serial_no ?? "—"}</span> · {fmtDateTime(s.created_at)} · {egp(s.total, locale)}
+                <span dir="ltr" className="font-mono">{s.receipt_no ?? `#${s.serial_no ?? "—"}`}</span> · {fmtDateTime(s.created_at)} · {egp(s.total, locale)}
               </option>
             ))}
           </select>

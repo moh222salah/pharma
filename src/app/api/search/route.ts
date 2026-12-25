@@ -32,13 +32,15 @@ export async function GET(req: Request) {
     );
     // Invoices are matched on the serial number only: a free-text match over a million rows
     // is not an instant search.
-    const invoices = digits
+    // A receipt is found by the number printed on it, and by the old serial for an older sale.
+    const invoices = (digits || term.length >= 4)
       ? await q<any>(
-          `select s.id, s.serial_no, s.total::text, s.created_at, b.name_ar as branch_ar
+          `select s.id, s.receipt_no, s.serial_no, s.total::text, s.created_at, b.name_ar as branch_ar
              from sales s join branches b on b.id = s.branch_id and not b.is_test
-            where s.serial_no::text like $1 || '%'
+            where s.receipt_no ilike $2 || '%'
+               or ($1 <> '' and s.serial_no::text like $1 || '%')
             order by s.created_at desc limit 6`,
-          [digits],
+          [digits, term],
         )
       : [];
     const suppliers = await q<any>(

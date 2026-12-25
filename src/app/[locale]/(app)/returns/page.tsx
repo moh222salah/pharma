@@ -16,7 +16,7 @@ export default async function ReturnsPage({ params }: { params: Promise<{ locale
   const user = await requirePage(safe, "returns.create");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
   const sales = await q<any>(
-    `select s.id, s.serial_no, s.total::text, s.created_at, s.status, u.name as cashier
+    `select s.id, s.receipt_no, s.serial_no, s.total::text, s.created_at, s.status, u.name as cashier
        from sales s left join users u on u.id = s.cashier_id
       where ($1::uuid is null or s.branch_id = $1::uuid) and s.status <> 'void'
       order by s.created_at desc limit 20`,
