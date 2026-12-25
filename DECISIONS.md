@@ -485,3 +485,4 @@ What was built:
 
 Measured: header 79px at 360/390/412; `scrollWidth` equals the viewport at 360, 390, 412, 768, 1440; the
 shift line stays on one row in both languages and both themes.
+
