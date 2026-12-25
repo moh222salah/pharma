@@ -1,7 +1,7 @@
 "use client";
 
 import type { Catalog, PendingSale } from "./types";
-import { deleteOutbox, dropReturn, getMeta, listOutbox, listReturns, patchReturn, saveCatalog, setMeta } from "./offline";
+import { deleteOutbox, dropReturn, getMeta, listOutbox, listReturns, patchReturn, patchSale, saveCatalog, setMeta } from "./offline";
 import { deviceId } from "./device";
 
 export type SyncResult = { synced: number; pending: number; retryablePending: number; failed: number; unauthorized: boolean };
@@ -83,6 +83,7 @@ async function flushOutboxInternal(): Promise<SyncResult> {
       } else if (result.status === "exception") {
         // Preserve rejected operations for diagnosis instead of silently discarding them.
         if (item.kind === "other") await patchReturn(item.client_id, { status: "exception", error: result.code ?? "rejected" });
+        else await patchSale(item.client_id, { status: "conflict", error: result.code ?? "rejected" });
         failed += 1;
       }
     }
