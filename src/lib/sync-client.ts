@@ -1,10 +1,10 @@
 "use client";
 
 import type { Catalog, PendingSale } from "./types";
-import { deleteOutbox, dropReturn, getMeta, listOutbox, listReturns, saveCatalog, setMeta } from "./offline";
+import { deleteOutbox, dropReturn, getMeta, listOutbox, listReturns, patchReturn, patchSale, saveCatalog, setMeta } from "./offline";
 import { deviceId } from "./device";
 
-export type SyncResult = { synced: number; pending: number; failed: number; unauthorized: boolean };
+export type SyncResult = { synced: number; pending: number; retryablePending: number; failed: number; unauthorized: boolean };
 
 type OpResult = { op_id: string; status: "applied" | "duplicate" | "exception" | "retry"; code?: string; ref?: string };
 
@@ -14,13 +14,26 @@ function opEnvelope(sale: PendingSale) {
 }
 
 /**
- * Push the device's queue through the sync endpoint in batches, then drop each op
- * from the outbox only once the server has acked it. Anything the server asks to
- * retry stays queued.
+ * Share one in-flight drain across the POS, header badge, reconnect events and retry timer.
+ * This prevents concurrent callers from racing over the same IndexedDB records.
  */
-export async function flushOutbox(): Promise<SyncResult> {
-  const sales = (await listOutbox()).filter((s) => s.status !== "synced");
-  const others = await listReturns();
+let flushInFlight: Promise<SyncResult> | null = null;
+
+export function flushOutbox(): Promise<SyncResult> {
+  if (flushInFlight) return flushInFlight;
+  flushInFlight = flushOutboxInternal().finally(() => {
+    flushInFlight = null;
+  });
+  return flushInFlight;
+}
+
+/**
+ * Push the device's queue through the sync endpoint in batches, then drop each op
+ * from the outbox only once the server has acked it. Anything not acknowledged stays queued.
+ */
+async function flushOutboxInternal(): Promise<SyncResult> {
+  const sales = (await listOutbox()).filter((s) => s.status !== "synced" && s.status !== "conflict");
+  const others = (await listReturns()).filter((item) => item.status !== "exception");
 
   type Item = { kind: "sale" | "other"; client_id: string; env: { op_id: string; seq: number; type: string; occurred_at: string; payload: unknown } };
   const ops: Item[] = [
@@ -68,15 +81,19 @@ export async function flushOutbox(): Promise<SyncResult> {
         else await dropReturn(item.client_id);
         synced += 1;
       } else if (result.status === "exception") {
-        // The server refused it; keep the record but stop retrying it forever.
-        if (item.kind === "other") await dropReturn(item.client_id);
+        // Preserve rejected operations for diagnosis instead of silently discarding them.
+        if (item.kind === "other") await patchReturn(item.client_id, { status: "exception", error: result.code ?? "rejected" });
+        else await patchSale(item.client_id, { status: "conflict", error: result.code ?? "rejected" });
         failed += 1;
       }
     }
   }
 
-  const pending = (await listOutbox()).filter((s) => s.status !== "synced").length + (await listReturns()).length;
-  return { synced, pending, failed, unauthorized };
+  const remainingSales = (await listOutbox()).filter((s) => s.status !== "synced");
+  const remainingOther = await listReturns();
+  const pending = remainingSales.length + remainingOther.length;
+  const retryablePending = remainingSales.filter((item) => item.status !== "conflict").length + remainingOther.filter((item) => item.status !== "exception").length;
+  return { synced, pending, retryablePending, failed, unauthorized };
 }
 
 /** Pull what changed since the last pull and fold it into the cached catalogue. */
