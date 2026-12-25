@@ -684,11 +684,11 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             {[...ordered.filter((p) => (stock[p.id] ?? 0) > 0), ...ordered.filter((p) => (stock[p.id] ?? 0) <= 0)].slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
-              const near = p.batches.some((b) => {
-                if (!b.expiry_date) return false;
-                const days = (new Date(b.expiry_date).getTime() - Date.now()) / 86400000;
-                return b.qty_on_hand > 0 && days <= catalog.expiry_warn_days;
-              });
+              const openBatches = p.batches.filter((b) => b.qty_on_hand > 0 && b.expiry_date);
+              const nearestDays = openBatches.length
+                ? Math.min(...openBatches.map((b) => Math.round((new Date(b.expiry_date).getTime() - Date.now()) / 86400000)))
+                : null;
+              const near = nearestDays !== null && nearestDays <= catalog.expiry_warn_days;
               return (
                 <button
                   key={p.id}
@@ -722,7 +722,12 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                       <span data-testid={`pos-stock-${p.sku}`} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-medium tabular-nums ${
                         left <= 0 ? "bg-danger/10 text-danger" : near ? "bg-warn/10 text-warn" : "bg-success/10 text-success"
                       }`}>
-                        {near && left > 0 ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn" /> : null}
+                        {near && left > 0 ? (
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-warn/15 px-1.5 py-0.5 text-[10px] font-semibold text-warn"
+                                data-testid={`pos-near-expiry-${p.sku}`} title={key("near_expiry")}>
+                            {nearestDays !== null && nearestDays <= 0 ? key("expires_today") : `${nearestDays} ${key("day_unit")}`}
+                          </span>
+                        ) : null}
                         {left <= 0
                           ? (p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock"))
                           : `${left} ${key("stock_left")}`}
