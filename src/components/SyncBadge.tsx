@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { flushOutbox } from "@/lib/sync-client";
+import { useEffect, useState } from "react";
 import { pendingCount } from "@/lib/offline";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -10,41 +9,43 @@ import { Icon } from "./Icon";
 export function SyncBadge({ locale }: { locale: Locale }) {
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
-  const [busy, setBusy] = useState(false);
-
-  const tick = useCallback(async () => {
-    setOnline(typeof navigator === "undefined" ? true : navigator.onLine);
-    if (navigator.onLine) {
-      setBusy(true);
-      try {
-        await flushOutbox();
-      } finally {
-        setBusy(false);
-      }
-    }
-    setPending(await pendingCount());
-  }, []);
 
   useEffect(() => {
-    tick();
-    const onSync = (e: Event) => {
-      const detail = (e as CustomEvent<{ pending: number }>).detail;
+    let alive = true;
+    const refresh = async () => {
+      const count = await pendingCount().catch(() => 0);
+      if (alive) {
+        setOnline(navigator.onLine);
+        setPending(count);
+      }
+    };
+    const onSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ pending: number }>).detail;
       setOnline(navigator.onLine);
       if (typeof detail?.pending === "number") setPending(detail.pending);
+      else void refresh();
     };
-    window.addEventListener("pharma:sync", onSync);
-    const id = window.setInterval(tick, 15000);
-    const onOnline = () => tick();
+    const onOnline = () => setOnline(true);
     const onOffline = () => setOnline(false);
+    const onWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type === "pharma:sync-complete" || event.data?.type === "pharma:sync-attention") {
+        void refresh();
+      }
+    };
+
+    void refresh();
+    window.addEventListener("pharma:sync", onSync);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+    navigator.serviceWorker?.addEventListener("message", onWorkerMessage);
     return () => {
-      window.clearInterval(id);
+      alive = false;
+      window.removeEventListener("pharma:sync", onSync);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
-      window.removeEventListener("pharma:sync", onSync);
+      navigator.serviceWorker?.removeEventListener("message", onWorkerMessage);
     };
-  }, [tick]);
+  }, []);
 
   if (!online) {
     return (
@@ -55,8 +56,6 @@ export function SyncBadge({ locale }: { locale: Locale }) {
       </span>
     );
   }
-
-  if (busy && pending > 0) return <span className="badge-muted">{t(locale, "syncing")}</span>;
 
   if (pending > 0) {
     return (
