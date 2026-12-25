@@ -62,12 +62,12 @@ test("sale completes offline and syncs once on reconnect", async ({ page, contex
   await context.setOffline(false);
 
   let synced: any = null;
-  for (let i = 0; i < 20; i += 1) {
+  for (let i = 0; i < 8; i += 1) {
     const res = await page.request.get("/api/sales?limit=200");
     const data = await res.json();
     synced = (data.sales ?? []).find((s: any) => s.created_offline === true);
     if (synced && data.sales.length > countBefore) break;
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(1000);
   }
 
   expect(synced, "the offline sale should exist on the server").toBeTruthy();
