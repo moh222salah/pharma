@@ -46,7 +46,7 @@ export function SyncEngine() {
         if (queued > 0) await registerBackgroundSync();
         const result = await flushOutbox();
         await announce();
-        if (result.pending > 0 && !result.unauthorized) {
+        if (result.retryablePending > 0 && !result.unauthorized) {
           schedule(backoff);
           backoff = Math.min(backoff * 2, 5000);
         } else {
