@@ -554,6 +554,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     w.print();
   }
 
+  /* What the eye sees is what Enter takes: items with stock lead, in the chosen order. */
+  const shelf = [...ordered.filter((p) => (stock[p.id] ?? 0) > 0), ...ordered.filter((p) => (stock[p.id] ?? 0) <= 0)];
+
   if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;
 
   return (
@@ -581,7 +584,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 placeholder={key("search_placeholder")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && filtered[0]) addToCart(filtered[0], true); if (e.key === "Escape") setQuery(""); }}
+                onKeyDown={(e) => { if (e.key === "Enter" && shelf[0]) addToCart(shelf[0], true); if (e.key === "Escape") setQuery(""); }}
               />
               <span className="pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-muted">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -634,7 +637,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       <div className="grid gap-4 pb-24 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px]">
         <section className="min-w-0">
           <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
-            {[...ordered.filter((p) => (stock[p.id] ?? 0) > 0), ...ordered.filter((p) => (stock[p.id] ?? 0) <= 0)].slice(0, shown).map((p) => {
+            {shelf.slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
               const openBatches = p.batches.filter((b) => b.qty_on_hand > 0 && b.expiry_date);
