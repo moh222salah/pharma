@@ -1,10 +1,10 @@
 "use client";
 
 import type { Catalog, PendingSale } from "./types";
-import { deleteOutbox, dropReturn, getMeta, listOutbox, listReturns, saveCatalog, setMeta } from "./offline";
+import { deleteOutbox, dropReturn, getMeta, listOutbox, listReturns, patchReturn, saveCatalog, setMeta } from "./offline";
 import { deviceId } from "./device";
 
-export type SyncResult = { synced: number; pending: number; failed: number; unauthorized: boolean };
+export type SyncResult = { synced: number; pending: number; retryablePending: number; failed: number; unauthorized: boolean };
 
 type OpResult = { op_id: string; status: "applied" | "duplicate" | "exception" | "retry"; code?: string; ref?: string };
 
@@ -33,7 +33,7 @@ export function flushOutbox(): Promise<SyncResult> {
  */
 async function flushOutboxInternal(): Promise<SyncResult> {
   const sales = (await listOutbox()).filter((s) => s.status !== "synced");
-  const others = await listReturns();
+  const others = (await listReturns()).filter((item) => item.status !== "exception");
 
   type Item = { kind: "sale" | "other"; client_id: string; env: { op_id: string; seq: number; type: string; occurred_at: string; payload: unknown } };
   const ops: Item[] = [
@@ -81,15 +81,18 @@ async function flushOutboxInternal(): Promise<SyncResult> {
         else await dropReturn(item.client_id);
         synced += 1;
       } else if (result.status === "exception") {
-        // The server refused it; keep the record but stop retrying it forever.
-        if (item.kind === "other") await dropReturn(item.client_id);
+        // Preserve rejected operations for diagnosis instead of silently discarding them.
+        if (item.kind === "other") await patchReturn(item.client_id, { status: "exception", error: result.code ?? "rejected" });
         failed += 1;
       }
     }
   }
 
-  const pending = (await listOutbox()).filter((s) => s.status !== "synced").length + (await listReturns()).length;
-  return { synced, pending, failed, unauthorized };
+  const remainingSales = (await listOutbox()).filter((s) => s.status !== "synced");
+  const remainingOther = await listReturns();
+  const pending = remainingSales.length + remainingOther.length;
+  const retryablePending = remainingSales.length + remainingOther.filter((item) => item.status !== "exception").length;
+  return { synced, pending, retryablePending, failed, unauthorized };
 }
 
 /** Pull what changed since the last pull and fold it into the cached catalogue. */
