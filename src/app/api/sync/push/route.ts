@@ -48,6 +48,7 @@ export async function POST(req: Request) {
     for (const op of ordered) {
       const type = str(op.type, 30) ?? "";
       const endpoint = ENDPOINT[type];
+      if (endpoint && op.payload?.branch_id) assertBranch(user, op.payload.branch_id);
 
       // The op id is the identity of the work. Seeing it again means the device is
       // resending after a lost ack, so it comes back as a duplicate and nothing runs twice.
@@ -111,8 +112,6 @@ export async function POST(req: Request) {
         results.push({ op_id: op.op_id, status: "exception", code: "unknown_type" });
         continue;
       }
-
-      if (op.payload?.branch_id) assertBranch(user, op.payload.branch_id);
 
       try {
         const res = await fetch(origin + endpoint, {
