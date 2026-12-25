@@ -2,7 +2,7 @@
 
 import type { Catalog, PendingSale } from "./types";
 import { deleteOutbox, dropReturn, failedOperationsCount, getMeta, listOutbox, listReturns, loadCatalog, patchReturn, patchSale, pendingCount as pendingInQueue, saveCatalog, setMeta } from "./offline";
-import { deviceId } from "./device";
+import { deviceId } from "./device";\nimport { getInstallationId, loadCatalog } from "./offline";
 
 export type SyncResult = { synced: number; pending: number; failed: number; unauthorized: boolean; refused?: number };
 
