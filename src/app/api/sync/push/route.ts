@@ -87,7 +87,19 @@ export async function POST(req: Request) {
         if (message.includes("sync_ops_device_id_seq_key")) {
           results.push({ op_id: op.op_id, status: "exception", code: "seq_taken" });
         } else if (message.includes("sync_ops_pkey")) {
-          results.push({ op_id: op.op_id, status: "duplicate" });
+          // A concurrent sender may hit the unique key before the first request commits.
+          // Inspect the durable result instead of treating every key conflict as success.
+          const existing = await one<{ result: string }>(
+            `select result from sync_ops where op_id = $1`,
+            [op.op_id],
+          );
+          if (existing?.result === "applied") {
+            results.push({ op_id: op.op_id, status: "duplicate" });
+          } else if (existing?.result?.startsWith("exception:")) {
+            results.push({ op_id: op.op_id, status: "exception", code: existing.result.slice(10) });
+          } else {
+            results.push({ op_id: op.op_id, status: "retry", code: "operation_in_progress" });
+          }
         } else {
           throw err;
         }
