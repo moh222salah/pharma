@@ -1113,3 +1113,16 @@
 .pos-hero-metrics .hero-metric-label { font-size: 9.5px; }
 .pos-hero-metrics .hero-metric-value { font-size: 12px; }
 
+
+/* The role column says "owner"; opening it says what that means, permission by permission. */
+.perm summary { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; list-style: none; }
+.perm summary::-webkit-details-marker { display: none; }
+.perm summary::after { content: "▾"; font-size: 10px; color: var(--muted, #64748b); transition: transform .18s ease; }
+.perm[open] summary::after { transform: rotate(180deg); }
+.perm-count { font-size: 10.5px; font-weight: 700; color: var(--muted, #64748b); font-variant-numeric: tabular-nums; }
+.perm-list { margin-top: .4rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1px 10px; }
+.perm-list li { display: grid; grid-template-columns: 12px 1fr; gap: .3rem; font-size: 11.5px; line-height: 1.5; }
+.perm-mark { font-weight: 800; }
+.perm-on { color: var(--ink, #0f172a); }
+.perm-off { color: var(--muted, #94a3b8); }
+@media (prefers-reduced-motion: reduce) { .perm summary::after { transition: none; } }

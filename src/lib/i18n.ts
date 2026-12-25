@@ -561,6 +561,7 @@ const ar = {
   date_to: "إلى",
   // users
   users_title: "المستخدمون والصلاحيات",
+  permissions: "الصلاحيات",
   new_user: "مستخدم جديد",
   name: "الاسم",
   role: "الدور",
@@ -1134,6 +1135,7 @@ const en: typeof ar = {
   date_from: "From",
   date_to: "To",
   users_title: "Users and roles",
+  permissions: "Permissions",
   new_user: "New user",
   name: "Name",
   role: "Role",

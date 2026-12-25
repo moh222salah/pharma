@@ -35,6 +35,15 @@ const MATRIX: Record<Role, Permission[]> = {
   cashier: ["pos.sell", "products.read", "shifts.own", "print.manage"],
 };
 
+/** Every permission the system defines, in the order the matrix lists them. */
+export const ALL_PERMISSIONS: Permission[] = Array.from(
+  new Set(Object.values(MATRIX).flat()),
+);
+
+export function permissionsOf(role: Role): Permission[] {
+  return MATRIX[role] ?? [];
+}
+
 export function can(role: Role, permission: Permission): boolean {
   return MATRIX[role]?.includes(permission) ?? false;
 }

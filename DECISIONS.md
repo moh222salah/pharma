@@ -328,3 +328,18 @@ Reversal word: put the row back by re-adding the `grid grid-cols-2 … xl:grid-c
 `<Stat>` items under the `<PageHeader>` on either page; the figures it read (`openCount`,
 `closedCount`, `varianceTotal`, `history.length`, `salesTotal`, `refundsTotal`, `netTotal`) are
 still computed in the page and only `netTotal` was dropped, so restore that line first.
+
+**One account: moh222salah@gmail.com absorbed admin@pharma.local (2026-12-25).** He ordered the two
+owner accounts merged into one named `Admin` on his own email. The surviving row is
+`eecc3ecd-e815-4077-92f0-33f76c79d0c1` (`moh222salah@gmail.com`): its name is now `Admin`, its role
+`owner`, which holds all eighteen permissions the matrix defines, and its password hash and sign-in
+email were not touched, so the credentials he signs in with today are the same ones. The absorbed
+row `1eb06656-3b34-48cb-98dd-3afa2e2a70f1` (`admin@pharma.local`, a demo account) had everything it
+owned moved to the survivor first — 23 sales, 1 shift, 186 stock movements, 3 print jobs — its six
+sessions ended, and then it was deleted from the table rather than voided, so the user list has no
+second owner and the deleted counter did not grow. The move is written to the audit log as one entry
+(`users.merge`). The exact ids that changed hands are in `docs/merge-2026-12-25-admin.json`.
+Reversal: create the account again through the users form (أحمد فتحي, admin@pharma.local, owner,
+demo) with a fresh password, then set the owner column of every id listed in that file back to the
+new id; the account row's own password cannot be restored, and the moved rows cannot be identified
+afterwards without that file, because the merge overwrote the column it would have to read.
