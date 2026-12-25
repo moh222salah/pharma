@@ -985,3 +985,13 @@
 .pos-float-count { position: static; min-width: 1.35rem; height: 1.35rem; border-radius: 999px; background: rgb(var(--accent));
   color: rgb(var(--accent-ink)); font-size: 11px; font-weight: 800; display: grid; place-items: center; padding-inline: .28rem; }
 .pos-float-total { font-size: 12.5px; font-weight: 800; color: rgb(var(--ink)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The bottom lane is a surface of its own, not a bar laid over the shelf: it owns the bottom of
+   the phone screen, paints its own background, and the page reserves its height, so a card can
+   never sit underneath the dock or the floating cart. */
+.bottom-lane { position: fixed; inset-inline: 0; bottom: 0; z-index: 40;
+  padding: 3.1rem .75rem calc(.55rem + env(safe-area-inset-bottom, 0px));
+  background: rgb(var(--bg)); border-top: 1px solid rgb(var(--line));
+  box-shadow: 0 -12px 28px -24px rgb(15 23 42 / .45); }
+.bottom-lane .dock { position: static; inset: auto; bottom: auto; width: 100%; }
+.pos-float-cart { bottom: calc(4.35rem + env(safe-area-inset-bottom, 0px)); }

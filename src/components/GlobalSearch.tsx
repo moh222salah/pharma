@@ -187,8 +187,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
           {/* The sheet owns the phone: a scrim under it, and nothing of the page showing
               through the results. It lives on the body, not inside the bar, so the header's
               blur cannot trap it and the full width is real. */}
-          <div className="fixed inset-0 z-[58] bg-ink/35 backdrop-blur-[1px] md:hidden" onClick={() => setOpen(false)} aria-hidden />
-          <div data-search-sheet className="fixed inset-x-0 top-16 z-[60] rounded-b-3xl border-b border-line bg-bg p-3 shadow-pop md:hidden">
+          <div data-search-sheet className="absolute inset-x-0 top-[calc(100%+0.45rem)] z-[60] rounded-2xl border border-line bg-surface p-2 shadow-pop md:hidden">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm font-semibold">{t(locale, "search_everything")}</span>
               <button onClick={() => setOpen(false)} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "close")} data-testid="search-sheet-close">

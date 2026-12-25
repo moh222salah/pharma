@@ -9,6 +9,7 @@ import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
 import { SyncBadge } from "./SyncBadge";
 import { SyncEngine } from "./SyncEngine";
+import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
 import { GlobalSearch } from "./GlobalSearch";
 import { ConnectionDot } from "./ConnectionDot";
@@ -206,14 +207,24 @@ export function Shell({
           </div>
         </header>
 
-        <header className="app-header relative sticky top-0 z-20 flex items-center justify-between gap-1 border-b border-line bg-bg/85 px-2 py-2 backdrop-blur [&_svg]:h-[15px] [&_svg]:w-[15px] md:hidden">
-          <button className="btn-ghost btn-sm min-w-11 shrink-0" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
-            <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-          </button>
-          {/* The search is the header: the box itself, not a magnifier, at 60% of the bar and
-              centred. Theme, language and sign out live on the floor of the side menu. */}
-          <div className="pointer-events-auto absolute inset-x-0 inset-y-0 mx-auto flex w-[60%] items-center"><GlobalSearch locale={locale} /></div>
-          <ConnectionDot locale={locale} />
+        <header className="app-header sticky top-0 z-30 border-b border-line bg-bg/92 backdrop-blur md:hidden">
+          {/* Two tiers on a phone: the shop's own name with the controls it needs on the first,
+              and the search box at 60% of the bar on the second. Nothing crowds the name. */}
+          <div className="flex items-center gap-0.5 px-1 pt-1.5">
+            <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
+              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            </button>
+            <div className="min-w-0 flex-1 px-1" data-testid="header-brand">
+              <div className="truncate text-[14px] font-extrabold leading-tight text-ink">{branchLabel}</div>
+              <div className="truncate text-[10px] font-medium leading-tight text-muted">{t(locale, "nav_pos")} · {t(locale, "nav_group_sell")}</div>
+            </div>
+            <ConnectionDot locale={locale} />
+            <NotificationBell locale={locale} />
+            <button onClick={signOut} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2" aria-label={t(locale, "sign_out")} data-testid="header-signout">
+              <Icon name="signout" />
+            </button>
+          </div>
+          <div className="px-2 pb-2 pt-1"><div className="mx-auto w-[60%]"><GlobalSearch locale={locale} /></div></div>
         </header>
         {open ? (
           <div className="md:hidden">
@@ -246,9 +257,10 @@ export function Shell({
             </div>
           </div>
         ) : null}
-        <main className={`flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-28 md:pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
+        <main className={`flex-1 px-4 py-5 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-40 md:pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
         {showDock ? (
-          <div className="dock no-print md:hidden">
+          <div className="bottom-lane no-print md:hidden">
+          <div className="dock">
             {DOCK.flatMap((key) => items.filter((i) => i.href === key)).map((item) => {
               const href = `/${locale}/${item.href}`;
               return (
@@ -259,6 +271,7 @@ export function Shell({
                 </Link>
               );
             })}
+          </div>
           </div>
         ) : null}
         <TableCards />
