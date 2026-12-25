@@ -103,6 +103,7 @@
   html { -webkit-text-size-adjust: 100%; }
   body {
     @apply bg-bg text-ink antialiased;
+    font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sans-serif;
     /* Two fixed colour fields painted behind the page, so the glass header has something real
        to blur and the canvas never reads as flat grey. Blue top-inline-end, teal top-inline-start.
        Both are cool: there is no warm colour anywhere in this system. */
