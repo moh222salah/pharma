@@ -2,7 +2,7 @@
 
 import { createPortal } from "react-dom";
 import { FormArt, formHue } from "./FormArt";
-import { nextReceiptNo } from "@/lib/receipt-no";
+
 import { TOP_CATEGORIES, topCategory } from "@/lib/categories";
 import { splitName } from "@/lib/names";
 
@@ -36,7 +36,7 @@ import { egp, num, round2 } from "@/lib/money";
 import { fmtTime } from "@/lib/dates";
 import { t, type Dict } from "@/lib/i18n";
 import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
-import { failedSales, getMeta, listOutbox, loadCatalog, pendingCount, queueCashMove, queueReturn, queueSale, retrySale, setMeta } from "@/lib/offline";
+import { failedSales, getMeta, listOutbox, loadCatalog, pendingCount, queueCashMove, queueReturn, queueSale, reserveReceiptNo, retrySale, setMeta } from "@/lib/offline";
 import { deviceId } from "@/lib/device";
 import { flushOutbox, refreshCatalog } from "@/lib/sync-client";
 import { ReceiptBody, receiptHtml } from "./Receipt";
@@ -470,7 +470,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     if (!payOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setPayOpen(false);
-      if (e.key === "Enter" && payValid && cart.length && shift && !busy) { e.preventDefault(); void completeSale(); }
+      if (e.key === "Enter" && payValid && refNo && cart.length && shift && !busy) { e.preventDefault(); void completeSale(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -478,7 +478,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
   async function completeSale() {
     if (!cart.length || !catalog) return;
-    if (!shift) { setToast(key("no_shift_warning")); return; }
+    if (!shift) { setToast(key("no_shift_warning")); return; }\n    if (!refNo || !catalog.device_code || !catalog.installation_id) { setToast(key("receipt_device_not_ready")); return; }
     if (method === "credit" && !customerId && !newCustomer.name.trim()) { setToast(key("credit_needs_customer")); return; }
     setBusy(true);
     const offlineNow = !navigator.onLine;
@@ -486,7 +486,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       client_id: crypto.randomUUID(),
       branch_id: branchId,
       shift_id: shift.id,
-      device_id: deviceId(),
+      device_id: deviceId(),\n      device_installation_id: catalog.installation_id,
       catalog_fetched_at: catalog.fetched_at,
       shift_opening_cash: shift.opening_cash ?? 0,
       shift_opened_at: shift.opened_at ?? new Date().toISOString(),
@@ -504,7 +504,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       payments: method === "credit"
         ? [{ method: "credit" as const, amount: totals.total }]
         : [{ method: method as "cash" | "card" | "wallet" | "instapay", amount: totals.paidNum }],
-      receipt_no: refNo ?? undefined,
+      receipt_no: refNo,
       payment_ref: method === "card" ? ref.trim() || undefined : undefined,
       customer_id: customerId || null,
       redeem_points: redeemQuote.points,
@@ -1051,7 +1051,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           </div>
 
           <button className="btn-primary mt-2 flex h-12 w-full shrink-0 text-base" onClick={() => setPayOpen(true)}
-                  disabled={!cart.length || busy} data-testid="pos-pay-open">
+                  disabled={!cart.length || busy || !catalog.device_code || !catalog.installation_id} data-testid="pos-pay-open">
             {key("pay_action")} · {egp(totals.total, locale)}
           </button>
         </div>
@@ -1093,7 +1093,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 </div>
               ) : null}
               <div className="max-h-[62vh] overflow-y-auto p-4" onKeyDown={(e) => {
-                if (e.key === "Enter") { e.preventDefault(); if (payValid) completeSale(); }
+                if (e.key === "Enter") { e.preventDefault(); if (payValid && refNo) completeSale(); }
               }}>
                 {/* Four methods, each a tile a cashier can hit without reading twice. */}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={key("payment_method")}>
