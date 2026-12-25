@@ -80,6 +80,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       const py = Math.max(0, Math.min(r.height, y));
       el.style.setProperty("--lx", `${Math.round(px - 240)}px`);
       el.style.setProperty("--ly", `${Math.round(py - 240)}px`);
+      el.style.setProperty("--mx", `${Math.round(px)}px`);
+      el.style.setProperty("--my", `${Math.round(py)}px`);
+      el.style.setProperty("--mxp", `${((px / r.width) * 100).toFixed(2)}%`);
       el.style.setProperty("--gx", `${((px / r.width - 0.5) * 10).toFixed(2)}px`);
       el.style.setProperty("--gy", `${((py / r.height - 0.5) * 10).toFixed(2)}px`);
     });
@@ -127,6 +130,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [shiftPanel, setShiftPanel] = useState(false);
   const [menu, setMenu] = useState<"cat" | "group" | "sort" | null>(null);
   const [compact, setCompact] = useState(false);
+  // On a phone the rail is one line and every control must still read its value, so the
+  // long names give way to the short ones rather than the line breaking into a second row.
+  const [narrow, setNarrow] = useState(false);
   const sortLabel = (k: SortKey) => key(SORT_LABEL[k] as Parameters<typeof key>[0]);
   const [cartOpen, setCartOpen] = useState(false);
   const [paid, setPaid] = useState("");
@@ -268,6 +274,14 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
   // The active indicator is measured from the chip it belongs to, so it slides between chips
   // instead of blinking from one to the other, and it follows the rail's own scroll.
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   // The band compacts once the shelf starts to scroll under it, and comes back at the top.
   useEffect(() => {
@@ -688,34 +702,16 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           <span aria-hidden className="pos-stage-field" />
           <span aria-hidden className="pos-stage-light" />
           <div className="pos-stage-body">
+          {/* Two rows and nothing else: the title with the branch and shift line beside it,
+              and under it the one line that holds the search and the three controls. */}
           <div className="pos-hero-head">
-
-            <div className="hero-lead">
-              <div className="min-w-0">
-                <h1 className="hero-title pos-hero-title">{key("nav_pos")}</h1>
-                <span className="hero-sub pos-hero-status">
-                  {/* The branch's own name in the language the page is in, not always the Arabic one. */}
-                  {locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
-                  <span aria-hidden> · </span>
-                  {shift ? `${key("shift_open")} ${shift.opened_at ? fmtTime(shift.opened_at) : ""}` : key("no_shift")}
-                  {/* On a phone the two figures ride in this line: a chip would cost the shelf a row. */}
-                  <span className="md:hidden" data-testid="pos-hero-shelf-inline">
-                    <span aria-hidden> · </span>
-                    {num(filtered.length, locale)} {key("units")}
-                  </span>
-                </span>
-              </div>
-            </div>
-            <ul className="hero-metrics pos-hero-metrics">
-              <li className="hero-metric" style={{ "--i": 0 } as CSSProperties}>
-                <span className="hero-metric-label">{key("items_on_shelf")}</span>
-                <span className="hero-metric-value" data-testid="pos-hero-shelf">{num(filtered.length, locale)}</span>
-              </li>
-              <li className="hero-metric" style={{ "--i": 1 } as CSSProperties}>
-                <span className="hero-metric-label">{key("in_cart")}</span>
-                <span className="hero-metric-value" data-testid="pos-hero-cart">{cart.reduce((n, l) => n + l.qty, 0)}</span>
-              </li>
-            </ul>
+            <h1 className="hero-title pos-hero-title">{key("nav_pos")}</h1>
+            <span className="hero-sub pos-hero-status">
+              {/* The branch's own name in the language the page is in, not always the Arabic one. */}
+              {locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
+              <span aria-hidden> · </span>
+              {shift ? `${key("shift_open")} ${shift.opened_at ? fmtTime(shift.opened_at) : ""}` : key("no_shift")}
+            </span>
           </div>
 
           <div className="pos-rail">
@@ -724,7 +720,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 ref={searchRef}
                 data-testid="pos-search" aria-label={key("availability_search")}
                 className="input ps-10 pe-14"
-                placeholder={key("search_placeholder")}
+                placeholder={key(narrow ? "search_placeholder_s" : "search_placeholder")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && shelf[0]) addToCart(shelf[0], true); if (e.key === "Escape") setQuery(""); }}
@@ -755,6 +751,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               <RailMenu
                 testid="pos-category-select" label={key("categories")} open={menu === "cat"} onOpen={(v) => setMenu(v ? "cat" : null)}
                 text={tab === "all" || tab === "fav" ? key("all_items") : tab}
+                shortText={tab === "all" || tab === "fav" ? key("all_items_s") : tab}
                 value={tab === "fav" ? "all" : tab} onPick={(v) => setTab(v)} grow
                 options={[
                   { id: "all", label: key("all_items"), count: catalog.products.length, testid: "pos-chip-all" },

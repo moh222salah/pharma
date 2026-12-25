@@ -400,3 +400,38 @@ Frame cost at 1440 with the pointer moving over the hero: 228 frames, 16.7ms ave
 16.8ms worst, none over 32ms.
 
 <!-- deployment trigger: 2026-12-25T19:25:41Z -->
+
+## The till header is his drawing, and the motion is meant to be seen
+
+Order: the navy panel is out. Two rows only, matching the screenshot he sent: a compact title row -
+«الكاشير» bold on the page background with the branch and shift line in small grey type - and under it
+one line inside a light rounded card holding the search field, the favourites star, the categories
+control and the order control, each reading its value. The no-pin rule stays for a phone. The earlier
+fixes stay: legible at rest in both themes, no horizontal scroll at any width, the branch name in the
+page's language.
+
+What was built:
+- The hero is a light card: `--surface`, a hairline border, one radius, a 3px accent rule along its top
+  edge. No navy field, no gradient panel, no glow behind the title, no sheen. The pointer stage and its
+  navy field are gone; the title row carries no colour of its own.
+- Two rows, nothing else. The figures that used to ride in the header (items on shelf, in cart) are
+  removed from it, as his screenshot shows only the branch and the shift.
+- Row two is one flex line that never wraps: the search takes the leftover width and the three
+  controls size to their content. On a phone the long names give way to the short ones - «الكل»,
+  «افتراضي», and «ابحث…» in the field - so the line stays one line and no control ever collapses to a
+  bare chevron. The full names return from 640px up.
+- On a phone the card is `position: static`: both rows scroll away with the page.
+
+Motion, rebuilt because he rejected the old one as barely-there: a light inside the card follows the
+pointer - a broad accent wash with a bright core, painted inside the card's own box so it can never
+widen the page - and it glides after the cursor instead of snapping (`@property` on the two position
+variables). The title drifts against the pointer and the branch line with it, the bright segment of the
+top accent rule tracks the pointer's x, the card's edge and shadow warm as the pointer arrives, and the
+search, the star, the categories and the order controls lift and take the accent colour as the pointer
+crosses them. Everything is transform, opacity or a small paint inside the card. With
+`prefers-reduced-motion` the card is completely still and no label depends on any of it.
+
+Measured (local production build, live data): header 107px at 390 and 95px at 1440; `scrollWidth`
+equals the viewport at 360, 390, 768 and 1440; on a phone the hero is `position: static` and its bottom
+edge is 1165px above the viewport after a full scroll. Pointer sweep at 1440: 237 frames, 16.9ms
+average, 16.8ms p95, two frames over 32ms (one 50ms at the moment the light first appears).
