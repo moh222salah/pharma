@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { flushOutbox } from "@/lib/sync-client";
+import { useEffect, useState } from "react";
 import { pendingCount } from "@/lib/offline";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -10,73 +9,43 @@ import { Icon } from "./Icon";
 export function SyncBadge({ locale }: { locale: Locale }) {
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
-  const [busy, setBusy] = useState(false);
-
-  const tick = useCallback(async () => {
-    if (typeof navigator === "undefined") return;
-    const connected = navigator.onLine;
-    setOnline(connected);
-    let count = await pendingCount();
-    if (count > 0 && "serviceWorker" in navigator) {
-      try {
-        const registration = await navigator.serviceWorker.ready as ServiceWorkerRegistration & {
-          sync?: { register: (tag: string) => Promise<void> };
-        };
-        await registration.sync?.register("pharma-outbox");
-      } catch {
-        // Browsers without Background Sync continue through the foreground retry loop.
-      }
-    }
-    if (connected && count > 0) {
-      setBusy(true);
-      try {
-        await flushOutbox();
-      } catch {
-        // Keep the durable queue; the next reconnect, focus, or retry tick will try again.
-      } finally {
-        setBusy(false);
-      }
-      count = await pendingCount();
-    }
-    setPending(count);
-  }, []);
 
   useEffect(() => {
-    void tick();
-    const onQueued = () => { void tick(); };
-    const onOnline = () => { setOnline(true); void tick(); };
+    let alive = true;
+    const refresh = async () => {
+      const count = await pendingCount().catch(() => 0);
+      if (alive) {
+        setOnline(navigator.onLine);
+        setPending(count);
+      }
+    };
+    const onSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ pending: number }>).detail;
+      setOnline(navigator.onLine);
+      if (typeof detail?.pending === "number") setPending(detail.pending);
+      else void refresh();
+    };
+    const onOnline = () => setOnline(true);
     const onOffline = () => setOnline(false);
-    const onFocus = () => { if (document.visibilityState === "visible") void tick(); };
     const onWorkerMessage = (event: MessageEvent) => {
       if (event.data?.type === "pharma:sync-complete" || event.data?.type === "pharma:sync-attention") {
-        void tick();
+        void refresh();
       }
     };
 
-    window.addEventListener("pharma:queued", onQueued);
+    void refresh();
+    window.addEventListener("pharma:sync", onSync);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("pageshow", onFocus);
-    document.addEventListener("visibilitychange", onFocus);
     navigator.serviceWorker?.addEventListener("message", onWorkerMessage);
-
-    // A short retry closes the gap when the OS reports connectivity before the API is reachable.
-    const id = window.setInterval(() => {
-      if (document.visibilityState === "visible") void tick();
-    }, 5000);
-
     return () => {
-      window.clearInterval(id);
-      window.removeEventListener("pharma:queued", onQueued);
+      alive = false;
+      window.removeEventListener("pharma:sync", onSync);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("pageshow", onFocus);
-      document.removeEventListener("visibilitychange", onFocus);
       navigator.serviceWorker?.removeEventListener("message", onWorkerMessage);
     };
-  }, [tick]);
+  }, []);
 
   if (!online) {
     return (
@@ -87,8 +56,6 @@ export function SyncBadge({ locale }: { locale: Locale }) {
       </span>
     );
   }
-
-  if (busy && pending > 0) return <span className="badge-muted">{t(locale, "syncing")}</span>;
 
   if (pending > 0) {
     return (
