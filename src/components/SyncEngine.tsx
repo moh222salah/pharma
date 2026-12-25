@@ -42,9 +42,8 @@ export function SyncEngine() {
       if (!alive || draining || !navigator.onLine) return;
       draining = true;
       try {
-        const queued = await pendingCount().catch(() => 0);
-        if (queued > 0) await registerBackgroundSync();
         const result = await flushOutbox();
+        if (result.retryablePending > 0) await registerBackgroundSync();
         await announce();
         if (result.retryablePending > 0 && !result.unauthorized) {
           schedule(backoff);
