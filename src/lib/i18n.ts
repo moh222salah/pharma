@@ -465,6 +465,11 @@ const ar = {
   sort_price_asc: "الأقل سعراً",
   sort_price_desc: "الأعلى سعراً",
   sort_expiry: "الأقرب انتهاءً",
+  sort_default_s: "افتراضي",
+  sort_name_s: "الاسم",
+  sort_price_asc_s: "السعر ↑",
+  sort_price_desc_s: "السعر ↓",
+  sort_expiry_s: "الصلاحية",
 
   hours_empty: "لا مبيعات في هذه الفترة بعد",
   amount_due: "المطلوب",
@@ -1045,6 +1050,11 @@ const en: typeof ar = {
   sort_price_asc: "Lowest price",
   sort_price_desc: "Highest price",
   sort_expiry: "Nearest expiry",
+  sort_default_s: "Default",
+  sort_name_s: "Name",
+  sort_price_asc_s: "Price ↑",
+  sort_price_desc_s: "Price ↓",
+  sort_expiry_s: "Expiry",
 
   hours_empty: "No sales in this period yet",
   amount_due: "Amount due",

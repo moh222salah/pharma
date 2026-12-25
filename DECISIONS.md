@@ -368,3 +368,33 @@ runs and the new work sits on top. My part is the rail moved inside the navy fie
 pointer-driven light; their part is the command-center styling and the font stack.
 Reversal: drop the `.pos-stage` block at the end of `globals.css` and the `pos-stage` wrapper in
 `PosTerminal.tsx`; everything above it is Claude's and is untouched by this commit.
+
+## The phone till header is two rows, and nothing in it pins
+
+Order: on a 390 viewport the hero and the filters are exactly two horizontal rows, the hero on top
+and the filter strip directly beneath it, reading as one designed block; nothing in that stack may
+stay fixed or sticky while the page scrolls; every label, placeholder and value must be readable at
+rest in both themes before any pointer or scroll motion begins.
+
+What was built:
+- `.pos-hero.pos-stage` is `position: static` below 768px, with no background image, no shadow and no
+  overflow clipping of its own. The navy field and the rounded edge moved onto `.pos-hero-head`, so the
+  hero is a normal row in the page flow and scrolls away with the cards. The pointer stage and the
+  pointer light are not rendered on the phone at all.
+- `.pos-rail` is a plain surface row under the hero: the search field takes the full width, and the
+  three controls sit under it on one line - favourites, category, order.
+- The order control's full name ("Default order" / "الترتيب الافتراضي") does not fit beside the
+  category on a 390 line and clipped to a bare chevron, which reads as a dead button. The phone names
+  the same choice in one word (`SORT_LABEL_S`: Default / Name / Price up / Price down / Expiry) and the
+  full name returns from `sm` up. Same value, same menu, same test ids.
+- The rail controls are forced onto `--surface-2` / `--ink` / `--muted` at full opacity, so no label
+  rests washed out in either theme.
+
+Pointer motion stays on the desktop, where the stage, the light and the grid drift run. On the phone
+motion is never what makes a label readable.
+
+Measured (local production build, live data): hero 196px (ar, 390) / 192px (en, 390) / 235px (ar, 1440)
+/ 231px (en, 1440); `scrollWidth` equals the viewport at 360, 390, 768 and 1440; hero `position: static`,
+`top: auto`, and its bottom edge sits 1102px above the viewport top after a full page scroll.
+Frame cost at 1440 with the pointer moving over the hero: 228 frames, 16.7ms average, 16.7ms p95,
+16.8ms worst, none over 32ms.

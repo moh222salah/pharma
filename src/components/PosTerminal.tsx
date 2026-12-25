@@ -29,6 +29,12 @@ const SORT_LABEL: Record<SortKey, string> = {
   default: "sort_default", name: "sort_name", price_asc: "sort_price_asc",
   price_desc: "sort_price_desc", expiry: "sort_expiry",
 };
+// The phone rail is one line: the full label would clip to a bare chevron, so the
+// same choice is named in a word that fits and the full name returns from sm up.
+const SORT_LABEL_S: Record<SortKey, string> = {
+  default: "sort_default_s", name: "sort_name_s", price_asc: "sort_price_asc_s",
+  price_desc: "sort_price_desc_s", expiry: "sort_expiry_s",
+};
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { fmtDate } from "@/lib/dates";
@@ -764,7 +770,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               ) : null}
               <RailMenu
                 testid="pos-sort" label={key("sort")} open={menu === "sort"} onOpen={(v) => setMenu(v ? "sort" : null)}
-                text={sortLabel(sort)} value={sort} onPick={(v) => setSort(v as SortKey)}
+                text={sortLabel(sort)} shortText={key(SORT_LABEL_S[sort] as Parameters<typeof key>[0])} value={sort} onPick={(v) => setSort(v as SortKey)}
                 options={(Object.keys(SORT_LABEL) as SortKey[]).map((k) => ({ id: k, label: sortLabel(k) }))}
               />
             </div>
@@ -1362,8 +1368,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 }
 
 /** A drop-down on the cashier rail. On a phone the list spans the rail, so it never leaves the screen. */
-function RailMenu({ testid, label, text, value, options, open, onOpen, onPick, grow = false }: {
-  testid: string; label: string; text: string; value: string; open: boolean; grow?: boolean;
+function RailMenu({ testid, label, text, shortText, value, options, open, onOpen, onPick, grow = false }: {
+  testid: string; label: string; text: string; shortText?: string; value: string; open: boolean; grow?: boolean;
   options: { id: string; label: string; count?: number; testid?: string }[];
   onOpen: (v: boolean) => void; onPick: (id: string) => void;
 }) {
@@ -1371,7 +1377,9 @@ function RailMenu({ testid, label, text, value, options, open, onOpen, onPick, g
     <div className={`min-w-0 sm:relative ${grow ? "flex-1 sm:flex-none" : "shrink-0"}`}>
       <button type="button" onClick={() => onOpen(!open)} data-testid={testid} aria-expanded={open} aria-label={`${label}: ${text}`}
               className="btn btn-sm pos-rail-btn w-full justify-between gap-1.5 border border-line bg-surface text-ink hover:bg-surface-2 sm:w-auto">
-        <span className="min-w-0 flex-1 truncate">{text}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {shortText ? (<><span className="sm:hidden">{shortText}</span><span className="hidden sm:inline">{text}</span></>) : text}
+        </span>
         <svg viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open ? (

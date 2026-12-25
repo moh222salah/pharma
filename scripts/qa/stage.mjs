@@ -7,7 +7,7 @@ const secure = host !== "localhost";
 const b = await chromium.launch();
 const out = {};
 for (const theme of ["light", "dark"]) {
-  for (const [locale, w, h] of [["ar", 390, 844], ["en", 1440, 900]]) {
+  for (const [locale, w, h] of [["ar", 390, 844], ["en", 390, 844], ["ar", 1440, 900], ["en", 1440, 900]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, colorScheme: theme });
     await ctx.addCookies([
       { name: "pharma_session", value: token, domain: host, path: "/", httpOnly: true, secure, sameSite: "Lax" },

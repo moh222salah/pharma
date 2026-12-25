@@ -9,8 +9,8 @@ const out = {};
 
 // 1) Record the pointer interaction at 1440 (video, so motion can be judged).
 const recCtx = await b.newContext({
-  viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1,
-  recordVideo: { dir: "/tmp/rec", size: { width: 1280, height: 800 } },
+  viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1,
+  recordVideo: { dir: "/tmp/rec", size: { width: 1440, height: 900 } },
 });
 await recCtx.addCookies([
   { name: "pharma_session", value: token, domain: host, path: "/", httpOnly: true, secure, sameSite: "Lax" },

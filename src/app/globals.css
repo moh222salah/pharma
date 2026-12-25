@@ -1425,3 +1425,39 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .pos-stage-light { transition: none; }
   .pos-stage-field { transition: none; }
 }
+
+/* On a phone the rail is two rows, not three: the search, then the three controls on one line,
+   so the band costs the shelf one row instead of two. */
+@media (max-width: 767px) {
+  .pos-stage .pos-rail { display: grid; grid-template-columns: 1fr; gap: .4rem; }
+  .pos-stage .pos-rail-tools { display: grid; grid-template-columns: 1fr 1fr auto; gap: .4rem; width: 100%; margin-inline-start: 0; }
+  .pos-stage .pos-rail-tools > * { min-width: 0; }
+  .pos-stage .pos-rail-btn { min-height: 2.75rem; }
+}
+
+/* The band keeps its navy field on a phone too: a later single-class rule paints the card light,
+   and this selector outranks it without touching it. */
+.pos-hero.pos-stage { background-image: linear-gradient(152deg, #0a1c38 0%, #15305a 52%, #1f3f72 100%); color: #fff; }
+.pos-hero.pos-stage .pos-hero-status { color: rgb(255 255 255 / .72); }
+
+/* Mobile spec, 21:03: two rows, one under the other — the hero as a row, the filters as a row —
+   both scrolling away with the page, both readable at rest. The pointer field is desktop only. */
+@media (max-width: 767px) {
+  .pos-hero.pos-stage { position: static; top: auto; background-image: none; background: transparent;
+    box-shadow: none; padding: 0; border: 0; border-radius: 0; overflow: visible; }
+  .pos-hero.pos-stage::after { display: none; }
+  .pos-hero.pos-stage .pos-stage-field, .pos-hero.pos-stage .pos-stage-light { display: none; }
+  .pos-hero.pos-stage .pos-hero-head { background-image: linear-gradient(152deg, #0a1c38 0%, #15305a 52%, #1f3f72 100%);
+    border-radius: 1.05rem; padding: .7rem .85rem; min-height: 3.4rem; align-items: center;
+    box-shadow: 0 1px 0 rgb(var(--line)), 0 14px 30px -22px rgb(6 15 30 / .7); }
+  .pos-hero.pos-stage .pos-rail { margin-top: .5rem; display: grid; grid-template-columns: 1fr; gap: .4rem;
+    background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); border-radius: 1.05rem; padding: .4rem;
+    box-shadow: 0 1px 0 rgb(var(--line)), 0 10px 24px -22px rgb(var(--ink) / .45); }
+  .pos-hero.pos-stage .pos-rail-tools { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: .4rem; width: 100%; margin-inline-start: 0; }
+  .pos-hero.pos-stage .pos-rail-tools > * { min-width: 0; }
+  .pos-hero.pos-stage .pos-rail .input { background: rgb(var(--surface-2)); border-color: rgb(var(--line)); color: rgb(var(--ink)); }
+  .pos-hero.pos-stage .pos-rail .input::placeholder { color: rgb(var(--muted)); opacity: 1; }
+  .pos-hero.pos-stage .pos-rail-btn, .pos-hero.pos-stage .pos-rail .btn { background: rgb(var(--surface-2)); border-color: rgb(var(--line)); color: rgb(var(--ink)); }
+  .pos-hero.pos-stage .pos-rail .btn.border-accent { background: rgb(var(--accent)); color: rgb(var(--accent-ink)); border-color: rgb(var(--accent)); }
+  .pos-hero.pos-stage .pos-kbd { background: rgb(var(--surface-2)); color: rgb(var(--muted)); border-color: rgb(var(--line)); }
+}
