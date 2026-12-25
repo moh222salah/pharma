@@ -88,7 +88,7 @@ export async function GET(req: Request) {
       {
         key: "invoices",
         href: "/sales",
-        items: invoices.map((s) => ({ id: s.id, label: `#${s.serial_no ?? "—"}`, sub: `${s.total} · ${s.branch_ar ?? ""}`, href: `/receipt/${s.id}` })),
+        items: invoices.map((s) => ({ id: s.id, label: s.receipt_no ?? `#${s.serial_no ?? "—"}`, sub: `${s.total} · ${s.branch_ar ?? ""}`, href: `/receipt/${s.id}` })),
       },
       {
         key: "suppliers",
