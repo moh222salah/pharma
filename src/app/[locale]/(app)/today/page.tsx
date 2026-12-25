@@ -197,7 +197,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             count(*) filter (where stock > 0 and stock <= min_stock)::int as low,
             count(*) filter (where stock <= 0)::int as out
        from (select p.id, p.min_stock,
-                    coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date))
+                    coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)
                       and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)), 0) as stock
                from products p left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
               where p.active group by p.id) x`,
