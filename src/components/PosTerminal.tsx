@@ -15,6 +15,13 @@ function clampWords(text: string, max: number) {
   return `${(space > max * 0.55 ? cut.slice(0, space) : cut).trim()}…`;
 }
 
+/** A Latin name inside an Arabic line moves its final full stop to the front — «.anusol supp» —
+    so the stop is trimmed and a Latin name is isolated and read left to right. */
+function tileName(raw: string) {
+  return (raw ?? "").replace(/[\s.]+$/, "");
+}
+const isLatin = (s: string) => /[A-Za-z]/.test(s) && !/[\u0600-\u06FF]/.test(s);
+
 type SortKey = "default" | "name" | "price_asc" | "price_desc" | "expiry";
 const SORT_LABEL: Record<SortKey, string> = {
   default: "sort_default", name: "sort_name", price_asc: "sort_price_asc",
@@ -667,7 +674,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   </span>
                   {inCart > 0 ? <span className="pos-count animate-pop-in" aria-label={`${inCart}`}>{inCart}</span> : null}
                   <span className="mt-2.5 block min-h-[38px] w-full min-w-0 px-1">
-                    <span className="line-clamp-2 min-w-0 text-[13.5px] font-bold leading-[1.35] text-ink">{clampWords(locale === "ar" ? splitName(p.name_ar).primary : splitName(p.name_en).primary, 46)}</span>
+                    {(() => {
+                      const nm = tileName(clampWords(locale === "ar" ? splitName(p.name_ar).primary : splitName(p.name_en).primary, 46));
+                      return <span dir={isLatin(nm) ? "ltr" : undefined} className="line-clamp-2 min-w-0 text-[13.5px] font-bold leading-[1.35] text-ink">{nm}</span>;
+                    })()}
                   </span>
                   <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-2 px-1 pt-2">
                     <span className="flex flex-wrap items-center gap-1">
@@ -1184,7 +1194,7 @@ function RailMenu({ testid, label, text, value, options, open, onOpen, onPick, g
     <div className={`min-w-0 sm:relative ${grow ? "flex-1 sm:flex-none" : "shrink-0"}`}>
       <button type="button" onClick={() => onOpen(!open)} data-testid={testid} aria-expanded={open} aria-label={`${label}: ${text}`}
               className="btn btn-sm pos-rail-btn w-full justify-between gap-1.5 border border-line bg-surface text-ink hover:bg-surface-2 sm:w-auto">
-        <span className="max-w-[10rem] truncate">{text}</span>
+        <span className="min-w-0 flex-1 truncate">{text}</span>
         <svg viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open ? (
