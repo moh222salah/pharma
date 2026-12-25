@@ -194,17 +194,13 @@ export function Shell({
           className="app-header sticky top-0 z-20 hidden items-center gap-3 border-b border-line bg-surface/80 px-4 py-2.5 backdrop-blur-xl md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] xl:px-6"
         >
           <div className="flex min-w-0 items-center gap-3">
-            <button type="button" onClick={() => setBranches(true)} className="press-soft flex min-h-[44px] items-center gap-2">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
-                <Icon name="stock" className="h-4 w-4" />
-              </span>
-              <button type="button" onClick={() => setBranches(true)} data-testid="header-brand-desktop" dir="ltr"
-                      className="flex items-center gap-1.5 rounded-lg px-1 py-1 hover:bg-surface-2">
-                <span className="text-[13px] font-extrabold tracking-tight text-ink">Pharma</span>
-                {branchCode ? (
-                  <span dir="ltr" className="rounded-md bg-accent/10 px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-accent ring-1 ring-accent/20">{branchCode}</span>
-                ) : null}
-              </button>
+            {/* One mark, one button, and no second cart: the cart is the corner control's alone. */}
+            <button type="button" onClick={() => setBranches(true)} data-testid="header-brand-desktop" dir="ltr"
+                    className="press-soft flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 py-1 hover:bg-surface-2">
+              <span className="text-[13px] font-extrabold tracking-tight text-ink">Pharma</span>
+              {branchCode ? (
+                <span className="rounded-md bg-accent/10 px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-accent ring-1 ring-accent/20">{branchCode}</span>
+              ) : null}
             </button>
           </div>
           <div className="w-full"><GlobalSearch locale={locale} /></div>
