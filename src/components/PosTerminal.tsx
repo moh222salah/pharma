@@ -681,11 +681,14 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                   </span>
                   <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-2 px-1 pt-2">
                     <span className="flex flex-wrap items-center gap-1">
-                      <span data-testid={`pos-stock-${p.sku}`} className={`pos-chip-stock ${left <= 0 ? "is-out" : "is-ok"}`}>
-                        {left <= 0
-                          ? (p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock"))
-                          : `${left} ${key("stock_left")}`}
-                      </span>
+                      {/* The shop asked for the availability badge to go: a shelf that is stocked is
+                          the normal state, and a number on every card was noise. Only a shelf that
+                          cannot sell says anything here. */}
+                      {left <= 0 ? (
+                        <span data-testid={`pos-stock-${p.sku}`} className="pos-chip-stock is-out">
+                          {p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock")}
+                        </span>
+                      ) : null}
                       {near && left > 0 ? (
                         <span className="pos-chip-stock is-near" data-testid={`pos-near-expiry-${p.sku}`} title={key("near_expiry")}>
                           {nearestDays !== null && nearestDays <= 0 ? key("expires_today") : `${nearestDays} ${key("day_unit")}`}
