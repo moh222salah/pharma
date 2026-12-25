@@ -59,14 +59,23 @@ export async function POST(req: Request) {
     const name = str(body.name, 120);
     const phone = str(body.phone, 40);
     if (!name) return fail(400, "missing_fields");
-    const existing = phone ? await one<{ id: string }>(`select id from customers where phone = $1`, [phone]) : null;
-    if (existing) return ok({ ok: true, customer_id: existing.id, duplicate: true });
+    // A phone is the customer's identity at the counter: it is normalised once, and a second
+    // attempt with the same number returns the customer already on file instead of a twin.
+    const phoneNorm = (phone ?? "").replace(/[^0-9+]/g, "") || null;
+    const existing = phoneNorm
+      ? await one<{ id: string; name: string }>(
+          `select id, name from customers where phone_norm = $1 and merged_into is null limit 1`, [phoneNorm])
+      : null;
+    if (existing) return ok({ ok: true, customer_id: existing.id, customer: existing, duplicate: true });
     const created = await one<{ id: string }>(
-      `insert into customers (name, phone) values ($1,$2) returning id`,
-      [name, phone],
+      `insert into customers (name, phone, phone_norm, organization, alt_phone, gender, birthdate, email, governorate, address, tags, created_by)
+       values ($1,$2,$3,'default',$4,$5,$6,$7,$8,$9,$10,$11) returning id`,
+      [name, phone, phoneNorm, str(body.alt_phone, 40), str(body.gender, 12), str(body.birthdate, 10),
+       str(body.email, 120), str(body.governorate, 80), str(body.address, 240),
+       Array.isArray(body.tags) ? body.tags.map((t: unknown) => String(t).slice(0, 30)) : [], user.id],
     );
     await audit({ user, action: "customer.create", entity: "customer", entityId: created!.id, summary: name, ip: clientIp(req) });
-    return ok({ ok: true, customer_id: created!.id });
+    return ok({ ok: true, customer_id: created!.id, customer: { id: created!.id, name } });
   } catch (err) {
     return handleError(err);
   }

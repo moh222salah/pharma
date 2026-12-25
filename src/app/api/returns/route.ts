@@ -4,6 +4,7 @@ import { assertBranch, assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
+import { appendPoints, loyaltySettings } from "@/lib/loyalty";
 
 export const dynamic = "force-dynamic";
 
@@ -95,6 +96,19 @@ export async function POST(req: Request) {
       );
       const fully = agg[0].refunded >= agg[0].sold;
       await c.query(`update sales set status = $2 where id = $1`, [saleId, fully ? "refunded" : "partially_refunded"]);
+
+      // The points a returned line earned go back with it, keyed by the return so a retried return
+      // cannot reverse twice.
+      const saleCustomer = await c.query(`select customer_id, tax_total::text, discount::text from sales where id = $1`, [saleId]);
+      const cust = saleCustomer.rows[0]?.customer_id;
+      if (cust) {
+        const settings = await loyaltySettings();
+        const earnedBack = settings.earn_per_point_egp > 0 ? Math.floor(total / settings.earn_per_point_egp) : 0;
+        if (earnedBack > 0) {
+          await appendPoints(c, { customerId: cust, saleId, delta: -earnedBack, reason: "return",
+            idempotencyKey: `return:${returnId}:reverse`, createdBy: user.id });
+        }
+      }
       return { returnId, total };
     });
 

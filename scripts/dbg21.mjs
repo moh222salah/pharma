@@ -1,0 +1,10 @@
+import pg from "pg"; import fs from "node:fs";
+const db=new pg.Client({connectionString:fs.readFileSync("/tmp/pharma-db-url","utf8").trim(),ssl:{rejectUnauthorized:false}});
+await db.connect();
+const cols=await db.query(`select column_name from information_schema.columns where table_name='customers'`);
+console.log("cols", cols.rows.map(r=>r.column_name).join(","));
+const d=await db.query(`select organization, phone_norm, count(*) n from customers where phone_norm is not null and merged_into is null group by 1,2 having count(*)>1 order by n desc limit 5`);
+console.log("dups", JSON.stringify(d.rows));
+const e=await db.query(`select count(*)::int n from customers where phone_norm = ''`);
+console.log("empty", e.rows[0].n);
+await db.end();

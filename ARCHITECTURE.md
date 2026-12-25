@@ -43,3 +43,23 @@ Money is stored as `numeric(12,2)`; quantities are integers. Line totals are com
 `/[locale]/login`, `/[locale]/today`, `/pos`, `/sales`, `/returns`, `/products`, `/stock`, `/shifts`, `/reports`, `/users`, `/audit`, `/receipt/[id]`.
 
 API: `auth/login`, `auth/logout`, `bootstrap`, `sales` (POST idempotent, GET list), `sales/[id]`, `returns`, `shifts`, `products`, `stock`, `reports`, `users`, `branches`, `health`.
+
+## Customer profile and loyalty API
+
+| Method | Path | Who | Shape |
+| --- | --- | --- | --- |
+| GET | `/api/loyalty/customer?q=` | cashier | `{ customers: [{ id, name, phone, points }] }` — phone-normalised substring or name trigram search |
+| GET | `/api/loyalty/customer?id=` | cashier | `{ customer: { id, name, phone, points, last_purchase, outstanding }, settings, quote }` |
+| POST | `/api/customers` | cashier | `{ name, phone, alt_phone?, gender?, birthdate?, email?, governorate?, address?, tags?[] }` → `{ ok, customer_id, customer, duplicate }`; a phone already on file returns that customer with `duplicate: true` |
+| GET | `/api/loyalty/settings` | any signed-in | `{ settings: { earn_per_point_egp, point_value_egp, max_redeem_percent, tiers_enabled } }` |
+| PATCH | `/api/loyalty/settings` | manager (`settings.manage`) | same body → `{ settings }`, audited |
+| POST | `/api/loyalty/rebuild` | manager | `{ customers, entries }` — replays the ledger and reports what it found |
+
+Sales accept `customer_id` and `redeem_points`. The server validates the redemption against the
+configured cap, writes the negative ledger entry with key `sale:<id>:redeem`, and earns with key
+`sale:<id>:earn`, both inside the sale's own transaction, so a sale synced twice earns once.
+A return appends `return:<returnId>:reverse` for the points the returned lines earned.
+
+Tables: `customers` (organisation, normalised phone unique per organisation, trigram indexes on
+name and phone), `customer_prescriptions`, `loyalty_settings`, `points_ledger` (append-only,
+`idempotency_key` unique, `balance_after` recorded for audit). Migration `db/migrations/021_loyalty.sql`.

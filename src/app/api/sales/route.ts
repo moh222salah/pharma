@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
 import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
+import { appendPoints, loyaltySettings, pointsEarned, redeemableValue } from "@/lib/loyalty";
 import { enqueueInvoice } from "@/lib/integrations";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
@@ -141,6 +142,28 @@ export async function POST(req: Request) {
           str(body.prescription_no, 60), str(body.doctor_name, 120), receiptNo,
         ],
       );
+
+      // Loyalty is part of the sale's own transaction: points are earned on net paid (after the
+      // discount, without tax), and a redemption is a discount the server validates against the
+      // configured cap before it is applied. The idempotency key is the sale id, so a sale synced
+      // twice earns once.
+      let loyalty: { earned: number; redeemed: number; redeemedValue: number } | null = null;
+      if (customerId) {
+        const settings = await loyaltySettings();
+        const balance = Number((await c.query(`select coalesce(sum(delta),0)::int as n from points_ledger where customer_id = $1`, [customerId])).rows[0]?.n ?? 0);
+        const asked = Math.max(0, Math.floor(num(body.redeem_points)));
+        const quote = asked > 0 ? redeemableValue(num(body.total), balance, settings) : { points: 0, value: 0 };
+        const applied = Math.min(asked, quote.points);
+        const value = Number((applied * settings.point_value_egp).toFixed(2));
+        if (value > 0) {
+          await c.query(`update sales set discount = discount + $2, total = greatest(0, total - $2) where id = $1`, [id, value]);
+          await appendPoints(c, { customerId, saleId: id, delta: -applied, reason: "redeem", idempotencyKey: `sale:${id}:redeem`, createdBy: user.id });
+        }
+        const netPaid = Math.max(0, num(body.total) - num(body.tax_total) - num(body.discount) - value);
+        const earned = pointsEarned(netPaid, settings);
+        if (earned > 0) await appendPoints(c, { customerId, saleId: id, delta: earned, reason: "earn", idempotencyKey: `sale:${id}:earn`, createdBy: user.id });
+        loyalty = { earned, redeemed: applied, redeemedValue: value };
+      }
 
       const subtotalForShare = lines.reduce((sum, l) => sum + num(l.line_total), 0);
       const invoiceDiscount = num(body.discount);
