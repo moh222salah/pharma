@@ -6,8 +6,8 @@ import { barcodeSvg } from "@/lib/barcode";
 
 /** The receipt is a document, not a table dump: a header that names the pharmacy and the branch,
     the meta a customer checks at the door, the items Arabic-first with the Latin name beneath,
-    the totals with الإجمالي as the largest figure, the way the money arrived, and a real Code128
-    of the receipt number so it can be scanned back into the system. */
+    the totals with الإجمالي as the largest figure, the way the money arrived, and a QR code
+    containing the immutable receipt number so it can be scanned back into the system. */
 export function ReceiptBody({
   sale, header, footer, branchName, cashier, methodLabel, tenderedText, changeText,
 }: {
