@@ -23,21 +23,21 @@ const GROUP_LABEL: Record<string, string> = {
 };
 
 /** The system's own destinations, the first thing the panel offers before a letter is typed. */
-const SECTIONS: { href: string; key: string; icon: string }[] = [
-  { href: "/pos", key: "nav_pos", icon: "pos" },
-  { href: "/sales", key: "nav_sales", icon: "sales" },
-  { href: "/returns", key: "nav_returns", icon: "returns" },
-  { href: "/shifts", key: "nav_shifts", icon: "shifts" },
-  { href: "/customers", key: "nav_customers", icon: "customers" },
-  { href: "/products", key: "nav_products", icon: "products" },
-  { href: "/stock", key: "nav_stock", icon: "stock" },
-  { href: "/availability", key: "nav_availability", icon: "availability" },
-  { href: "/stock/movements", key: "nav_movements", icon: "transfers" },
-  { href: "/purchases", key: "nav_purchases", icon: "purchases" },
-  { href: "/transfers", key: "nav_transfers", icon: "transfers" },
-  { href: "/reports", key: "nav_reports", icon: "reports" },
-  { href: "/branches", key: "branches_title", icon: "branch" },
-  { href: "/users", key: "nav_users", icon: "users" },
+const SECTIONS: { href: string; key: string; icon: string; group: string }[] = [
+  { href: "/pos", key: "nav_pos", icon: "pos", group: "nav_group_sell" },
+  { href: "/sales", key: "nav_sales", icon: "sales", group: "nav_group_sell" },
+  { href: "/returns", key: "nav_returns", icon: "returns", group: "nav_group_sell" },
+  { href: "/shifts", key: "nav_shifts", icon: "shifts", group: "nav_group_sell" },
+  { href: "/customers", key: "nav_customers", icon: "customers", group: "nav_group_sell" },
+  { href: "/products", key: "nav_products", icon: "products", group: "nav_group_stock" },
+  { href: "/stock", key: "nav_stock", icon: "stock", group: "nav_group_stock" },
+  { href: "/availability", key: "nav_availability", icon: "availability", group: "nav_group_stock" },
+  { href: "/stock/movements", key: "nav_movements", icon: "transfers", group: "nav_group_stock" },
+  { href: "/purchases", key: "nav_purchases", icon: "purchases", group: "nav_group_stock" },
+  { href: "/transfers", key: "nav_transfers", icon: "transfers", group: "nav_group_stock" },
+  { href: "/reports", key: "nav_reports", icon: "reports", group: "nav_group_admin" },
+  { href: "/branches", key: "branches_title", icon: "branch", group: "nav_group_admin" },
+  { href: "/users", key: "nav_users", icon: "users", group: "nav_group_admin" },
 ];
 
 const REPORT_LABEL: Record<string, string> = {
@@ -60,6 +60,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
   const [active, setActive] = useState(0);
   const [mounted, setMounted] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const sectionHits = SECTIONS.filter((sec) => !q.trim() || t(locale, sec.key as never).includes(q.trim()));
@@ -119,6 +120,25 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
     return () => window.clearTimeout(id);
   }, [q]);
 
+  // The panel is a child of the body, hung under the field: the header is sticky and clipped, and a
+  // panel inside it was rendered but never seen.
+  const place = useCallback(() => {
+    const box = boxRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const vw = window.innerWidth;
+    const width = vw < 768 ? vw - 16 : Math.min(560, Math.max(320, box.width));
+    const left = vw < 768 ? 8 : Math.min(Math.max(8, box.left), vw - width - 8);
+    setPos({ top: Math.round(box.bottom + 8), left: Math.round(left), width: Math.round(width) });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => { window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
+  }, [open, place]);
+
   const go = useCallback((href: string) => {
     setOpen(false);
     setQ("");
@@ -135,7 +155,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
 
   const sectionRows = sectionHits.length ? (
     <div className="mb-1">
-      <div className="px-3 pb-1 pt-2 text-[11px] font-semibold text-muted">{t(locale, "nav_group_sell")} · {t(locale, "nav_group_stock")} · {t(locale, "nav_group_admin")}</div>
+      <div className="px-3 pb-1 pt-2 text-[11px] font-semibold text-muted">{t(locale, "search_sections")}</div>
       <ul>
         {sectionHits.map((sec) => {
           index += 1;
@@ -152,7 +172,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
                   <Icon name={sec.icon} className="h-4 w-4" />
                 </span>
                 <span className="min-w-0 flex-1 truncate font-semibold">{t(locale, sec.key as never)}</span>
-                <span className="shrink-0 text-[10.5px] text-muted">{t(locale, "nav_group_sell")}</span>
+                <span className="shrink-0 text-[10.5px] text-muted">{t(locale, sec.group as never)}</span>
               </button>
             </li>
           );
@@ -242,10 +262,11 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
           {/* The sheet owns the phone: a scrim under it, and nothing of the page showing
               through the results. It lives on the body, not inside the bar, so the header's
               blur cannot trap it and the full width is real. */}
-          <div data-search-sheet className="absolute inset-x-0 top-[calc(100%+0.45rem)] z-[60] rounded-xl border border-line bg-surface p-1.5 shadow-[0_24px_48px_-24px_rgb(15_23_42_/_0.35)] md:hidden">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-semibold">{t(locale, "search_everything")}</span>
-              <button onClick={() => setOpen(false)} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "close")} data-testid="search-sheet-close">
+          <div data-search-sheet style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, width: pos?.width ?? 0 }}
+               className="fixed z-[70] rounded-xl border border-line bg-surface p-1.5 shadow-[0_24px_48px_-24px_rgb(15_23_42_/_0.35)] md:hidden">
+            <div className="mb-1 flex items-center justify-between px-1">
+              <span className="text-[11px] font-semibold text-muted">{t(locale, "search_everything")}</span>
+              <button onClick={() => setOpen(false)} className="btn-ghost btn-sm min-w-9" aria-label={t(locale, "close")} data-testid="search-sheet-close">
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
               </button>
             </div>
@@ -260,15 +281,16 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
         document.body
       ) : null}
 
-      {open ? (
-        <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-[60] hidden rounded-2xl border border-line bg-surface p-2 shadow-pop md:block">
+      {open && pos ? createPortal(
+        <div style={{ top: pos.top, left: pos.left, width: pos.width }} className="fixed z-[70] hidden rounded-xl border border-line bg-surface p-1.5 shadow-[0_24px_48px_-24px_rgb(15_23_42_/_0.35)] md:block" data-testid="search-desktop-panel">
           <div className="max-h-[60vh] overflow-y-auto">{results}</div>
           <div className="mt-1 flex items-center gap-3 border-t border-line px-2.5 pt-1.5 text-[10.5px] text-muted">
             <span>↑↓ {t(locale, "search_nav_hint")}</span>
             <span>Enter {t(locale, "search_open_hint")}</span>
             <span className="ms-auto rounded-md border border-line px-1.5 py-0.5">Ctrl K</span>
           </div>
-        </div>
+        </div>,
+        document.body
       ) : null}
     </div>
   );
