@@ -87,7 +87,13 @@ export function BranchSwitcher({ locale, onClose }: { locale: Locale; onClose: (
           ) : null}
           {data?.branches.filter((b) => b.active)
             .slice()
-            .sort((a, b) => (a.id === data.main_id ? -1 : b.id === data.main_id ? 1 : 0))
+            // The main branch is pinned first; the rest read B1 to B6, so the list is the code
+            // order a person is told over the phone, not the order the rows happen to arrive in.
+            .sort((a, b) => {
+              if (a.id === data.main_id) return -1;
+              if (b.id === data.main_id) return 1;
+              return (a.short_code ?? a.code).localeCompare(b.short_code ?? b.code, undefined, { numeric: true });
+            })
             .map((b) => {
             const current = data.active_id === b.id;
             return (
@@ -95,7 +101,10 @@ export function BranchSwitcher({ locale, onClose }: { locale: Locale; onClose: (
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold">{locale === "ar" ? b.name_ar : b.name_en}</div>
-                    <div className="truncate text-xs text-muted">{[b.short_code ?? b.code, b.address, b.phone].filter(Boolean).join(" · ")}</div>
+                    <div className="mt-0.5 flex items-center gap-1.5">
+                      <span dir="ltr" className="shrink-0 rounded-md bg-accent/10 px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums text-accent ring-1 ring-accent/20">{b.short_code ?? b.code}</span>
+                      <span className="truncate text-xs text-muted">{[b.address, b.phone].filter(Boolean).join(" · ")}</span>
+                    </div>
                   </div>
                   {data.main_id === b.id ? <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">★ {tr("branches_main")}</span> : null}
                 </div>
