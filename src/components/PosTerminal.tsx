@@ -1287,7 +1287,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               <div className="receipt-paper rounded-xl border border-dashed border-black/15 p-3">
                 <ReceiptBody sale={lastSale} header={catalog.receipt.header_ar} footer={catalog.receipt.footer_ar}
                              branchName={catalog.branch_name_ar} cashier={cashierName}
-                             methodLabel={key(lastSale.payments[0]?.method === "cash" ? "pay_cash" : lastSale.payments[0]?.method === "card" ? "pay_card" : lastSale.payments[0]?.method === "wallet" ? "pay_wallet" : "pay_instapay")}
+                             methodLabel={key(lastSale.payments[0]?.method === "cash" ? "pay_cash" : lastSale.payments[0]?.method === "card" ? "pay_card" : lastSale.payments[0]?.method === "wallet" ? "pay_wallet" : lastSale.payments[0]?.method === "credit" ? "pay_credit" : "pay_instapay")}
                              tenderedText={egp(lastSale.paid_total, locale)} changeText={egp(lastSale.change_due, locale)} />
               </div>
             </div>
