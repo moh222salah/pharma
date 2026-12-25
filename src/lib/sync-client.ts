@@ -140,6 +140,24 @@ export async function refreshCatalog(branchId: string): Promise<Catalog | null> 
     if (!res.ok) return null;
     const data = (await res.json()) as Catalog;
     if (!Array.isArray(data.products)) return null;
+
+    // Device codes are provisioned once online and cached with the branch catalogue for offline use.
+    const installationId = await getInstallationId();
+    data.installation_id = installationId;
+    const registration = await fetch("/api/devices/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ branch_id: branchId, device_id: deviceId(), installation_id: installationId }),
+      cache: "no-store",
+    });
+    if (registration.ok) {
+      const registered = await registration.json();
+      data.device_code = String(registered.device_code ?? "");
+    } else {
+      const cached = await loadCatalog(branchId);
+      if (cached?.installation_id === installationId && cached.device_code) data.device_code = cached.device_code;
+    }
+
     await saveCatalog(branchId, data);
     return (await pullChanges(branchId)) ?? data;
   } catch {
