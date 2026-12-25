@@ -157,7 +157,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
 
   const sectionRows = sectionHits.length ? (
     <div className="mb-1">
-      <div className="px-3 pb-1 pt-2 text-[11px] font-semibold text-muted">{t(locale, "search_sections")}</div>
+      <div className="pb-1 ps-11 pe-3 pt-1.5 text-[11px] font-semibold text-muted">{t(locale, "search_sections")}</div>
       <ul>
         {sectionHits.map((sec) => {
           index += 1;
