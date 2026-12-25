@@ -237,7 +237,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
         </div>
         {/* On a phone the header carries the box itself, not a magnifier: the same field, the same
             instant results, and the sheet under it lists what matched as the words are typed. */}
-        <div className="relative w-full md:hidden">
+        <div className="relative w-full md:hidden" dir={locale === "ar" ? "rtl" : "ltr"}>
           <span className="pointer-events-none absolute inset-y-0 start-1.5 my-auto grid h-6 w-6 place-items-center rounded-full bg-accent/12 text-accent">
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
           </span>
@@ -249,7 +249,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
             placeholder={t(locale, "header_search_placeholder")}
             aria-label={t(locale, "search_everything")}
             data-testid="global-search-mobile-input"
-            className="h-10 w-full rounded-full border border-line bg-surface ps-10 pe-3 text-[13px] text-ink placeholder:text-muted/80 outline-none transition-shadow focus:border-accent/60 focus:shadow-[0_0_0_3px_rgb(var(--accent)/0.15)]"
+            className="h-10 w-full rounded-full border border-line bg-surface ps-10 pe-3 text-start text-[13px] text-ink placeholder:text-muted/80 outline-none transition-shadow focus:border-accent/60 focus:shadow-[0_0_0_3px_rgb(var(--accent)/0.15)]"
           />
         </div>
       </div>

@@ -159,7 +159,17 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     if (!cartOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setCartOpen(false); };
+    window.addEventListener("keydown", onKey);
+    const focusTimer = window.setTimeout(() => {
+      const first = document.querySelector<HTMLElement>('[data-testid="pos-cart-close"]');
+      first?.focus();
+    }, 60);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+      window.clearTimeout(focusTimer);
+    };
   }, [cartOpen]);
 
   // Thirteen top-level tabs, in the order the shop named them, with the imported group kept as a
@@ -614,6 +624,16 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               <span aria-hidden> · </span>
               {shift ? `${key("shift_open")} ${shift.opened_at ? fmtTime(shift.opened_at) : ""}` : key("no_shift")}
             </span>
+            <button type="button" onClick={() => setCartOpen(true)} data-testid="pos-cart-toggle"
+                    className="press-soft ms-auto hidden items-center gap-2 rounded-xl border border-line bg-surface px-2.5 py-1.5 text-[12px] font-semibold text-ink lg:inline-flex">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 text-accent" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
+                <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
+              </svg>
+              <span className="tabular-nums">{cart.reduce((n, l) => n + l.qty, 0)}</span>
+              <span className="text-muted">·</span>
+              <span className="tabular-nums">{egp(totals.total, locale)}</span>
+            </button>
           </div>
 
           <div className="pos-rail">
@@ -758,14 +778,26 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           ) : null}
       </section>
 
-      {cartOpen ? <div className="cart-backdrop lg:hidden" onClick={() => setCartOpen(false)} aria-hidden data-testid="pos-cart-backdrop" /> : null}
+      {cartOpen ? <div className="cart-backdrop" onClick={() => setCartOpen(false)} aria-hidden data-testid="pos-cart-backdrop" /> : null}
       <aside
         role={cartOpen ? "dialog" : undefined}
         aria-modal={cartOpen ? true : undefined}
         aria-label={key("cart")}
         data-open={cartOpen ? "1" : undefined}
-        className={`${cartOpen ? "cart-sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-t-3xl border-t border-line bg-bg shadow-pop lg:static lg:z-auto lg:flex lg:max-h-none lg:h-[calc(100dvh-11rem)] lg:rounded-3xl lg:border lg:bg-surface lg:shadow-pop" : "hidden lg:sticky lg:top-[10rem] lg:flex lg:h-[calc(100dvh-11rem)] lg:flex-col lg:rounded-3xl lg:border lg:border-line lg:bg-surface lg:shadow-pop"}`}
+        className={`${cartOpen ? "cart-sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col overflow-hidden rounded-t-3xl border-t border-line bg-bg shadow-pop lg:inset-x-auto lg:inset-y-0 lg:end-0 lg:max-h-none lg:h-dvh lg:w-[26rem] lg:max-w-[92vw] lg:rounded-none lg:rounded-s-3xl lg:border-s lg:border-t-0 lg:bg-surface lg:shadow-[-24px_0_60px_-40px_rgb(15_23_42_/_0.6)]" : "hidden"}`}
       >
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="text-[13px] font-bold text-ink">{key("cart")}</span>
+            <span className="rounded-full bg-accent-soft px-2 text-[11px] font-extrabold text-accent tabular-nums" data-testid="pos-cart-count">
+              {cart.reduce((n, l) => n + l.qty, 0)}
+            </span>
+          </div>
+          <button type="button" onClick={() => setCartOpen(false)} aria-label={key("close")} data-testid="pos-cart-close"
+                  className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink active:scale-95">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
         <div className={cartOpen ? "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3" : "flex min-h-0 flex-1 flex-col gap-3 overflow-hidden"}>
         {!shift ? (
           /* The pane belongs to the basket, so a closed shift is one line: it says so, and the
@@ -1204,7 +1236,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         ) : null}
 
         {cartOpen && !payOpen ? (
-          <div className="shrink-0 border-t border-line bg-bg px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_20px_-16px_rgba(0,0,0,.45)]">
+          <div className="shrink-0 border-t border-line bg-bg px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_20px_-16px_rgba(0,0,0,.45)] lg:hidden">
             {/* On a phone this opens the same payment step, never a sale straight from the bar. */}
             <button className="btn-primary w-full justify-between" onClick={() => setPayOpen(true)}
                     disabled={!cart.length || busy} data-testid="pos-pay-open-mobile">

@@ -45,6 +45,12 @@ const GROUPS: (keyof Dict)[] = ["nav_group_sell", "nav_group_stock", "nav_group_
 /** The five screens a phone needs under the thumb, in reading order: from the right in Arabic, the left in English. */
 const DOCK = ["today", "pos", "sales", "stock", "shifts"];
 
+/** Below 390 the bar shows the branch's own name without the leading «فرع», which is the same
+    real name the shop registered, only shorter. Nothing is invented and nothing is elided. */
+function shortLabel(label: string) {
+  return label.replace(/^فرع\s+/, "").trim() || label;
+}
+
 export function Shell({
   locale,
   user,
@@ -120,11 +126,14 @@ export function Shell({
                   key={item.href}
                   href={href}
                   onClick={() => setOpen(false)}
+                  data-group={group}
+                  data-tip={t(locale, item.key)}
+                  title={t(locale, item.key)}
                   className={`nav-link press-soft ${active ? "nav-link-active" : ""}`}
                   aria-current={active ? "page" : undefined}
                 >
                   <span className="nav-icon"><Icon name={item.icon} className="h-[18px] w-[18px]" /></span>
-                  <span>{t(locale, item.key)}</span>
+                  <span className="nav-label">{t(locale, item.key)}</span>
                 </Link>
               );
             })}
@@ -142,7 +151,7 @@ export function Shell({
     <div className="min-h-screen md:grid md:grid-cols-[max-content_minmax(0,1fr)]">
       <SyncEngine />
       <aside className={`side hidden p-3 md:sticky md:top-0 md:flex md:h-screen md:flex-col ${rail ? "side-rail" : ""}`}>
-        <div className="flex items-center justify-between gap-2">
+        <div className="side-head flex items-center justify-between gap-2">
           <Brand locale={locale} compact onBranches={() => setBranches(true)} />
           <button
             type="button"
@@ -211,8 +220,11 @@ export function Shell({
             search taking the free space, the live connection, the bell and sign out. */}
         <header className="app-header sticky top-0 z-30 flex items-center gap-1 border-b border-line bg-surface/85 px-1.5 py-1.5 backdrop-blur-xl md:hidden">
           <button type="button" onClick={() => setOpen(true)} data-testid="header-brand"
-                  className="press-soft flex min-h-11 min-w-0 max-w-[5.5rem] shrink items-center gap-0.5 rounded-xl px-1 text-start">
-            <span className="min-w-0 truncate text-[13px] font-extrabold leading-tight text-ink">{branchLabel}</span>
+                  className="press-soft flex min-h-11 min-w-0 shrink items-center gap-0.5 rounded-xl px-1 text-start">
+            <span className="whitespace-nowrap text-[13px] font-extrabold leading-tight text-ink">
+              <span className="min-[390px]:hidden">{shortLabel(branchLabel)}</span>
+              <span className="hidden min-[390px]:inline">{branchLabel}</span>
+            </span>
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M8 10l4 4 4-4" /></svg>
           </button>
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
