@@ -56,14 +56,33 @@ export async function GET(req: NextRequest) {
     );
     // The three documents of the day are matched on their number, and the reports on their name:
     // a search that reaches every screen has to reach these too, not only the catalogue.
+    // Purchases carry no total of their own (it is the sum of their lines), so the row is found by
+    // its number and shows the supplier and the status instead of a figure it does not hold.
     const purchases = digits
-      ? await q<any>(`select id, number, total::text from purchases where number::text like $1 || '%' order by created_at desc limit 4`, [digits])
+      ? await q<any>(
+          `select p.id, p.number, p.status, s.name as supplier
+             from purchases p left join suppliers s on s.id = p.supplier_id
+            where p.number::text like $1 || '%'
+            order by p.created_at desc limit 4`,
+          [digits],
+        )
       : [];
+    // A return has no number of its own: it is found by the number of the sale it came from, which
+    // is the number the customer is holding. (The old query asked returns for a "number" column
+    // that does not exist, and the throw took the whole search down for every digit query.)
     const returns = digits
-      ? await q<any>(`select id, number, total::text from returns where number::text like $1 || '%' order by created_at desc limit 4`, [digits])
+      ? await q<any>(
+          `select r.id, r.total::text, s.receipt_no
+             from returns r left join sales s on s.id = r.sale_id
+            where coalesce(s.receipt_no, '') ilike $2 || '%' or s.serial_no::text like $1 || '%'
+            order by r.created_at desc limit 4`,
+          [digits, term],
+        )
       : [];
+    // A transfer is stamped when it was sent, not when it was created: ordering by a column the
+    // table does not have took the whole search down for every digit query.
     const transfers = digits
-      ? await q<any>(`select id, number from transfers where number::text like $1 || '%' order by created_at desc limit 4`, [digits])
+      ? await q<any>(`select id, number from transfers where number::text like $1 || '%' order by sent_at desc nulls last limit 4`, [digits])
       : [];
     const REPORT_NAMES: [string, string][] = [
       ["reports_title", "/reports"], ["sales_title", "/sales"], ["stock_title", "/stock"],
@@ -90,7 +109,7 @@ export async function GET(req: NextRequest) {
       {
         key: "invoices",
         href: "/sales",
-        items: invoices.map((s) => ({ id: s.id, label: `#${s.serial_no ?? "—"}`, sub: `${s.total} · ${s.branch_ar ?? ""}`, href: `/receipt/${s.id}` })),
+        items: invoices.map((s) => ({ id: s.id, label: s.receipt_no ?? `#${s.serial_no ?? "—"}`, sub: `${s.total} · ${s.branch_ar ?? ""}`, href: `/receipt/${s.id}` })),
       },
       {
         key: "suppliers",
@@ -105,12 +124,12 @@ export async function GET(req: NextRequest) {
       {
         key: "purchases",
         href: "/purchases",
-        items: purchases.map((r) => ({ id: r.id, label: `#${r.number ?? "—"}`, sub: r.total ?? "", href: "/purchases" })),
+        items: purchases.map((r) => ({ id: r.id, label: `#${r.number ?? "—"}`, sub: [r.supplier, r.status].filter(Boolean).join(" · "), href: "/purchases" })),
       },
       {
         key: "returns",
         href: "/returns",
-        items: returns.map((r) => ({ id: r.id, label: `#${r.number ?? "—"}`, sub: r.total ?? "", href: "/returns" })),
+        items: returns.map((r) => ({ id: r.id, label: r.receipt_no ?? "—", sub: r.total ?? "", href: "/returns" })),
       },
       {
         key: "transfers",
@@ -130,7 +149,9 @@ export async function GET(req: NextRequest) {
     ].filter((g) => g.items.length);
 
     return ok({ q: term, groups });
-  } catch {
+  } catch (err) {
+    // A failed search says so in the log; it never quietly answers "nothing found".
+    console.error("search failed", err);
     return ok({ q: "", groups: [] });
   }
 }

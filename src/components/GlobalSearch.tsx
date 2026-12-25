@@ -53,6 +53,10 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number; right: number; width: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const navigating = useRef(false);
+  // The panel hangs on the body, not inside the field: a click on a result is not an outside
+  // click, and the field alone cannot tell the difference.
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const sectionHits = SECTIONS.filter((sec) => !q.trim() || t(locale, sec.key as never).includes(q.trim()));
   const flat = [...sectionHits.map((sec) => ({ id: `sec-${sec.href}`, label: t(locale, sec.key as never), sub: "", href: sec.href })), ...groups.flatMap((g) => g.items)];
@@ -69,7 +73,9 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
       if (e.key === "Escape") setOpen(false);
     };
     const onClick = (e: MouseEvent) => {
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (boxRef.current?.contains(t) || panelRef.current?.contains(t)) return;
+      setOpen(false);
     };
     const onPop = () => setOpen(false);
     window.addEventListener("keydown", onKey);
@@ -83,12 +89,12 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) { navigating.current = false; return; }
     // One entry behind the sheet: the phone's back gesture closes it instead of leaving
     // the screen the person was reading.
     window.history.pushState({ search: true }, "");
     return () => {
-      if (window.history.state && (window.history.state as any).search) window.history.back();
+      if (!navigating.current && window.history.state && (window.history.state as any).search) window.history.back();
     };
   }, [open]);
 
@@ -133,6 +139,10 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
   }, [open, place]);
 
   const go = useCallback((href: string) => {
+    // The panel keeps one history entry behind it so the phone's back gesture closes it. Leaving
+    // through a result is not that: the entry is left in place, or its pop races the push and the
+    // click lands back on the screen the cashier was already on.
+    navigating.current = true;
     setOpen(false);
     setQ("");
     router.push(`/${locale}${href}`);
@@ -259,7 +269,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
           {/* The sheet owns the phone: a scrim under it, and nothing of the page showing
               through the results. It lives on the body, not inside the bar, so the header's
               blur cannot trap it and the full width is real. */}
-          <div data-search-sheet style={{ top: pos?.top ?? 0, right: pos?.right ?? 0, width: pos?.width ?? 0 }}
+          <div ref={panelRef} data-search-sheet style={{ top: pos?.top ?? 0, right: pos?.right ?? 0, width: pos?.width ?? 0 }}
                className="fixed z-[70] rounded-xl border border-line bg-surface p-1.5 pt-2 shadow-[0_24px_48px_-24px_rgb(15_23_42_/_0.35)] md:hidden">
             <button onClick={() => setOpen(false)} aria-label={t(locale, "close")} data-testid="search-sheet-close"
                     className="absolute start-1 top-1 z-10 grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink">
@@ -277,7 +287,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
       ) : null}
 
       {open && pos ? createPortal(
-        <div style={{ top: pos.top, right: pos.right, width: pos.width }} className="fixed z-[70] hidden rounded-xl border border-line bg-surface p-1.5 shadow-[0_24px_48px_-24px_rgb(15_23_42_/_0.35)] md:block" data-testid="search-desktop-panel">
+        <div ref={panelRef} style={{ top: pos.top, right: pos.right, width: pos.width }} className="fixed z-[70] hidden rounded-xl border border-line bg-surface p-1.5 shadow-[0_24px_48px_-24px_rgb(15_23_42_/_0.35)] md:block" data-testid="search-desktop-panel">
           <div className="max-h-[60vh] overflow-y-auto">{results}</div>
           <div className="mt-1 flex items-center gap-3 border-t border-line px-2.5 pt-1.5 text-[10.5px] text-muted">
             <span>↑↓ {t(locale, "search_nav_hint")}</span>
