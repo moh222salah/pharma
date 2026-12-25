@@ -59,7 +59,7 @@ export async function reserveReceiptNo(input: {
   const currentValue = Number((await meta.get(key)) ?? 0);
   const current = Number.isSafeInteger(currentValue) && currentValue >= 0 ? currentValue : 0;
   const next = current + 1;
-  if (next > 999999) throw new Error("receipt_daily_sequence_exhausted");
+  if (next > 999999) { await tx.done; throw new Error("receipt_daily_sequence_exhausted"); }
   await meta.put(next, key);
   await tx.done;
   return `${branchCode}-${deviceCode}-A-${day}-${String(next).padStart(4, "0")}`;
