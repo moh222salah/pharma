@@ -80,7 +80,7 @@ export async function POST(req: Request) {
 
       try {
         await q(
-          `insert into sync_ops (op_id, device_id, seq, type, payload) values ($1,$2,$3,$4,$5)`,
+          `insert into sync_ops (op_id, device_id, seq, type, payload, result) values ($1,$2,$3,$4,$5,'processing')`,
           [op.op_id, deviceId, op.seq, type, JSON.stringify(op.payload ?? {})],
         );
       } catch (err: any) {
