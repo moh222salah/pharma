@@ -41,6 +41,18 @@ export async function nextSeq(): Promise<number> {
   return next;
 }
 
+async function requestBackgroundSync() {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+  try {
+    const registration = await navigator.serviceWorker.ready as ServiceWorkerRegistration & {
+      sync?: { register: (tag: string) => Promise<void> };
+    };
+    await registration.sync?.register("pharma-outbox");
+  } catch {
+    // The foreground sync coordinator remains the fallback where Background Sync is unavailable.
+  }
+}
+
 export async function queueSale(sale: PendingSale) {
   const d = await db();
   await d.put("outbox", {
@@ -49,6 +61,8 @@ export async function queueSale(sale: PendingSale) {
     seq: sale.seq ?? (await nextSeq()),
     type: "sale",
   });
+  // Persist first; background registration must never delay or undo a completed offline sale.
+  void requestBackgroundSync();
 }
 
 export async function deleteOutbox(clientId: string) {

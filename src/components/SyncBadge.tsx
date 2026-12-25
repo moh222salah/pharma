@@ -13,29 +13,58 @@ export function SyncBadge({ locale }: { locale: Locale }) {
   const [busy, setBusy] = useState(false);
 
   const tick = useCallback(async () => {
-    setOnline(typeof navigator === "undefined" ? true : navigator.onLine);
-    if (navigator.onLine) {
+    if (typeof navigator === "undefined") return;
+    const connected = navigator.onLine;
+    setOnline(connected);
+    let count = await pendingCount();
+    if (connected && count > 0) {
       setBusy(true);
       try {
         await flushOutbox();
+      } catch {
+        // Keep the durable queue; the next reconnect, focus, or retry tick will try again.
       } finally {
         setBusy(false);
       }
+      count = await pendingCount();
     }
-    setPending(await pendingCount());
+    setPending(count);
   }, []);
 
   useEffect(() => {
-    tick();
-    const id = window.setInterval(tick, 15000);
-    const onOnline = () => tick();
+    void tick();
+    const onQueued = () => { void tick(); };
+    const onOnline = () => { setOnline(true); void tick(); };
     const onOffline = () => setOnline(false);
+    const onFocus = () => { if (document.visibilityState === "visible") void tick(); };
+    const onWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type === "pharma:sync-complete" || event.data?.type === "pharma:sync-attention") {
+        void tick();
+      }
+    };
+
+    window.addEventListener("pharma:queued", onQueued);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("pageshow", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    navigator.serviceWorker?.addEventListener("message", onWorkerMessage);
+
+    // A short retry closes the gap when the OS reports connectivity before the API is reachable.
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") void tick();
+    }, 5000);
+
     return () => {
       window.clearInterval(id);
+      window.removeEventListener("pharma:queued", onQueued);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pageshow", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+      navigator.serviceWorker?.removeEventListener("message", onWorkerMessage);
     };
   }, [tick]);
 

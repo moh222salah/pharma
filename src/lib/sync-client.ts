@@ -14,11 +14,24 @@ function opEnvelope(sale: PendingSale) {
 }
 
 /**
- * Push the device's queue through the sync endpoint in batches, then drop each op
- * from the outbox only once the server has acked it. Anything the server asks to
- * retry stays queued.
+ * Share one in-flight drain across the POS, header badge, reconnect events and retry timer.
+ * This prevents concurrent callers from racing over the same IndexedDB records.
  */
-export async function flushOutbox(): Promise<SyncResult> {
+let flushInFlight: Promise<SyncResult> | null = null;
+
+export function flushOutbox(): Promise<SyncResult> {
+  if (flushInFlight) return flushInFlight;
+  flushInFlight = flushOutboxInternal().finally(() => {
+    flushInFlight = null;
+  });
+  return flushInFlight;
+}
+
+/**
+ * Push the device's queue through the sync endpoint in batches, then drop each op
+ * from the outbox only once the server has acked it. Anything not acknowledged stays queued.
+ */
+async function flushOutboxInternal(): Promise<SyncResult> {
   const sales = (await listOutbox()).filter((s) => s.status !== "synced");
   const others = await listReturns();
 
