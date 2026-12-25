@@ -685,6 +685,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
               const near = p.batches.some((b) => {
+                if (!b.expiry_date) return false;
                 const days = (new Date(b.expiry_date).getTime() - Date.now()) / 86400000;
                 return b.qty_on_hand > 0 && days <= catalog.expiry_warn_days;
               });
@@ -864,10 +865,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                               value={l.batch_id ?? ""} aria-label={key("batch")} data-testid={`pos-batch-${l.product_id}`}
                               onChange={(e) => pickBatch(l.key, e.target.value)}>
                         {batches.map((b) => {
-                          const days = Math.round((new Date(b.expiry_date).getTime() - Date.now()) / 86400000);
+                          const days = b.expiry_date ? Math.round((new Date(b.expiry_date).getTime() - Date.now()) / 86400000) : null;
                           return (
                             <option key={b.id} value={b.id}>
-                              {fmtDate(b.expiry_date)} · {days} {key("days_left")} · {b.qty_on_hand} {key("stock_left")}
+                              {b.expiry_date ? `${fmtDate(b.expiry_date)} · ${days} ${key("days_left")}` : key("no_expiry")} · {b.qty_on_hand} {key("stock_left")}
                             </option>
                           );
                         })}

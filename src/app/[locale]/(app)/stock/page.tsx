@@ -10,6 +10,7 @@ import { BranchCard } from "@/components/BranchCards";
 import { egp, num } from "@/lib/money";
 import { fmtDate } from "@/lib/dates";
 import { ReceiveForm } from "@/components/ReceiveForm";
+import { OpeningStock } from "@/components/OpeningStock";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,18 @@ export default async function StockPage({
           </div>
         }
       />
+
+      {can(user.role, "settings.manage") ? (
+        <div className="mb-3">
+          <OpeningStock labels={{
+            title: t(safe, "opening_title"), sub: t(safe, "opening_sub"), qty: t(safe, "qty"),
+            open: t(safe, "opening_run"), warn: t(safe, "opening_warn"), file: t(safe, "opening_file"),
+            dry: t(safe, "opening_dry"), rejected: t(safe, "opening_rejected"), commit: t(safe, "opening_commit"),
+            done: t(safe, "opening_done"), failed: t(safe, "opening_failed"),
+          }} />
+        </div>
+      ) : null}
+
       {/* Arriving from a name on the home screen, the list says why it is short and how to get
           the whole shelf back. A filtered table with no explanation reads as missing data. */}
       {focusName ? (

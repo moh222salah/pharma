@@ -20,7 +20,7 @@ export default async function ExpiryPage({ params }: { params: Promise<{ locale:
             b.qty_on_hand as qty, coalesce(b.cost,0)::text as cost,
             (b.qty_on_hand * coalesce(b.cost,0))::text as value
        from batches b join products p on p.id = b.product_id
-      where b.qty_on_hand > 0 and p.active
+      where b.qty_on_hand > 0 and p.active and b.expiry_date is not null
         and ($1::uuid is null or b.branch_id = $1::uuid)
         and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)
       order by b.expiry_date asc limit 300`,
