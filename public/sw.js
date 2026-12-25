@@ -115,6 +115,7 @@ async function flushBackgroundOutbox() {
     });
 
     let retryNeeded = false;
+    let attentionNeeded = false;
     for (let offset = 0; offset < work.length; offset += 50) {
       const batch = work.slice(offset, offset + 50);
       const device = storedDeviceId || batch.find((item) => item.record.device_id)?.record.device_id;
@@ -160,7 +161,7 @@ async function flushBackgroundOutbox() {
           const rejected = { ...item.record, status: item.kind === "sale" ? "conflict" : "exception", error: result.code || "rejected" };
           if (item.kind === "sale") salesStore.put(rejected);
           else otherStore.put(rejected);
-          await notifyPharmaClients("pharma:sync-attention");
+          attentionNeeded = true;
         } else {
           retryNeeded = true;
         }
@@ -173,6 +174,7 @@ async function flushBackgroundOutbox() {
       });
     }
 
+    if (attentionNeeded) await notifyPharmaClients("pharma:sync-attention");
     await notifyPharmaClients("pharma:sync-complete");
     if (retryNeeded) throw new Error("Some offline operations need another sync attempt");
   } finally {
