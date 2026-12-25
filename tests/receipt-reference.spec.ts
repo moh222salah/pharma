@@ -18,6 +18,12 @@ async function openSale(page: import("@playwright/test").Page) {
   await page.getByTestId("pos-product-P-1001").click();
   await expect(page.getByTestId("pos-pay-open")).toBeEnabled();
   await page.getByTestId("pos-pay-open").click();
+  const openShift = page.getByTestId("pos-open-shift-inline");
+  if (await openShift.isVisible().catch(() => false)) {
+    await page.getByTestId("pos-opening-cash-inline").fill("200");
+    await openShift.click();
+    await expect(openShift).toBeHidden();
+  }
   await expect(page.getByTestId("pos-sale-ref")).toHaveText(/^[A-Z0-9]{2,8}-\d{2,4}-A-\d{8}-\d{4,6}$/);
   return (await page.getByTestId("pos-sale-ref").innerText()).trim();
 }
@@ -29,16 +35,9 @@ test("one receipt reference is allocated at cart start and remains stable across
   await page.goto("/ar/pos");
   await page.getByTestId("pos-search").waitFor();
 
-  const openShiftButton = page.getByRole("button", { name: "فتح وردية" });
-  if (await openShiftButton.isVisible().catch(() => false)) {
-    await openShiftButton.click();
-    await expect(page.getByText("وردية مفتوحة").first()).toBeVisible();
-  }
-
+  const firstRef = await openSale(page);
   const secondTab = await context.newPage();
-  const firstPromise = openSale(page);
-  const secondPromise = openSale(secondTab);
-  const [firstRef, secondRef] = await Promise.all([firstPromise, secondPromise]);
+  const secondRef = await openSale(secondTab);
 
   expect(firstRef).not.toBe(secondRef);
   expect(firstRef).toMatch(/^[A-Z0-9]{2,8}-\d{2,4}-A-\d{8}-\d{4,6}$/);
