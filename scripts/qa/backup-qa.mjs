@@ -1,0 +1,15 @@
+import pg from "pg"; import fs from "node:fs";
+const db=new pg.Client({connectionString:fs.readFileSync("/tmp/pharma-db-url","utf8").trim(),ssl:{rejectUnauthorized:false}});
+await db.connect();
+const qaUsers=`select id from users where email like 'p0.%@pharma.local'`;
+const qaSales=`select id from sales where cashier_id in (${qaUsers}) or client_id like any(array['loyal-%','dup-%','ret-%','r-%','flow-%'])`;
+const dump={};
+dump.sales=(await db.query(`select * from sales where id in (${qaSales})`)).rows;
+dump.sale_lines=(await db.query(`select * from sale_lines where sale_id in (${qaSales})`)).rows;
+dump.sale_payments=(await db.query(`select * from sale_payments where sale_id in (${qaSales})`)).rows;
+dump.returns=(await db.query(`select * from returns where sale_id in (${qaSales})`)).rows;
+dump.customers=(await db.query(`select * from customers where name like 'اختبار%' or name like 'عميل اختبار%' or name='نفس الرقم'`)).rows;
+dump.points_ledger=(await db.query(`select * from points_ledger`)).rows;
+fs.writeFileSync("/tmp/qa-backup.json", JSON.stringify(dump));
+console.log(JSON.stringify({file:"/tmp/qa-backup.json", sizes:Object.fromEntries(Object.entries(dump).map(([k,v])=>[k,v.length]))}));
+await db.end();

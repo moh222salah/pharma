@@ -882,15 +882,6 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     <button type="button" className="btn-ghost btn-sm shrink-0" data-testid="pos-customer-detach"
                             onClick={() => { setCust(null); setCustomerId(""); setRedeem(""); }}>{key("change")}</button>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <input className="input h-9 w-20 text-end tabular-nums" inputMode="numeric" value={redeem}
-                           onChange={(e) => setRedeem(e.target.value)} aria-label={key("redeem_points")} data-testid="pos-redeem" placeholder="0" />
-                    <span className="text-[11px] text-muted">
-                      {redeemQuote.value > 0
-                        ? <>{key("redeem_value")} <b className="tabular-nums" dir="ltr">{egp(redeemQuote.value, locale)}</b>{redeemQuote.capped ? ` · ${key("redeem_capped")}` : ""}</>
-                        : <>{key("redeem_hint")}</>}
-                    </span>
-                  </div>
                   <div className="text-[11px] text-muted" data-testid="pos-points-preview">
                     {key("points_earn_preview")} <b className="tabular-nums">{pointsPreview}</b>
                   </div>
@@ -1032,6 +1023,46 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     </button>
                   ))}
                 </div>
+
+                {cust ? (
+                  /* Redemption belongs where the money is decided. The ceiling is drawn: the track is
+                     the invoice's maximum redeemable value, the filled part is what these points take
+                     off, so a cashier sees the limit instead of reading a sentence about it. */
+                  <div className="mt-3 rounded-xl border border-line bg-surface-2/50 p-2.5" data-testid="pos-redeem-block">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-muted">{key("redeem_points")}</span>
+                      <span className="text-[11px] text-muted tabular-nums">{cust.points} {key("points")}</span>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <input className="input h-10 w-24 text-end tabular-nums" inputMode="numeric" value={redeem}
+                             onChange={(e) => setRedeem(e.target.value)} aria-label={key("redeem_points")}
+                             data-testid="pos-redeem" placeholder="0" />
+                      <span className="text-[13px] font-semibold tabular-nums" data-testid="pos-redeem-value" dir="ltr">
+                        {egp(redeemQuote.value, locale)}
+                      </span>
+                    </div>
+                    {(() => {
+                      const ceiling = loyalty ? (totals.total * loyalty.max_redeem_percent) / 100 : 0;
+                      const used = Math.min(ceiling || 1, redeemQuote.value);
+                      const pct = ceiling > 0 ? Math.min(100, (used / ceiling) * 100) : 0;
+                      return (
+                        <div className="mt-2">
+                          <div className="h-1.5 overflow-hidden rounded-full bg-line" role="presentation">
+                            <span className="block h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: `${pct}%` }} data-testid="pos-redeem-track" />
+                          </div>
+                          {/* The ceiling is named only once the field is in use, so an untouched
+                              field never reads as an error. */}
+                          {Number(redeem) > 0 ? (
+                            <div className="mt-1 flex items-center justify-between text-[10.5px] text-muted">
+                              <span>{key("redeem_ceiling")} {egp(ceiling, locale)} · {loyalty?.max_redeem_percent ?? 50}%</span>
+                              {redeemQuote.capped ? <span className="text-warn">{key("redeem_capped")}</span> : null}
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                ) : null}
 
                 {method === "cash" ? (
                   <div className="mt-3">

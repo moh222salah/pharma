@@ -347,7 +347,8 @@ const ar = {
   change: "تغيير",
   redeem_points: "استبدال نقاط",
   redeem_value: "الخصم",
-  redeem_capped: "الحد الأقصى للفاتورة",
+  redeem_capped: "بلغت الحد الأقصى",
+  redeem_ceiling: "أقصى خصم لهذه الفاتورة",
   redeem_hint: "أدخل عدد النقاط لتحويلها إلى خصم",
   points_earn_preview: "نقاط هذه الفاتورة",
 
@@ -817,7 +818,8 @@ const en: typeof ar = {
   change: "Change",
   redeem_points: "Redeem points",
   redeem_value: "Discount",
-  redeem_capped: "invoice cap",
+  redeem_capped: "at the ceiling",
+  redeem_ceiling: "Most this invoice can redeem",
   redeem_hint: "Enter points to turn into a discount",
   points_earn_preview: "Points on this invoice",
 
