@@ -1,10 +1,10 @@
 "use client";
 
-/* One card, two modes. The till's card sells; this one manages. Same frame, same drawing, same
-   name and price position, so the two screens read as one product: what changes is the action at
-   the foot of the card and the two facts a catalogue needs (cost and ready state). */
+/* One card, two modes. The till's card sells; this one manages. Same frame and same name position,
+   so the two screens read as one product — what changes is the foot of the card and the two facts a
+   catalogue needs. Editing happens inside the card as an overlay, so the grid never reflows and the
+   page never jumps: the panel opens over the card, saves, and the card is updated in place. */
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { FormArt } from "./FormArt";
 import { splitName } from "@/lib/names";
 import { t, type Locale } from "@/lib/i18n";
@@ -16,86 +16,113 @@ export type CatalogueRow = {
 };
 
 export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p: CatalogueRow; locale: Locale; canWrite: boolean; priceText: string; branchId: string | null }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [active, setActive] = useState(p.active);
   const [category, setCategory] = useState(p.category ?? "");
   const [minStock, setMinStock] = useState(String(p.min_stock));
+  const [savedCategory, setSavedCategory] = useState(p.category ?? "");
+  const [savedMin, setSavedMin] = useState(p.min_stock);
   const [price, setPrice] = useState(p.price ?? "");
+  const [savedPrice, setSavedPrice] = useState(p.price ?? "");
+  const [note, setNote] = useState<"saved" | "failed" | null>(null);
 
   const nm = splitName(locale === "ar" ? p.name_ar : p.name_en).primary.replace(/[\s.]+$/, "");
   const latin = /[A-Za-z]/.test(nm) && !/[\u0600-\u06FF]/.test(nm);
-  const low = Number(p.stock_total) <= Number(p.min_stock);
+  const low = Number(p.stock_total) <= savedMin;
   const out = Number(p.stock_total) <= 0;
 
   async function patch(body: Record<string, unknown>) {
-    setBusy(true);
+    setBusy(true); setNote(null);
     try {
       const res = await fetch("/api/products", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: p.id, ...body }) });
       if (!res.ok) throw new Error();
-      setEditing(false);
-      router.refresh();
-    } finally { setBusy(false); }
+      setNote("saved");
+      setTimeout(() => setNote(null), 1600);
+      return true;
+    } catch { setNote("failed"); return false; } finally { setBusy(false); }
+  }
+
+  async function save() {
+    const body: Record<string, unknown> = { category, min_stock: Number(minStock) };
+    if (price && branchId) body.prices = { [branchId]: Number(price) };
+    const ok = await patch(body);
+    if (ok) { setSavedCategory(category); setSavedMin(Number(minStock)); setSavedPrice(price); setEditing(false); }
+  }
+
+  async function toggleActive() {
+    const next = !active;
+    setActive(next);
+    const ok = await patch({ active: next });
+    if (!ok) setActive(!next);
   }
 
   return (
-    <div className="pos-card" data-row data-testid={`catalogue-card-${p.sku}`}>
+    <div className="pos-card cat-card" data-row data-testid={`catalogue-card-${p.sku}`}>
       {canWrite ? (
         <button
-          type="button"
-          onClick={() => patch({ active: !p.active })}
-          disabled={busy}
-          aria-pressed={p.active}
-          aria-label={p.active ? t(locale, "ready_off") : t(locale, "ready_on")}
-          title={p.active ? t(locale, "ready_off") : t(locale, "ready_on")}
+          type="button" onClick={toggleActive} disabled={busy} aria-pressed={active}
+          aria-label={active ? t(locale, "ready_off") : t(locale, "ready_on")}
+          title={active ? t(locale, "ready_off") : t(locale, "ready_on")}
           data-testid={`catalogue-ready-${p.sku}`}
-          className={`pos-ready ${p.active ? "is-on" : ""}`}
+          className={`pos-ready ${active ? "is-on" : ""}`}
         >
-          <span aria-hidden>{p.active ? "✓" : "○"}</span>
+          <span aria-hidden>{active ? "✓" : "○"}</span>
         </button>
       ) : null}
+
       <span className="pos-art" data-form-cover>
-        <FormArt names={[p.name_ar, p.name_en, p.category ?? ""]} />
+        <FormArt names={[p.name_ar, p.name_en, savedCategory]} />
         <span className="pos-code">{p.sku}</span>
       </span>
+
       <span className="mt-1.5 block min-h-[34px] w-full min-w-0 px-1">
         <span dir={latin ? "ltr" : undefined} className="line-clamp-2 min-w-0 text-[13.5px] font-bold leading-[1.35] text-ink">{nm}</span>
       </span>
-      <span className="pos-type" title={p.category ?? ""}>{p.category ?? ""}</span>
-      <span className="mt-1 flex w-full min-w-0 items-center gap-1 px-1">
+      <span className="pos-type" title={savedCategory}>{savedCategory || "—"}</span>
+
+      <span className="mt-1 flex w-full min-w-0 flex-wrap items-center gap-1 px-1">
         <span className={`pos-chip-stock ${out ? "is-out" : low ? "is-near" : "is-quiet"}`} data-testid={`catalogue-stock-${p.sku}`}>
-          {out ? t(locale, "out_of_stock") : `${num(p.stock_total, locale)}`}
+          {out ? t(locale, "out_of_stock") : `${t(locale, "available_short")} ${num(p.stock_total, locale)}`}
         </span>
-        {p.cost && Number(p.cost) > 0 ? <span className="text-[11px] text-muted">{t(locale, "cost")}: {egp(p.cost, locale)}</span> : null}
+        <span className="text-[11px] text-muted">{t(locale, "min_stock")} {num(savedMin, locale)}</span>
+        {p.cost && Number(p.cost) > 0 ? <span className="text-[11px] text-muted">· {t(locale, "cost")} {egp(p.cost, locale)}</span> : null}
       </span>
-      <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-1 px-1 pt-2">
-        <span className="pos-price">{priceText}</span>
-        <span className={`text-[11px] font-semibold ${p.active ? "text-accent" : "text-muted"}`}>{p.active ? t(locale, "active") : t(locale, "inactive")}</span>
+
+      <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-1 px-1 pt-1.5">
+        <span className="pos-price">{savedPrice ? egp(savedPrice, locale) : priceText}</span>
+        <span className={`text-[11px] font-semibold ${active ? "text-accent" : "text-muted"}`}>{active ? t(locale, "active") : t(locale, "inactive")}</span>
       </span>
-      {/* Two actions on one line. The ready state is a corner switch, the way the till keeps its
-          star in the corner, so the foot of every card is the same height. */}
-      <span className="mt-1.5 flex w-full items-center gap-1 px-1">
-        <button type="button" className="btn-ghost btn-sm" disabled={!canWrite} onClick={() => setEditing((v) => !v)} data-testid={`catalogue-edit-${p.sku}`}>
+
+      <span className="mt-1 flex w-full items-center gap-1 px-1">
+        <button type="button" className="btn-ghost btn-sm" disabled={!canWrite} onClick={() => setEditing(true)} data-testid={`catalogue-edit-${p.sku}`}>
           {t(locale, "edit")}
         </button>
         <a className="btn-ghost btn-sm" href={`/${locale}/stock?focus=${encodeURIComponent(p.name_ar)}`}>{t(locale, "file")}</a>
+        {note ? <span className={`ms-auto text-[11px] font-semibold ${note === "saved" ? "text-accent" : "text-danger"}`}>{note === "saved" ? t(locale, "saved_short") : t(locale, "failed_short")}</span> : null}
       </span>
+
       {editing ? (
-        <form
-          className="mt-1 w-full space-y-1.5 rounded-xl border border-line bg-surface-2 p-2"
-          onSubmit={(e) => { e.preventDefault(); patch({ category, min_stock: Number(minStock), ...(price && branchId ? { prices: { [branchId]: Number(price) } } : {}) }); }}
-        >
+        <div className="cat-edit" role="dialog" aria-label={t(locale, "edit")}>
+          <div className="text-[11px] font-semibold text-muted">{nm}</div>
           <label className="block text-[11px] text-muted">{t(locale, "category")}
-            <input className="input mt-0.5 h-9 w-full text-xs" value={category} onChange={(e) => setCategory(e.target.value)} />
-          </label>
-          <label className="block text-[11px] text-muted">{t(locale, "min_stock")}
-            <input className="input mt-0.5 h-9 w-full text-xs tabular-nums" inputMode="numeric" value={minStock} onChange={(e) => setMinStock(e.target.value)} />
+            <input autoFocus className="input mt-0.5 h-8 w-full text-xs" value={category} onChange={(e) => setCategory(e.target.value)} />
           </label>
           <div className="flex gap-1.5">
-            <button type="submit" className="btn btn-sm flex-1" disabled={busy}>{t(locale, "save")}</button>
-            <button type="button" className="btn-ghost btn-sm" onClick={() => setEditing(false)}>{t(locale, "cancel")}</button>
+            <label className="block flex-1 text-[11px] text-muted">{t(locale, "min_stock")}
+              <input className="input mt-0.5 h-8 w-full text-xs tabular-nums" inputMode="numeric" value={minStock} onChange={(e) => setMinStock(e.target.value)} />
+            </label>
+            {branchId ? (
+              <label className="block flex-1 text-[11px] text-muted">{t(locale, "price")}
+                <input className="input mt-0.5 h-8 w-full text-xs tabular-nums" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
+              </label>
+            ) : null}
           </div>
-        </form>
+          <div className="mt-auto flex gap-1.5">
+            <button type="button" className="btn btn-sm flex-1" disabled={busy} onClick={save}>{t(locale, "save")}</button>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => { setCategory(savedCategory); setMinStock(String(savedMin)); setPrice(savedPrice); setEditing(false); }}>{t(locale, "cancel")}</button>
+          </div>
+        </div>
       ) : null}
     </div>
   );

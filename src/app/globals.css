@@ -918,6 +918,13 @@
 .pos-star { top: .85rem; inset-inline-start: .85rem; }
 /* The catalogue card's ready switch sits where the till keeps its star: a corner control, not a
    line of text that pushes the action row onto a second row. */
+.cat-card { border: 1.5px solid rgb(var(--line)); box-shadow: 0 10px 24px -20px rgb(15 23 42 / .45); }
+.cat-card:hover { border-color: rgb(var(--accent) / .38); box-shadow: 0 18px 30px -22px rgb(15 23 42 / .5); }
+/* Editing opens over the card, not inside it: the grid keeps its height, the scroll position
+   stays where it was, and saving updates the card in place. */
+.cat-edit { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; gap: .35rem;
+  border-radius: inherit; padding: .55rem; background: rgb(var(--surface)); box-shadow: 0 0 0 1.5px rgb(var(--accent) / .45), 0 18px 30px -22px rgb(15 23 42 / .5);
+  animation: pop-in .16s var(--ease, cubic-bezier(.2,.7,.2,1)) both; transform-origin: center; }
 .pos-ready { position: absolute; top: .85rem; inset-inline-start: .85rem; z-index: 2; display: grid; place-items: center;
   height: 1.75rem; width: 1.75rem; border-radius: 999px; background: rgb(var(--surface) / .92); color: rgb(var(--muted));
   box-shadow: inset 0 0 0 1px rgb(var(--line)); font-size: 12px; font-weight: 800; transition: color .2s ease, box-shadow .2s ease; }
