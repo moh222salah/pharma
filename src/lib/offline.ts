@@ -47,7 +47,6 @@ async function enqueueRecord(storeName: "outbox" | "returns", record: Record<str
   const seq = Number.isSafeInteger(supplied) && supplied > 0 ? supplied : current + 1;
 
   if (!Number.isSafeInteger(seq) || seq <= 0) {
-    tx.abort();
     throw new Error("offline_sequence_exhausted");
   }
 
