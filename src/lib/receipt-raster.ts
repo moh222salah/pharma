@@ -1,12 +1,13 @@
 "use client";
 
+import { BarcodeFormat, QRCodeWriter } from "@zxing/library";
 import type { Bitmap } from "./escpos";
 import { fmtDateTime } from "@/lib/dates";
 import { buildRasterJob, toBase64 } from "./escpos";
 import type { PendingSale } from "./types";
 import { egp } from "./money";
 
-export type Line = { text: string; size?: number; bold?: boolean; align?: "start" | "center" | "end" };
+export type Line = { text: string; size?: number; bold?: boolean; align?: "start" | "center" | "end"; barcode?: string };
 
 const FONT = (size: number, bold = false) => `${bold ? "600 " : ""}${size}px system-ui, "Noto Sans Arabic", Tahoma, sans-serif`;
 
@@ -16,7 +17,7 @@ export function rasterize(lines: Line[], widthDots = 576, margin = 12): Bitmap {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas_unavailable");
 
-  const wrapped: { text: string; size: number; bold: boolean; align: string }[] = [];
+  const wrapped: { text: string; size: number; bold: boolean; align: string; barcode?: string }[] = [];
   for (const line of lines) {
     const size = line.size ?? 26;
     ctx.font = FONT(size, line.bold);
@@ -36,7 +37,7 @@ export function rasterize(lines: Line[], widthDots = 576, margin = 12): Bitmap {
   }
 
   const lineHeight = (size: number) => Math.round(size * 1.5);
-  const height = wrapped.reduce((h, l) => h + lineHeight(l.size), margin * 2);
+  const height = wrapped.reduce((h, l) => h + (l.barcode ? l.size + 16 : lineHeight(l.size)), margin * 2);
 
   canvas.width = widthDots;
   canvas.height = height;
@@ -78,7 +79,7 @@ export function saleLines(
     { text: branchName, size: 24, align: "center" },
     { text: fmtDateTime(sale.created_at), size: 22, align: "center" },
     { text: `كاشير: ${cashier}`, size: 22, align: "center" },
-    { text: `#${sale.client_id.slice(0, 8)}`, size: 20, align: "center" },
+    { text: `رقم الإيصال: ${sale.receipt_no ?? "—"}`, size: 22, bold: true, align: "center" },
     { text: "--------------------------------", size: 22, align: "center" },
   ];
   for (const l of sale.lines) {
