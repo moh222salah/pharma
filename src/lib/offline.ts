@@ -41,6 +41,12 @@ export async function nextSeq(): Promise<number> {
   return next;
 }
 
+function announceQueuedOperation() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("pharma:queued"));
+  }
+}
+
 async function requestBackgroundSync() {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
   try {
@@ -63,6 +69,7 @@ export async function queueSale(sale: PendingSale) {
   });
   // Persist first; background registration must never delay or undo a completed offline sale.
   void requestBackgroundSync();
+  announceQueuedOperation();
 }
 
 export async function deleteOutbox(clientId: string) {
@@ -96,6 +103,8 @@ export async function queueShiftClose(payload: any) {
     op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
     queued_at: new Date().toISOString(),
   });
+  void requestBackgroundSync();
+  announceQueuedOperation();
 }
 
 export async function queueCashMove(payload: any) {
@@ -105,6 +114,8 @@ export async function queueCashMove(payload: any) {
     op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
     queued_at: new Date().toISOString(),
   });
+  void requestBackgroundSync();
+  announceQueuedOperation();
 }
 
 export async function queueReturn(payload: any) {
@@ -114,6 +125,8 @@ export async function queueReturn(payload: any) {
     op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
     queued_at: new Date().toISOString(),
   });
+  void requestBackgroundSync();
+  announceQueuedOperation();
 }
 
 export async function listReturns(): Promise<any[]> {
