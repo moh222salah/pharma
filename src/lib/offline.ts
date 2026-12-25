@@ -22,6 +22,49 @@ function db(): Promise<IDBPDatabase> {
   return cached;
 }
 
+/** Stable per-browser installation identity. It lives in IndexedDB so clearing localStorage
+ * cannot accidentally reuse this till's daily receipt counter under the same device code. */
+export async function getInstallationId(): Promise<string> {
+  const d = await db();
+  const tx = d.transaction("meta", "readwrite");
+  const meta = tx.objectStore("meta");
+  let id = String((await meta.get("installation_id")) ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    id = crypto.randomUUID();
+    await meta.put(id, "installation_id");
+  }
+  await tx.done;
+  return id;
+}
+
+/** Reserve a human-readable receipt reference at the first cart item, atomically across tabs. */
+export async function reserveReceiptNo(input: {
+  branchId: string; branchCode: string; deviceCode: string; installationId: string; now?: Date;
+}): Promise<string> {
+  const branchCode = input.branchCode.trim().toUpperCase();
+  const deviceCode = input.deviceCode.trim();
+  if (!/^[A-Z0-9]{2,8}$/.test(branchCode) || !/^\\d{2,4}$/.test(deviceCode)) {
+    throw new Error("receipt_device_not_registered");
+  }
+  const now = input.now ?? new Date();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  const day = part("year") + part("month") + part("day");
+  const key = `receipt_seq:${input.branchId}:${input.installationId}:${day}`;
+  const d = await db();
+  const tx = d.transaction("meta", "readwrite");
+  const meta = tx.objectStore("meta");
+  const currentValue = Number((await meta.get(key)) ?? 0);
+  const current = Number.isSafeInteger(currentValue) && currentValue >= 0 ? currentValue : 0;
+  const next = current + 1;
+  if (next > 999999) throw new Error("receipt_daily_sequence_exhausted");
+  await meta.put(next, key);
+  await tx.done;
+  return `${branchCode}-${deviceCode}-A-${day}-${String(next).padStart(4, "0")}`;
+}
+
 export async function saveCatalog(branchId: string, catalog: Catalog) {
   const d = await db();
   await d.put("catalog", catalog, branchId);
