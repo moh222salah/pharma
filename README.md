@@ -399,3 +399,17 @@ The application's source-code license and the imported reference dataset license
 [Open the application](https://pharma-phi-three.vercel.app/) · [Report an issue](https://github.com/moh222salah/pharma/issues)
 
 </div>
+
+
+## Winter seasonal reference catalogue — Egypt (December 2026)
+
+A dated reference set is available in `data/winter-catalogue-2026-12.json`, covering cold/flu, cough and throat, nasal care, dry-skin and lip care, vitamins and minerals, supplements, clinical nutrition, baby winter care and medical devices. The set is sourced from the EDA June 2026 non-prescription list and public Egyptian pharmacy listings; it is not a complete national stock list or a live availability feed.
+
+Generate the four-sheet import workbook with:
+
+```bash
+npm run catalog:winter:export
+npm run test:catalog:winter
+```
+
+The workbook contains **inactive reference products only**. It intentionally has no branch prices, barcodes, batches, expiry dates or stock quantities. Use the catalogue import screen in dry-run mode first. A pharmacist/owner must verify the exact pack, EDA registration and dispensing status, then enter real branch prices and receive actual batches before activation. See [the source and safety notes](data/winter-catalogue-sources-2026-12.md).
