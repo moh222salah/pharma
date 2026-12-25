@@ -646,7 +646,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           </div>
         </div>
 
-      <div className="grid gap-4 pb-24 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:pb-0 xl:grid-cols-[minmax(0,1fr)_336px]">
+      <div className="grid gap-4 pb-40 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:pb-0 xl:grid-cols-[minmax(0,1fr)_336px]">
         <section className="min-w-0">
           <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {shelf.slice(0, shown).map((p) => {

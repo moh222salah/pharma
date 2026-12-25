@@ -206,13 +206,13 @@ export function Shell({
           </div>
         </header>
 
-        <header className="app-header sticky top-0 z-20 flex items-center gap-1 border-b border-line bg-bg/85 px-2 py-2 backdrop-blur [&_svg]:h-[15px] [&_svg]:w-[15px] md:hidden">
+        <header className="app-header relative sticky top-0 z-20 flex items-center justify-between gap-1 border-b border-line bg-bg/85 px-2 py-2 backdrop-blur [&_svg]:h-[15px] [&_svg]:w-[15px] md:hidden">
           <button className="btn-ghost btn-sm min-w-11 shrink-0" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
             <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
           {/* The search is the header: the box itself, not a magnifier, at 60% of the bar and
               centred. Theme, language and sign out live on the floor of the side menu. */}
-          <div className="mx-auto min-w-0" style={{ width: "60%" }}><GlobalSearch locale={locale} /></div>
+          <div className="pointer-events-auto absolute inset-y-0 start-1/2 flex -translate-x-1/2 items-center" style={{ width: "60%" }}><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
         </header>
         {open ? (

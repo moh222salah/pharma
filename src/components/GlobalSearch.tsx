@@ -165,14 +165,21 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
           <svg viewBox="0 0 24 24" className="pointer-events-none absolute inset-y-0 start-3 my-auto h-4 w-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <span className="pointer-events-none absolute inset-y-0 end-3 my-auto hidden h-6 items-center rounded-md border border-line px-1.5 text-[11px] text-muted sm:flex">Ctrl K</span>
         </div>
-        <button
-          onClick={() => { setOpen(true); window.setTimeout(() => inputRef.current?.focus(), 30); }}
-          className="btn-ghost btn-sm min-w-11 md:hidden"
-          aria-label={t(locale, "search_everything")}
-          data-testid="global-search-mobile"
-        >
-          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-        </button>
+        {/* On a phone the header carries the box itself, not a magnifier: the same field, the same
+            instant results, and the sheet under it lists what matched as the words are typed. */}
+        <div className="relative w-full md:hidden">
+          <input
+            value={q}
+            onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+            onFocus={() => setOpen(true)}
+            onKeyDown={onKeyDown}
+            placeholder={t(locale, "search_everything")}
+            aria-label={t(locale, "search_everything")}
+            data-testid="global-search-mobile-input"
+            className="h-11 w-full rounded-xl border border-line bg-surface-2/70 ps-9 pe-2 text-[13px] outline-none transition-colors focus:border-accent focus:bg-surface focus:ring-2 focus:ring-accent/20"
+          />
+          <svg viewBox="0 0 24 24" className="pointer-events-none absolute inset-y-0 start-2.5 my-auto h-4 w-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        </div>
       </div>
 
       {open && mounted ? createPortal(
@@ -188,16 +195,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
               </button>
             </div>
-            <input
-              autoFocus
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={onKeyDown}
-              placeholder={t(locale, "search_everything")}
-              aria-label={t(locale, "search_everything")}
-              data-testid="global-search-mobile-input"
-              className="input"
-            />
+
             <div className="mt-2 max-h-[calc(100dvh-11rem)] overflow-y-auto">{results}</div>
           </div>
         </>,
