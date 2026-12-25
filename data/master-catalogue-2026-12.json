@@ -12172,9 +12172,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0622",
@@ -12191,9 +12192,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0623",
@@ -12210,9 +12212,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0624",
@@ -12229,9 +12232,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0625",
@@ -12248,9 +12252,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0626",
@@ -12267,9 +12272,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0627",
@@ -12286,9 +12292,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0628",
@@ -12305,9 +12312,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0629",
@@ -12324,9 +12332,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0630",
@@ -12343,9 +12352,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0631",
@@ -12362,9 +12372,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0632",
@@ -12381,9 +12392,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0633",
@@ -12400,9 +12412,10 @@
     "reference_status": "reference_only_unverified",
     "tax_review_required": true,
     "dispensing_review": "verify current EDA registration and prescription/OTC status before activation",
-    "source_type": "winter_pharmacy",
+    "source_type": "eda_otc",
     "source_date": "2026-12-25",
-    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf"
+    "source_url": "https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf",
+    "regulatory_reference": "Egyptian Drug Authority Non-Prescription Medication List — June 2026"
   },
   {
     "sku": "MST26-0634",
