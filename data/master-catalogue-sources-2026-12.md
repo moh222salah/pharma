@@ -7,6 +7,8 @@
 - 111 winter-season rows from EDA and public Egyptian pharmacy listings dated 2026-12-25.
 - 731 records after exact normalized Arabic/English product-name de-duplication across the three source sets.
 
+- ${eda} winter medicine rows carry an explicit `source_type=eda_otc` tag and link to the EDA June 2026 non-prescription list; all other medicine rows remain unclassified until verified.
+
 ## Use and safety
 
 This is a **reference catalogue**, not live stock. Every row is inactive and marked `reference_only_unverified`. No sale prices, branch prices, barcodes, batches, expiry dates, costs, suppliers or stock quantities are included. The source price logs are used for names/categories only; their prices are deliberately not imported as current branch prices.
@@ -17,7 +19,7 @@ Before activation, the owner/pharmacist must verify the exact trade name and pac
 
 1. Egyptian price-log snapshot (observed 2026-12-22): https://adwya.org/price-log
 2. Egyptian medicine directory (observed 2026-12-25): https://adwya.org/medicines
-3. EDA Non-Prescription Medication List — June 2026: https://edaegypt.gov.eg/
+3. EDA Non-Prescription Medication List — June 2026: https://edaegypt.gov.eg/media/3sahxlf0/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D8%A7%D9%84%D8%A3%D8%AF%D9%88%D9%8A%D8%A9-%D8%BA%D9%8A%D8%B1-%D8%A7%D9%84%D9%88%D8%B5%D9%81%D9%8A%D8%A9-%D9%8A%D9%88%D9%86%D9%8A%D9%88-2026_.pdf
 4. Dr Germin Pharmacy Winter Care: https://germinpharmacy.com/winter
 5. AlFouad Pharmacies Dry Skin: https://alfouadpharmacies.com/en/collections/dry-skin
 6. Tdawi Pharmacies Vitamins & Supplements: https://app.pharmanto.com/shop/en/c/vitamins
