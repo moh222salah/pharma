@@ -491,7 +491,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
   async function completeSale() {
     if (!cart.length || !catalog) return;
-    if (!shift) { setToast(key("no_shift_warning")); return; }\n    if (!refNo || !catalog.device_code || !catalog.installation_id) { setToast(key("receipt_device_not_ready")); return; }
+    if (!shift) { setToast(key("no_shift_warning")); return; }
+    if (!refNo || !catalog.device_code || !catalog.installation_id) { setToast(key("receipt_device_not_ready")); return; }
     if (method === "credit" && !customerId && !newCustomer.name.trim()) { setToast(key("credit_needs_customer")); return; }
     setBusy(true);
     const offlineNow = !navigator.onLine;
@@ -499,7 +500,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       client_id: crypto.randomUUID(),
       branch_id: branchId,
       shift_id: shift.id,
-      device_id: deviceId(),\n      device_installation_id: catalog.installation_id,
+      device_id: deviceId(),
+      device_installation_id: catalog.installation_id,
       catalog_fetched_at: catalog.fetched_at,
       shift_opening_cash: shift.opening_cash ?? 0,
       shift_opened_at: shift.opened_at ?? new Date().toISOString(),
