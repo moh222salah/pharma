@@ -52,7 +52,15 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
 
   return (
     <>
-      <PageHeader title={t(safe, "nav_shifts")} subtitle={t(safe, "shifts_sub")} />
+      <PageHeader
+        title={t(safe, "nav_shifts")}
+        subtitle={t(safe, "shifts_sub")}
+        metrics={[
+          { label: t(safe, "shift_open"), value: num(openCount, safe) },
+          { label: t(safe, "shift_closed"), value: num(closedCount, safe) },
+          { label: t(safe, "variance"), value: counted.length ? egp(varianceTotal, safe) : "—" },
+        ]}
+      />
       <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <Stat label={t(safe, "shift_open")} value={num(openCount, safe)} index={0} icon="shifts" />
         <Stat label={t(safe, "shift_closed")} value={num(closedCount, safe)} index={1} />

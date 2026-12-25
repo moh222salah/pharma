@@ -8,11 +8,15 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  metrics,
   variant = "hero",
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
+  /** The page's own figures, drawn on the band. Nothing here is invented: a page passes only what
+      it already holds, and a page with nothing to say passes none. */
+  metrics?: { label: string; value: ReactNode }[];
   /** "plain" is for a working screen: the title stays, the banner does not eat the shelf. */
   variant?: "hero" | "plain";
 }) {
@@ -28,17 +32,34 @@ export function PageHeader({
     );
   }
   return (
-    <div className="hero mb-5 flex flex-wrap items-center justify-between gap-3">
-      <HeroArt />
-      <div className="relative flex min-w-0 items-center gap-3">
-        <PageIcon />
-        <div className="min-w-0">
-          <h1 className="h1">{title}</h1>
-          {subtitle ? <p className="hero-sub mt-0.5 text-sm">{subtitle}</p> : null}
+    <section className="hero-band mb-4" data-hero>
+      {/* Two slow lights behind a hairline grid: the band moves without ever moving the page. */}
+      <span aria-hidden className="hero-glow hero-glow-a" />
+      <span aria-hidden className="hero-glow hero-glow-b" />
+      <span aria-hidden className="hero-grid" />
+      <div className="hero-row">
+        <div className="hero-lead">
+          <span className="hero-mark" aria-hidden>
+            <PageIcon />
+          </span>
+          <div className="min-w-0">
+            <h1 className="hero-title">{title}</h1>
+            {subtitle ? <p className="hero-sub">{subtitle}</p> : null}
+          </div>
         </div>
+        {metrics && metrics.length ? (
+          <ul className="hero-metrics">
+            {metrics.map((m, i) => (
+              <li key={m.label} className="hero-metric" style={{ "--i": i } as React.CSSProperties}>
+                <span className="hero-metric-label">{m.label}</span>
+                <span className="hero-metric-value">{m.value}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {actions ? <div className="hero-actions relative flex flex-wrap items-end gap-2">{actions}</div> : null}
       </div>
-      {actions ? <div className="hero-actions relative flex flex-wrap items-end gap-2">{actions}</div> : null}
-    </div>
+    </section>
   );
 }
 

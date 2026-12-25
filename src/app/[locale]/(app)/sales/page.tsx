@@ -59,7 +59,14 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
 
   return (
     <>
-      <PageHeader title={t(safe, "sales_title")} />
+      <PageHeader
+        title={t(safe, "sales_title")}
+        metrics={[
+          { label: t(safe, "today_sales"), value: egp(Number(day?.sales_total ?? 0), safe) },
+          { label: t(safe, "receipts"), value: num(Number(day?.receipts ?? 0), safe) },
+          { label: t(safe, "refunds"), value: egp(Number(dayReturns?.refunds ?? 0), safe) },
+        ]}
+      />
 
       <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <Stat label={t(safe, "sales_title")} value={egp(salesTotal, safe)} hint={t(safe, "sales_today_hint")} icon="sales" index={0} />

@@ -1058,3 +1058,58 @@
   border-radius: 999px; background: #fff; color: rgb(var(--accent)); font-size: 11.5px; font-weight: 800; }
 .pos-cart-corner-total { font-size: 13px; font-variant-numeric: tabular-nums; }
 @media (min-width: 768px) { .pos-cart-corner { display: inline-flex; } }
+
+/* ── The page hero ─────────────────────────────────────────────────────────────
+   One band for every page: a deep navy field, two slow lights behind a hairline grid, the title
+   in Arabic-first type, and the page's own figures as glass chips that rise once on load. The
+   motion is transform and opacity only, and it stops entirely for reduced motion. */
+.hero-band { position: relative; overflow: hidden; border-radius: 1.25rem; padding: .95rem 1.05rem;
+  background: linear-gradient(118deg, #0a1c38 0%, #15305a 48%, #1f3f72 100%);
+  color: #fff; box-shadow: 0 26px 50px -34px rgb(10 28 56 / .85), inset 0 1px 0 rgb(255 255 255 / .08); }
+.hero-band::after { content: ""; position: absolute; inset-inline: 0; top: 0; height: 2px;
+  background: linear-gradient(90deg, rgb(var(--accent)) 0%, rgb(20 184 166 / .55) 45%, transparent 85%); }
+.hero-glow { position: absolute; border-radius: 50%; filter: blur(42px); opacity: .42; pointer-events: none;
+  animation: hero-drift 16s ease-in-out infinite; }
+.hero-glow-a { width: 240px; height: 240px; inset-inline-start: -70px; top: -130px; background: #3b82f6; }
+.hero-glow-b { width: 200px; height: 200px; inset-inline-end: -50px; bottom: -140px; background: #14b8a6; animation-delay: -7s; }
+.hero-grid { position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: linear-gradient(rgb(255 255 255 / .055) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .055) 1px, transparent 1px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(130% 130% at 50% 0%, #000 25%, transparent 78%);
+  mask-image: radial-gradient(130% 130% at 50% 0%, #000 25%, transparent 78%); }
+.hero-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem .9rem; }
+.hero-lead { display: flex; min-width: 0; align-items: center; gap: .65rem; }
+.hero-mark { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: .7rem; flex: none;
+  background: rgb(255 255 255 / .12); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); }
+.hero-title { font-size: 1.3rem; font-weight: 800; letter-spacing: -.015em; line-height: 1.15; }
+.hero-sub { margin-top: .1rem; font-size: 12px; color: rgb(255 255 255 / .7); }
+.hero-metrics { display: flex; flex-wrap: wrap; gap: .4rem; }
+.hero-metric { display: flex; flex-direction: column; gap: 1px; padding: .3rem .6rem; border-radius: .7rem;
+  background: rgb(255 255 255 / .1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .13);
+  animation: hero-rise .5s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.hero-metric-label { font-size: 10px; font-weight: 600; color: rgb(255 255 255 / .66); white-space: nowrap; }
+.hero-metric-value { font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero-actions { margin-inline-start: auto; }
+.hero-actions .btn-ghost, .hero-actions .btn { background: rgb(255 255 255 / .12); color: #fff; border-color: rgb(255 255 255 / .18); }
+@keyframes hero-drift { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(14px, 18px, 0) scale(1.1); } }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-glow, .hero-metric { animation: none; } }
+@media (max-width: 767px) {
+  .hero-band { padding: .8rem .85rem; border-radius: 1.05rem; }
+  .hero-title { font-size: 1.15rem; }
+  .hero-metrics { width: 100%; }
+  .hero-metric { flex: 1 1 0; min-width: 0; }
+  .hero-metric-value { font-size: 12.5px; }
+}
+
+/* The till's band is the same family, one size smaller: one line, two figures, no shelf lost. */
+.pos-hero-head.hero-band-sm { display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  padding: .45rem .6rem; border-radius: .85rem; margin: -.15rem -.15rem .35rem; }
+.hero-band-sm .hero-title { font-size: 1.02rem; }
+.hero-band-sm .hero-sub { font-size: 10.5px; }
+.pos-hero-metrics { gap: .3rem; display: none; }
+@media (min-width: 768px) { .pos-hero-metrics { display: flex; } }
+.pos-hero-metrics .hero-metric { padding: .15rem .45rem; }
+.pos-hero-metrics .hero-metric-label { font-size: 9.5px; }
+.pos-hero-metrics .hero-metric-value { font-size: 12px; }
+

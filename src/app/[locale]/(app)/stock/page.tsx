@@ -61,6 +61,11 @@ export default async function StockPage({
     <>
       <PageHeader
         title={t(safe, "stock_title")}
+        metrics={[
+          { label: t(safe, "units"), value: num(totals.reduce((n: number, r: any) => n + Number(r.units ?? 0), 0), safe) },
+          { label: t(safe, "branch_stock_value"), value: egp(totals.reduce((n: number, r: any) => n + Number(r.stock_value ?? 0), 0), safe) },
+          { label: t(safe, "near_expiry"), value: num(totals.reduce((n: number, r: any) => n + Number(r.near_expiry ?? 0), 0), safe) },
+        ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link className="btn-ghost btn-sm" href={`/${safe}/availability`}>{t(safe, "nav_availability")}</Link>

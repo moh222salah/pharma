@@ -632,13 +632,36 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             the screen instead of a third. It sticks to the top of the shelf and compacts on scroll
             without changing its height, so nothing jumps under the cashier's finger. */}
         <div className="pos-hero card min-w-0" data-pos-hero data-compact={compact ? "1" : undefined}>
-          <div className="pos-hero-head">
-            <h1 className="pos-hero-title">{key("nav_pos")}</h1>
-            <span className="pos-hero-status">
-              {catalog.branch_name_ar}
-              <span aria-hidden> · </span>
-              {shift ? `${key("shift_open")} ${shift.opened_at ? fmtTime(shift.opened_at) : ""}` : key("no_shift")}
-            </span>
+          {/* The till's own band: the same navy field as every other page, kept to one line so it
+              costs the shelf nothing, and carrying two figures the cashier actually works with. */}
+          <div className="pos-hero-head hero-band hero-band-sm">
+            <span aria-hidden className="hero-glow hero-glow-a" />
+            <span aria-hidden className="hero-glow hero-glow-b" />
+            <div className="hero-lead">
+              <div className="min-w-0">
+                <h1 className="hero-title pos-hero-title">{key("nav_pos")}</h1>
+                <span className="hero-sub pos-hero-status">
+                  {catalog.branch_name_ar}
+                  <span aria-hidden> · </span>
+                  {shift ? `${key("shift_open")} ${shift.opened_at ? fmtTime(shift.opened_at) : ""}` : key("no_shift")}
+                  {/* On a phone the two figures ride in this line: a chip would cost the shelf a row. */}
+                  <span className="md:hidden" data-testid="pos-hero-shelf-inline">
+                    <span aria-hidden> · </span>
+                    {num(filtered.length, locale)} {key("units")}
+                  </span>
+                </span>
+              </div>
+            </div>
+            <ul className="hero-metrics pos-hero-metrics">
+              <li className="hero-metric" style={{ "--i": 0 } as CSSProperties}>
+                <span className="hero-metric-label">{key("items_on_shelf")}</span>
+                <span className="hero-metric-value" data-testid="pos-hero-shelf">{num(filtered.length, locale)}</span>
+              </li>
+              <li className="hero-metric" style={{ "--i": 1 } as CSSProperties}>
+                <span className="hero-metric-label">{key("in_cart")}</span>
+                <span className="hero-metric-value" data-testid="pos-hero-cart">{cart.reduce((n, l) => n + l.qty, 0)}</span>
+              </li>
+            </ul>
           </div>
 
           <div className="pos-rail">

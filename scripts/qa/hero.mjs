@@ -1,50 +1,53 @@
 import { chromium } from "playwright";
-const B="http://localhost:3100"; const out={};
-const br=await chromium.launch();
-async function login(ctx){
-  const p=await ctx.newPage();
-  await p.goto(B+"/ar/login");
-  await p.getByLabel("البريد الإلكتروني").fill("p0.cashier@pharma.local");
-  await p.getByLabel("كلمة المرور").fill(process.env.P0_CASHIER_PASS);
-  await p.getByRole("button",{name:"تسجيل الدخول"}).click();
-  await p.waitForURL(u=>!String(u).includes("login"),{timeout:30000});
-  return p;
+import fs from "node:fs";
+const token = fs.readFileSync("/tmp/his-token", "utf8").trim();
+const BR = "f3159e3b-efca-4fee-9d57-041eb22e2bb7";
+const b = await chromium.launch();
+const out = {};
+const pages = [["shifts", "shifts"], ["stock", "stock"], ["sales", "sales"], ["pos", "pos"]];
+for (const [path, tag] of pages) {
+  for (const [locale, w, h] of [["ar", 390, 844], ["en", 1440, 900]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
+    await ctx.addCookies([
+      { name: "pharma_session", value: token, domain: "localhost", path: "/", httpOnly: true, secure: false, sameSite: "Lax" },
+      { name: "pharma_branch", value: BR, domain: "localhost", path: "/", httpOnly: true, secure: false, sameSite: "Lax" },
+    ]);
+    const p = await ctx.newPage();
+    await p.addInitScript(() => {
+      window.__lcp = 0; window.__cls = 0;
+      try {
+        new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lcp = e.startTime; })
+          .observe({ type: "largest-contentful-paint", buffered: true });
+        new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; })
+          .observe({ type: "layout-shift", buffered: true });
+      } catch {}
+    });
+    const t0 = Date.now();
+    await p.goto(`http://localhost:3100/${locale}/${path}`, { waitUntil: "load" });
+    await p.waitForTimeout(1600);
+    const key = `${tag}-${locale}-${w}`;
+    out[key] = await p.evaluate(() => {
+      const hero = document.querySelector("[data-hero]") ?? document.querySelector(".pos-hero-head");
+      const r = hero?.getBoundingClientRect();
+      const lcp = window.__lcp || performance.getEntriesByType("largest-contentful-paint").pop()?.startTime || null;
+      const js = performance.getEntriesByType("resource")
+        .filter((e) => e.initiatorType === "script" || /\.js(\?|$)/.test(e.name))
+        .reduce((a, e) => a + (e.transferSize || e.encodedBodySize || 0), 0);
+      return {
+        heroH: r ? Math.round(r.height) : null,
+        heroW: r ? Math.round(r.width) : null,
+        metrics: [...(hero?.querySelectorAll(".hero-metric") ?? [])].map((m) => m.innerText.replace(/\s+/g, " ").trim()),
+        title: hero?.querySelector(".hero-title")?.textContent,
+        scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth,
+        lcp: lcp ? Math.round(lcp) : null,
+        cls: Math.round((window.__cls || 0) * 1000) / 1000,
+        firstLoadJsKb: Math.round(js / 1024),
+      };
+    });
+    out[key].loadMs = Date.now() - t0;
+    await p.screenshot({ path: `/downloads/shots/H-${tag}-${locale}-${w}.png` });
+    await ctx.close();
+  }
 }
-const measure=(p)=>p.evaluate(()=>{
-  const hero=document.querySelector("[data-pos-hero]");
-  const rail=document.querySelector(".pos-rail");
-  const chips=document.querySelector(".pos-rail-chips");
-  const cs=[...document.querySelectorAll('[data-testid^="pos-chip-"]')];
-  const cr=chips?chips.getBoundingClientRect():null;
-  const sliced=cs.filter(c=>{const r=c.getBoundingClientRect();return r.left<cr.left-1||r.right>cr.right+1;}).length;
-  const de=document.documentElement;
-  return {
-    heroH: hero?Math.round(hero.getBoundingClientRect().height):null,
-    titleSize: hero?getComputedStyle(hero.querySelector(".pos-hero-title")).fontSize:null,
-    statusOpacity: hero?getComputedStyle(hero.querySelector(".pos-hero-status")).opacity:null,
-    railOverflow: rail?Math.round(rail.scrollWidth-rail.clientWidth):null,
-    chipsScrollable: chips?Math.round(chips.scrollWidth-chips.clientWidth):null,
-    chips: cs.length, slicedChips: sliced,
-    pageOvf: de.scrollWidth-de.clientWidth,
-    stickyPos: hero?getComputedStyle(hero).position:null,
-    sortLabel: document.querySelector('[data-testid="pos-sort"]')?.textContent?.trim(),
-    kbd: !!document.querySelector(".pos-kbd"),
-    tiles: document.querySelectorAll('[data-testid^="pos-product-"]').length,
-  };
-});
-for (const [w,h] of [[393,852],[768,900],[1440,900]]) for (const th of ["dark","light"]) {
-  if (w===768 && th==="light") continue;
-  const ctx=await br.newContext({viewport:{width:w,height:h},locale:"ar-EG"});
-  await ctx.addInitScript(t=>localStorage.setItem("pharma-theme",t),th);
-  const p=await login(ctx);
-  await p.goto(B+"/ar/pos"); await p.waitForSelector('[data-testid^="pos-product-"]',{timeout:30000});
-  await p.waitForTimeout(700);
-  out[`${w}-${th}`]={rest:await measure(p)};
-  if (w!==768) await p.screenshot({path:`/downloads/shots/H-${w}-${th}-rest.png`});
-  await p.evaluate(()=>window.scrollBy(0,420)); await p.waitForTimeout(600);
-  out[`${w}-${th}`].compact=await measure(p);
-  if (w!==768) await p.screenshot({path:`/downloads/shots/H-${w}-${th}-compact.png`});
-  await ctx.close();
-}
-console.log(JSON.stringify(out,null,1));
-await br.close();
+console.log(JSON.stringify(out, null, 1));
+await b.close();
