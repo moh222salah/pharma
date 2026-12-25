@@ -660,34 +660,27 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               return (
                 <div key={p.id} className="relative min-w-0">
                 <button
-                  type="button" aria-pressed={p.favourite} data-testid={`pos-fav-${p.sku}`}
-                  aria-label={p.favourite ? key("fav_remove") : key("fav_add")} title={p.favourite ? key("fav_remove") : key("fav_add")}
-                  onClick={() => toggleFavourite(p)}
-                  className={`pos-star ${p.favourite ? "pos-star-on" : ""}`}
-                >
-                  <svg key={String(p.favourite)} viewBox="0 0 24 24" className="h-4 w-4 animate-pop-in" fill={p.favourite ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
-                </button>
-                <button
                   data-testid={`pos-product-${p.sku}`}
                   onClick={() => addToCart(p)}
                   style={{ "--h": formHue(p.name_ar, p.name_en, p.form, p.category) } as CSSProperties}
                   className={`pos-card press group ${inCart > 0 ? "pos-card-in" : ""}`}
                 >
                   <span className="pos-art" data-form-cover>
+                    <span className="pos-art-mono" aria-hidden>{(p.name_ar || p.name_en || "؟").trim().charAt(0)}</span>
                     <FormArt names={[p.name_ar, p.name_en, p.form, p.category]} />
                   </span>
                   {inCart > 0 ? <span className="pos-count animate-pop-in" aria-label={`${inCart}`}>{inCart}</span> : null}
-                  <span className="mt-1.5 block min-h-[34px] w-full min-w-0 px-1">
+                  <span className="mt-1 block min-h-[28px] w-full min-w-0 px-1">
                     {(() => {
                       const nm = tileName(clampWords(locale === "ar" ? splitName(p.name_ar).primary : splitName(p.name_en).primary, 46));
-                      return <span dir={isLatin(nm) ? "ltr" : undefined} className="line-clamp-2 min-w-0 text-[13.5px] font-bold leading-[1.35] text-ink">{nm}</span>;
+                      return <span dir={isLatin(nm) ? "ltr" : undefined} className="line-clamp-2 min-w-0 text-[13.5px] font-bold leading-[1.28] text-ink">{nm}</span>;
                     })()}
                   </span>
                   <span className="pos-row">
                     <span className="pos-type" title={p.category ?? ""}>{p.form || p.category || ""}</span>
                     <span className="pos-code-inline">{p.sku}</span>
                   </span>
-                  <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-2 px-1 pt-2">
+                  <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-1.5 px-1 pt-1.5">
                     <span className="flex flex-wrap items-center gap-1">
                       {/* The shop asked for the availability badge to go: a shelf that is stocked is
                           the normal state, and a number on every card was noise. Only a shelf that
@@ -706,7 +699,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     <span className="flex w-full flex-wrap items-center justify-between gap-1">
                       <span className="pos-price">{egp(p.price, locale)}</span>
                       <span className={`pos-add ms-auto ${left <= 0 ? "pos-add-off" : ""}`} aria-hidden>
-                        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden><path d="M20.5 14.2A8.6 8.6 0 1 1 9.8 3.5a6.9 6.9 0 0 0 10.7 10.7Z" /></svg>
+                        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
+                          <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
+                        </svg>
                       </span>
                     </span>
                   </span>
@@ -715,14 +711,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               );
             })}
             {!filtered.length ? <div className="col-span-full"><div className="muted">{tab === "fav" && !query ? key("fav_empty") : key("empty_checked")}</div></div> : null}
-            {filtered.length > shown ? (
-              <div className="col-span-full flex justify-center py-2">
-                <button type="button" className="btn btn-sm border border-line bg-surface text-ink hover:bg-surface-2" data-testid="pos-show-more"
-                        onClick={() => setShown((n) => n + 60)}>
-                  {key("load_more")} · {filtered.length - shown}
-                </button>
-              </div>
-            ) : filtered.length ? (
+            {filtered.length ? (
               <div className="col-span-full flex items-center gap-2 py-3 text-[11px] text-muted" data-shelf-end>
                 <span className="h-px flex-1 bg-line" aria-hidden />
                 {key("shelf_end")} · {filtered.length}
@@ -730,6 +719,14 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               </div>
             ) : null}
           </div>
+          {filtered.length > shown ? (
+            <div className="mt-2 flex justify-center">
+              <button type="button" className="btn btn-sm border border-line bg-surface text-ink hover:bg-surface-2" data-testid="pos-show-more"
+                      onClick={() => setShown((n) => n + 60)}>
+                {key("load_more")} · {filtered.length - shown}
+              </button>
+            </div>
+          ) : null}
       </section>
 
       {cartOpen ? <div className="cart-backdrop lg:hidden" onClick={() => setCartOpen(false)} aria-hidden data-testid="pos-cart-backdrop" /> : null}
@@ -1158,44 +1155,11 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
           <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
         </svg>
-        {cart.length ? <span className="pos-float-count">{cart.reduce((n, l) => n + l.qty, 0)}</span> : null}
+        <span className="pos-float-label">
+          <span className="pos-float-count" data-testid="pos-float-count">{cart.length ? cart.reduce((n, l) => n + l.qty, 0) : 0}</span>
+          <span className="pos-float-total" data-testid="pos-float-total">{egp(totals.total, locale)}</span>
+        </span>
       </button>
-
-      {/* The phone bar is the cart in one line: how much is in it on the near side, what is owed as
-          the strongest figure on the far side, and the whole bar opens it. The floating cart sits
-          above it, clear of both the bar and the shelf. */}
-      <div className={`pos-bar lg:hidden ${payOpen ? "hidden" : ""}`} data-testid="pos-mobile-bar">
-        <button
-          onClick={() => setCartOpen((v) => !v)}
-          className="pos-bar-open"
-          data-testid="pos-open-cart"
-          aria-expanded={cartOpen}
-        >
-          <span className="pos-bar-side">
-            <span className="pos-bar-icon" aria-hidden>
-              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
-                <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
-              </svg>
-              {cart.length ? (
-                <span key={cart.reduce((n, l) => n + l.qty, 0)} className="animate-pop-in pos-bar-count" data-testid="pos-bar-count">
-                  {cart.reduce((n, l) => n + l.qty, 0)}
-                </span>
-              ) : null}
-            </span>
-            <span className="min-w-0">
-              <span className="pos-bar-title">{cart.length ? key("cart") : key("cart_empty")}</span>
-              <span className="pos-bar-sub" data-testid="pos-bar-lines">
-                {cart.length ? `${num(cart.length, locale)} ${key("cart_lines")} · ${num(cart.reduce((n, l) => n + l.qty, 0), locale)} ${key("cart_units")}` : key("cart_open_hint")}
-              </span>
-            </span>
-          </span>
-          <span className="pos-bar-total-wrap">
-            <span className="pos-bar-label">{key("total")}</span>
-            <span key={totals.total} className="animate-pop-in pos-bar-total" data-testid="pos-bar-total">{egp(totals.total, locale)}</span>
-          </span>
-        </button>
-      </div>
 
       {toast ? (
         <div className="toast fixed bottom-4 start-1/2 z-40 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm text-accent-ink shadow-lg" role="status">{toast}</div>

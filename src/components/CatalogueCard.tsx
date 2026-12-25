@@ -93,7 +93,7 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
 
       <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-1 px-1 pt-1.5">
         <span className="pos-price">{savedPrice ? egp(savedPrice, locale) : priceText}</span>
-        <span className={`text-[11px] font-semibold ${active ? "text-accent" : "text-muted"}`}>{active ? t(locale, "active") : t(locale, "inactive")}</span>
+        {active ? null : <span className="text-[11px] font-semibold text-muted">{t(locale, "inactive")}</span>}
       </span>
 
       <span className="mt-1 flex w-full items-center gap-1 px-1">

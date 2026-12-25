@@ -133,8 +133,9 @@ export function Shell({
     </nav>
   );
 
-  // The till has its own bottom bar for the cart, so the dock stays off that screen.
-  const showDock = !pathname.startsWith(`/${locale}/pos`);
+  // The dock is the system's own navigation and it shows on every screen, the till included: the
+  // till keeps its cart on the floating button instead of a bar of its own.
+  const showDock = true;
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[max-content_minmax(0,1fr)]">
@@ -209,16 +210,10 @@ export function Shell({
           <button className="btn-ghost btn-sm min-w-11 shrink-0" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
             <svg viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
-          <Brand locale={locale} compact />
-          <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
+          {/* The search is the header: the box itself, not a magnifier, at 60% of the bar and
+              centred. Theme, language and sign out live on the floor of the side menu. */}
+          <div className="mx-auto min-w-0" style={{ width: "60%" }}><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
-          <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
-          <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
-            <span className="text-[11px] font-semibold">{other === "ar" ? "ع" : "EN"}</span>
-          </Link>
-          <button onClick={signOut} className="btn-ghost btn-sm min-w-11 [&_svg]:h-[15px] [&_svg]:w-[15px]" aria-label={t(locale, "sign_out")} data-testid="header-signout">
-            <Icon name="signout" />
-          </button>
         </header>
         {open ? (
           <div className="md:hidden">
