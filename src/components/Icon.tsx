@@ -27,6 +27,8 @@ const PATHS: Record<string, string> = {
   wallet: "M4 7h14a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2h11 M17 13h.01",
   transfer: "M4 8h13 M13 4l4 4-4 4 M20 16H7 M11 12l-4 4 4 4",
   chevron: "M15 6l-6 6 6 6",
+  // Add is a crescent: the shop asked for the plus to go everywhere it means "add".
+  crescent: "M20.5 14.2A8.6 8.6 0 1 1 9.8 3.5a6.9 6.9 0 0 0 10.7 10.7Z",
 };
 
 export function Icon({ name, className = "h-4 w-4" }: { name: string; className?: string }) {

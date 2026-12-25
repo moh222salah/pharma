@@ -641,7 +641,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           </div>
         </div>
 
-      <div className="grid gap-4 pb-24 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid gap-4 pb-24 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:pb-0 xl:grid-cols-[minmax(0,1fr)_336px]">
         <section className="min-w-0">
           <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {shelf.slice(0, shown).map((p) => {
@@ -670,7 +670,6 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 >
                   <span className="pos-art" data-form-cover>
                     <FormArt names={[p.name_ar, p.name_en, p.form, p.category]} />
-                    <span className="pos-code" data-testid={`pos-code-${p.sku}`}>{p.sku}</span>
                   </span>
                   {inCart > 0 ? <span className="pos-count animate-pop-in" aria-label={`${inCart}`}>{inCart}</span> : null}
                   <span className="mt-1.5 block min-h-[34px] w-full min-w-0 px-1">
@@ -679,7 +678,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                       return <span dir={isLatin(nm) ? "ltr" : undefined} className="line-clamp-2 min-w-0 text-[13.5px] font-bold leading-[1.35] text-ink">{nm}</span>;
                     })()}
                   </span>
-                  <span className="pos-type" title={p.category ?? ""}>{p.form || p.category || ""}</span>
+                  <span className="pos-row">
+                    <span className="pos-type" title={p.category ?? ""}>{p.form || p.category || ""}</span>
+                    <span className="pos-code-inline">{p.sku}</span>
+                  </span>
                   <span className="mt-auto flex w-full min-w-0 flex-col items-start gap-2 px-1 pt-2">
                     <span className="flex flex-wrap items-center gap-1">
                       {/* The shop asked for the availability badge to go: a shelf that is stocked is
@@ -699,7 +701,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     <span className="flex w-full flex-wrap items-center justify-between gap-1">
                       <span className="pos-price">{egp(p.price, locale)}</span>
                       <span className={`pos-add ms-auto ${left <= 0 ? "pos-add-off" : ""}`} aria-hidden>
-                        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden><path d="M20.5 14.2A8.6 8.6 0 1 1 9.8 3.5a6.9 6.9 0 0 0 10.7 10.7Z" /></svg>
                       </span>
                     </span>
                   </span>
@@ -1125,7 +1127,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           </div>
         ) : null}
 
-        {cartOpen ? (
+        {cartOpen && !payOpen ? (
           <div className="shrink-0 border-t border-line bg-bg px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-10px_20px_-16px_rgba(0,0,0,.45)]">
             {/* On a phone this opens the same payment step, never a sale straight from the bar. */}
             <button className="btn-primary w-full justify-between" onClick={() => setPayOpen(true)}
@@ -1136,6 +1138,23 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           </div>
         ) : null}
       </aside>
+
+      {/* A phone keeps the cart one thumb away at the top of the shelf, and the bar below still
+          says what is owed: the same cart, reached from either end of the screen. */}
+      <button
+        type="button"
+        onClick={() => setCartOpen((v) => !v)}
+        aria-expanded={cartOpen}
+        aria-label={key("cart")}
+        data-testid="pos-float-cart"
+        className="pos-float-cart lg:hidden"
+      >
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
+          <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
+        </svg>
+        {cart.length ? <span className="pos-float-count">{cart.reduce((n, l) => n + l.qty, 0)}</span> : null}
+      </button>
 
       {/* On a phone the cart is always one tap away, with what is owed on the bar. */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface px-3 py-2.5 lg:hidden" data-testid="pos-mobile-bar">
