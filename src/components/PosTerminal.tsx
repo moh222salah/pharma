@@ -260,15 +260,22 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     return { subtotal, tax, disc, total, paidNum, change: round2(Math.max(0, paidNum - total)) };
   }, [cart, discount, paid, method]);
 
-  /** What the points in the box are worth on this invoice, before anything is applied. */
+  /** What the points in the box are worth on this invoice, before anything is applied. The
+      balance is a hard clamp: asking for more than the customer holds redeems what they hold. */
   const redeemQuote = (() => {
     const asked = Math.max(0, Math.floor(Number(redeem) || 0));
-    if (!loyalty || !cust || !asked) return { points: 0, value: 0, capped: false };
+    if (!loyalty || !cust || !asked) return { asked, points: 0, value: 0, overBalance: false, belowMinimum: false, atCeiling: false };
+    const balance = Math.max(0, Math.floor(cust.points));
+    const overBalance = asked > balance;
+    const points = Math.min(asked, balance);
     const capValue = (totals.total * loyalty.max_redeem_percent) / 100;
-    const byBalance = cust.points * loyalty.point_value_egp;
-    const value = Math.min(asked * loyalty.point_value_egp, capValue, byBalance);
-    const points = Math.floor(value / loyalty.point_value_egp);
-    return { points, value: Number((points * loyalty.point_value_egp).toFixed(2)), capped: points < asked };
+    const raw = points * loyalty.point_value_egp;
+    const value = Number(Math.min(raw, capValue).toFixed(2));
+    const applied = loyalty.point_value_egp > 0 ? Math.floor(value / loyalty.point_value_egp) : 0;
+    return {
+      asked, points: applied, value: Number((applied * loyalty.point_value_egp).toFixed(2)),
+      overBalance, belowMinimum: points > 0 && applied === 0, atCeiling: !overBalance && raw > capValue,
+    };
   })();
   const pointsPreview = loyalty && loyalty.earn_per_point_egp > 0
     ? Math.floor(Math.max(0, totals.total - totals.tax - redeemQuote.value) / loyalty.earn_per_point_egp) : 0;
@@ -1047,15 +1054,17 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                       const pct = ceiling > 0 ? Math.min(100, (used / ceiling) * 100) : 0;
                       return (
                         <div className="mt-2">
-                          <div className="h-1.5 overflow-hidden rounded-full bg-line" role="presentation">
+                          {/* An RTL surface fills from the right: a small redemption is a short bar
+                              at the right edge, not a stub at the left. */}
+                          <div dir="rtl" className="h-1.5 overflow-hidden rounded-full bg-line" role="presentation">
                             <span className="block h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: `${pct}%` }} data-testid="pos-redeem-track" />
                           </div>
-                          {/* The ceiling is named only once the field is in use, so an untouched
-                              field never reads as an error. */}
                           {Number(redeem) > 0 ? (
                             <div className="mt-1 flex items-center justify-between text-[10.5px] text-muted">
                               <span>{key("redeem_ceiling")} {egp(ceiling, locale)} · {loyalty?.max_redeem_percent ?? 50}%</span>
-                              {redeemQuote.capped ? <span className="text-warn">{key("redeem_capped")}</span> : null}
+                              {redeemQuote.overBalance ? <span className="text-warn" data-testid="pos-redeem-over">{key("redeem_over_balance")}</span>
+                                : redeemQuote.belowMinimum ? <span className="text-warn">{key("redeem_minimum")}</span>
+                                : redeemQuote.atCeiling ? <span className="text-warn">{key("redeem_capped")}</span> : null}
                             </div>
                           ) : null}
                         </div>

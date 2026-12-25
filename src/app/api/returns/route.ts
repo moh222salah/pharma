@@ -79,14 +79,35 @@ export async function POST(req: Request) {
           [returnId, r.lineId, r.productId, r.batchId, r.qty, r.price, r.amount],
         );
         await c.query(`update sale_lines set refunded_qty = refunded_qty + $2 where id = $1`, [r.lineId, r.qty]);
-        if (r.batchId) {
-          await c.query(`update batches set qty_on_hand = qty_on_hand + $2 where id = $1`, [r.batchId, r.qty]);
-        }
-        await c.query(
-          `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, ref_id, created_by)
-           values ($1,$2,$3,$4,'return','return',$5,$6)`,
-          [sale.branch_id, r.productId, r.batchId, r.qty, returnId, user.id],
+        // A line that was covered by several batches goes back to the batches it came from, in the
+        // order the sale took them, so stock and expiry stay true after a partial return.
+        const { rows: allocs } = await c.query(
+          `select b.id, b.qty_on_hand, slb.quantity
+             from sale_line_batches slb join batches b on b.id = slb.batch_id
+            where slb.sale_line_id = $1 order by b.expiry_date asc, b.id`,
+          [r.lineId],
         );
+        let left = r.qty;
+        for (const a of allocs) {
+          if (left <= 0) break;
+          const take = Math.min(left, Number(a.quantity));
+          await c.query(`update batches set qty_on_hand = qty_on_hand + $2 where id = $1`, [a.id, take]);
+          await c.query(
+            `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, ref_id, created_by)
+             values ($1,$2,$3,$4,'return','return',$5,$6)`,
+            [sale.branch_id, r.productId, a.id, take, returnId, user.id],
+          );
+          left -= take;
+        }
+        if (left > 0) {
+          // No allocation on file (a line sold before allocations were recorded): the old path.
+          if (r.batchId) await c.query(`update batches set qty_on_hand = qty_on_hand + $2 where id = $1`, [r.batchId, left]);
+          await c.query(
+            `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, ref_id, created_by)
+             values ($1,$2,$3,$4,'return','return',$5,$6)`,
+            [sale.branch_id, r.productId, r.batchId, left, returnId, user.id],
+          );
+        }
       }
 
       const { rows: agg } = await c.query(

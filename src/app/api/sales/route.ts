@@ -33,7 +33,8 @@ async function fefoAllocate(
       where branch_id = $1 and product_id = $2 and qty_on_hand > 0
         and expiry_date >= (now() at time zone 'Africa/Cairo')::date
         and ($3::uuid is null or id <> $3::uuid)
-      order by expiry_date asc, received_at asc`,
+      order by expiry_date asc, received_at asc
+      for update`,
     [branchId, productId, excludeBatchId],
   );
   const out: { batch_id: string | null; qty: number }[] = [];
@@ -219,6 +220,13 @@ export async function POST(req: Request) {
         }
 
         const shortfall = allocations.filter((a) => a.batch_id === null).reduce((s, a) => s + a.qty, 0);
+        // A sale rung up now, against stock the server can see, is refused when the batches cannot
+        // cover the line: the cashier learns at the counter, not at closing. A sale that was rung
+        // up offline is different — it already happened, so it is recorded and flagged for review
+        // rather than rewritten or thrown away.
+        if (shortfall > 0 && !body.created_offline) {
+          throw new HttpError(409, `insufficient_stock:${shortfall}`);
+        }
         if (shortfall > 0) {
           await c.query(
             `insert into sync_conflicts (client_id, branch_id, kind, detail) values ($1,$2,'stock',$3)`,
@@ -245,6 +253,14 @@ export async function POST(req: Request) {
           if (a.batch_id) {
             await c.query(`update batches set qty_on_hand = qty_on_hand - $2 where id = $1`, [a.batch_id, a.qty]);
           }
+          // The allocation itself is the record a return reads later: which batch, how many, at
+          // what cost. Without it a split line could only be returned to its first batch.
+          await c.query(
+            `insert into sale_line_batches (sale_line_id, batch_id, quantity, unit_cost)
+             select $1, $2, $3, cost from batches where id = $2
+             on conflict (sale_line_id, batch_id) do update set quantity = sale_line_batches.quantity + excluded.quantity`,
+            [lineId, a.batch_id, a.qty],
+          );
           await c.query(
             `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, ref_id, created_by, device_id)
              values ($1,$2,$3,$4,'sale','sale',$5,$6,$7)`,

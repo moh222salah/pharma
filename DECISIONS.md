@@ -258,3 +258,26 @@ number on it has to be short, human, and unique inside the branch that issued it
 - Alternative considered: one global sequence (rejected: a branch's receipts would jump by however
   much the other branches sold, which reads as missing invoices), and a date-prefixed number
   (rejected: longer, and it changes meaning at midnight).
+
+## FEFO across several batches, and what happens when the shelf runs out
+
+A sale line is no longer tied to one batch. The allocator walks the branch's batches earliest
+expiry first, ties broken by receipt time then id, skips expired batches and batches at zero, and
+writes every allocation as its own row in `sale_line_batches` with the quantity and the batch's
+cost. A return reads those rows and puts the units back into the batches they came from, in expiry
+order, so stock and expiry stay true after a partial return.
+
+The batch rows are read with `for update`, so two tills cannot take the same last units: in the
+concurrency test two sales of two units against two available returned 200 and 409, left zero
+stock, and never drove a batch negative.
+
+Online versus offline is the decision that mattered:
+- A sale rung up now, against stock the server can see, is refused with `409 insufficient_stock:<n>`
+  when the batches cannot cover the line. The cashier learns at the counter.
+- A sale that was rung up offline already happened on a real shelf. It is recorded with the exact
+  shortfall in `sync_conflicts` and flagged for review, never silently rewritten and never thrown
+  away, because the customer walked out with the goods.
+
+Alternatives considered: one batch per line with a manual picker (rejected: it hides what the shelf
+actually did and makes returns land in the wrong batch); rejecting offline short sales (rejected: it
+deletes a real sale); silently trimming the quantity (rejected: it rewrites what the customer paid).
