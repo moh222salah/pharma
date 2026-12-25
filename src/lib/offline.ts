@@ -65,7 +65,6 @@ export async function nextSeq(): Promise<number> {
   const current = Number.isSafeInteger(currentValue) && currentValue >= 0 ? currentValue : 0;
   const next = current + 1;
   if (!Number.isSafeInteger(next)) {
-    tx.abort();
     throw new Error("offline_sequence_exhausted");
   }
   await meta.put(next, "seq");
