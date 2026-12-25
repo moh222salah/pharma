@@ -109,7 +109,7 @@ export function receiptHtml(sale: PendingSale, header: string, footer: string, b
       <td class="a" dir="ltr">${egp(l.line_total, "ar")}</td></tr>`;
   }).join("");
   return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
-<title>${escapeHtml(header || "صيدلية")} · ${sale.client_id.slice(0, 8)}</title>
+<title>${escapeHtml(header || "صيدلية")} · ${escapeHtml(sale.receipt_no ?? sale.client_id.slice(0, 8))}</title>
 <style>
   @page { size: 80mm auto; margin: 3mm; }
   body { font-family: ui-monospace, "Courier New", monospace; font-size: 11px; color: #000; margin: 0; }
