@@ -100,13 +100,43 @@ export async function patchSale(clientId: string, patch: Partial<PendingSale>) {
   await d.put("outbox", { ...existing, ...patch });
 }
 
+/** Keep refused non-sale operations on-device for explicit review instead of deleting them. */
+export async function patchReturn(clientId: string, patch: Record<string, unknown>) {
+  const d = await db();
+  const existing = (await d.get("returns", clientId)) as Record<string, any> | undefined;
+  if (!existing) return;
+  await d.put("returns", { ...existing, ...patch });
+}
+
+/** Count all refused operations so the UI does not hide a failed return or cash movement. */
+export async function failedOperationsCount(): Promise<number> {
+  const [sales, operations] = await Promise.all([listOutbox(), listReturns()]);
+  return sales.filter((s) => s.status === "needs_attention").length
+    + operations.filter((op) => op.status === "needs_attention").length;
+}
+
+/** Retry a reviewed operation with a new id and sequence; never reuse its refused identity. */
+export async function retryReturn(clientId: string) {
+  const d = await db();
+  const existing = (await d.get("returns", clientId)) as Record<string, any> | undefined;
+  if (!existing || existing.status !== "needs_attention") return;
+  const { status: _status, last_error: _lastError, op_id: _oldOpId, seq: _oldSeq, ...payload } = existing;
+  await enqueueRecord("returns", {
+    ...payload,
+    status: "pending",
+    op_id: crypto.randomUUID(),
+    queued_at: new Date().toISOString(),
+  });
+}
+
 /** What is still waiting to be sent. A sale the server refused is not waiting: it is parked
     until the cashier corrects it, and counting it as pending would promise a sync that will
     never happen. */
 export async function pendingCount(): Promise<number> {
   const sales = await listOutbox();
   const ops = await listReturns();
-  return sales.filter((s) => s.status !== "synced" && s.status !== "needs_attention").length + ops.length;
+  return sales.filter((s) => s.status !== "synced" && s.status !== "needs_attention").length
+    + ops.filter((op) => op.status !== "needs_attention").length;
 }
 
 /** Sales the server refused. They stay on the device, visible, until a person deals with them. */
