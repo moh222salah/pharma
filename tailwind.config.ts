@@ -29,7 +29,7 @@ const config: Config = {
         offline: "rgb(var(--offline) / <alpha-value>)",
       },
       fontFamily: {
-        sans: ["var(--font-arabic)", "var(--font-latin)", "system-ui", "Tahoma", "sans-serif"],
+        sans: ["var(--font-latin)", "var(--font-arabic)", "system-ui", "Tahoma", "sans-serif"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       borderRadius: { xl: "0.875rem", "2xl": "1.125rem", "3xl": "1.5rem" },
