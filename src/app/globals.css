@@ -291,9 +291,10 @@
   .side-scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--side-ink) / .18) transparent; }
   /* Pinned to the viewport, not to the page: it never moves with the scroll, and it keeps clear
      of the home indicator on a phone. */
-  .dock { @apply fixed inset-x-3 z-30 grid grid-cols-5 items-stretch gap-1 rounded-2xl border border-line bg-surface p-1 shadow-pop;
+  .dock { @apply fixed inset-x-3 z-30 grid items-stretch gap-1 rounded-2xl border border-line bg-surface p-1 shadow-pop;
+    grid-auto-flow: column; grid-auto-columns: 1fr; grid-auto-rows: 2.75rem;
     bottom: calc(.5rem + env(safe-area-inset-bottom, 0px)); }
-  .dock-item { @apply flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-muted transition-all duration-200; min-height: 44px; }
+  .dock-item { @apply flex flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] text-muted transition-all duration-200; min-height: 44px; white-space: nowrap; }
   .dock-active { @apply bg-accent-soft font-semibold text-accent; }
   /* Press state for the brand button, one step deeper than hover. */
   .btn-primary:active { background-color: rgb(var(--primary-press)); }
@@ -930,11 +931,6 @@
 .pos-bar-total-wrap { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
 .pos-bar-label { font-size: 9.5px; font-weight: 600; color: rgb(var(--muted)); }
 .pos-bar-total { font-size: 1.05rem; font-weight: 800; color: rgb(var(--ink)); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pos-float-cart { position: fixed; bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)); left: .8rem; right: auto; z-index: 41;
-  display: grid; place-items: center; height: 2.75rem; width: 2.75rem; border-radius: 999px;
-  background: rgb(var(--surface) / .96); color: rgb(var(--accent)); box-shadow: 0 10px 22px -14px rgb(15 23 42 / .55), inset 0 0 0 1px rgb(var(--line));
-  backdrop-filter: blur(8px); transition: transform .18s ease, box-shadow .18s ease; }
-.pos-float-cart:active { transform: scale(.94); }
 .pos-float-count { position: absolute; top: -.2rem; inset-inline-end: -.2rem; display: grid; place-items: center;
   min-width: 1.15rem; height: 1.15rem; padding-inline: .2rem; border-radius: 999px; background: rgb(var(--accent));
   color: rgb(var(--accent-ink)); font-size: 10.5px; font-weight: 800; }
@@ -977,14 +973,6 @@
   color: rgb(var(--ink) / .22); letter-spacing: .02em; pointer-events: none; }
 .pos-art .form-art { position: relative; z-index: 1; }
 
-/* The floating cart is the till's whole cart on a phone: the count and what is owed ride on the
-   button, and it floats in its own lane above the dock, never over a card. */
-.pos-float-cart { bottom: calc(4.9rem + env(safe-area-inset-bottom, 0px)); display: inline-flex; align-items: center; gap: .45rem;
-  height: 2.9rem; width: auto; min-width: 3rem; padding-inline: .7rem; }
-.pos-float-label { display: inline-flex; align-items: baseline; gap: .35rem; }
-.pos-float-count { position: static; min-width: 1.35rem; height: 1.35rem; border-radius: 999px; background: rgb(var(--accent));
-  color: rgb(var(--accent-ink)); font-size: 11px; font-weight: 800; display: grid; place-items: center; padding-inline: .28rem; }
-.pos-float-total { font-size: 12.5px; font-weight: 800; color: rgb(var(--ink)); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* The bottom lane is a surface of its own, not a bar laid over the shelf: it owns the bottom of
    the phone screen, paints its own background, and the page reserves its height, so a card can
@@ -992,11 +980,30 @@
 /* Nothing sits behind the dock: no plate, no blur, no fade. The shelf runs to the bottom of the
    phone and the dock is a card resting on it, with the floating cart in the lane above. */
 .bottom-lane { position: fixed; inset-inline: 0; bottom: 0; z-index: 40; pointer-events: none;
-  padding: 3.1rem .75rem calc(.4rem + env(safe-area-inset-bottom, 0px));
+  padding: .85rem .75rem calc(.4rem + env(safe-area-inset-bottom, 0px));
   background: none; border: 0; box-shadow: none; }
 .bottom-lane > * { pointer-events: auto; }
 .bottom-lane .dock { position: static; inset: auto; bottom: auto; width: 100%; }
-.pos-float-cart { bottom: calc(3.7rem + env(safe-area-inset-bottom, 0px)); }
+
+/* The cart's own slot in the dock: the primary action, filled with the accent, lifted 4px clear
+   of the dock's top edge so the eye finds it first. 58 tall against the dock's 54, and it never
+   reaches a card. */
+.dock-cart { position: relative; align-self: end; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 0; height: 58px; margin-bottom: -5px; padding: 0 2px; border-radius: .85rem;
+  background: rgb(var(--accent)); color: rgb(var(--accent-ink));
+  box-shadow: 0 10px 20px -12px rgb(var(--accent) / .95), inset 0 0 0 1px rgb(255 255 255 / .16);
+  transition: transform .18s ease, box-shadow .18s ease; }
+.dock-cart:active { transform: translateY(1px) scale(.97); }
+.dock-cart.is-open { box-shadow: 0 0 0 3px rgb(var(--accent) / .22), 0 10px 20px -12px rgb(var(--accent) / .95); }
+.dock-cart-glyph { position: relative; display: grid; place-items: center; line-height: 0; }
+/* The count lives inside the tile's own box: the raised slot may not reach over a card, and a
+   badge hanging off the glyph would do exactly that. */
+.dock-cart-count { position: absolute; top: 3px; inset-inline-end: 4px; display: grid; place-items: center;
+  min-width: 15px; height: 15px; padding-inline: 3px; border-radius: 999px; background: #fff;
+  color: rgb(var(--accent)); font-size: 9.5px; font-weight: 800; line-height: 1;
+  font-variant-numeric: tabular-nums; box-shadow: 0 2px 5px -2px rgb(0 0 0 / .45); }
+.dock-cart-total { margin-top: 1px; font-size: 10px; font-weight: 800; letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* The bar sits above the page: a hairline under it, a whisper of tint, and it earns a shadow
    only once something scrolls beneath it. */
