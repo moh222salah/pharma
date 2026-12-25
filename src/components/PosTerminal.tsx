@@ -707,10 +707,18 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
           <div className="pos-hero-head">
             <h1 className="hero-title pos-hero-title">{key("nav_pos")}</h1>
             <span className="hero-sub pos-hero-status">
+              {/* A dot for the shift: filled while one is open, quiet when none is. */}
+              <span aria-hidden className={`pos-hero-dot${shift ? " is-open" : ""}`} />
               {/* The branch's own name in the language the page is in, not always the Arabic one. */}
               {locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
               <span aria-hidden> · </span>
-              {shift ? `${key("shift_now_since")} ${shift.opened_at ? fmtClock12(shift.opened_at) : ""}` : key("no_shift")}
+              {shift ? (
+                <>
+                  {key("shift_now_since")}{" "}
+                  {/* Isolated so an Arabic line reads 1:08 AM and never AM 1:08. */}
+                  <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{shift.opened_at ? fmtClock12(shift.opened_at) : ""}</span>
+                </>
+              ) : key("no_shift")}
             </span>
           </div>
 

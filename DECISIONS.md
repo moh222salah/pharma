@@ -466,3 +466,22 @@ What was built:
 
 Measured: header 101px at 360/390/412 and 95px at 1440; `scrollWidth` equals the viewport at 360, 390,
 412, 768 and 1440; the shift clock formats 19:30 as "7:30 PM", 07:05 as "7:05 AM", 00:00 as "12:00 AM".
+
+## The phone header line is one row, and the shift reads left to right
+
+Order: on a phone the whole line - «الكاشير» together with «فرع الجيزة · وردية الآن منذ 1:08 AM» - sits
+in one horizontal row, and the hero is polished inside the same visual language.
+
+What was built:
+- `.pos-hero-head` on a phone is `flex-wrap: nowrap` with the title at the inline start and the branch
+  and shift line at the inline end, both on the same baseline. The meta type steps down to .66rem so the
+  whole sentence fits beside the title at 360 without clipping or ellipsis: measured title 63px, meta
+  173px Arabic / 196px English, nothing clipped, at 360, 390 and 412.
+- The clock is isolated (`dir="ltr"`, `unicode-bidi: isolate`) so an Arabic line reads "1:08 AM" and
+  never "AM 1:08".
+- Polish inside the current language: one baseline for the pair, a tighter card (79px tall on a phone),
+  and a small shift dot before the branch name - filled when a drawer is open, quiet when none is - in
+  the same language as the app's connection dot.
+
+Measured: header 79px at 360/390/412; `scrollWidth` equals the viewport at 360, 390, 412, 768, 1440; the
+shift line stays on one row in both languages and both themes.

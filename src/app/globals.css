@@ -1738,3 +1738,52 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .pos-hero.pos-stage .pos-rail-search .input { min-height: 2.6rem; font-size: .78rem; }
   .pos-hero.pos-stage .pos-rail-tools > button { display: none; }
 }
+
+/* ── His line on a phone: title and the branch-and-shift line in ONE row ──────
+   The title holds the inline start, the branch and shift hold the inline end, and
+   the line never breaks: the shift type steps down until the whole sentence fits
+   beside the title at 360. The card is squared to the same family as the shelf. */
+@media (max-width: 767px) {
+  .pos-hero.pos-stage { padding: .6rem .65rem .55rem; gap: .45rem; }
+  .pos-hero.pos-stage .pos-hero-head {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .45rem;
+    min-height: 0;
+  }
+  .pos-hero.pos-stage .pos-hero-title {
+    flex: 0 0 auto;
+    font-size: 1.05rem;
+    line-height: 1.15;
+    letter-spacing: -.015em;
+  }
+  .pos-hero.pos-stage .pos-hero-status {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: .66rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: end;
+  }
+}
+
+/* The shift dot: the one mark that says whether the drawer is open, in the same
+   language as the app's connection dot. It carries no colour of its own beyond state. */
+.pos-hero.pos-stage .pos-hero-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: .34rem;
+  border-radius: 50%;
+  background: rgb(var(--muted) / .45);
+  vertical-align: middle;
+  transform: translateY(-1px);
+}
+.pos-hero.pos-stage .pos-hero-dot.is-open {
+  background: rgb(var(--ok, 34 160 107));
+  box-shadow: 0 0 0 3px rgb(var(--ok, 34 160 107) / .16);
+}
