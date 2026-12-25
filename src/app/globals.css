@@ -1410,8 +1410,7 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .pos-stage .pos-hero-metrics .hero-metric-value { color: #fff; }
 /* The rail, set into the band: one pane, one border, one radius. */
 .pos-stage .pos-rail { margin-top: .55rem; padding: .35rem; gap: .4rem;
-  background: rgb(255 255 255 / .09); border: 1px solid rgb(255 255 255 / .16); border-radius: .8rem;
-  backdrop-filter: blur(8px); }
+  background: rgb(255 255 255 / .09); border: 1px solid rgb(255 255 255 / .16); border-radius: .8rem; }
 .pos-stage .pos-rail .input { background: rgb(255 255 255 / .14); border-color: rgb(255 255 255 / .2); color: #fff; }
 .pos-stage .pos-rail .input::placeholder { color: rgb(255 255 255 / .62); }
 .pos-stage .pos-rail .input:focus { border-color: rgb(255 255 255 / .55); box-shadow: 0 0 0 3px rgb(255 255 255 / .12); }
