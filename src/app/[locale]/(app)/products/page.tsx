@@ -92,7 +92,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
               name: branchName(b),
               qty: Number(p.branch_stock?.[b.id] ?? 0),
             }))}
-            canActivate={branches.some((b) => Number(p.prices?.[b.id]) > 0)}
+            canActivate={branches.length > 0 && branches.every((b) => Number(p.prices?.[b.id]) > 0)}
             p={{
               id: p.id, sku: p.sku, name_ar: p.name_ar, name_en: p.name_en, category: p.category,
               price: mineBranch ? (p.prices?.[mineBranch] ?? null) : null,
