@@ -105,6 +105,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [expense, setExpense] = useState<{ open: boolean; amount: string; reason: string }>({ open: false, amount: "", reason: "" });
   const searchRef = useRef<HTMLInputElement>(null);
   const scanRef = useRef({ buffer: "", last: 0 });
+  const receiptReservationRef = useRef<string | null>(null);
 
   const applyCatalog = useCallback(async (data: Catalog) => {
     setCatalog(data);
@@ -452,20 +453,26 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   // Reserve the reference when the first cart item starts the sale, not after payment.
   // IndexedDB serializes this daily counter across tabs; closing the payment sheet does not change it.
   useEffect(() => {
-    let active = true;
     if (!cart.length) {
+      receiptReservationRef.current = null;
       setRefNo(null);
       return;
     }
-    if (refNo) return;
-    if (!catalog?.branch_code || !catalog.device_code || !catalog.installation_id) return;
+    if (refNo || !catalog?.branch_code || !catalog.device_code || !catalog.installation_id) return;
+    const reservationKey = `${branchId}:${catalog.installation_id}`;
+    if (receiptReservationRef.current === reservationKey) return;
+    receiptReservationRef.current = reservationKey;
     void reserveReceiptNo({
       branchId, branchCode: catalog.branch_code, deviceCode: catalog.device_code,
       installationId: catalog.installation_id,
-    }).then((value) => { if (active) setRefNo(value); }).catch(() => {
-      if (active) setToast(key("receipt_device_not_ready"));
+    }).then((value) => {
+      if (receiptReservationRef.current === reservationKey) setRefNo(value);
+    }).catch(() => {
+      if (receiptReservationRef.current === reservationKey) {
+        receiptReservationRef.current = null;
+        setToast(key("receipt_device_not_ready"));
+      }
     });
-    return () => { active = false; };
   }, [cart.length, refNo, catalog?.branch_code, catalog?.device_code, catalog?.installation_id, branchId]);
 
   useEffect(() => {
@@ -1228,7 +1235,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
               <div className="border-t border-line p-3">
               <button className="btn-primary h-12 w-full justify-between text-base" onClick={completeSale}
-                      disabled={!cart.length || busy || !payValid} data-testid="pos-complete">
+                      disabled={!cart.length || busy || !payValid || !refNo} data-testid="pos-complete">
                 <span>{key("confirm_payment")}</span>
                 <span className="tabular-nums">{egp(totals.total, locale)}</span>
               </button>
