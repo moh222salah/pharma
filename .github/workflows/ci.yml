@@ -14,6 +14,8 @@ jobs:
       - run: npm ci
       - name: winter catalogue QA
         run: npm run test:catalog:winter
+      - name: master catalogue QA
+        run: npm run test:catalog:master
       - name: typecheck
         run: npm run typecheck
       - name: build
