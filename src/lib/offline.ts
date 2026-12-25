@@ -32,21 +32,50 @@ export async function loadCatalog(branchId: string): Promise<Catalog | null> {
   return ((await d.get("catalog", branchId)) as Catalog) ?? null;
 }
 
-/** Monotonic per-device sequence: the server keeps (device_id, seq) unique. */
+/**
+ * Allocate a sequence and persist its operation in one IndexedDB transaction.
+ * IndexedDB serializes read-write transactions for the same stores across tabs,
+ * preventing two cashier tabs from claiming the same device sequence.
+ */
+async function enqueueRecord(storeName: "outbox" | "returns", record: Record<string, any>) {
+  const d = await db();
+  const tx = d.transaction(["meta", storeName], "readwrite");
+  const meta = tx.objectStore("meta");
+  const currentValue = Number((await meta.get("seq")) ?? 0);
+  const current = Number.isSafeInteger(currentValue) && currentValue >= 0 ? currentValue : 0;
+  const supplied = Number(record.seq);
+  const seq = Number.isSafeInteger(supplied) && supplied > 0 ? supplied : current + 1;
+
+  if (!Number.isSafeInteger(seq) || seq <= 0) {
+    throw new Error("offline_sequence_exhausted");
+  }
+
+  if (seq > current) await meta.put(seq, "seq");
+  await tx.objectStore(storeName).put({ ...record, seq });
+  await tx.done;
+  return seq;
+}
+
+/** Monotonic per-device sequence, allocated atomically across browser tabs. */
 export async function nextSeq(): Promise<number> {
   const d = await db();
-  const current = ((await d.get("meta", "seq")) as number) ?? 0;
+  const tx = d.transaction("meta", "readwrite");
+  const meta = tx.objectStore("meta");
+  const currentValue = Number((await meta.get("seq")) ?? 0);
+  const current = Number.isSafeInteger(currentValue) && currentValue >= 0 ? currentValue : 0;
   const next = current + 1;
-  await d.put("meta", next, "seq");
+  if (!Number.isSafeInteger(next)) {
+    throw new Error("offline_sequence_exhausted");
+  }
+  await meta.put(next, "seq");
+  await tx.done;
   return next;
 }
 
 export async function queueSale(sale: PendingSale) {
-  const d = await db();
-  await d.put("outbox", {
+  await enqueueRecord("outbox", {
     ...sale,
     op_id: sale.op_id ?? crypto.randomUUID(),
-    seq: sale.seq ?? (await nextSeq()),
     type: "sale",
   });
 }
@@ -69,13 +98,43 @@ export async function patchSale(clientId: string, patch: Partial<PendingSale>) {
   await d.put("outbox", { ...existing, ...patch });
 }
 
+/** Keep refused non-sale operations on-device for explicit review instead of deleting them. */
+export async function patchReturn(clientId: string, patch: Record<string, unknown>) {
+  const d = await db();
+  const existing = (await d.get("returns", clientId)) as Record<string, any> | undefined;
+  if (!existing) return;
+  await d.put("returns", { ...existing, ...patch });
+}
+
+/** Count all refused operations so the UI does not hide a failed return or cash movement. */
+export async function failedOperationsCount(): Promise<number> {
+  const [sales, operations] = await Promise.all([listOutbox(), listReturns()]);
+  return sales.filter((s) => s.status === "needs_attention").length
+    + operations.filter((op) => op.status === "needs_attention").length;
+}
+
+/** Retry a reviewed operation with a new id and sequence; never reuse its refused identity. */
+export async function retryReturn(clientId: string) {
+  const d = await db();
+  const existing = (await d.get("returns", clientId)) as Record<string, any> | undefined;
+  if (!existing || existing.status !== "needs_attention") return;
+  const { status: _status, last_error: _lastError, op_id: _oldOpId, seq: _oldSeq, ...payload } = existing;
+  await enqueueRecord("returns", {
+    ...payload,
+    status: "pending",
+    op_id: crypto.randomUUID(),
+    queued_at: new Date().toISOString(),
+  });
+}
+
 /** What is still waiting to be sent. A sale the server refused is not waiting: it is parked
     until the cashier corrects it, and counting it as pending would promise a sync that will
     never happen. */
 export async function pendingCount(): Promise<number> {
   const sales = await listOutbox();
   const ops = await listReturns();
-  return sales.filter((s) => s.status !== "synced" && s.status !== "needs_attention").length + ops.length;
+  return sales.filter((s) => s.status !== "synced" && s.status !== "needs_attention").length
+    + ops.filter((op) => op.status !== "needs_attention").length;
 }
 
 /** Sales the server refused. They stay on the device, visible, until a person deals with them. */
@@ -94,28 +153,31 @@ export async function retrySale(clientId: string) {
 }
 
 export async function queueShiftClose(payload: any) {
-  const d = await db();
-  await d.put("returns", {
-    ...payload, op: "shift.close", type: "shift.close",
-    op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
+  await enqueueRecord("returns", {
+    ...payload,
+    op: "shift.close",
+    type: "shift.close",
+    op_id: payload.op_id ?? crypto.randomUUID(),
     queued_at: new Date().toISOString(),
   });
 }
 
 export async function queueCashMove(payload: any) {
-  const d = await db();
-  await d.put("returns", {
-    ...payload, op: "cash", type: "cash.move",
-    op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
+  await enqueueRecord("returns", {
+    ...payload,
+    op: "cash",
+    type: "cash.move",
+    op_id: payload.op_id ?? crypto.randomUUID(),
     queued_at: new Date().toISOString(),
   });
 }
 
 export async function queueReturn(payload: any) {
-  const d = await db();
-  await d.put("returns", {
-    ...payload, op: "return", type: "return",
-    op_id: payload.op_id ?? crypto.randomUUID(), seq: await nextSeq(),
+  await enqueueRecord("returns", {
+    ...payload,
+    op: "return",
+    type: "return",
+    op_id: payload.op_id ?? crypto.randomUUID(),
     queued_at: new Date().toISOString(),
   });
 }
