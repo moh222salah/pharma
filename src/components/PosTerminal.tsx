@@ -449,11 +449,24 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     : method === "credit" ? Boolean(customerId || newCustomer.name.trim())
     : true;
 
-  // One number per sale, made here the moment the payment step opens.
+  // Reserve the reference when the first cart item starts the sale, not after payment.
+  // IndexedDB serializes this daily counter across tabs; closing the payment sheet does not change it.
   useEffect(() => {
-    if (payOpen && !refNo) setRefNo(nextReceiptNo("MOH"));
-    if (!payOpen && refNo) setRefNo(null);
-  }, [payOpen, refNo]);
+    let active = true;
+    if (!cart.length) {
+      setRefNo(null);
+      return;
+    }
+    if (refNo) return;
+    if (!catalog?.branch_code || !catalog.device_code || !catalog.installation_id) return;
+    void reserveReceiptNo({
+      branchId, branchCode: catalog.branch_code, deviceCode: catalog.device_code,
+      installationId: catalog.installation_id,
+    }).then((value) => { if (active) setRefNo(value); }).catch(() => {
+      if (active) setToast(key("receipt_device_not_ready"));
+    });
+    return () => { active = false; };
+  }, [cart.length, refNo, catalog?.branch_code, catalog?.device_code, catalog?.installation_id, branchId]);
 
   useEffect(() => {
     let alive = true;
