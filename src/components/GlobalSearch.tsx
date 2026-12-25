@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { t, type Locale } from "@/lib/i18n";
+import { Icon } from "./Icon";
 
 type Hit = { id: string; label: string; sub: string; href: string };
 type Group = { key: string; href: string; items: Hit[] };
@@ -20,6 +21,24 @@ const GROUP_LABEL: Record<string, string> = {
   transfers: "transfers_title",
   reports: "reports_title",
 };
+
+/** The system's own destinations, the first thing the panel offers before a letter is typed. */
+const SECTIONS: { href: string; key: string; icon: string }[] = [
+  { href: "/pos", key: "nav_pos", icon: "pos" },
+  { href: "/sales", key: "nav_sales", icon: "sales" },
+  { href: "/returns", key: "nav_returns", icon: "returns" },
+  { href: "/shifts", key: "nav_shifts", icon: "shifts" },
+  { href: "/customers", key: "nav_customers", icon: "customers" },
+  { href: "/products", key: "nav_products", icon: "products" },
+  { href: "/stock", key: "nav_stock", icon: "stock" },
+  { href: "/availability", key: "nav_availability", icon: "availability" },
+  { href: "/stock/movements", key: "nav_movements", icon: "transfers" },
+  { href: "/purchases", key: "nav_purchases", icon: "purchases" },
+  { href: "/transfers", key: "nav_transfers", icon: "transfers" },
+  { href: "/reports", key: "nav_reports", icon: "reports" },
+  { href: "/branches", key: "branches_title", icon: "branch" },
+  { href: "/users", key: "nav_users", icon: "users" },
+];
 
 const REPORT_LABEL: Record<string, string> = {
   reports_title: "reports_title", sales_title: "sales_title", stock_title: "stock_title",
@@ -43,7 +62,8 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const flat = groups.flatMap((g) => g.items);
+  const sectionHits = SECTIONS.filter((sec) => !q.trim() || t(locale, sec.key as never).includes(q.trim()));
+  const flat = [...sectionHits.map((sec) => ({ id: `sec-${sec.href}`, label: t(locale, sec.key as never), sub: "", href: sec.href })), ...groups.flatMap((g) => g.items)];
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -113,14 +133,44 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
 
   let index = -1;
 
+  const sectionRows = sectionHits.length ? (
+    <div className="mb-1">
+      <div className="px-3 pb-1 pt-2 text-[11px] font-semibold text-muted">{t(locale, "nav_group_sell")} · {t(locale, "nav_group_stock")} · {t(locale, "nav_group_admin")}</div>
+      <ul>
+        {sectionHits.map((sec) => {
+          index += 1;
+          const i = index;
+          return (
+            <li key={sec.href}>
+              <button
+                onMouseEnter={() => setActive(i)}
+                onClick={() => go(sec.href)}
+                data-testid={`search-section-${sec.href.replace(/\//g, "-")}`}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-[13px] transition-colors ${i === active ? "bg-accent-soft text-ink" : "hover:bg-surface-2"}`}
+              >
+                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${i === active ? "bg-accent text-accent-ink" : "bg-surface-2 text-muted"}`}>
+                  <Icon name={sec.icon} className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1 truncate font-semibold">{t(locale, sec.key as never)}</span>
+                <span className="shrink-0 text-[10.5px] text-muted">{t(locale, "nav_group_sell")}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  ) : null;
+
   const results = !q.trim() ? (
-    <p className="px-3 py-6 text-center text-xs text-muted">{t(locale, "search_hint")}</p>
+    sectionRows ?? <p className="px-3 py-6 text-center text-xs text-muted">{t(locale, "search_hint")}</p>
   ) : busy && !groups.length ? (
     <p className="px-3 py-6 text-center text-xs text-muted">{t(locale, "loading")}…</p>
   ) : !groups.length ? (
     <p className="px-3 py-6 text-center text-xs text-muted">{t(locale, "no_results")}</p>
   ) : (
-    groups.map((g) => (
+    <>
+    {sectionRows}
+    {groups.map((g) => (
       <div key={g.key} className="mb-1">
         <div className="px-3 pb-1 pt-2 text-[11px] font-semibold text-muted">{t(locale, GROUP_LABEL[g.key] as any)}</div>
         <ul>
@@ -142,7 +192,8 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
           })}
         </ul>
       </div>
-    ))
+    ))}
+    </>
   );
 
   return (
@@ -195,7 +246,11 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
               </button>
             </div>
 
-            <div className="mt-2 max-h-[calc(100dvh-11rem)] overflow-y-auto">{results}</div>
+            <div className="mt-1 max-h-[60vh] overflow-y-auto">{results}</div>
+            <div className="mt-1 flex items-center gap-3 border-t border-line px-1 pt-1.5 text-[10.5px] text-muted">
+              <span>↑↓ {t(locale, "search_nav_hint")}</span>
+              <span>Enter {t(locale, "search_open_hint")}</span>
+            </div>
           </div>
         </>,
         document.body
@@ -204,6 +259,11 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
       {open ? (
         <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-[60] hidden rounded-2xl border border-line bg-surface p-2 shadow-pop md:block">
           <div className="max-h-[60vh] overflow-y-auto">{results}</div>
+          <div className="mt-1 flex items-center gap-3 border-t border-line px-2.5 pt-1.5 text-[10.5px] text-muted">
+            <span>↑↓ {t(locale, "search_nav_hint")}</span>
+            <span>Enter {t(locale, "search_open_hint")}</span>
+            <span className="ms-auto rounded-md border border-line px-1.5 py-0.5">Ctrl K</span>
+          </div>
         </div>
       ) : null}
     </div>
