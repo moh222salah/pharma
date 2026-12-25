@@ -1,17 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Alexandria, Manrope } from "next/font/google";
 import "../globals.css";
 import { dir, isLocale, type Locale } from "@/lib/i18n";
 
-const arabic = IBM_Plex_Sans_Arabic({
+const arabic = Alexandria({
   subsets: ["arabic", "latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700", "800"],
   variable: "--font-arabic",
   display: "swap",
 });
-const latin = IBM_Plex_Sans({
+const latin = Manrope({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-latin",
   display: "swap",
 });
