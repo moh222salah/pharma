@@ -46,6 +46,16 @@ export function isoDate(value: string | Date | null | undefined): string {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+// The branch clock as a cashier reads it: 12-hour, Latin digits, Cairo time, "7:30 PM".
+export function fmtClock12(value: string | Date | null | undefined): string {
+  if (!value) return "—";
+  const d = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit", hour12: true,
+  }).format(d).replace(/\u202f/g, " ");
+}
+
 export function fmtTime(value: string | Date | null | undefined): string {
   if (!value) return "—";
   const d = typeof value === "string" ? new Date(value) : value;

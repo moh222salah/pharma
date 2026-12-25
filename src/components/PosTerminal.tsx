@@ -37,7 +37,7 @@ const SORT_LABEL_S: Record<SortKey, string> = {
 };
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { fmtDate } from "@/lib/dates";
+import { fmtClock12, fmtDate } from "@/lib/dates";
 import { egp, num, round2 } from "@/lib/money";
 import { fmtTime } from "@/lib/dates";
 import { t, type Dict } from "@/lib/i18n";
@@ -710,7 +710,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               {/* The branch's own name in the language the page is in, not always the Arabic one. */}
               {locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
               <span aria-hidden> · </span>
-              {shift ? `${key("shift_open")} ${shift.opened_at ? fmtTime(shift.opened_at) : ""}` : key("no_shift")}
+              {shift ? `${key("shift_now_since")} ${shift.opened_at ? fmtClock12(shift.opened_at) : ""}` : key("no_shift")}
             </span>
           </div>
 
@@ -740,18 +740,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             </div>
 
             <div className="pos-rail-tools">
-              <button
-                type="button" aria-pressed={tab === "fav"} data-testid="pos-tab-fav" aria-label={key("favourites")}
-                onClick={() => setTab(tab === "fav" ? "all" : "fav")}
-                className={`btn btn-sm pos-rail-btn shrink-0 border ${tab === "fav" ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
-              >
-                <span aria-hidden>★</span>
-                <span className="hidden sm:inline">{key("favourites")}</span>
-              </button>
               <RailMenu
                 testid="pos-category-select" label={key("categories")} open={menu === "cat"} onOpen={(v) => setMenu(v ? "cat" : null)}
                 text={tab === "all" || tab === "fav" ? key("all_items") : tab}
-                shortText={tab === "all" || tab === "fav" ? key("all_items_s") : tab}
                 value={tab === "fav" ? "all" : tab} onPick={(v) => setTab(v)} grow
                 options={[
                   { id: "all", label: key("all_items"), count: catalog.products.length, testid: "pos-chip-all" },
@@ -767,7 +758,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               ) : null}
               <RailMenu
                 testid="pos-sort" label={key("sort")} open={menu === "sort"} onOpen={(v) => setMenu(v ? "sort" : null)}
-                text={sortLabel(sort)} shortText={key(SORT_LABEL_S[sort] as Parameters<typeof key>[0])} value={sort} onPick={(v) => setSort(v as SortKey)}
+                text={sortLabel(sort)} value={sort} onPick={(v) => setSort(v as SortKey)}
                 options={(Object.keys(SORT_LABEL) as SortKey[]).map((k) => ({ id: k, label: sortLabel(k) }))}
               />
             </div>

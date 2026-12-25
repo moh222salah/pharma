@@ -435,3 +435,34 @@ Measured (local production build, live data): header 107px at 390 and 95px at 14
 equals the viewport at 360, 390, 768 and 1440; on a phone the hero is `position: static` and its bottom
 edge is 1165px above the viewport after a full scroll. Pointer sweep at 1440: 237 frames, 16.9ms
 average, 16.8ms p95, two frames over 32ms (one 50ms at the moment the light first appears).
+
+## The favourites control leaves the till, the shift reads its hour, and the phone line is measured
+
+Orders: the favourites star goes off the till page entirely - not hidden, not disabled, not moved into
+a menu; the favourites data stays, the control does not. The phone hero is one line: «الكاشير» on the
+right, the branch and shift on the left, and the shift reads the hour it opened in 12-hour form with
+AM/PM - «وردية الآن منذ 7:30 PM» - instead of an elapsed stopwatch. The second line is the search and
+the two controls on one line, the search taking about half and «كل الأصناف» and «الترتيب الافتراضي»
+sharing the rest, both keeping their full names. And a real defect: the product grid was painting over
+the bottom of the header card on his phone.
+
+What was built:
+- The star button is removed from `PosTerminal`; `tab` can no longer become `fav` from this screen. The
+  favourites flag and its data path are untouched.
+- `fmtClock12` in `lib/dates.ts` formats the branch clock as the cashier reads it: Cairo time, 12-hour,
+  Latin digits, "7:30 PM". The header uses it with `shift_now_since` («وردية الآن منذ» / "Shift open
+  since"). With no shift open the wording is unchanged.
+- The phone rail is a three-column grid - the search, then the two controls sized to their words - that
+  never wraps. The two names are set at .6rem with tight padding so both stay whole at 360: measured
+  «كل الأصناف» 76px, «الترتيب الافتراضي» 105px, neither clipped, and the search keeps 40% of the line at
+  360, 45% at 390 and 48% at 412. Half the line for the search and a quarter each for two Arabic names
+  that long is not arithmetically possible at a readable size; the full names won, as ordered.
+- The overlap: the header had no stacking context on a phone (`position: static`), so composited cards
+  from the grid could paint over it. It now owns one - `position: relative`, `z-index: 2`,
+  `isolation: isolate` - while staying an ordinary row in the page: nothing pins, and after a full
+  scroll its bottom edge is far above the viewport. Verified with `document.elementFromPoint` at 60
+  points across the card (top edge, middle, bottom edge) at 360, 390 and 412, at rest and after a
+  scroll: every point returns the header or its own content, never a card.
+
+Measured: header 101px at 360/390/412 and 95px at 1440; `scrollWidth` equals the viewport at 360, 390,
+412, 768 and 1440; the shift clock formats 19:30 as "7:30 PM", 07:05 as "7:05 AM", 00:00 as "12:00 AM".

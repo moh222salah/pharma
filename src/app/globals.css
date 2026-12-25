@@ -1700,3 +1700,41 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .pos-hero.pos-stage .pos-rail-search .input { transform: none; transition: none; }
   .pos-hero.pos-stage::before { background: linear-gradient(90deg, rgb(var(--accent) / .45), rgb(var(--accent) / .12)); }
 }
+
+/* ── His phone line: the search takes the room, the two controls keep their full names ──
+   One line, never wrapping: the search grows, «كل الأصناف» and «الترتيب الافتراضي» size to
+   their words. The type steps down so both names stay whole at 360; nothing collapses to a
+   bare chevron. The header owns a stacking context so no card in the grid can paint over it,
+   and nothing in it pins: it stays a row in the page. */
+.pos-hero.pos-stage { isolation: isolate; }
+@media (max-width: 767px) {
+  .pos-hero.pos-stage {
+    position: relative;
+    top: auto;
+    z-index: 2;
+    padding: .65rem .5rem .55rem;
+    border-radius: 1rem;
+  }
+  .pos-hero.pos-stage .pos-hero-title,
+  .pos-hero.pos-stage .pos-hero-status { will-change: auto; }
+  .pos-hero.pos-stage .pos-rail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: .22rem;
+  }
+  .pos-hero.pos-stage .pos-rail-search { flex: none; width: 100%; min-width: 0; }
+  .pos-hero.pos-stage .pos-rail-tools { display: contents; }
+  .pos-hero.pos-stage .pos-rail-tools > div { flex: none; width: auto; min-width: 0; }
+  .pos-hero.pos-stage .pos-rail-btn,
+  .pos-hero.pos-stage .pos-rail-tools > div > button {
+    min-height: 2.6rem;
+    padding-inline: .22rem;
+    font-size: .6rem;
+    gap: .1rem;
+    white-space: nowrap;
+  }
+  .pos-hero.pos-stage .pos-rail-tools > div > button svg { width: .7rem; height: .7rem; }
+  .pos-hero.pos-stage .pos-rail-search .input { min-height: 2.6rem; font-size: .78rem; }
+  .pos-hero.pos-stage .pos-rail-tools > button { display: none; }
+}
