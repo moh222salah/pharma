@@ -14,16 +14,31 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "products.read");
+  // Owners can compare every live branch; branch-scoped users only see their authorized branch.
+  const branchScope = user.role === "owner"
+    ? null
+    : (user.active_branch_id ?? user.branch_id ?? "00000000-0000-0000-0000-000000000000");
   const branches = await q<{ id: string; code: string; name_ar: string; name_en: string }>(
-    `select id, code, name_ar, name_en from branches where active and not is_test order by code`,
+    `select id, code, name_ar, name_en from branches
+      where active and not is_test and ($1::uuid is null or id = $1::uuid)
+      order by code`,
+    [branchScope],
   );
   const products = await q<any>(
     `select p.id, p.sku, p.name_ar, p.name_en, p.tax_rate::text, p.min_stock, p.active,
-            (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id) as prices,
-            (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id) as stock_total,
-            (select round(coalesce(sum(b.qty_on_hand * coalesce(b.cost,0)) / nullif(sum(b.qty_on_hand),0), 0), 2)::text from batches b where b.product_id = p.id) as cost,
+            (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp
+              where pp.product_id = p.id and ($1::uuid is null or pp.branch_id = $1::uuid)) as prices,
+            (select coalesce(sum(b.qty_on_hand),0)::int from batches b
+              where b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)) as stock_total,
+            (select json_object_agg(bs.branch_id, bs.qty) from (
+               select branch_id, sum(qty_on_hand)::int as qty from batches
+                where product_id = p.id group by branch_id
+             ) bs where ($1::uuid is null or bs.branch_id = $1::uuid)) as branch_stock,
+            (select round(coalesce(sum(b.qty_on_hand * coalesce(b.cost,0)) / nullif(sum(b.qty_on_hand),0), 0), 2)::text
+               from batches b where b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)) as cost,
             p.category, p.favourite
        from products p where p.active order by p.name_ar`,
+    [branchScope],
   );
 
   const active = products.filter((p) => p.active);
@@ -72,6 +87,11 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
             canWrite={can(user.role, "products.write")}
             priceText={priceOf(p)}
             branchId={user.active_branch_id ?? user.branch_id ?? null}
+            branchStocks={branches.map((b) => ({
+              id: b.id,
+              name: branchName(b),
+              qty: Number(p.branch_stock?.[b.id] ?? 0),
+            }))}
             p={{
               id: p.id, sku: p.sku, name_ar: p.name_ar, name_en: p.name_en, category: p.category,
               price: mineBranch ? (p.prices?.[mineBranch] ?? null) : null,
