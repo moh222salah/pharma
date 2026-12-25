@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 
@@ -12,7 +12,8 @@ export async function GET(req: Request) {
     assertCan(user, "products.read");
     const url = new URL(req.url);
     const branchId = url.searchParams.get("branch_id") || user.branch_id;
-    if (branchId && user.role !== "owner") assertBranch(user, branchId);
+    if (user.role !== "owner" && !branchId) return fail(403, "branch_forbidden");
+    if (branchId) assertBranch(user, branchId);
     const rows = await q(
       `select b.id, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand,
               b.cost::text, b.supplier, b.received_at,
@@ -32,7 +33,9 @@ export async function GET(req: Request) {
               coalesce(sum(b.qty_on_hand),0)::int as units,
               count(*) filter (where b.qty_on_hand > 0 and b.expiry_date <= current_date + 90)::int as near_expiry
          from branches br left join batches b on b.branch_id = br.id
+        where ($1::uuid is null or br.id = $1::uuid)
         group by br.id order by br.code`,
+      [branchId ?? null],
     );
     return ok({ batches: rows, totals });
   } catch (err) {
@@ -49,11 +52,16 @@ export async function POST(req: Request) {
     const productId = str(body.product_id, 64);
     const batchNo = str(body.batch_no, 60);
     const expiry = str(body.expiry_date, 10);
-    const qty = Math.round(num(body.qty));
-    if (!branchId || !productId || !batchNo || !expiry || qty <= 0) return fail(400, "missing_fields");
+    const qty = num(body.qty);
+    const cost = body.cost === undefined || body.cost === null || body.cost === "" ? null : Number(body.cost);
+    if (!branchId || !productId || !batchNo || !expiry) return fail(400, "missing_fields");
+    if (!Number.isInteger(qty) || qty <= 0) return fail(400, "invalid_quantity");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry) || (cost !== null && (!Number.isFinite(cost) || cost < 0))) return fail(400, "invalid_batch_details");
     assertBranch(user, branchId);
 
     const id = await tx(async (c) => {
+      const { rows: products } = await c.query(`select id from products where id = $1 and active`, [productId]);
+      if (!products.length) throw new HttpError(409, "product_unavailable");
       const { rows } = await c.query(
         `insert into batches (id, product_id, branch_id, batch_no, expiry_date, qty_on_hand, cost, supplier)
          values ($1,$2,$3,$4,$5,$6,$7,$8)
@@ -62,7 +70,7 @@ export async function POST(req: Request) {
                        cost = coalesce(excluded.cost, batches.cost),
                        supplier = coalesce(excluded.supplier, batches.supplier)
          returning id`,
-        [randomUUID(), productId, branchId, batchNo, expiry, qty, body.cost === undefined ? null : num(body.cost), str(body.supplier, 120)],
+        [randomUUID(), productId, branchId, batchNo, expiry, qty, cost, str(body.supplier, 120)],
       );
       const batchId = rows[0].id as string;
       await c.query(

@@ -39,6 +39,18 @@ Arabic (RTL) first, English second, EGP. Live: **https://pharma-phi-three.vercel
 | Barcode scanner hardware integration | Not built (keyboard-wedge scanners work through the search field) |
 | Thermal printer driver (ESC/POS direct) | Not built; printing goes through the browser |
 
+## Premium interface refresh
+
+The active UI refresh branch introduces a cohesive design system across the existing application screens:
+
+- Responsive workspace shell with a compact mobile quick-navigation bar and role-filtered navigation.
+- Premium pharmacy palette, refined cards, page headers, KPI tiles, forms, tables, empty states, focus states, and subtle motion.
+- Arabic RTL and English LTR layout support, plus persisted light/dark theme preference.
+- Reduced-motion support and touch-friendly controls.
+- Existing page routes, business flows, role visibility, and data access are retained; this is a presentation-layer update, not a replacement for unfinished business workflows.
+
+Visual verification on desktop/mobile browsers and accessibility review remain required before release.
+
 ## Stack
 
 Next.js 15 (App Router) + TypeScript, PostgreSQL through `pg` with plain SQL migrations, service worker + IndexedDB for the offline till, Tailwind for the interface.
@@ -67,3 +79,10 @@ The spec logs in, opens the till, disables the network, reloads the page (it sti
 ## Docs
 
 `ARCHITECTURE.md`, `SECURITY.md`, `DECISIONS.md`, `CONTENT_NEEDS.md`, `CHANGELOG.md`.
+
+
+## Egyptian medicines catalogue import
+
+Run `npm run db:import-catalog` with `DATABASE_URL` to add a starter catalogue of up to 1,000 Egyptian medicine records to every active branch. The importer preserves existing product records and branch prices, inserts source prices only where a branch price is missing, and is safe to rerun. It does **not** create stock batches or stock movements: physical opening quantities must come from a counted inventory file.
+
+Source: [Egyptian Drug Database (eg_drugs)](https://github.com/mahmoudfalous/eg-drugs), licensed under CC BY 4.0. Names, barcodes and retail prices are reference data; verify current prices and barcodes against supplier invoices / EDA before live selling.

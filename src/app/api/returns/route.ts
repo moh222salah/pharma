@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
@@ -16,6 +16,9 @@ export async function POST(req: Request) {
     const saleId = str(body.sale_id, 64);
     const lines = Array.isArray(body.lines) ? body.lines : [];
     if (!clientId || !saleId || !lines.length) return fail(400, "missing_fields");
+    const lineIds = lines.map((line: any) => str(line.sale_line_id, 64));
+    if (lineIds.some((id: string | null) => !id) || new Set(lineIds).size !== lineIds.length) return fail(400, "invalid_return_lines");
+    if (lines.some((line: any) => !Number.isInteger(num(line.qty)) || num(line.qty) <= 0)) return fail(400, "invalid_return_qty");
 
     const dup = await one<{ id: string }>(`select id from returns where client_id = $1`, [clientId]);
     if (dup) return ok({ ok: true, duplicate: true, return_id: dup.id });
@@ -27,26 +30,50 @@ export async function POST(req: Request) {
     assertBranch(user, sale.branch_id);
 
     const result = await tx(async (c) => {
+      const { rows: lockedSale } = await c.query(`select id from sales where id = $1 for update`, [saleId]);
+      if (!lockedSale.length) throw new HttpError(404, "sale_not_found");
       const returnId = randomUUID();
       let total = 0;
       const rows: { lineId: string; productId: string; batchId: string | null; qty: number; price: number }[] = [];
 
       for (const l of lines) {
-        const qty = Math.round(num(l.qty));
-        if (qty <= 0) continue;
+        const qty = num(l.qty);
         const { rows: lineRows } = await c.query(
           `select sl.id, sl.product_id, sl.batch_id, sl.qty, sl.refunded_qty, sl.unit_price::text, sl.name_snapshot
              from sale_lines sl where sl.id = $1 and sl.sale_id = $2 for update`,
           [l.sale_line_id, saleId],
         );
         const line = lineRows[0];
-        if (!line) continue;
+        if (!line) throw new HttpError(400, "invalid_return_line");
         const remaining = Number(line.qty) - Number(line.refunded_qty);
-        const take = Math.min(qty, remaining);
-        if (take <= 0) continue;
+        if (qty > remaining) throw new HttpError(409, "return_qty_exceeds_remaining");
+        const take = qty;
         const price = Number(line.unit_price);
         total += price * take;
-        rows.push({ lineId: line.id, productId: line.product_id, batchId: line.batch_id, qty: take, price });
+        const { rows: allocations } = await c.query(
+          "select sm.batch_id, (-sum(sm.qty))::int as sold_qty, b.expiry_date from stock_movements sm join batches b on b.id = sm.batch_id where sm.kind = 'sale' and sm.ref_type = 'sale' and sm.ref_id = $1 and sm.batch_id is not null group by sm.batch_id, b.expiry_date order by b.expiry_date asc, sm.batch_id asc",
+          [line.id],
+        );
+        if (!allocations.length) {
+          rows.push({ lineId: line.id, productId: line.product_id, batchId: line.batch_id, qty: take, price });
+        } else {
+          const { rows: returned } = await c.query(
+            "select batch_id, coalesce(sum(qty), 0)::int as qty from return_lines where sale_line_id = $1 group by batch_id",
+            [line.id],
+          );
+          const returnedByBatch = new Map(returned.map((item: any) => [item.batch_id, Number(item.qty)]));
+          let left = take;
+          for (const allocation of allocations) {
+            if (left <= 0) break;
+            const available = Number(allocation.sold_qty) - (returnedByBatch.get(allocation.batch_id) ?? 0);
+            const batchQty = Math.min(left, Math.max(0, available));
+            if (batchQty > 0) {
+              rows.push({ lineId: line.id, productId: line.product_id, batchId: allocation.batch_id, qty: batchQty, price });
+              left -= batchQty;
+            }
+          }
+          if (left > 0) throw new HttpError(409, "return_allocation_unavailable");
+        }
       }
       if (!rows.length) throw new Error("nothing_to_return");
 

@@ -57,7 +57,7 @@ export function ProductForm({
         <div><label className="label">{t(locale, "min_stock")}</label><input className="input" inputMode="numeric" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} /></div>
         <div><label className="label">{t(locale, "branch")}</label>
           <select className="input" value={form.branch_id} onChange={(e) => setForm({ ...form, branch_id: e.target.value })}>
-            {branches.map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
+            {branches.map((b) => <option key={b.id} value={b.id}>{locale === "ar" ? b.name_ar : b.name_en}</option>)}
           </select>
         </div>
         <div><label className="label">{t(locale, "price")}</label><input className="input" inputMode="decimal" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>

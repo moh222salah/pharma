@@ -12,14 +12,17 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "products.read");
+  const branchId = user.role === "owner" ? null : user.branch_id;
   const branches = await q<{ id: string; code: string; name_ar: string; name_en: string }>(
-    `select id, code, name_ar, name_en from branches where active order by code`,
+    `select id, code, name_ar, name_en from branches where active and ($1::uuid is null or id = $1::uuid) order by code`,
+    [branchId],
   );
   const products = await q<any>(
     `select p.id, p.sku, p.name_ar, p.name_en, p.tax_rate::text, p.min_stock, p.active,
             (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id) as prices,
-            (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id) as stock_total
+            (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)) as stock_total
        from products p order by p.name_ar`,
+    [branchId],
   );
 
   return (
@@ -29,15 +32,17 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         subtitle={t(safe, "vat_notice")}
         actions={can(user.role, "products.write") ? <ProductForm locale={safe} branches={branches} /> : null}
       />
-      <div className="card overflow-x-auto">
+      <section className="card card-pad">
+        <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="h2">{t(safe, "products_title")}</h2><p className="form-hint">{t(safe, "stock_left")} · {t(safe, "tax_rate")}</p></div><span className="badge-muted">{products.length}</span></div>
+        <div className="table-wrap">
         {products.length ? (
           <table className="table min-w-[720px]">
             <thead>
               <tr>
-                <th>{t(safe, "name_ar")}</th>
+                <th>{safe === "ar" ? "اسم الصنف" : "Product"}</th>
                 <th>{t(safe, "sku")}</th>
                 <th>{t(safe, "tax_rate")}</th>
-                {branches.map((b) => <th key={b.id} className="text-end">{b.name_ar}</th>)}
+                {branches.map((b) => <th key={b.id} className="text-end">{safe === "ar" ? b.name_ar : b.name_en}</th>)}
                 <th className="text-end">{t(safe, "stock_left")}</th>
               </tr>
             </thead>
@@ -45,8 +50,8 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
               {products.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <div className="font-medium">{p.name_ar}</div>
-                    <div className="text-xs text-ink/45">{p.name_en}</div>
+                    <div className="font-medium">{safe === "ar" ? p.name_ar : p.name_en}</div>
+                    <div className="text-xs text-ink/45">{safe === "ar" ? p.name_en : p.name_ar}</div>
                   </td>
                   <td className="font-mono text-xs">{p.sku}</td>
                   <td className="tabular-nums">{Number(p.tax_rate)}%</td>
@@ -61,7 +66,8 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
             </tbody>
           </table>
         ) : <div className="p-6"><Empty text={t(safe, "no_data")} /></div>}
-      </div>
+        </div>
+      </section>
     </>
   );
 }

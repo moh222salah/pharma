@@ -22,7 +22,7 @@ export default async function ReportsPage({
   const to = sp.to || from;
 
   const byBranch = await q<any>(
-    `select b.id, b.name_ar,
+    `select b.id, b.name_ar, b.name_en,
             coalesce((select sum(s.total) from sales s where s.branch_id = b.id and s.created_at::date between $1::date and $2::date and s.status <> 'void'),0)::text as total,
             coalesce((select count(*) from sales s where s.branch_id = b.id and s.created_at::date between $1::date and $2::date and s.status <> 'void'),0)::int as receipts,
             coalesce((select sum(r.total) from returns r where r.branch_id = b.id and r.created_at::date between $1::date and $2::date),0)::text as refunds
@@ -38,7 +38,7 @@ export default async function ReportsPage({
     [from, to, branchId],
   );
   const top = await q<any>(
-    `select p.name_ar, sum(sl.qty)::int as qty, sum(sl.line_total)::text as total
+    `select p.name_ar, p.name_en, sum(sl.qty)::int as qty, sum(sl.line_total)::text as total
        from sale_lines sl join sales s on s.id = sl.sale_id join products p on p.id = sl.product_id
       where s.created_at::date between $1::date and $2::date and s.status <> 'void'
         and ($3::uuid is null or s.branch_id = $3::uuid)
@@ -67,7 +67,7 @@ export default async function ReportsPage({
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {byBranch.map((b) => (
-          <Stat key={b.id} label={b.name_ar} value={egp(b.total, safe)}
+          <Stat key={b.id} label={safe === "ar" ? b.name_ar : b.name_en} value={egp(b.total, safe)}
                 hint={`${b.receipts} ${t(safe, "today_count")} · ${t(safe, "refund_total")} ${egp(b.refunds, safe)}`} />
         ))}
       </div>
@@ -78,7 +78,7 @@ export default async function ReportsPage({
           {byPayment.length ? (
             <ul className="space-y-1.5 text-sm">
               {byPayment.map((p) => (
-                <li key={p.method} className="flex justify-between"><span>{p.method}</span><span className="tabular-nums">{egp(p.amount, safe)}</span></li>
+                <li key={p.method} className="flex justify-between"><span>{({ cash: safe === "ar" ? "نقدي" : "Cash", card: safe === "ar" ? "بطاقة" : "Card", wallet: safe === "ar" ? "محفظة إلكترونية" : "E-wallet" } as Record<string, string>)[p.method] ?? p.method}</span><span className="tabular-nums">{egp(p.amount, safe)}</span></li>
               ))}
             </ul>
           ) : <Empty text={t(safe, "no_data")} />}
@@ -88,7 +88,7 @@ export default async function ReportsPage({
           {top.length ? (
             <ul className="space-y-1.5 text-sm">
               {top.map((p, i) => (
-                <li key={i} className="flex justify-between"><span className="truncate">{p.name_ar}</span><span className="tabular-nums text-ink/60">{p.qty} · {egp(p.total, safe)}</span></li>
+                <li key={i} className="flex justify-between"><span className="truncate">{safe === "ar" ? p.name_ar : p.name_en}</span><span className="tabular-nums text-ink/60">{p.qty} · {egp(p.total, safe)}</span></li>
               ))}
             </ul>
           ) : <Empty text={t(safe, "no_data")} />}

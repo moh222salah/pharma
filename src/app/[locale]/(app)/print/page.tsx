@@ -14,7 +14,7 @@ export default async function PrintPage({ params }: { params: Promise<{ locale: 
 
   const jobs = await q<any>(
     `select j.id, j.kind, j.ref_type, j.ref_id, j.status, j.attempts, j.reason, j.created_at, j.printed_at,
-            length(j.payload) as payload_len, b.name_ar as branch_ar, u.name as created_by_name
+            length(j.payload) as payload_len, b.name_ar as branch_ar, b.name_en as branch_en, u.name as created_by_name
        from print_jobs j join branches b on b.id = j.branch_id left join users u on u.id = j.created_by
       where ($1::uuid is null or j.branch_id = $1::uuid)
       order by j.created_at desc limit 100`,

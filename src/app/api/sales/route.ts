@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
@@ -29,7 +29,8 @@ async function fefoAllocate(
     `select id, qty_on_hand from batches
       where branch_id = $1 and product_id = $2 and qty_on_hand > 0
         and expiry_date >= current_date
-      order by expiry_date asc, received_at asc`,
+      order by expiry_date asc, received_at asc
+      for update`,
     [branchId, productId],
   );
   const out: { batch_id: string | null; qty: number }[] = [];
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
     const lines: LineIn[] = Array.isArray(body.lines) ? body.lines : [];
     if (!lines.length) return fail(400, "empty_sale");
     for (const l of lines) {
-      if (!l.product_id || !(num(l.qty) > 0)) return fail(400, "bad_line");
+      if (!l.product_id || !Number.isInteger(num(l.qty)) || num(l.qty) <= 0) return fail(400, "bad_line");
     }
 
     const payments = Array.isArray(body.payments) && body.payments.length
@@ -77,14 +78,21 @@ export async function POST(req: Request) {
     if (!shiftId) return fail(409, "no_open_shift");
 
     const saleId = await tx(async (c) => {
-      const { rows: shiftRows } = await c.query(`select id from shifts where id = $1`, [shiftId]);
+      let { rows: shiftRows } = await c.query(
+        `select id, status, branch_id, user_id from shifts where id = $1 for update`,
+        [shiftId],
+      );
       if (!shiftRows.length) {
         await c.query(
           `insert into shifts (id, branch_id, user_id, opening_cash, opened_at)
-           values ($1,$2,$3,$4, coalesce($5::timestamptz, now()))
-           on conflict (id) do nothing`,
+           values ($1,$2,$3,$4, coalesce($5::timestamptz, now()))`,
           [shiftId, branchId, user.id, num(body.shift_opening_cash), str(body.shift_opened_at, 40)],
         );
+        shiftRows = [{ id: shiftId, status: "open", branch_id: branchId, user_id: user.id }];
+      }
+      const shift = shiftRows[0];
+      if (shift.status !== "open" || shift.branch_id !== branchId || shift.user_id !== user.id) {
+        throw new HttpError(409, "shift_not_open");
       }
       const id = randomUUID();
       await c.query(
@@ -104,11 +112,11 @@ export async function POST(req: Request) {
         const { rows: prodRows } = await c.query(
           `select p.id, p.name_ar, p.name_en, p.tax_rate::text, pp.price::text as price
              from products p left join product_prices pp on pp.product_id = p.id and pp.branch_id = $2
-            where p.id = $1`,
+            where p.id = $1 and p.active`,
           [l.product_id, branchId],
         );
         const prod = prodRows[0];
-        if (!prod) continue;
+        if (!prod) throw new HttpError(409, "product_unavailable");
         const serverPrice = prod.price === null ? null : Number(prod.price);
         if (serverPrice !== null && Math.abs(serverPrice - num(l.unit_price)) > 0.005) {
           await c.query(
@@ -118,26 +126,10 @@ export async function POST(req: Request) {
         }
 
         const qty = Math.round(num(l.qty));
-        const requestedBatch = str(l.batch_id, 64);
-        let allocations: { batch_id: string | null; qty: number }[] = [];
-        if (requestedBatch) {
-          const { rows: b } = await c.query(
-            `select id from batches where id = $1 and branch_id = $2 and product_id = $3`,
-            [requestedBatch, branchId, l.product_id],
-          );
-          allocations = b.length
-            ? [{ batch_id: requestedBatch, qty }]
-            : await fefoAllocate(c, branchId, l.product_id, qty);
-        } else {
-          allocations = await fefoAllocate(c, branchId, l.product_id, qty);
-        }
-
-        const shortfall = allocations.filter((a) => a.batch_id === null).reduce((s, a) => s + a.qty, 0);
+        const allocations = await fefoAllocate(c, branchId, l.product_id, qty);
+        const shortfall = allocations.filter((allocation) => allocation.batch_id === null).reduce((sum, allocation) => sum + allocation.qty, 0);
         if (shortfall > 0) {
-          await c.query(
-            `insert into sync_conflicts (client_id, branch_id, kind, detail) values ($1,$2,'stock',$3)`,
-            [clientId, branchId, JSON.stringify({ product_id: l.product_id, shortfall, reason: "no_batch_stock_on_server" })],
-          );
+          throw new HttpError(409, "insufficient_stock");
         }
 
         const firstBatch = allocations.find((a) => a.batch_id)?.batch_id ?? null;

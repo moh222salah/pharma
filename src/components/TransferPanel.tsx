@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 
-type Batch = { batch_id: string; batch_no: string; expiry_date: string; qty_on_hand: number; name_ar: string; sku: string };
-type Transfer = { id: string; number: string; status: string; sent_at: string; from_ar: string; to_ar: string; qty: number; discrepancy: string | null };
+type Batch = { batch_id: string; batch_no: string; expiry_date: string; qty_on_hand: number; name_ar: string; name_en: string; sku: string };
+type Transfer = { id: string; number: string; status: string; sent_at: string; to_branch: string; from_ar: string; from_en: string; to_ar: string; to_en: string; qty: number; discrepancy: string | null };
 
 export function TransferPanel({
   locale, branches, stock, transfers, defaultFrom, myBranch, isOwner,
 }: {
   locale: Locale;
-  branches: { id: string; name_ar: string }[];
+  branches: { id: string; name_ar: string; name_en: string }[];
   stock: Batch[];
   transfers: Transfer[];
   defaultFrom: string;
@@ -63,35 +63,34 @@ export function TransferPanel({
     } finally { setBusy(false); }
   }
 
-  const myBranchName = branches.find((b) => b.id === myBranch)?.name_ar;
-  const canReceive = (tr: Transfer) => tr.status === "sent" && (isOwner || tr.to_ar === myBranchName);
+  const canReceive = (tr: Transfer) => tr.status === "sent" && (isOwner || tr.to_branch === myBranch);
 
   return (
     <div className="space-y-4">
-      <section className="card card-pad">
-        <h2 className="h2 mb-3">{t(locale, "new_transfer")}</h2>
+      <section className="card card-pad form-section">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><h2 className="h2">{t(locale, "new_transfer")}</h2><p className="form-hint">{t(locale, "from_branch")} → {t(locale, "to_branch")}</p></div><span className="badge-muted">{Object.values(picked).filter((qty) => qty > 0).length} {t(locale, "quantity")}</span></div>
         <div className="grid gap-2 sm:grid-cols-2">
           <div>
             <label className="label">{t(locale, "from_branch")}</label>
             <select className="input" value={from} onChange={(e) => { setFrom(e.target.value); setPicked({}); }} disabled={!isOwner && !!myBranch}>
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
+              {branches.map((b) => <option key={b.id} value={b.id}>{locale === "ar" ? b.name_ar : b.name_en}</option>)}
             </select>
           </div>
           <div>
             <label className="label">{t(locale, "to_branch")}</label>
             <select className="input" value={to} onChange={(e) => setTo(e.target.value)}>
-              {branches.filter((b) => b.id !== from).map((b) => <option key={b.id} value={b.id}>{b.name_ar}</option>)}
+              {branches.filter((b) => b.id !== from).map((b) => <option key={b.id} value={b.id}>{locale === "ar" ? b.name_ar : b.name_en}</option>)}
             </select>
           </div>
         </div>
 
-        <div className="mt-3 max-h-72 overflow-y-auto rounded-xl border border-black/5">
-          <table className="table">
+        <div className="table-wrap mt-3 max-h-72 overflow-auto">
+          <table className="table min-w-[680px]">
             <thead><tr><th>{t(locale, "name_ar")}</th><th>{t(locale, "batch_no")}</th><th>{t(locale, "expiry")}</th><th className="text-end">{t(locale, "stock_left")}</th><th className="text-end">{t(locale, "quantity")}</th></tr></thead>
             <tbody>
               {stock.map((b) => (
                 <tr key={b.batch_id}>
-                  <td>{b.name_ar}</td>
+                  <td>{locale === "ar" ? b.name_ar : b.name_en}</td>
                   <td className="font-mono text-xs">{b.batch_no}</td>
                   <td className="text-xs text-ink/60">{b.expiry_date}</td>
                   <td className="text-end tabular-nums">{b.qty_on_hand}</td>
@@ -103,6 +102,7 @@ export function TransferPanel({
               ))}
             </tbody>
           </table>
+          {stock.length === 0 ? <p className="muted p-5 text-center">{t(locale, "no_data")}</p> : null}
         </div>
 
         <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -112,18 +112,19 @@ export function TransferPanel({
           </div>
           <button className="btn-primary" onClick={send} disabled={busy}>{t(locale, "send_transfer")}</button>
         </div>
-        {msg ? <p className="mt-2 text-sm text-teal-700">{msg}</p> : null}
+        {msg ? <p className="feedback-banner mt-3 text-sm" role="status" aria-live="polite">{msg}</p> : null}
       </section>
 
-      <section className="card overflow-x-auto">
-        <table className="table min-w-[640px]">
+      <section className="card card-pad">
+        <div className="mb-3 flex items-center justify-between gap-2"><h2 className="h2">{t(locale, "transfers_title")}</h2><span className="badge-muted">{transfers.length}</span></div>
+        {transfers.length ? <div className="table-wrap"><table className="table min-w-[640px]">
           <thead><tr><th>{t(locale, "invoice")}</th><th>{t(locale, "from_branch")}</th><th>{t(locale, "to_branch")}</th><th className="text-end">{t(locale, "quantity")}</th><th>{t(locale, "status")}</th><th /></tr></thead>
           <tbody>
             {transfers.map((tr) => (
               <tr key={tr.id}>
                 <td className="font-mono text-xs">{tr.number}</td>
-                <td>{tr.from_ar}</td>
-                <td>{tr.to_ar}</td>
+                <td>{locale === "ar" ? tr.from_ar : tr.from_en}</td>
+                <td>{locale === "ar" ? tr.to_ar : tr.to_en}</td>
                 <td className="text-end tabular-nums">{tr.qty}</td>
                 <td>
                   <span className={tr.status === "received" ? "badge-ok" : tr.status === "cancelled" ? "badge-bad" : "badge-warn"}>
@@ -139,19 +140,19 @@ export function TransferPanel({
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div> : <p className="muted py-8 text-center">{t(locale, "no_data")}</p>}
       </section>
 
       {receiving ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-4 shadow-xl">
+        <div className="dialog-backdrop fixed inset-0 z-50 grid place-items-center p-4">
+          <div className="dialog-panel w-full max-w-lg p-4 sm:p-5">
             <h3 className="h2 mb-3">{t(locale, "receive_transfer")}</h3>
-            <table className="table">
+            <div className="table-wrap"><table className="table min-w-[520px]">
               <thead><tr><th>{t(locale, "name_ar")}</th><th>{t(locale, "batch_no")}</th><th className="text-end">{t(locale, "received_qty")}</th></tr></thead>
               <tbody>
                 {receiving.lines.map((l, i) => (
                   <tr key={l.id}>
-                    <td>{l.name_ar}</td>
+                    <td>{locale === "ar" ? l.name_ar : l.name_en}</td>
                     <td className="font-mono text-xs">{l.batch_no} <span className="text-ink/40">{l.expiry_date}</span></td>
                     <td className="text-end">
                       <input className="input w-20 py-1 text-end" inputMode="numeric" value={l.input}
@@ -164,7 +165,7 @@ export function TransferPanel({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
             <div className="mt-3 flex gap-2">
               <button className="btn-primary flex-1" onClick={submitReceive} disabled={busy}>{t(locale, "receive_transfer")}</button>
               <button className="btn-ghost" onClick={() => setReceiving(null)}>{t(locale, "cancel")}</button>

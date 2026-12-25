@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "node scripts/seed.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:import-catalog": "node scripts/import-eg-drugs.mjs"
   },
   "dependencies": {
     "idb": "^8.0.0",

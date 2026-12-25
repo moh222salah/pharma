@@ -1,3 +1,68 @@
+## 1.3.0-alpha.9 — Intelligent checkout and touch mode
+- Added an optional Touch Mode toggle with larger product targets and checkout controls while retaining Workstation as the default.
+- Added a live stock intelligence strip using existing catalog values for low-stock, near-expiry, and expired quantities; product cards now show item-level signals.
+- Displayed the FEFO-selected batch number and expiry date on each cart line when that catalog batch exists; surfaced an explicit unassigned-batch notice otherwise.
+- No customer profiles, loyalty points, or prescription workflows were invented; no database, API, pricing, stock deduction, or sale payload changes.
+
+## 1.3.0-alpha.8 — Premium cashier workstation
+- Reworked the POS workspace hierarchy with a dedicated cashier command bar, live connectivity and sync visibility, a high-visibility barcode/name/SKU search field, product result count, and clearer catalog cards with SKU/barcode references.
+- Improved checkout scanning ergonomics and cart clarity with a visible line quantity count and a stronger total panel.
+- Added responsive workstation styling and restrained hover/focus motion; retained existing sale, payment, FEFO batch selection, shift, offline queue, and receipt-printing logic.
+- UI/CSS only in the POS component and shared stylesheet; no schema or API contract changes.
+
+## 1.3.0-alpha.7 — Role-aware stock visibility
+
+- Scoped product-register stock totals and product price branch selectors to the signed-in user's branch unless the user is the owner.
+- Scoped stock summary cards and receiving branch selectors to the user's permitted branch, while preserving owner-wide visibility.
+- Clarified that the dashboard expiry alert includes both near-expiry and already-expired batches.
+- Removed the static decorative KPI progress strip so the dashboard does not imply an unmeasured percentage.
+- Read-only query and presentation changes; no database writes, migrations, or API contract changes.
+
+## 1.3.0-alpha.6 — Bilingual POS and print experience
+
+- POS receipt preview, HTML print, and raster print now use the selected language's receipt header, footer, and branch name.
+- Print-queue branch labels now respect Arabic or English.
+- Purchase and transfer receiving dialogs display product names in the active locale using existing bilingual product fields.
+- Additive `name_en` fields were included in purchase/transfer detail read responses for bilingual dialogs; request payloads, sale calculations, stock movement behavior, printing payload formats, and schema remain unchanged.
+
+## 1.3.0-alpha.5 — Bilingual operational registers
+
+- Displayed product and branch names in the selected language across dashboard, product, stock, purchase, receiving, transfer, shift, and user workspaces.
+- Kept the alternate product name visible in the product register for quick cross-language identification.
+- Localized branch labels and payment method labels in operational reports.
+- Changed transfer receipt eligibility to compare the stable destination branch ID rather than a translated branch name.
+- No schema migrations, database writes, or API contract changes.
+
+## 1.3.0-alpha.4 — Live dashboard intelligence
+
+- Replaced the misleading demo-data banner with a bilingual live-data description on the Today dashboard.
+- Added a seven-day sales trend sourced from non-void sales records and scoped to the signed-in user's branch.
+- Added a payment-method mix sourced from recorded sale payment rows, with proportional visualization and totals.
+- Kept all dashboard metrics query-backed; no fixture data, schema changes, migrations, or API contract changes.
+
+## 1.3.0-alpha.3 — Dashboard and transaction workspace polish
+
+- Fixed the Today dashboard payment aggregation by grouping payment rows per sale before joining, preventing multi-tender receipts from multiplying the displayed sales total and receipt count.
+- Improved the recent-sales table with explicit headings, offline/complete states, and a direct route to the full sales register.
+- Added consistent register framing and empty states to sales and returns history.
+- Added dedicated purchase and transfer navigation icons and a neutral unknown-icon fallback.
+- Arabic and English labels remain locale-aware; no schema, API, or production data changes.
+
+## 1.3.0-alpha.2 — Operations workspace refinement
+
+- Refined purchase and inter-branch transfer workspaces with consistent section hierarchy, responsive table containers, empty states, accessible status feedback, and theme-aware receiving dialogs.
+- Improved shift history framing and responsive table presentation without changing operational queries, permissions, or API behavior.
+- Presentation-layer changes only; no database schema, production records, or API contracts changed.
+
+## 1.3.0-alpha.1 — Premium interface foundation
+
+- Rebuilt the responsive application shell with a role-aware sidebar, sticky top bar, and mobile quick navigation.
+- Added persisted light/dark theme switching while preserving Arabic RTL and English LTR behavior.
+- Introduced shared styling for cards, KPI tiles, page headers, tables, form controls, badges, empty states, focus states, and restrained motion.
+- Refined the POS workstation with a responsive product grid, elevated checkout panel, and clearer total/payment hierarchy.
+- Expanded the shared icon set and added reduced-motion support.
+- Presentation-layer changes only; no database schema, production records, or API contracts changed.
+
 # Changelog
 
 ## 1.2.0-alpha.3
