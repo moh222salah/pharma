@@ -448,6 +448,7 @@ const ar = {
 
   payment_method: "طريقة الدفع",
   pay_instapay: "إنستاباي",
+  pay_credit: "على الحساب",
   tendered: "المبلغ المستلم",
   exact_amount: "المبلغ بالظبط",
   tendered_short: "المبلغ أقل من الإجمالي",
@@ -1022,6 +1023,7 @@ const en: typeof ar = {
 
   payment_method: "Payment method",
   pay_instapay: "InstaPay",
+  pay_credit: "Customer credit",
   tendered: "Tendered",
   exact_amount: "Exact amount",
   tendered_short: "Less than the total",
