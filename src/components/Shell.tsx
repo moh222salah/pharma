@@ -212,7 +212,7 @@ export function Shell({
           </button>
           {/* The search is the header: the box itself, not a magnifier, at 60% of the bar and
               centred. Theme, language and sign out live on the floor of the side menu. */}
-          <div className="pointer-events-auto absolute inset-y-0 start-1/2 flex -translate-x-1/2 items-center" style={{ width: "60%" }}><GlobalSearch locale={locale} /></div>
+          <div className="pointer-events-auto absolute inset-x-0 inset-y-0 mx-auto flex w-[60%] items-center"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
         </header>
         {open ? (
