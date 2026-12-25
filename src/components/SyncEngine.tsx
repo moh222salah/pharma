@@ -4,15 +4,7 @@ import { useEffect } from "react";
 import { flushOutbox } from "@/lib/sync-client";
 import { pendingCount } from "@/lib/offline";
 
-/**
- * The queue drains itself the moment the network is back, without a reload and without waiting
- * for the next poll: the browser's online event starts a drain, and so does a tab becoming
- * visible again. A drain runs until the queue is empty, backing off 1s, 2s, 4s up to 30s only
- * while it is failing, and it re-broadcasts the count so every badge on the screen updates in
- * place. It never drops a sale: an op leaves the outbox only when the server acks it, and the
- * server keys on the client's own op id, so a push that lands twice is a duplicate, not a second
- * sale.
- */
+/** Central reconnect coordinator for every durable offline operation. */
 export function SyncEngine() {
   useEffect(() => {
     let alive = true;
@@ -22,54 +14,96 @@ export function SyncEngine() {
 
     const announce = async () => {
       const pending = await pendingCount().catch(() => 0);
-      window.dispatchEvent(new CustomEvent("pharma:sync", { detail: { pending } }));
+      if (alive) window.dispatchEvent(new CustomEvent("pharma:sync", { detail: { pending } }));
       return pending;
     };
+
+    async function registerBackgroundSync() {
+      if (!("serviceWorker" in navigator)) return;
+      try {
+        const registration = await navigator.serviceWorker.ready as ServiceWorkerRegistration & {
+          sync?: { register: (tag: string) => Promise<void> };
+        };
+        await registration.sync?.register("pharma-outbox");
+      } catch {
+        // The foreground reconnect and retry loop is the fallback on unsupported browsers.
+      }
+    }
+
+    function schedule(ms: number) {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        timer = null;
+        void drain();
+      }, ms);
+    }
 
     async function drain() {
       if (!alive || draining || !navigator.onLine) return;
       draining = true;
       try {
-        const res = await flushOutbox();
+        const queued = await pendingCount().catch(() => 0);
+        if (queued > 0) await registerBackgroundSync();
+        const result = await flushOutbox();
         await announce();
-        if (res.pending > 0 && !res.unauthorized) {
-          backoff = Math.min(backoff * 2, 30000);
+        if (result.retryablePending > 0 && !result.unauthorized) {
           schedule(backoff);
+          backoff = Math.min(backoff * 2, 5000);
         } else {
           backoff = 1000;
         }
       } catch {
-        backoff = Math.min(backoff * 2, 30000);
         schedule(backoff);
+        backoff = Math.min(backoff * 2, 5000);
       } finally {
         draining = false;
       }
     }
 
-    function schedule(ms: number) {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => { timer = null; drain(); }, ms);
-    }
-
-    const onOnline = () => { backoff = 1000; drain(); };
-    const onVisible = () => { if (document.visibilityState === "visible") drain(); };
-    const onQueued = () => drain();
+    const onOnline = () => {
+      backoff = 1000;
+      void drain();
+    };
+    const onOffline = () => { void announce(); };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        backoff = 1000;
+        void drain();
+      }
+    };
+    const onQueued = () => { void drain(); };
+    const onWorkerMessage = (event: MessageEvent) => {
+      if (event.data?.type === "pharma:sync-complete" || event.data?.type === "pharma:sync-attention") {
+        void announce();
+        if (event.data.type === "pharma:sync-complete") void drain();
+      }
+    };
 
     window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
     window.addEventListener("pharma:queued", onQueued);
+    window.addEventListener("focus", onVisible);
+    window.addEventListener("pageshow", onVisible);
     document.addEventListener("visibilitychange", onVisible);
-    // A slow safety net for a queue that failed while the tab stayed open; the events above do
-    // the real work.
-    const net = window.setInterval(() => { if (navigator.onLine) drain(); }, 20000);
-    drain();
+    navigator.serviceWorker?.addEventListener("message", onWorkerMessage);
+
+    const retry = window.setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) void drain();
+    }, 5000);
+
+    void drain();
 
     return () => {
       alive = false;
-      if (timer) clearTimeout(timer);
-      window.clearInterval(net);
+      if (timer) window.clearTimeout(timer);
+      window.clearInterval(retry);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
       window.removeEventListener("pharma:queued", onQueued);
+      window.removeEventListener("focus", onVisible);
+      window.removeEventListener("pageshow", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
+      navigator.serviceWorker?.removeEventListener("message", onWorkerMessage);
     };
   }, []);
 
