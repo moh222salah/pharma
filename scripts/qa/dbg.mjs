@@ -1,18 +1,14 @@
 import { chromium } from "playwright";
-const B="http://localhost:3100", PASS=process.env.P0_OWNER_PASS;
-const b=await chromium.launch(); const c=await b.newContext({viewport:{width:1440,height:900}});
-const p=await c.newPage();
-p.on("console",m=>console.log("console:",m.type(),m.text().slice(0,200)));
-p.on("pageerror",e=>console.log("pageerror:",e.message.slice(0,200)));
-await p.goto(`${B}/ar/login`,{waitUntil:"domcontentloaded"});
-await p.getByLabel("البريد الإلكتروني").fill("p0.owner@pharma.local");
-await p.getByLabel("كلمة المرور").fill(PASS);
-await p.getByRole("button",{name:"تسجيل الدخول"}).click();
-await p.waitForURL(/\/ar\//,{timeout:45000});
-console.log("after login:", p.url());
-const r=await p.goto(`${B}/ar/today`,{waitUntil:"domcontentloaded"});
-console.log("status:", r.status(), "url:", p.url());
+import fs from "node:fs";
+const token = fs.readFileSync("/tmp/his-token", "utf8").trim();
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
+await ctx.addCookies([
+  { name: "pharma_session", value: token, domain: "localhost", path: "/", httpOnly: true, secure: false, sameSite: "Lax" },
+  { name: "pharma_branch", value: "dd7bab47-779d-4575-9c58-cf0ddd4d1946", domain: "localhost", path: "/", httpOnly: true, secure: false, sameSite: "Lax" },
+]);
+const p = await ctx.newPage();
+const res = await p.goto("http://localhost:3100/en/pos", { waitUntil: "load" });
 await p.waitForTimeout(1500);
-console.log("tiles:", await p.locator("[data-need]").count(), "h1:", await p.locator("h1").first().innerText().catch(()=>"-"));
-console.log("body head:", (await p.locator("body").innerText()).slice(0,300).replace(/\n/g," | "));
+console.log(res.status(), p.url(), (await p.title()).slice(0, 40), (await p.evaluate(() => document.body.innerText.slice(0, 120))).replace(/\n/g, " | "));
 await b.close();

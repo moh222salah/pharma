@@ -60,6 +60,42 @@ function reasonText(code: string | undefined, key: (k: keyof Dict) => string) {
 
 export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale; cashierName: string; branchId: string }) {
   const key = (k: keyof Dict) => t(locale, k);
+  // The band's light is driven by where the pointer is, not by a loop. One rAF per frame at most,
+  // and only transforms are written, so the shelf underneath never repaints for it.
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const stageFrame = useRef<number | null>(null);
+  const placeLight = (x: number, y: number) => {
+    const el = stageRef.current;
+    if (!el || stageFrame.current !== null) return;
+    stageFrame.current = requestAnimationFrame(() => {
+      stageFrame.current = null;
+      const r = el.getBoundingClientRect();
+      const px = Math.max(0, Math.min(r.width, x));
+      const py = Math.max(0, Math.min(r.height, y));
+      el.style.setProperty("--lx", `${Math.round(px - 240)}px`);
+      el.style.setProperty("--ly", `${Math.round(py - 240)}px`);
+      el.style.setProperty("--gx", `${((px / r.width - 0.5) * 10).toFixed(2)}px`);
+      el.style.setProperty("--gy", `${((py / r.height - 0.5) * 10).toFixed(2)}px`);
+    });
+  };
+  const onStageMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = stageRef.current;
+    if (!el || e.pointerType === "touch") return;
+    const r = el.getBoundingClientRect();
+    el.dataset.live = "1";
+    placeLight(e.clientX - r.left, e.clientY - r.top);
+  };
+  const onStagePress = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = stageRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.dataset.live = "1";
+    placeLight(e.clientX - r.left, e.clientY - r.top);
+  };
+  const onStageLeave = () => {
+    const el = stageRef.current;
+    if (el) delete el.dataset.live;
+  };
   const [mounted, setMounted] = useState(false);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [fromCache, setFromCache] = useState(false);
@@ -631,12 +667,23 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             sort control sit on a single 44px baseline, so the shelf starts a fifth of the way down
             the screen instead of a third. It sticks to the top of the shelf and compacts on scroll
             without changing its height, so nothing jumps under the cashier's finger. */}
-        <div className="pos-hero card min-w-0" data-pos-hero data-compact={compact ? "1" : undefined}>
-          {/* The cashier's own band: the same navy field as every other page, kept to one line so it
-              costs the shelf nothing, and carrying two figures the cashier actually works with. */}
-          <div className="pos-hero-head hero-band hero-band-sm">
-            <span aria-hidden className="hero-glow hero-glow-a" />
-            <span aria-hidden className="hero-glow hero-glow-b" />
+        <div
+          className="pos-hero pos-stage card min-w-0"
+          data-pos-hero
+          data-compact={compact ? "1" : undefined}
+          ref={stageRef}
+          onPointerMove={onStageMove}
+          onPointerDown={onStagePress}
+          onPointerLeave={onStageLeave}
+        >
+          {/* The band and the filters are one object: the navy field carries the title, the two
+              figures and the rail, and a light inside it follows the pointer. A phone has no
+              pointer, so a tap puts the light where the finger landed and a scroll drifts it. */}
+          <span aria-hidden className="pos-stage-field" />
+          <span aria-hidden className="pos-stage-light" />
+          <div className="pos-stage-body">
+          <div className="pos-hero-head">
+
             <div className="hero-lead">
               <div className="min-w-0">
                 <h1 className="hero-title pos-hero-title">{key("nav_pos")}</h1>
@@ -721,6 +768,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                 options={(Object.keys(SORT_LABEL) as SortKey[]).map((k) => ({ id: k, label: sortLabel(k) }))}
               />
             </div>
+          </div>
           </div>
         </div>
 
