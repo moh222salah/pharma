@@ -1,5 +1,6 @@
 import { q } from "@/lib/db";
 import { ok, requireUser } from "@/lib/api";
+import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
 
@@ -9,11 +10,12 @@ export const dynamic = "force-dynamic";
  * that matched, each with the screen the row belongs to. Nothing is invented: every row
  * comes from a table and every link is a route that exists.
  */
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
   try {
     const user = await requireUser();
-    const url = new URL(req.url);
-    const raw = (url.searchParams.get("q") ?? "").trim();
+    // nextUrl, not a URL built from req.url: the request's own search params are the ones the
+    // caller sent, whatever the runtime handed us as a url.
+    const raw = (req.nextUrl?.searchParams.get("q") ?? new URL(req.url).searchParams.get("q") ?? "").trim();
     const term = raw.slice(0, 60);
     if (term.length < 1) return ok({ q: "", groups: [] });
     const like = `%${term}%`;

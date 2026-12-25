@@ -38,13 +38,16 @@ export default async function ReceiptPage({
         <Link href={`/${safe}/sales`} className="text-sm text-muted">← {t(safe, "nav_sales")}</Link>
         <PrintButton label={t(safe, "print_receipt")} />
       </div>
-      <div className="receipt receipt-paper rounded-xl border border-dashed border-black/15 p-4">
+      <div className="receipt receipt-paper rounded-xl border border-dashed border-black/15 p-4" data-testid="receipt-card">
         <div className="text-center">
           <div className="text-sm font-bold">{sale.branch_ar}</div>
           <div className="text-[11px]">{sale.address ?? ""} {sale.phone ?? ""}</div>
           <div className="text-[11px]">{fmtDateTime(sale.created_at)}</div>
           <div className="text-[11px]">كاشير: {sale.cashier ?? "—"}</div>
-          <div className="mt-1 font-mono text-[10px] opacity-60">{sale.id.slice(0, 8)}</div>
+          {/* The sale's one number, the same one the till made and the barcode carries. */}
+          <div className="mt-1 text-[11px] font-bold" dir="ltr">{sale.receipt_no ?? `#${sale.serial_no ?? "—"}`}</div>
+          <img className="mx-auto mt-1" src={`/api/receipt/barcode?d=${encodeURIComponent(sale.receipt_no ?? String(sale.serial_no ?? ""))}`} alt={sale.receipt_no ?? ""} width={220} height={48} />
+          <div className="mt-0.5 font-mono text-[9px] opacity-50">{sale.id.slice(0, 8)}</div>
         </div>
         <div className="my-2 border-t border-dashed border-black/30" />
         {lines.map((l) => (
