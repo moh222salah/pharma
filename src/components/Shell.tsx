@@ -224,7 +224,7 @@ export function Shell({
               <Icon name="signout" />
             </button>
           </div>
-          <div className="px-2 pb-2 pt-1"><div className="mx-auto w-[60%]"><GlobalSearch locale={locale} /></div></div>
+          <div className="pb-2 pt-1"><div className="mx-auto w-[60%]"><GlobalSearch locale={locale} /></div></div>
         </header>
         {open ? (
           <div className="md:hidden">
