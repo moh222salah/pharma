@@ -180,7 +180,7 @@ export function Shell({
             language and sign out, and notifications live in the sheet. */}
         <header
           ref={headerRef}
-          className="app-header sticky top-0 z-20 hidden items-center gap-3 border-b border-line bg-bg/85 px-4 py-2.5 backdrop-blur md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] xl:px-6"
+          className="app-header sticky top-0 z-20 hidden items-center gap-3 border-b border-line bg-surface/80 px-4 py-2.5 backdrop-blur-xl md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] xl:px-6"
         >
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" onClick={() => setBranches(true)} className="press-soft flex min-h-[44px] items-center gap-2">
@@ -197,41 +197,41 @@ export function Shell({
             <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
               <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
             </Link>
-            <Link href={`/${locale}/audit`} className="btn-ghost btn-sm relative min-w-11" aria-label={t(locale, "notifications")} data-testid="header-notifications">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
-              <span className="absolute end-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
-            </Link>
+            <NotificationBell locale={locale} />
             <button onClick={signOut} className="btn-ghost btn-sm ms-1 grid h-11 w-11 place-items-center rounded-full bg-accent-soft text-accent" aria-label={t(locale, "sign_out")} data-testid="header-signout">
               <Icon name="signout" />
             </button>
           </div>
         </header>
 
-        <header className="app-header sticky top-0 z-30 border-b border-line bg-bg/92 backdrop-blur md:hidden">
-          {/* Two tiers on a phone: the shop's own name with the controls it needs on the first,
-              and the search box at 60% of the bar on the second. Nothing crowds the name. */}
-          <div className="flex items-center gap-0.5 px-1 pt-1.5">
-            <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
-              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-            </button>
-            <div className="min-w-0 flex-1 px-1" data-testid="header-brand">
-              <div className="truncate text-[14px] font-extrabold leading-tight text-ink">{branchLabel}</div>
-              <div className="truncate text-[10px] font-medium leading-tight text-muted">{t(locale, "nav_pos")} · {t(locale, "nav_group_sell")}</div>
-            </div>
-            <ConnectionDot locale={locale} />
-            <NotificationBell locale={locale} />
-            <button onClick={signOut} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-surface-2" aria-label={t(locale, "sign_out")} data-testid="header-signout">
-              <Icon name="signout" />
-            </button>
-          </div>
-          <div className="pb-2 pt-1"><div className="mx-auto w-[60%]"><GlobalSearch locale={locale} /></div></div>
+        {/* One row, every width. On a phone: menu, the search taking the free space, the bell and
+            the account. The shop's name and sign out live in the side menu, where a thumb can
+            reach them without crowding the bar. */}
+        {/* One row at every width, in his order: the shop's name (which opens the side menu), the
+            search taking the free space, the live connection, the bell and sign out. */}
+        <header className="app-header sticky top-0 z-30 flex items-center gap-1 border-b border-line bg-surface/85 px-1.5 py-1.5 backdrop-blur-xl md:hidden">
+          <button type="button" onClick={() => setOpen(true)} data-testid="header-brand"
+                  className="press-soft flex min-h-11 min-w-0 max-w-[5.5rem] shrink items-center gap-0.5 rounded-xl px-1 text-start">
+            <span className="min-w-0 truncate text-[13px] font-extrabold leading-tight text-ink">{branchLabel}</span>
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M8 10l4 4 4-4" /></svg>
+          </button>
+          <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
+          <ConnectionDot locale={locale} />
+          <NotificationBell locale={locale} />
+          <button onClick={signOut} aria-label={t(locale, "sign_out")} data-testid="header-signout"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95">
+            <Icon name="signout" />
+          </button>
         </header>
         {open ? (
           <div className="md:hidden">
             <button className="drawer-backdrop" aria-label={t(locale, "close")} onClick={() => setOpen(false)} />
             <div className="side drawer-panel flex flex-col" role="dialog" aria-modal="true">
               <div className="mb-3 flex shrink-0 items-center justify-between">
-                <Brand locale={locale} compact onBranches={() => { setOpen(false); setBranches(true); }} />
+                <div className="min-w-0">
+                  <Brand locale={locale} compact onBranches={() => { setOpen(false); setBranches(true); }} />
+                  <div className="truncate px-1 text-[11px] font-medium text-muted" data-testid="drawer-branch">{branchLabel} · {user.name}</div>
+                </div>
                 <button className="btn-ghost btn-sm min-w-11" onClick={() => setOpen(false)} aria-label={t(locale, "close")}>
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
                 </button>

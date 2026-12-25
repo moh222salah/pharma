@@ -26,18 +26,9 @@ const GROUP_LABEL: Record<string, string> = {
 const SECTIONS: { href: string; key: string; icon: string; group: string }[] = [
   { href: "/pos", key: "nav_pos", icon: "pos", group: "nav_group_sell" },
   { href: "/sales", key: "nav_sales", icon: "sales", group: "nav_group_sell" },
-  { href: "/returns", key: "nav_returns", icon: "returns", group: "nav_group_sell" },
-  { href: "/shifts", key: "nav_shifts", icon: "shifts", group: "nav_group_sell" },
-  { href: "/customers", key: "nav_customers", icon: "customers", group: "nav_group_sell" },
-  { href: "/products", key: "nav_products", icon: "products", group: "nav_group_stock" },
   { href: "/stock", key: "nav_stock", icon: "stock", group: "nav_group_stock" },
-  { href: "/availability", key: "nav_availability", icon: "availability", group: "nav_group_stock" },
-  { href: "/stock/movements", key: "nav_movements", icon: "transfers", group: "nav_group_stock" },
-  { href: "/purchases", key: "nav_purchases", icon: "purchases", group: "nav_group_stock" },
-  { href: "/transfers", key: "nav_transfers", icon: "transfers", group: "nav_group_stock" },
+  { href: "/customers", key: "nav_customers", icon: "customers", group: "nav_group_sell" },
   { href: "/reports", key: "nav_reports", icon: "reports", group: "nav_group_admin" },
-  { href: "/branches", key: "branches_title", icon: "branch", group: "nav_group_admin" },
-  { href: "/users", key: "nav_users", icon: "users", group: "nav_group_admin" },
 ];
 
 const REPORT_LABEL: Record<string, string> = {
@@ -237,7 +228,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
             onChange={(e) => { setQ(e.target.value); setOpen(true); }}
             onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
-            placeholder={t(locale, "search_everything")}
+            placeholder={t(locale, "header_search_placeholder")}
             aria-label={t(locale, "search_everything")}
             data-testid="global-search"
             className="h-10 w-full rounded-full border border-line bg-surface ps-11 pe-20 text-[13px] text-ink placeholder:text-muted/80 outline-none transition-shadow focus:border-accent/60 focus:shadow-[0_0_0_3px_rgb(var(--accent)/0.15)]"
@@ -255,7 +246,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
             onChange={(e) => { setQ(e.target.value); setOpen(true); }}
             onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
-            placeholder={t(locale, "search_everything")}
+            placeholder={t(locale, "header_search_placeholder")}
             aria-label={t(locale, "search_everything")}
             data-testid="global-search-mobile-input"
             className="h-10 w-full rounded-full border border-line bg-surface ps-10 pe-3 text-[13px] text-ink placeholder:text-muted/80 outline-none transition-shadow focus:border-accent/60 focus:shadow-[0_0_0_3px_rgb(var(--accent)/0.15)]"
