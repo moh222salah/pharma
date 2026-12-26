@@ -1,63 +1,91 @@
-<!-- PHARMA | English documentation | Bilingual Arabic RTL + English LTR application -->
-
 <div align="center">
+
+<img src="docs/assets/hero.svg" alt="Pharma — pharmacy point of sale and stock, Arabic first, keeps selling with no connection" width="100%">
 
 # PHARMA
 
-### A modern operating platform for pharmacy businesses
+**A bilingual pharmacy operating platform: point of sale, stock, batches and expiry across branches, built to keep selling when the connection does not.**
 
-**Point of Sale · Inventory · Multi-Branch Operations · Offline Continuity · Business Intelligence**
-
-[![Live Application](https://img.shields.io/badge/LIVE-OPEN%20PHARMA-0A2342?style=for-the-badge&logo=vercel&logoColor=white)](https://pharma-phi-three.vercel.app/)
-[![GitHub](https://img.shields.io/badge/SOURCE-GITHUB-111827?style=for-the-badge&logo=github)](https://github.com/moh222salah/pharma)
-![Languages](https://img.shields.io/badge/APP%20LANGUAGES-Arabic%20%2B%20English-164E8F?style=for-the-badge)
+[![Live application](https://img.shields.io/badge/LIVE-OPEN%20PHARMA-0A2342?style=for-the-badge&logo=vercel&logoColor=white)](https://pharma-phi-three.vercel.app/)
+[![Source](https://img.shields.io/badge/SOURCE-GITHUB-111827?style=for-the-badge&logo=github)](https://github.com/moh222salah/pharma)
+![Arabic first](https://img.shields.io/badge/ARABIC-FIRST%20RTL-164E8F?style=for-the-badge)
 ![Currency](https://img.shields.io/badge/CURRENCY-EGP-D4AF37?style=for-the-badge)
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-149ECA?logo=react)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql)
-![Playwright](https://img.shields.io/badge/Playwright-E2E-2EAD33?logo=playwright)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?logo=playwright&logoColor=white)
 
-*Built for the realities of Egyptian pharmacy operations, with a foundation for dependable multi-branch growth.*
-
-</div>
-
-
-<div align="center">
-  <img src="docs/hero.svg" alt="Pharma — multi-branch pharmacy point of sale and stock" width="100%">
 </div>
 
 ---
 
-## Product overview
+## Contents
 
-PHARMA is a bilingual pharmacy management platform that brings essential pharmacy workflows into one connected workspace. It is designed to help pharmacy owners, branch managers and cashiers manage sales, products, inventory, batches, expiry dates, purchasing, transfers, shifts, returns and operational reporting.
+| | | |
+| --- | --- | --- |
+| [What it is](#what-it-is) | [Screens](#screens) | [How it works](#how-it-works) |
+| [Under the hood](#under-the-hood) | [Access and audit](#access-and-audit) | [Run it locally](#run-it-locally) |
+| [Quality](#quality) | [Status and boundaries](#status-and-boundaries) | [Documentation](#documentation) |
 
-The product is guided by three principles:
+---
 
-- **Keep the pharmacy moving.** The point of sale can record transactions locally when connectivity is interrupted and synchronize them when the connection returns.
-- **Make every stock movement traceable.** Batches, expiry dates, receiving, returns and branch transfers are represented as operational records.
-- **Give teams clear control.** Server-enforced permissions, branch scope and audit events support accountable day-to-day operations.
+## What it is
 
-> This README is written entirely in English. The application is designed to support both Arabic (RTL) and English (LTR).
+PHARMA runs a pharmacy counter and the stock behind it in one workspace: a cashier sells from a shelf that shows what is actually on it, at the price that branch charges, from the batch that expires first; a manager receives deliveries, moves stock between branches, opens and closes shifts, and reads what the day did.
+
+It is Arabic first. Every screen is designed in Arabic and English at the same quality, right to left as the default, with Latin digits and isolated currency so an amount never reorders inside an Arabic sentence.
+
+<details>
+<summary><b>The three principles behind it</b></summary>
+
+- **Keep the counter moving.** A sale is written to the device before it is written to the server. If the connection drops mid-transaction the receipt still prints, the stock still moves on the screen, and the sale syncs when the line returns.
+- **Make every movement traceable.** A quantity is not a number on a product: it belongs to a batch, in a branch, with an expiry date, and every change to it leaves a record.
+- **Give people exactly the access they need.** Permissions are checked on the server for every route and every action, a cashier sees his own day, and the audit log records who changed what.
+
+</details>
+
+<details>
+<summary><b>What is inside the box</b></summary>
+
+- Point of sale with search by name, barcode or code, a cart with batch choice, cash, card, wallet, credit, split payment, hold and recall, and a printed 80 mm receipt with a real Code128 of the receipt number.
+- Multi-branch stock: per-branch prices, per-branch quantity, batch numbers and expiry dates, nearest-expiry-first allocation, and a near-expiry list.
+- Purchasing and transfers: supplier orders received line by line, dispatch and receipt recorded separately, discrepancies kept rather than overwritten.
+- Shifts and cash: open with a float, sell, take expenses, close with counted cash and a variance.
+- Returns that restock the original batch, reprints that require a reason, and a void that is recorded rather than erased.
+- Customers with credit balances, prescriptions, controlled-item register, labels, loyalty points.
+- Reports split by what they cost to read: a money report and a stock report, each behind its own permission.
+- An audit log, a permission matrix per role, and an owner who can grant or deny any single permission to any person.
+
+</details>
+
+---
 
 ## Screens
 
-Real screens from the running system, Arabic and English, desktop and phone. Nothing here is a mockup.
+Every image below is a current screen from the running application, captured from the deployed build. Nothing here is a mockup, and no figure in them is invented.
 
 <div align="center">
-  <img src="docs/screens/today-ar-1440.png" alt="اليوم — the day at a glance, Arabic, 1440" width="880">
+  <img src="docs/screens/today-ar-1440.png" alt="اليوم — the day at a glance" width="880">
   <br>
-  <sub><b>اليوم</b> — takings, cash, cards, wallet and credit, sales by hour, and the latest invoices with their real serials.</sub>
+  <sub><b>اليوم</b> — the day's takings, cash, card, wallet and credit, sales by hour, and the latest invoices with their own serials.</sub>
 </div>
 
 <br>
 
 <div align="center">
-  <img src="docs/screens/pos-en-1440.png" alt="Cashier, English, 1440" width="880">
+  <img src="docs/screens/pos-ar-1440.png" alt="الكاشير — the till" width="880">
   <br>
-  <sub><b>Cashier</b> — search by name or barcode, category tabs, stock on the tile, a cart with batch pick, and cash, card, wallet or credit.</sub>
+  <sub><b>الكاشير</b> — the shelf with its own counter, search by name or barcode, category and sort on the rail, and the cart that follows the cashier.</sub>
+</div>
+
+<br>
+
+<div align="center">
+  <img src="docs/screens/settings-ar-1440.png" alt="إعدادات المتجر — the shop's own switches" width="880">
+  <br>
+  <sub><b>إعدادات المتجر</b> — what a receipt prints, the branch lines that ride on it, and the screen a cashier opens on. The preview is the receipt as the till prints it.</sub>
 </div>
 
 <br>
@@ -65,353 +93,200 @@ Real screens from the running system, Arabic and English, desktop and phone. Not
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/screens/today-ar-390-top.png" alt="اليوم on a phone" width="250"><br>
-      <sub>اليوم on a phone</sub>
+      <img src="docs/screens/pos-ar-390.png" alt="The till on a phone" width="250"><br>
+      <sub>The till on a phone: the hero runs edge to edge, the branch sits at its edge, and the search keeps half the row.</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/screens/pos-ar-390.png" alt="The cart as a sheet on a phone" width="250"><br>
-      <sub>The cart as a sheet, at 390</sub>
+      <img src="docs/screens/stock-ar-1440.png" alt="المخزون per branch" width="250"><br>
+      <sub><b>المخزون</b> — quantity per branch, with what is sellable and what has expired kept apart.</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/screens/stock-ar-390.png" alt="المخزون on a phone" width="250"><br>
-      <sub>المخزون, per branch</sub>
+      <img src="docs/screens/pos-en-1440.png" alt="The till in English, dark theme" width="250"><br>
+      <sub>The same till in English, in the dark theme. One design, two languages, two themes.</sub>
     </td>
   </tr>
 </table>
 
-<div align="center">
-  <img src="docs/screens/reports-en-1440.png" alt="Reports, English, 1440" width="880">
-  <br>
-  <sub><b>Reports</b> — takings by branch and by payment method, refunds, stock value and the regulatory exports.</sub>
-</div>
+---
+
+## How it works
+
+<details>
+<summary><b>1 · Offline-first checkout</b></summary>
+
+The till loads a branch-aware snapshot of products, prices, stock, tax and the cashier's shift, and keeps it in IndexedDB. A completed sale is written to a local outbox before any network request is attempted, so a lost connection cannot lose a sale that a customer has already paid for.
+
+Each sale carries a client identifier. The server is idempotent on that identifier, so a retry after a dropped response never creates a second invoice. When the line returns, queued sales drain in order; a stock difference discovered during the drain is recorded as a conflict for a person to settle rather than silently overwriting a shelf.
+
+The service worker caches the application shell and the cashier's resources after the first successful load. Offline support is a promise about selling, not a claim that every management screen works without a network.
+
+</details>
+
+<details>
+<summary><b>2 · Batches, expiry and the shelf</b></summary>
+
+Stock is kept per branch and per batch. Receiving captures a batch number and an expiry date; a sale allocates nearest-expiry-first, and refuses a batch that has already expired at the server, not only on the screen. A return puts the quantity back into the batch it came from.
+
+The shelf tells the truth about itself: a product with no price says it needs one instead of showing zero, an item with no stock says it has none instead of hiding, and an expired batch is separated from a sellable one rather than counted with it.
+
+</details>
+
+<details>
+<summary><b>3 · Purchasing and branch transfers</b></summary>
+
+A purchase order is received against its lines, and each received line creates a batch and a stock movement. Transfers record dispatch and destination receipt independently: what left, what arrived, and the difference between them, which stays visible.
+
+</details>
+
+<details>
+<summary><b>4 · Receipts and printing</b></summary>
+
+A receipt is a document: the shop's name, the branch, the number with a real Code128, the items Arabic first with the Latin name beneath, the total as the largest figure, and how the money arrived. It prints to an 80 mm thermal printer through ESC/POS raster data where a printer is available, to the browser otherwise, and every job is queued so a device with no printer loses nothing.
+
+The same values feed the receipt card at the till, the thermal raster, the browser print and the receipt page a manager opens later, and they travel with the offline catalogue, so a disconnected device prints the same document as an online one.
+
+</details>
+
+<details>
+<summary><b>5 · The shop's own settings</b></summary>
+
+One screen carries the decisions that belong to the shop rather than to the software: the receipt header and footer in both languages, whether the branch address and phone ride on the receipt, and whether a cashier opens on his own day or straight on the till.
+
+A phone number prints only if it could be dialled. A short or placeholder number leaves the line off rather than printing four digits under the shop's name.
+
+</details>
 
 ---
 
-## Platform at a glance
+## Under the hood
 
-| Workspace | Capabilities |
+<details>
+<summary><b>Stack and shape</b></summary>
+
+Next.js App Router with React Server Components, TypeScript, and PostgreSQL over a pooled connection. Server components read the database directly; client components are used only where a person is interacting. The permission check happens in the server layer of every route and every page, so hiding a link is never the only control.
+
+The interface is built from design tokens: one accent per meaning (blue for the system and selling, teal for stock, violet for money and people), light and dark as one switch, and a spacing and radius scale that keeps a phone and a desk the same product.
+
+</details>
+
+<details>
+<summary><b>Data model</b></summary>
+
+Products carry a name in Arabic and English, a form, a unit, a tax rate, a minimum stock and an optional market price. Prices are per branch. Batches carry a batch number, an expiry date and a quantity, per branch. Sales carry their lines, their payments, their batches and their branch. Stock movements record every quantity change with its reason. Customers carry a ledger of charges and payments. Roles carry a permission set, and a person can be granted or denied a single permission on top of their role.
+
+Money is stored as numeric and rendered through one formatter, so an amount reads the same in a receipt, a report and a list.
+
+</details>
+
+<details>
+<summary><b>Sync and conflicts</b></summary>
+
+Queued operations drain in the order they were made. Each carries the client identifier that makes it idempotent. When the server's stock disagrees with what the device sold, the sale is accepted and the difference becomes a conflict row with both figures, so a person decides rather than a rule guessing.
+
+</details>
+
+<details>
+<summary><b>Time and money</b></summary>
+
+Every day boundary, every group by day and every "today" comparison reads the Cairo calendar day, so a sale at one in the morning belongs to the day the shop calls today. Amounts are Latin digits, isolated for right-to-left text, with a non-breaking space before the currency.
+
+</details>
+
+---
+
+## Access and audit
+
+| Role | What it is for |
 | --- | --- |
-| Point of Sale | Product search by name or barcode, cart, quantities, discounts, cash/card/wallet payments, change and receipts. |
-| Product management | Product records, generic names, manufacturers, categories, registration metadata and dispensing classification fields. |
-| Inventory | Branch-level stock, batches, expiry dates, stock movements and expiry reporting. |
-| Purchasing | Suppliers, purchase orders and receiving against ordered lines. |
-| Branch transfers | Dispatch, receipt confirmation, line-level quantities and discrepancy records. |
-| Returns | Refund workflows and restocking against the original batch. |
-| Cash shifts | Opening cash, expected cash, counted cash and variance. |
-| Reports | Branch takings, payment methods, best sellers, shifts, expiry and synchronization conflicts. |
-| Users and access | Owner, branch manager and cashier roles with server-side authorization. |
-| Audit trail | Traceable records of important user and operational actions. |
-| Receipt operations | 80 mm browser printing, ESC/POS job queue, acknowledgement and reason-tracked reprints. |
-| Egyptian reference catalogue | Searchable reference records; verification is required before products can be activated. |
+| Owner | The whole organisation: every branch, every screen, every permission, and the ability to grant or deny one permission to one person. |
+| Branch manager | Management inside the assigned branch, limited by the same permission matrix. |
+| Cashier | The counter: selling, his own shift, his own day. |
+| Pharmacist | The counter plus prescriptions and the controlled register. |
+| Storekeeper | Stock: receiving, transfers, opening stock and the stock report, without the money. |
 
-## A closer look at core workflows
+<details>
+<summary><b>How access is enforced</b></summary>
 
-### 1. Offline-first checkout
+- Scrypt password hashing with a random salt per user, and server-side sessions stored as hashes behind an HTTP-only cookie.
+- A permission check on every API route and every page, with branch scope applied to the query itself rather than to the menu.
+- A cashier's own figures only, enforced in the query, not in the view.
+- Audit rows for sign-in, sales, voids, reprints, permission changes, settings changes and role edits.
+- Login throttling per address, parameterised SQL everywhere, and security headers on every response.
 
-The point of sale is designed for unreliable internet connections:
+See [SECURITY.md](SECURITY.md) for the controls and the known gaps, which include no two-factor authentication, no dedicated CSRF token, rate limiting per instance rather than globally, and an audit log that the database does not make immutable.
 
-1. The cashier loads a branch-aware snapshot of products, prices, stock, tax settings and shift information.
-2. The browser stores the working snapshot in IndexedDB.
-3. A completed offline sale is persisted to the local outbox before a network request is attempted.
-4. Queued sales are synchronized when connectivity returns.
-5. Each sale has a unique client identifier. Server-side idempotency ensures that retrying the same sale does not create a duplicate.
-6. Stock differences discovered during synchronization are recorded as conflicts for review.
+</details>
 
-The service worker caches the application shell and cashier resources after the first successful load. Offline support is not a claim that every management screen or every operation is available without a network connection.
+---
 
-### 2. Batch-aware inventory
+## Run it locally
 
-- Stock is maintained per branch and batch.
-- Receiving captures batch number and expiry date.
-- Sale allocation follows nearest-expiry-first logic.
-- Returns can restock the original batch.
-- Transfers separate dispatch from destination receipt.
-- Receiving discrepancies are recorded rather than silently overwritten.
-- Stock movements provide an operational history of quantity changes.
-
-### 3. Purchasing and branch transfers
-
-Purchase orders can be received against ordered lines. Each received line creates a batch and a stock movement. Branch transfers record dispatch and destination receipt independently, with received quantities and discrepancies retained for review.
-
-### 4. Receipts and thermal printing
-
-Receipt content is rendered in the browser and converted to ESC/POS raster data. The workflow supports 80 mm layouts, authorized WebUSB delivery where available, and queued jobs for a local bridge workflow. Reprints require a reason and are recorded in the audit trail.
-
-Direct printer delivery without WebUSB or a local bridge is not currently provided.
-
-### 5. Shop settings
-
-One screen carries the decisions that belong to the shop rather than to the software:
-
-- The receipt header and footer in both languages.
-- Whether the branch address rides on the receipt.
-- Whether the branch phone rides on the receipt. Only a number that could be dialled is printed, so a
-  short or placeholder number leaves the line off instead of putting four digits under the shop's name.
-- Whether a cashier opens on his own day's figures or straight on the till. The owner and a branch
-  manager open on the home screen either way.
-
-Each receipt surface — the receipt card at the till, the ESC/POS raster, the browser print and the
-receipt page — reads the same values, and the receipt settings travel with the offline catalogue so a
-disconnected device prints the same document.
-
-## Bilingual experience and interface design
-
-The application is intended for teams working in both Arabic and English.
-
-| Experience | Arabic | English |
-| --- | --- | --- |
-| Layout direction | RTL | LTR |
-| Currency | EGP | EGP |
-| Theme | Light / Dark | Light / Dark |
-| Navigation and workflows | Localized interface | Localized interface |
-
-The ongoing interface refresh uses a consistent visual language across navigation, dashboards, forms, tables, status indicators and operational screens. Responsive behavior, touch-friendly controls, accessibility and reduced-motion preferences are important release requirements. A visual refresh does not imply that an unfinished business workflow is complete.
-
-## Egyptian pharmacy catalogue
-
-The catalogue workspace is available at `/ar/catalog` and `/en/catalog` after the required database migration and reference-data import.
-
-Search supports Arabic and English product names, active ingredients, manufacturers, categories and barcodes.
-
-### Dataset provenance
-
-The reference importer uses a pinned third-party dataset:
-
-- **Dataset:** [mahmoudfalous/eg-drugs](https://github.com/mahmoudfalous/eg-drugs)
-- **Dataset license:** [CC BY 4.0](https://github.com/mahmoudfalous/eg-drugs/blob/main/LICENSE-DATA)
-- **Pinned revision:** `64660b26950a13289d43107a42e4b075bbb73be5`
-- **Research report:** [Egyptian Pharmacy Catalogue Report](docs/EGYPT_PHARMACY_CATALOG_REPORT.md)
-
-**Regulatory and dispensing safety:** this third-party dataset is a reference source, not an official Egyptian Drug Authority (EDA) registration feed. It does not prove current registration, legal dispensing status, OTC/prescription classification, current availability, clinical suitability or current selling price.
-
-Imported records are created as disabled and unverified products. They receive no branch selling price, stock quantity or batch automatically. An authorized pharmacy professional must verify the exact product and pack against current EDA information, confirm its dispensing classification, enter the current commercial price and receive actual stock with batch and expiry details before activation.
-
-Official references:
-
-- [Egyptian Drug Authority — Egyptian Drug Database](https://eservices.edaegypt.gov.eg/EDASearch/SearchRegDrugs.aspx)
-- [EDA periodic publications and lists](https://www.edaegypt.gov.eg/en/publications-reports-and-eda-in-numbers/eda-publications/periodic-lists/periodic-lists-of-the-central-administration-for-pharmaceutical-care/)
-
-## Architecture
-
-PHARMA is a single Next.js application. Management screens are rendered on the server, while the point of sale uses browser storage to support offline transactions.
-
-```mermaid
-flowchart LR
-    subgraph Device["Pharmacy device"]
-        UI["Bilingual web application"]
-        POS["Point of Sale"]
-        IDB[("IndexedDB outbox")]
-        SW["Service worker"]
-        UI --> POS
-        POS <--> IDB
-        SW -. caches app shell .-> UI
-    end
-
-    subgraph App["Next.js application"]
-        AUTH["Session and permissions"]
-        API["Application API"]
-        SYNC["Idempotent synchronization"]
-        AUTH --> API
-        API --> SYNC
-    end
-
-    DB[("PostgreSQL")]
-    POS -->|"Online requests / queued sync"| AUTH
-    SYNC <--> DB
-```
-
-### Technology stack
-
-| Layer | Technology |
-| --- | --- |
-| Framework | Next.js 15 App Router |
-| UI | React 19 |
-| Language | TypeScript |
-| Styling | Tailwind CSS 3 |
-| Database | PostgreSQL |
-| Database driver | `pg` |
-| Schema management | Versioned SQL migrations |
-| Offline persistence | IndexedDB with `idb` |
-| Offline application shell | Service worker / PWA |
-| End-to-end testing | Playwright |
-| Receipt encoding | Browser canvas and ESC/POS raster commands |
-
-## Security and access control
-
-Current documented controls include:
-
-- Scrypt password hashing with per-user random salts.
-- Server-side sessions stored as hashes and secure, HTTP-only cookies in production.
-- Server-side role and permission checks.
-- Branch-scope checks for branch-limited users.
-- Login attempt throttling.
-- Parameterized SQL and request validation.
-- Security response headers.
-- Audit events for important authentication and operational actions.
-- Environment-based secrets; credentials are not committed to the repository.
-
-| Role | Intended scope |
-| --- | --- |
-| Owner | Organization-wide administration and control. |
-| Branch manager | Management access limited to the assigned branch and permission matrix. |
-| Cashier | Point-of-sale and permitted shift operations. |
-
-See [SECURITY.md](SECURITY.md) for implementation details and known gaps. Documented gaps include no two-factor authentication, no dedicated CSRF token, per-instance rather than globally shared rate limiting, and no database-enforced immutability for the audit log. A security review is required before treating the platform as production-hardened.
-
-## Getting started
-
-### Prerequisites
+<details>
+<summary><b>Prerequisites and steps</b></summary>
 
 - Node.js compatible with the project toolchain.
-- npm.
 - A PostgreSQL database.
-- A strong session secret.
-- A modern browser.
-
-### 1. Clone and install
+- Environment variables for the database connection and the session secret.
 
 ```bash
-git clone https://github.com/moh222salah/pharma.git
-cd pharma
 npm install
+npm run db:migrate     # apply the schema
+npm run db:seed        # seed the first owner and the base catalogue
+npm run dev            # http://localhost:3000
 ```
 
-### 2. Configure environment variables
+For a production check, `npm run build` then `npm start`. Note that the production security policy does not allow `eval`, so the development server is the only place a dev-only bundler feature is available; every interactive check belongs on a production build.
 
-```bash
-cp .env.example .env.local
-```
+</details>
 
-Set the required values in `.env.local`:
+---
 
-```dotenv
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
-SESSION_SECRET=REPLACE_WITH_A_LONG_RANDOM_SECRET
-```
+## Quality
 
-### 3. Migrate, seed and run
+<details>
+<summary><b>What is checked, and how</b></summary>
 
-```bash
-npm run db:migrate
-SEED_OWNER_EMAIL=owner@example.com SEED_OWNER_PASSWORD='REPLACE_WITH_A_STRONG_PASSWORD' npm run db:seed
-npm run dev
-```
+- End-to-end specifications with Playwright for the critical flows, including the offline sale path.
+- A bilingual scan over the interface, so a screen that is missing a translation is caught rather than discovered.
+- Domain tests for nearest-expiry allocation and for loyalty arithmetic.
+- Every screen is measured at phone, tablet and desktop widths in both themes: horizontal overflow, tap targets under 44 pixels, and console errors are treated as defects, not as polish.
 
-Open [http://localhost:3000](http://localhost:3000).
+</details>
 
-> Use a dedicated development database. Do not run seed or migration commands against production unless the backup, release procedure and authorization have been confirmed.
+---
 
-### Useful commands
+## Status and boundaries
 
-| Command | Description |
+| Capability | Status |
 | --- | --- |
-| `npm run dev` | Start the development server. |
-| `npm run build` | Create a production build. |
-| `npm run start` | Start the production server locally. |
-| `npm run typecheck` | Run TypeScript checks. |
-| `npm run db:migrate` | Apply pending SQL migrations. |
-| `npm run db:seed` | Create the initial owner and seed data. |
-| `npm run test:e2e` | Run Playwright end-to-end tests. |
-| `npm run catalog:import` | Import the pinned Egyptian reference catalogue. |
+| Point of sale with an offline queue | Implemented; the offline sale path has an end-to-end specification. |
+| Idempotent sale synchronisation | Implemented on a unique client identifier. |
+| Batches and expiry in receiving and sale allocation | Implemented, with server-side refusal of an expired batch. |
+| Returns and refunds | Implemented, restocking the original batch. |
+| Branch transfers | Implemented, with dispatch and receipt recorded separately. |
+| Supplier purchase orders | Implemented, with receiving against ordered lines. |
+| ESC/POS receipt jobs | Implemented; delivery depends on WebUSB or a local bridge. |
+| Shop settings | Implemented; the receipt contact switches default off and are the owner's to turn on. |
+| Complete offline coverage of management screens | Partial by design: selling is offline-first, administration expects a connection. |
+| Dedicated barcode hardware | Keyboard-wedge scanners work through the search field; a driver-level integration is not built. |
+| Direct printing without a bridge | Not built. |
+| Unit tests | Not yet established; the coverage that exists is end-to-end and domain-level. |
 
-### Import the Egyptian reference catalogue
+---
 
-After configuring the database:
+## Documentation
 
-```bash
-npm run db:migrate
-npm run catalog:import
-```
-
-The importer is designed to be repeatable and records source provenance. Review the catalogue research report and verify every product before enabling it for sale.
-
-## Quality assurance
-
-The repository includes Playwright specifications for critical operational flows.
-
-| Test | Coverage |
+| Document | What it holds |
 | --- | --- |
-| `tests/offline.spec.ts` | The cashier remains available after network loss, completes an offline sale, reconnects and verifies that exactly one sale is stored on the server. |
-| `tests/ops.spec.ts` | Branch transfer receipt, purchase receiving into a batch, ESC/POS job content, acknowledgement and reason-tracked reprint audit event. |
-
-Run tests:
-
-```bash
-npm run test:e2e
-```
-
-For an environment-specific run:
-
-```bash
-PW_BASE_URL=http://localhost:3000 E2E_EMAIL=owner@example.com E2E_PASSWORD='YOUR_TEST_PASSWORD' npm run test:e2e
-```
-
-These specifications cover the listed flows only. They do not prove that every screen, browser, printer, device or production environment has been tested. Unit-test coverage and broader end-to-end coverage remain necessary.
-
-## Implementation status and boundaries
-
-| Capability | Current documented status |
-| --- | --- |
-| Core POS and offline sale queue | Implemented; critical offline flow has an E2E specification. |
-| Idempotent sale synchronization | Implemented for sales using a unique client identifier. |
-| Batch and expiry handling | Implemented in receiving and sale allocation workflows. |
-| Returns and refunds | Implemented with original-batch restocking behavior. |
-| Branch transfers | Implemented; receipt and discrepancy flow has E2E coverage. |
-| Supplier purchase orders | Implemented; receiving flow has E2E coverage. |
-| ESC/POS receipt jobs | Queue and encoding flow implemented; delivery depends on WebUSB or a local bridge. |
-| Offline shift operations | Implemented in the local queue and server operation handling; E2E verification remains pending. |
-| Shop settings (receipt wording, receipt contact lines, cashier landing) | Implemented; the two receipt contact switches default off and are the owner's to turn on. |
-| Complete offline operation coverage | Partial; not every management operation is supported offline. |
-| Barcode scanner hardware | Keyboard-wedge scanners can use the search field; dedicated hardware integration is not implemented. |
-| Direct printer delivery without a bridge | Not implemented. |
-| Unit tests | Not yet established. |
-| Full visual, accessibility and cross-device release verification | Still required. |
-
-## Project documentation
-
-| Document | Purpose |
-| --- | --- |
-| [Architecture](ARCHITECTURE.md) | Application structure, offline model, data model and operational flows. |
-| [Security](SECURITY.md) | Authentication, authorization, security controls and known gaps. |
-| [Decisions](DECISIONS.md) | Recorded technical decisions. |
-| [Content requirements](CONTENT_NEEDS.md) | Business content and configuration requiring owner input. |
-| [Changelog](CHANGELOG.md) | Chronological implementation notes. |
-| [Egyptian catalogue research](docs/EGYPT_PHARMACY_CATALOG_REPORT.md) | Dataset provenance, data audit, categories and regulatory cautions. |
-
-## Roadmap
-
-The next development priorities are:
-
-- Complete bilingual localization across workflows, validation, reports, print layouts and error states.
-- Expand E2E coverage across roles, branches, purchasing, stock, returns, reports and shift operations.
-- Strengthen offline synchronization, retry behavior and conflict resolution.
-- Complete responsive and accessibility verification on real mobile and desktop devices.
-- Improve catalogue governance with product-pack verification and controlled activation.
-- Add operational observability, backup/restore drills and production release checks.
-- Extend hardware integrations only after compatibility and security testing.
-
-Roadmap items are targets, not claims that the functionality has already shipped.
-
-## Contributing
-
-1. Create a focused branch for each change.
-2. Preserve business rules and data integrity.
-3. Add or update tests for changed operational flows.
-4. Run type checking, relevant E2E tests and a production build.
-5. Document migrations, configuration changes, limitations and rollback steps.
-6. Never commit secrets, customer data or production database exports.
-
-## License and data attribution
-
-The application's source-code license and the imported reference dataset license are separate matters. The Egyptian reference dataset identifies itself as **CC BY 4.0**. Retain required attribution and review the dataset license before redistributing derived catalogue data. Do not assume that the dataset license also licenses this application.
+| [Architecture](ARCHITECTURE.md) | Structure, offline model, data model and operational flows. |
+| [Security](SECURITY.md) | Authentication, authorisation, controls and known gaps. |
+| [Decisions](DECISIONS.md) | Every technical decision with the reason it was made. |
+| [Content needs](CONTENT_NEEDS.md) | The business content and configuration that only the owner can supply. |
+| [Changelog](CHANGELOG.md) | Implementation notes in the order they happened. |
+| [Permissions matrix](docs/PERMISSIONS-MATRIX.md) | Every permission against every role. |
 
 ---
 
 <div align="center">
-
-**PHARMA**  
-*Reliable pharmacy operations. Clear inventory. Better control.*
-
-[Open the application](https://pharma-phi-three.vercel.app/) · [Report an issue](https://github.com/moh222salah/pharma/issues)
-
+  <sub>Built for Egyptian pharmacy counters: Arabic first, priced in Egyptian pounds, and usable on the day the internet is not.</sub>
 </div>

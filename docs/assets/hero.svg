@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="Pharma — pharmacy point of sale and stock, Arabic first, offline capable">
+  <title>Pharma</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1c3f"/>
+      <stop offset="0.55" stop-color="#123a86"/>
+      <stop offset="1" stop-color="#0a6d7d"/>
+      <animate attributeName="x1" values="0;0.35;0" dur="14s" repeatCount="indefinite"/>
+      <animate attributeName="y2" values="1;0.7;1" dur="14s" repeatCount="indefinite"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shimmer" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <clipPath id="wordclip"><rect x="86" y="120" width="620" height="120"/></clipPath>
+  </defs>
+
+  <rect width="1200" height="420" fill="url(#sky)"/>
+  <circle cx="980" cy="90" r="190" fill="url(#glow)"/>
+  <circle cx="150" cy="360" r="160" fill="url(#glow)" opacity="0.6"/>
+
+  <!-- a faint grid, so the panel reads as a surface rather than a flat colour -->
+  <g stroke="#ffffff" stroke-opacity="0.06">
+    <path d="M0 60h1200M0 140h1200M0 220h1200M0 300h1200M0 380h1200"/>
+    <path d="M60 0v420M180 0v420M300 0v420M420 0v420M540 0v420M660 0v420M780 0v420M900 0v420M1020 0v420M1140 0v420"/>
+  </g>
+
+  <!-- the pharmacy marks: capsule, bottle, flask, drifting on their own clocks -->
+  <g>
+    <g transform="translate(940 96)">
+      <animateTransform attributeName="transform" type="translate" values="940 96; 940 78; 940 96" dur="6s" repeatCount="indefinite"/>
+      <g transform="rotate(45)">
+        <rect x="-16" y="-42" width="32" height="84" rx="16" fill="#ffffff" fill-opacity="0.92"/>
+        <path d="M-16 0h32v26a16 16 0 0 1-32 0z" fill="#2dd4bf"/>
+      </g>
+    </g>
+    <g transform="translate(1060 210)">
+      <animateTransform attributeName="transform" type="translate" values="1060 210; 1060 196; 1060 210" dur="7.5s" repeatCount="indefinite"/>
+      <rect x="-14" y="-30" width="28" height="10" rx="3" fill="#7dd3fc"/>
+      <path d="M-16 -20h32l4 8v40a4 4 0 0 1-4 4h-32a4 4 0 0 1-4-4v-40z" fill="#ffffff" fill-opacity="0.14" stroke="#e0f2fe" stroke-opacity="0.7" stroke-width="2"/>
+      <rect x="-19" y="4" width="38" height="20" fill="#ffffff" fill-opacity="0.9"/>
+    </g>
+    <g transform="translate(1040 330)">
+      <animateTransform attributeName="transform" type="translate" values="1040 330; 1040 312; 1040 330" dur="8.5s" repeatCount="indefinite"/>
+      <path d="M-8 -30v14a10 10 0 0 0 20 0v-14" fill="none" stroke="#a5f3fc" stroke-width="3" stroke-linecap="round"/>
+      <path d="M2 -16v6a9 9 0 0 0 18 0v-4" fill="none" stroke="#a5f3fc" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="20" cy="-14" r="5" fill="#2dd4bf"/>
+    </g>
+  </g>
+
+  <!-- wordmark with a shimmer that crosses it, and a caret that keeps time -->
+  <text x="86" y="196" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="96" font-weight="800" fill="#ffffff" letter-spacing="1">Pharma</text>
+  <g clip-path="url(#wordclip)">
+    <rect x="60" y="110" width="120" height="140" fill="url(#shimmer)">
+      <animate attributeName="x" values="-140;760" dur="4.6s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+  <rect x="772" y="132" width="8" height="70" rx="4" fill="#5eead4">
+    <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.45;0.5;0.95;1" dur="1.2s" repeatCount="indefinite"/>
+  </rect>
+
+  <text x="88" y="252" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="30" font-weight="600" fill="#dbeafe">Pharmacy point of sale and stock</text>
+  <text x="88" y="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="24" fill="#9fc3f5">Arabic first · Egyptian pounds · keeps selling with no connection</text>
+
+  <!-- the running light that sits under the header in the product itself -->
+  <rect x="0" y="404" width="1200" height="3" fill="url(#rule)">
+    <animate attributeName="opacity" values="0.35;1;0.35" dur="3.2s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- a scan line crossing the panel, the same gesture the till uses for a barcode -->
+  <g opacity="0.7">
+    <rect x="0" y="0" width="1200" height="2" fill="#fb7185">
+      <animate attributeName="y" values="40;380;40" dur="9s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0.9;0" dur="9s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>
