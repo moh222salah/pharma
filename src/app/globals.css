@@ -2302,3 +2302,18 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .phx-m1 { inset-inline-end: 43%; top: 24px; width: 24px; height: 24px; }
   .phx-m2, .phx-m3, .phx-m4 { display: none; }
 }
+
+/* Phone drawer, his order 26-12 19:50: it stops taking the width of the screen and it shows more
+   sections in the same height. The rows keep their 44, the labels stay at their size, the icons and
+   the padding give back the difference. The brand and the branch line above are untouched. */
+@media (max-width: 767px) {
+  .side.drawer-panel { width: min(58vw, 230px); min-width: 0; max-width: 58vw; padding: .55rem .45rem; overflow-x: hidden; }
+  .drawer-panel .nav-link { min-height: 44px; padding-inline: .35rem; gap: .45rem; font-size: 12.5px; border-radius: .6rem; }
+  .drawer-panel .nav-link > span:not(.nav-icon) { overflow: hidden; text-overflow: ellipsis; }
+  .drawer-panel .nav-icon { width: 26px; height: 26px; border-radius: .5rem; }
+  .drawer-panel .nav-icon svg { width: 15px; height: 15px; }
+  .drawer-panel .side-group { padding: .3rem .35rem .05rem; font-size: 10.5px; }
+  .drawer-panel .mb-3 { margin-bottom: .4rem; }
+  .drawer-panel .side-foot { margin-top: .5rem; padding-top: .5rem; }
+  .drawer-panel .side-foot .btn-sm { min-height: 44px; }
+}
