@@ -125,7 +125,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [rx, setRx] = useState({ no: "", doctor: "" });
   const [tab, setTab] = useState<string>("all");
   const [shown, setShown] = useState(60);
-  const [sort, setSort] = useState<SortKey>("default");
+  // The till opens alphabetically: a cashier looks for a name, not for our idea of a shelf. The
+  // choice is remembered on this device, so a till that was left on "cheapest first" stays that way.
+  const [sort, setSort] = useState<SortKey>("name");
   const [group, setGroup] = useState<string | null>(null);
   const [shiftPanel, setShiftPanel] = useState(false);
   const [menu, setMenu] = useState<"cat" | "group" | "sort" | null>(null);
@@ -134,6 +136,15 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   // long names give way to the short ones rather than the line breaking into a second row.
   const [narrow, setNarrow] = useState(false);
   const sortLabel = (k: SortKey) => key(SORT_LABEL[k] as Parameters<typeof key>[0]);
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem("pharma-sort") as SortKey | null;
+      if (stored && stored in SORT_LABEL) setSort(stored);
+    } catch { /* a till with storage blocked simply opens alphabetical */ }
+  }, []);
+  useEffect(() => {
+    try { window.localStorage.setItem("pharma-sort", sort); } catch { /* nothing to remember */ }
+  }, [sort]);
   const [cartOpen, setCartOpen] = useState(false);
   const [paid, setPaid] = useState("");
   const [discount, setDiscount] = useState("");
@@ -723,8 +734,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   /* What the eye sees is what Enter takes: items with stock lead, in the chosen order. */
   // The owner's shelf order leads, then what is on the shelf, then what is not. A seasonal item he
   // has not priced or stocked yet still stands where he put it, and its card says why it cannot sell.
-  const pinned = ordered.filter((p) => p.sort_order != null);
-  const rest = ordered.filter((p) => p.sort_order == null);
+  const pinned = sort === "default" ? ordered.filter((p) => p.sort_order != null) : [];
+  const rest = sort === "default" ? ordered.filter((p) => p.sort_order == null) : ordered;
   const shelf = [...pinned, ...rest.filter((p) => (stock[p.id] ?? 0) > 0), ...rest.filter((p) => (stock[p.id] ?? 0) <= 0)];
 
   if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;

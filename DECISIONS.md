@@ -562,3 +562,19 @@ What was built:
   can change on the catalogue card, so nothing about the order is hard-coded.
 - CONTENT_NEEDS lists exactly what he must supply: his prices, his stock, which items he carries,
   and his pack sizes where they differ.
+
+## The till opens alphabetically, and remembers what each till was left on
+
+Order: the cashier screen should sort items alphabetically, automatically and dynamically, and a new
+product should slot into its place by itself.
+
+What was built:
+- The default order is now alphabetical, not the shelf pins: `sort` starts at `name`, which sorts by
+  the Arabic name with the browser's own Arabic collation, so a product added tomorrow lands in its
+  letter without anything being re-run.
+- «الترتيب الافتراضي» is still in the menu and still means the owner's `sort_order` pins; it is a
+  choice, not the default. The winter catalogue and the two pinned medicines lead only when he picks it.
+- The pins no longer hoist under an alphabetical list, so an alphabetical grid is alphabetical all
+  the way down; the in-stock-first split still applies, with each half in alphabetical order.
+- The choice is remembered per device in localStorage (`pharma-sort`), so a till left on «الأقل سعراً»
+  opens that way next time and a fresh till opens alphabetical.
