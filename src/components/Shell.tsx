@@ -9,6 +9,7 @@ import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
 import { SyncBadge } from "./SyncBadge";
 import { SyncEngine } from "./SyncEngine";
+import { ImpersonationBar } from "./ImpersonationBar";
 import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
 import { GlobalSearch } from "./GlobalSearch";
@@ -57,9 +58,12 @@ export function Shell({
   user,
   branchLabel,
   branchCode,
+  actingAs,
   children,
 }: {
   locale: Locale;
+  /** Set while someone is signed in as this user: who he really is. */
+  actingAs?: { actorName: string } | null;
   user: { name: string; role: string; email: string; perms?: string[]; role_name_ar?: string | null; role_name_en?: string | null };
   branchLabel: string;
   branchCode?: string | null;
@@ -158,6 +162,12 @@ export function Shell({
   return (
     <div className="min-h-screen md:grid md:grid-cols-[max-content_minmax(0,1fr)]">
       <SyncEngine />
+      {/* The bar sits above the shell, on every screen, for as long as the session is someone else's. */}
+      {actingAs ? (
+        <div className="md:col-span-2">
+          <ImpersonationBar locale={locale} asName={user.name} asEmail={user.email} actorName={actingAs.actorName} />
+        </div>
+      ) : null}
       <aside className={`side hidden p-3 md:sticky md:top-0 md:flex md:h-screen md:flex-col ${rail ? "side-rail" : ""}`}>
         <div className="side-head flex items-center justify-between gap-2">
           <Brand locale={locale} compact onBranches={() => setBranches(true)} />

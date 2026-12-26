@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth";
+import { getImpersonation, getSessionUser } from "@/lib/auth";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { Shell } from "@/components/Shell";
 import { q } from "@/lib/db";
@@ -17,6 +17,7 @@ export default async function AppLayout({
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await getSessionUser();
   if (!user) redirect(`/${safe}/login`);
+  const acting = await getImpersonation();
 
   // One language in the header: the screen is already in one, and a half-translated label is the
   // first string a reader sees.
@@ -33,7 +34,7 @@ export default async function AppLayout({
   const branchCode = codeRow?.c ?? null;
 
   return (
-    <Shell locale={safe} user={{ name: user.name, role: user.role, email: user.email, perms: user.perms, role_name_ar: user.role_name_ar, role_name_en: user.role_name_en }} branchLabel={branchLabel} branchCode={branchCode}>
+    <Shell locale={safe} user={{ name: user.name, role: user.role, email: user.email, perms: user.perms, role_name_ar: user.role_name_ar, role_name_en: user.role_name_en }} branchLabel={branchLabel} branchCode={branchCode} actingAs={acting ? { actorName: acting.actorName } : null}>
       {children}
     </Shell>
   );

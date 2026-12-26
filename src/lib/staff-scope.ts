@@ -19,13 +19,13 @@ export function staffScope(user: SessionUser): StaffScope {
   throw new HttpError(403, "forbidden");
 }
 
-export type StaffRow = { id: string; branch_id: string | null; role: string; locked: boolean };
+export type StaffRow = { id: string; branch_id: string | null; role: string; locked: boolean; active: boolean };
 
 /** The account a request names, refused unless it sits inside the caller's staff scope. */
 export async function assertStaffTarget(user: SessionUser, targetId: string): Promise<StaffRow> {
   const scope = staffScope(user);
   const row = await one<StaffRow>(
-    `select u.id, u.branch_id, u.role, coalesce(r.locked, false) as locked
+    `select u.id, u.branch_id, u.role, u.active, coalesce(r.locked, false) as locked
        from users u left join roles r on r.key = u.role
       where u.id = $1 and u.voided_at is null`,
     [targetId],

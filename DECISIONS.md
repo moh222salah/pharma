@@ -621,3 +621,26 @@ figures and expiry belong to the branch manager and the owner. What that turned 
 - **Migration 030** applies the two rulings to the roles that exist today: the cashier loses
   `stock.view` and `availability.view`, the manager gains `users.view` and `users.manage` and loses
   the shop-wide integrations screen.
+
+## Signing in as a user
+
+He asked for a door on each user card that enters the system as that person. Impersonation is a
+loaded gun, so the rules are in the server, not in the button:
+
+- **Who.** The owner and the system admin, and only them. An admin can never enter the owner's
+  account; nobody enters a locked role. The target has to be an account the caller could already
+  see and change (the same staff scope the staff screen uses), and it has to be active - a disabled
+  account is refused with its own reason rather than a silent failure.
+- **How.** No password is asked for and none is revealed: a session row is created for the target
+  user with `impersonated_by` set to the caller, so the session carries that person's identity,
+  branch and permissions and nothing more. Every screen, every refusal in the matrix applies
+  unchanged, because it is simply that user's session.
+- **The way back.** The caller's own session token is kept in its own httpOnly cookie, and the
+  return action deletes the impersonated session and puts the original back. Returning restores the
+  session; it does not sign him out.
+- **The bar.** While the session belongs to someone else, a bar sits above the shell on every
+  screen: who he is acting as, the address, who he really is, and one action back. It cannot be
+  dismissed.
+- **The record.** Both ends are audited against the person who did it - `user.impersonate.start`
+  and `user.impersonate.end` - with both names in the summary, and they show in سجل الحركات.
+- **No nesting.** While already impersonating, entering another account is refused; he returns first.

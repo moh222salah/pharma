@@ -7,6 +7,7 @@ import { UserForm } from "@/components/UserForm";
 import { num } from "@/lib/money";
 import { ALL_PERMISSIONS, SECTIONS, ACTIONS, type ActionKey } from "@/lib/permissions";
 import { PermissionsModal, type RoleRow } from "@/components/PermissionsModal";
+import { ImpersonateButton } from "@/components/ImpersonateButton";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,15 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
     ...r,
     perms: r.locked ? ALL_PERMISSIONS : rolePerms.filter((p) => p.role_key === r.key).map((p) => p.perm),
   }));
+
+  // Who may be entered as: the owner and the system admin, never themselves, never a disabled
+  // account, and never the owner as far as an admin is concerned. The server refuses each of these
+  // on its own; the button simply is not drawn where it would be refused.
+  const canEnterAs = (u: any) =>
+    (user.role === "owner" || user.role === "admin") &&
+    u.id !== user.id &&
+    Boolean(u.active) &&
+    !(u.role === "owner" && user.role !== "owner");
 
   // A manager hands out roles that do not outrank his own; the owner hands out every role.
   const assignableRoles = seesEveryBranch ? roles : roles.filter((r) => !r.locked && r.key !== "admin");
@@ -128,11 +138,14 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
                   <td className="text-muted">{u.branch_ar ?? "—"}</td>
                   <td>{u.active ? <span className="badge-ok">{t(safe, "active")}</span> : <span className="badge-bad">{t(safe, "inactive")}</span>}</td>
                   <td className="text-end">
-                    <PermissionsModal
-                      locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user"
-                      user={{ id: u.id, name: u.name, email: u.email, role: u.role, perms, overrides: overrides.filter((o) => o.user_id === u.id) }}
-                      label={t(safe, "edit_permissions")} variant="ghost"
-                    />
+                    <div className="flex items-center justify-end gap-1.5">
+                      {canEnterAs(u) ? <ImpersonateButton locale={safe} userId={u.id} name={u.name} /> : null}
+                      <PermissionsModal
+                        locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user"
+                        user={{ id: u.id, name: u.name, email: u.email, role: u.role, perms, overrides: overrides.filter((o) => o.user_id === u.id) }}
+                        label={t(safe, "edit_permissions")} variant="ghost"
+                      />
+                    </div>
                   </td>
                 </tr>
               );
@@ -167,7 +180,8 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
                 </summary>
                 <PermissionList perms={perms} locale={safe} />
               </details>
-              <div className="mt-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {canEnterAs(u) ? <ImpersonateButton locale={safe} userId={u.id} name={u.name} /> : null}
                 <PermissionsModal
                   locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user"
                   user={{ id: u.id, name: u.name, email: u.email, role: u.role, perms, overrides: overrides.filter((o) => o.user_id === u.id) }}
