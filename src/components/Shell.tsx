@@ -296,6 +296,10 @@ export function Shell({
               </span>
             </div>
           )}
+          {/* The shop's name on the phone, one truncated line at the bar's start edge, so the
+              question «where is the pharmacy's name» has an answer on the screen he was holding. */}
+          <span className="hidden max-w-[5.6rem] shrink-0 truncate text-[12px] font-bold text-ink min-[360px]:inline-block"
+                data-testid="header-shop-name-phone">{shopName(shop, locale, shopFallback)}</span>
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
           <button className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">

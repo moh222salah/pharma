@@ -111,6 +111,10 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   };
   const [mounted, setMounted] = useState(false);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  // The branch's own stored name, read once and used by both the band's name slot and its branch line.
+  const branchName = catalog
+    ? (locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)) ?? ""
+    : "";
   const [fromCache, setFromCache] = useState(false);
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -839,13 +843,16 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
               {/* His order: the branch name alone on its line with the shift key beside it, and the
                   shift's own line where the date and the clock used to sit - one thing per line, so
                   nothing on this band can collide with anything else. */}
-              <span className="phx-shop" data-testid="pos-shop-name">{shopLabel}</span>
+              {/* The name only when it is the shop's own: with no name stored the slot would repeat
+                  the branch line word for word, and a band that says the same thing twice reads as
+                  a fault. */}
+              {branchName && shopLabel.trim() === branchName.trim() ? null : (
+                <span className="phx-shop" data-testid="pos-shop-name">{shopLabel}</span>
+              )}
               <div className="phx-statusrow">
               <span className="phx-status">
                 <span aria-hidden className={`phx-dot${shift ? " is-open" : ""}`} />
-                <span className="phx-status-text">
-                  {locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
-                </span>
+                <span className="phx-status-text">{branchName}</span>
               </span>
               {/* His order: the drawer's key sits beside the branch, small, and only the counter
                   roles see it. The sale is refused without a shift at the server; this is the way
