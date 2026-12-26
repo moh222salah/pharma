@@ -1,0 +1,30 @@
+name: Import public pharmacy catalogue
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type IMPORT_PUBLIC_CATALOGUE to import inactive catalogue candidates
+        required: true
+        type: string
+jobs:
+  import:
+    if: ${{ inputs.confirm == 'IMPORT_PUBLIC_CATALOGUE' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/public-catalogue-dynamic-pricing
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply additive database migrations
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Import public catalogue as inactive candidates
+        run: node scripts/import-public-catalogue.mjs
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
