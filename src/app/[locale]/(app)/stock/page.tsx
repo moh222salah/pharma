@@ -202,14 +202,16 @@ export default async function StockPage({
                   </td>
                   <td className="font-mono text-xs">{b.batch_no}</td>
                   <td>
-                    <span className={Number(b.days_left) < 30 ? "badge-bad" : Number(b.days_left) <= 90 ? "badge-warn" : "badge-muted"}>
-                      {fmtDate(b.expiry_date)}
+                    {/* A batch with no expiry on file says so: an empty coloured dot reads as a
+                        date the reader failed to see. */}
+                    <span className={!b.expiry_date ? "badge-muted" : Number(b.days_left) < 30 ? "badge-bad" : Number(b.days_left) <= 90 ? "badge-warn" : "badge-muted"}>
+                      {b.expiry_date ? fmtDate(b.expiry_date) : t(safe, "no_expiry")}
                     </span>
                   </td>
                   <td className="text-muted">{b.branch_ar}</td>
                   <td className="text-end tabular-nums">{b.qty_on_hand}</td>
                   <td className="text-end tabular-nums text-muted">
-                    {can(user, "reports.branch") && b.cost ? egp(b.cost, safe) : "—"}
+                    {can(user, "reports.branch") && Number(b.cost) > 0 ? egp(b.cost, safe) : "—"}
                   </td>
                 </tr>
               ))}
@@ -236,8 +238,8 @@ export default async function StockPage({
               </div>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <span className={Number(b.days_left) < 30 ? "badge-bad" : Number(b.days_left) <= 90 ? "badge-warn" : "badge-muted"}>
-                {fmtDate(b.expiry_date)}
+              <span className={!b.expiry_date ? "badge-muted" : Number(b.days_left) < 30 ? "badge-bad" : Number(b.days_left) <= 90 ? "badge-warn" : "badge-muted"}>
+                {b.expiry_date ? fmtDate(b.expiry_date) : t(safe, "no_expiry")}
               </span>
               <details className="text-[11px] text-muted">
                 <summary className="press-soft flex min-h-11 cursor-pointer items-center">{t(safe, "details_full")}</summary>

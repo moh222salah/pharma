@@ -774,3 +774,18 @@ is showing; the phone's «التفاصيل» is a 44px row and the three expiry 
 The header used to print «0.00 ج.م» of stock value over 362,604 units, because the opening stock was
 counted without a cost. A counted shelf whose cost has not arrived is unpriced, not worthless: the
 header says «غير مسقّرة» now, the same way the branch cards already did.
+
+## Two things the stock frame showed, and one correction
+
+- **The blank band in the table was the row stagger, not missing data.** Rows 1-8 animated in with
+  `both` fill and delays up to 0.14s, so for a fifth of a second the first rows were half-drawn and
+  the later ones blank. A table body now settles in one 0.16s fade with no per-row delay: measured
+  opacity 1 on the first ten rows in both themes.
+- **The expiry column was telling the truth.** All 3,666 batches are opening stock with no expiry on
+  file, so the badge held a date that did not exist and drew as an empty coloured dot. It now reads
+  «بدون تاريخ انتهاء». The missing expiry is his data to supply, not a rendering fault.
+- **A correction to my own report:** the cost is not NULL, it is 0 on every batch. The header's
+  «غير مسقّرة» still stands (0 is not a cost), and the row's cost cell now prints «—» rather than
+  «0.00 ج.م», which read as a price.
+- The catalogue's ready toggle was a 28px dot on 623 cards; the dot stays 28px and the button around
+  it is 44px, so the art is unchanged and the target is a thumb's.

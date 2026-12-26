@@ -247,14 +247,10 @@
   .table td { @apply border-t px-3 py-2.5; border-color: rgb(var(--border) / var(--border-alpha)); }
   .table tbody tr { @apply transition-colors hover:bg-surface-2; }
   /* Rows settle in, but only the first few: a long list must not ripple for a second. */
-  .table tbody tr:nth-child(-n+8) { animation: fade-up .22s cubic-bezier(.22,.61,.36,1) both; }
-  .table tbody tr:nth-child(2) { animation-delay: .02s; }
-  .table tbody tr:nth-child(3) { animation-delay: .04s; }
-  .table tbody tr:nth-child(4) { animation-delay: .06s; }
-  .table tbody tr:nth-child(5) { animation-delay: .08s; }
-  .table tbody tr:nth-child(6) { animation-delay: .1s; }
-  .table tbody tr:nth-child(7) { animation-delay: .12s; }
-  .table tbody tr:nth-child(8) { animation-delay: .14s; }
+  /* A table body settles at once. The staggered fade left the first rows half-drawn and the
+     later ones blank for a fifth of a second - long enough to photograph, and long enough to see
+     on a slow phone, where a table of blank rows reads as missing data. */
+  .table tbody tr { animation: fade-up .16s cubic-bezier(.22,.61,.36,1) both; }
   /* A link inside a row is still a touch target: it keeps a 44px box without widening the row. */
   .table td a, .table td button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
   .nav-link {
@@ -1001,11 +997,15 @@
 .cat-edit { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; gap: .35rem;
   border-radius: inherit; padding: .55rem; background: rgb(var(--surface)); box-shadow: 0 0 0 1.5px rgb(var(--accent) / .45), 0 18px 30px -22px rgb(15 23 42 / .5);
   animation: pop-in .16s var(--ease, cubic-bezier(.2,.7,.2,1)) both; transform-origin: center; }
-.pos-ready { position: absolute; top: .85rem; inset-inline-start: .85rem; z-index: 2; display: grid; place-items: center;
-  height: 1.75rem; width: 1.75rem; border-radius: 999px; background: rgb(var(--surface) / .92); color: rgb(var(--muted));
-  box-shadow: inset 0 0 0 1px rgb(var(--line)); font-size: 12px; font-weight: 800; transition: color .2s ease, box-shadow .2s ease; }
-.pos-ready:hover { color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .5); }
-.pos-ready.is-on { color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .45); }
+/* The dot stays small on the card's art, but the target is a thumb's: the button is 44px and
+   transparent, the dot is the 28px circle inside it. */
+.pos-ready { position: absolute; top: .45rem; inset-inline-start: .45rem; z-index: 2; display: grid; place-items: center;
+  height: 2.75rem; width: 2.75rem; border-radius: 999px; background: transparent; transition: color .2s ease; }
+.pos-ready > span { display: grid; place-items: center; height: 1.75rem; width: 1.75rem; border-radius: 999px;
+  background: rgb(var(--surface) / .92); color: rgb(var(--muted)); box-shadow: inset 0 0 0 1px rgb(var(--line));
+  font-size: 12px; font-weight: 800; transition: color .2s ease, box-shadow .2s ease; }
+.pos-ready:hover > span { color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .5); }
+.pos-ready.is-on > span { color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .45); }
 
 /* A card whose pack drawing is missing is still a card: the item's own initial sits in the frame
    behind the drawing, so a shelf never shows a blank panel. */
