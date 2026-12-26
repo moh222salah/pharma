@@ -1,7 +1,16 @@
-/** Small charts: plain elements, no chart library to ship to the cashier. */
+/** The dashboard's four readings. Plain SVG and CSS, no chart library: the till's laptop is a
+    cashier's machine, and a library that ships a half-megabyte to draw six slices is a library
+    that makes the first paint slow for a person waiting at a counter. */
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+
+const SLICE = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)"];
+
+/** Every gradient id carries the component's own uid, so two charts on one page never share a fill. */
+function useUid(prefix: string) {
+  return `${prefix}-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+}
 
 export function ShareBars({ rows }: { rows: { label: string; value: number; text: string }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
@@ -39,35 +48,27 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel, emptyLab
   invoicesLabel?: string;
   emptyLabel?: string;
 }) {
+  const uid = useUid("hours");
   const max = Math.max(1, ...rows.map((r) => r.value));
   const niceMax = niceCeil(max);
-  // A tap on a bar answers the question the bar raises: how much was that hour, and off how many
-  // invoices. The rest dim so the chosen hour is the only thing in focus; tapping it again clears.
   const [picked, setPicked] = useState<number | null>(null);
   const chosen = picked === null ? null : rows.find((r) => r.hour === picked) ?? null;
   return (
     <div>
       {chosen ? (
-        <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[11px]">
-          <span className="text-muted">
-            <span className="tabular-nums">{chosen.hour}:00</span>
-            {" · "}
-            <span className="font-semibold text-ink tabular-nums" dir="ltr">{chosen.amountText}</span>
-            {invoicesLabel ? <span className="text-muted"> · {chosen.count} {invoicesLabel}</span> : null}
-          </span>
-          <button type="button" onClick={() => setPicked(null)} className="text-muted underline-offset-2 hover:underline">
-            ✕
-          </button>
+        <div className="chart-chip" aria-live="polite">
+          <span className="tabular-nums" dir="ltr">{chosen.hour}:00</span>
+          <b className="tabular-nums" dir="ltr">{chosen.amountText}</b>
+          {invoicesLabel ? <span className="text-muted">{chosen.count} {invoicesLabel}</span> : null}
+          <button type="button" onClick={() => setPicked(null)} aria-label="—" className="ms-auto text-muted">✕</button>
         </div>
       ) : peakText ? (
-        <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[11px] text-muted">
+        <div className="chart-chip chart-chip-quiet">
           <span>{peakLabel}</span>
-          <span className="tabular-nums" dir="ltr">{peakText}</span>
+          <b className="tabular-nums" dir="ltr">{peakText}</b>
         </div>
       ) : null}
-      {/* A bar without a scale is a shape, not a reading. The axis names the top of the plot and
-          the half-way line, and the bars are drawn against it, so one hour of trade is measured
-          rather than guessed at from a slab that fills the panel. */}
+
       <div className="flex justify-center gap-1.5" dir="ltr">
         <div className="relative h-36 w-9 shrink-0 sm:h-44" aria-hidden>
           {[niceMax, niceMax / 2, 0].map((v) => (
@@ -75,14 +76,11 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel, emptyLab
                   style={{ top: `${(1 - v / niceMax) * 100}%` }}>{axisFmt(v)}</span>
           ))}
         </div>
-        {/* The plot is as wide as the hours it carries: a two-hour day drawn across a third of
-            the page is an empty rectangle with two slivers in it. */}
         <div className="min-w-0 flex-1" style={{ maxWidth: rows.length * 56 + 16 }}>
           <div className="relative flex h-36 items-stretch justify-center gap-1 border-b border-line sm:h-44 sm:gap-2">
-            {/* Grid lines at the axis heights, quiet: the eye reads the bar against the tick. */}
             {[0, 0.5, 1].map((g) => (
-              <span key={g} aria-hidden className="pointer-events-none absolute inset-x-0 z-0 border-t"
-                    style={{ top: `${g * 100}%`, borderColor: "rgb(var(--ink) / .05)" }} />
+              <span key={g} aria-hidden className="pointer-events-none absolute inset-x-0 z-0 border-t border-dashed"
+                    style={{ top: `${g * 100}%`, borderColor: "rgb(var(--ink) / .07)" }} />
             ))}
             {rows.every((r) => r.value === 0) ? (
               <div className="z-10 flex h-full w-full flex-col items-center justify-center gap-1 text-center">
@@ -97,20 +95,29 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel, emptyLab
                 type="button"
                 key={r.hour}
                 onClick={() => setPicked(picked === r.hour ? null : r.hour)}
+                onMouseEnter={() => setPicked(r.hour)}
                 aria-pressed={picked === r.hour}
-                className={`group relative flex min-w-0 flex-1 basis-0 items-end justify-center rounded-t-md outline-none transition-opacity duration-200 focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                  picked === null || picked === r.hour ? "opacity-100" : "opacity-35"
+                className={`group relative flex min-w-0 flex-1 basis-0 items-end justify-center rounded-t-lg outline-none transition-opacity duration-200 focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                  picked === null || picked === r.hour ? "opacity-100" : "opacity-30"
                 }`}
-                /* One hour of trade must not become a slab the width of the panel: a bar keeps a
-                   bar's width at any viewport, and the plot area keeps its air. */
                 style={{ maxWidth: 44 }}
                 title={r.title}
               >
-                {r.value > 0
-                  ? <div className={`col-bar w-full ${picked === r.hour ? "brightness-110" : ""}`} style={{ height: `${(r.value / niceMax) * 100}%`, minHeight: 4, animationDelay: `${i * 0.03}s` }} />
-                  : <span aria-hidden className="mb-0 h-[2px] w-3/5 rounded-full bg-line" />}
+                {r.value > 0 ? (
+                  <div className={`chart-bar w-full ${picked === r.hour ? "is-picked" : ""}`}
+                       style={{ height: `${(r.value / niceMax) * 100}%`, minHeight: 5, animationDelay: `${i * 0.045}s` }} />
+                ) : <span aria-hidden className="mb-0 h-[2px] w-3/5 rounded-full bg-line" />}
               </button>
             ))}
+            {/* One gradient for every bar in this chart: the same light falls on all of them. */}
+            <svg aria-hidden width="0" height="0" className="absolute">
+              <defs>
+                <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="1" />
+                  <stop offset="100%" stopColor="var(--chart-1)" stopOpacity=".45" />
+                </linearGradient>
+              </defs>
+            </svg>
           </div>
           <div className="mt-1 flex justify-center gap-1 sm:gap-2">
             {rows.map((r) => (
@@ -118,8 +125,6 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel, emptyLab
                     className={`min-w-0 flex-1 basis-0 text-center text-[10px] tabular-nums ${picked === r.hour ? "font-semibold text-ink" : "text-muted"}`}>{r.hour}</span>
             ))}
           </div>
-          {/* The reading under each bar: the hour's own value, compact, so the chart is measured
-              without a tap. The axis still names the top of the plot. */}
           <div className="mt-0.5 flex justify-center gap-1 sm:gap-2" dir="ltr">
             {rows.map((r) => (
               <span key={r.hour} style={{ maxWidth: 44 }}
@@ -150,12 +155,22 @@ function axisFmt(v: number) {
 
 /** The same column, read as a week: one bar a day, the weekday under it. */
 export function WeekColumns({ rows }: { rows: { key: string; value: number; title: string; label: string }[] }) {
+  const uid = useUid("week");
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <div className="flex h-32 items-stretch gap-1.5 border-b border-line sm:h-36" dir="ltr">
+      <svg aria-hidden width="0" height="0" className="absolute">
+        <defs>
+          <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="1" />
+            <stop offset="100%" stopColor="var(--chart-1)" stopOpacity=".4" />
+          </linearGradient>
+        </defs>
+      </svg>
       {rows.map((r, i) => (
         <div key={r.key} className="flex min-w-0 flex-1 basis-0 flex-col items-center justify-end gap-1" title={r.title}>
-          <div className="col-bar" style={{ height: `${Math.sqrt(Math.max(0, r.value) / max) * 86}%`, minHeight: r.value ? 4 : 1, animationDelay: `${i * 0.04}s` }} />
+          <div className="chart-bar" style={{ height: `${Math.sqrt(Math.max(0, r.value) / max) * 86}%`, minHeight: r.value ? 5 : 1,
+                                             animationDelay: `${i * 0.04}s` }} />
           <span className="text-[10px] text-muted">{r.label}</span>
         </div>
       ))}
@@ -163,33 +178,56 @@ export function WeekColumns({ rows }: { rows: { key: string; value: number; titl
   );
 }
 
-/** A week as a filled line. A tap or hover on a day reads that day's figure. */
+/** A week as a drawn line: the stroke draws itself, the area fades in under it, and the chosen
+    day carries a guide line, a ring and a chip with its exact figure. */
 export function TrendChart({ rows }: { rows: { key: string; value: number; label: string; amountText: string }[] }) {
+  const uid = useUid("trend");
   const [picked, setPicked] = useState(rows.length - 1);
   const max = Math.max(1, ...rows.map((r) => r.value));
   const x = (i: number) => ((i + 0.5) / rows.length) * 100;
   const y = (v: number) => 92 - (Math.max(0, v) / max) * 80;
-  const line = rows.map((r, i) => `${i ? "L" : "M"}${x(i)} ${y(r.value)}`).join(" ");
+  // A curve, not a ruler: a straight segment between two days reads as a fact about the hours
+  // between them, and the shop never measured those.
+  const pts = rows.map((r, i) => [x(i), y(r.value)] as const);
+  let line = pts.length ? `M${pts[0][0]} ${pts[0][1]}` : "";
+  for (let i = 1; i < pts.length; i++) {
+    const [px, py] = pts[i - 1];
+    const [cx, cy] = pts[i];
+    const mx = (px + cx) / 2;
+    line += ` C${mx} ${py} ${mx} ${cy} ${cx} ${cy}`;
+  }
   const chosen = rows[picked] ?? rows[rows.length - 1];
   if (!chosen) return null;
   return (
     <div dir="ltr" className="flex h-full flex-col">
       <div className="mb-2 flex items-baseline gap-2" aria-live="polite">
-        <span className="text-xl font-bold tabular-nums">{chosen.amountText}</span>
+        <span className="text-2xl font-bold tabular-nums tracking-tight">{chosen.amountText}</span>
         <span className="text-xs text-muted">{chosen.label}</span>
       </div>
       <div className="relative min-h-40 flex-1">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-accent" aria-hidden>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
           <defs>
-            <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="currentColor" stopOpacity=".35" />
-              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+            <linearGradient id={`${uid}-area`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--chart-1)" stopOpacity=".38" />
+              <stop offset="70%" stopColor="var(--chart-1)" stopOpacity=".06" />
+              <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0" />
             </linearGradient>
+            <linearGradient id={`${uid}-stroke`} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="var(--chart-2)" />
+              <stop offset="100%" stopColor="var(--chart-1)" />
+            </linearGradient>
+            <filter id={`${uid}-glow`} x="-20%" y="-40%" width="140%" height="200%">
+              <feGaussianBlur stdDeviation="1.6" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
           </defs>
-          <path d={`${line} L${x(rows.length - 1)} 100 L${x(0)} 100 Z`} fill="url(#trend-fill)" className="trend-area" />
-          <path d={line} fill="none" stroke="currentColor" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" className="trend-line" />
+          <path d={`${line} L${x(rows.length - 1)} 100 L${x(0)} 100 Z`} fill={`url(#${uid}-area)`} className="trend-area" />
+          <path d={line} fill="none" stroke="rgb(var(--chart-1))" strokeWidth="2.6" vectorEffect="non-scaling-stroke"
+                strokeLinecap="round" strokeLinejoin="round" className="trend-line" pathLength={1} />
+          <line x1={x(picked)} y1="0" x2={x(picked)} y2="100" stroke="rgb(var(--ink) / .18)" strokeWidth="1"
+                strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
         </svg>
-        <span aria-hidden className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-accent shadow-pop transition-all duration-300"
+        <span aria-hidden className="chart-dot absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface"
               style={{ left: `${x(picked)}%`, top: `${y(chosen.value)}%` }} />
         <div className="absolute inset-0 flex">
           {rows.map((r, i) => (
@@ -214,14 +252,14 @@ export function TrendChart({ rows }: { rows: { key: string; value: number; label
   );
 }
 
-const SLICE = ["rgb(var(--accent))", "rgb(var(--success))", "rgb(var(--warn))", "rgb(var(--danger))", "rgb(139 92 246)", "rgb(var(--muted))"];
-
-/** Shares of one whole. Tapping a slice or its name puts that share in the middle. */
+/** Shares of one whole. Tapping a slice or its name lifts that arc and puts its share in the
+    middle; the arcs sweep in on load and on any change of the data. */
 export function Donut({ rows, totalLabel, totalText }: {
   rows: { label: string; value: number; text: string; color?: number }[];
   totalLabel: string;
   totalText: string;
 }) {
+  const uid = useUid("donut");
   const [picked, setPicked] = useState<number | null>(null);
   const sum = rows.reduce((n, r) => n + Math.max(0, r.value), 0);
   let start = 0;
@@ -230,30 +268,43 @@ export function Donut({ rows, totalLabel, totalText }: {
     <div className="flex h-full flex-wrap items-center justify-center gap-4">
       <div className="relative h-44 w-44 shrink-0">
         <svg viewBox="0 0 42 42" className="donut h-full w-full -rotate-90">
-          <circle cx="21" cy="21" r="15.915" fill="none" stroke="rgb(var(--border) / .1)" strokeWidth="5" />
+          <defs>
+            {rows.map((r, i) => (
+              <linearGradient key={i} id={`${uid}-g${i}`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor={`rgb(${SLICE[(r.color ?? i) % SLICE.length]})`} stopOpacity="1" />
+                <stop offset="100%" stopColor={`rgb(${SLICE[(r.color ?? i) % SLICE.length]})`} stopOpacity=".62" />
+              </linearGradient>
+            ))}
+          </defs>
+          <circle cx="21" cy="21" r="15.915" fill="none" stroke="rgb(var(--border) / .12)" strokeWidth="5.5" />
           {rows.map((r, i) => {
             const share = sum > 0 ? (Math.max(0, r.value) / sum) * 100 : 0;
             const offset = -start;
             start += share;
             return share > 0 ? (
-              <circle key={i} cx="21" cy="21" r="15.915" fill="none" stroke={SLICE[(r.color ?? i) % SLICE.length]}
-                      strokeWidth={picked === i ? 7 : 5} strokeDasharray={`${share} ${100 - share}`} strokeDashoffset={offset}
-                      className="cursor-pointer transition-all duration-300" onClick={() => setPicked(picked === i ? null : i)} />
+              <circle key={i} cx="21" cy="21" r="15.915" fill="none" stroke={`url(#${uid}-g${i})`}
+                      strokeWidth={picked === i ? 7.5 : 5.5} strokeLinecap="round"
+                      strokeDasharray={`${Math.max(share - 0.6, 0.4)} ${100 - Math.max(share - 0.6, 0.4)}`} strokeDashoffset={offset}
+                      className={`donut-arc cursor-pointer ${picked !== null && picked !== i ? "is-dim" : ""}`}
+                      style={{ animationDelay: `${i * 90}ms` }}
+                      onClick={() => setPicked(picked === i ? null : i)} />
             ) : null;
           })}
         </svg>
-        <div className="pointer-events-none absolute inset-0 grid place-content-center px-5 text-center">
+        <div className="pointer-events-none absolute inset-0 grid place-content-center px-6 text-center">
           <div className="truncate text-[11px] text-muted">{chosen ? chosen.label : totalLabel}</div>
-          <div className="text-[12px] font-bold tabular-nums">{chosen ? chosen.text : totalText}</div>
+          <div className="text-[13px] font-bold tabular-nums">{chosen ? chosen.text : totalText}</div>
         </div>
       </div>
-      <ul className="min-w-[12rem] flex-1 space-y-1 text-sm">
+      <ul className="min-w-[12rem] flex-1 space-y-0.5 text-sm">
         {rows.map((r, i) => (
           <li key={i}>
-            <button type="button" onClick={() => setPicked(picked === i ? null : i)} aria-pressed={picked === i}
-                    className={`press-soft flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2 text-start ${picked === i ? "bg-surface-2" : ""}`}>
-              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SLICE[(r.color ?? i) % SLICE.length] }} />
-              <span className="min-w-0 flex-1 leading-tight">{r.label}</span>
+            <button type="button" onClick={() => setPicked(picked === i ? null : i)} onMouseEnter={() => setPicked(i)}
+                    aria-pressed={picked === i}
+                    className={`press-soft flex min-h-[44px] w-full items-center gap-2 rounded-xl px-2 text-start transition-colors ${picked === i ? "bg-surface-2" : "hover:bg-surface-2/60"}`}>
+              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ background: `rgb(${SLICE[(r.color ?? i) % SLICE.length]})`, boxShadow: `0 0 8px rgb(${SLICE[(r.color ?? i) % SLICE.length]} / .55)` }} />
+              <span className="min-w-0 flex-1 truncate leading-tight">{r.label}</span>
               <span className="shrink-0 text-xs tabular-nums text-ink">{r.text}</span>
               <span className="w-9 shrink-0 text-end text-xs tabular-nums text-muted">{sum > 0 ? Math.round((Math.max(0, r.value) / sum) * 100) : 0}%</span>
             </button>
