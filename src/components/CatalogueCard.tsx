@@ -12,7 +12,7 @@ import { egp, num } from "@/lib/money";
 
 export type CatalogueRow = {
   id: string; sku: string; name_ar: string; name_en: string; category: string | null;
-  price: string | null; stock_total: number; min_stock: number; active: boolean; cost: string | null; sort_order?: number | null;
+  price: string | null; stock_total: number; min_stock: number; active: boolean; cost: string | null; sort_order?: number | null; expiry_days?: number | null;
 };
 
 export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p: CatalogueRow; locale: Locale; canWrite: boolean; priceText: string; branchId: string | null }) {
@@ -89,6 +89,13 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
         <span className={`pos-chip-stock ${out ? "is-out" : low ? "is-near" : "is-quiet"}`} data-testid={`catalogue-stock-${p.sku}`}>
           {out ? t(locale, "out_of_stock") : `${t(locale, "available_short")} ${num(p.stock_total, locale)}`}
         </span>
+        {p.expiry_days != null ? (
+          <span className="pos-chip-stock is-expiry" data-testid={`catalogue-expiry-${p.sku}`}>
+            {p.expiry_days < 0 ? t(locale, "expired_batch")
+              : p.expiry_days === 0 ? t(locale, "expires_today")
+              : `${t(locale, "expires_in")} ${num(p.expiry_days, locale)} ${t(locale, "day_unit")}`}
+          </span>
+        ) : null}
         <span className="text-[11px] text-muted">{t(locale, "min_stock")} {num(savedMin, locale)}</span>
         {p.cost && Number(p.cost) > 0 ? <span className="text-[11px] text-muted">· {t(locale, "cost")} {egp(p.cost, locale)}</span> : null}
       </span>

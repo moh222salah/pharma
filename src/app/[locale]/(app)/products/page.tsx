@@ -22,9 +22,14 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
             (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id) as prices,
             (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id) as stock_total,
             (select round(coalesce(sum(b.qty_on_hand * coalesce(b.cost,0)) / nullif(sum(b.qty_on_hand),0), 0), 2)::text from batches b where b.product_id = p.id) as cost,
-            p.category, p.favourite
+            p.category, p.favourite,
+            (select (min(b.expiry_date) - (now() at time zone 'Africa/Cairo')::date)::int from batches b
+              where b.product_id = p.id and b.qty_on_hand > 0 and ($1::uuid is null or b.branch_id = $1::uuid)) as expiry_days
        from products p where p.active order by p.name_ar`,
+    [user.active_branch_id ?? user.branch_id ?? null],
   );
+  const [warn] = await q<{ value: string }>(`select value::text as value from settings where key = 'expiry_warn_days'`);
+  const warnDays = Number(String(warn?.value ?? "").replace(/"/g, "")) || 90;
 
   const active = products.filter((p) => p.active);
   const belowMin = active.filter((p) => Number(p.stock_total) <= Number(p.min_stock));
@@ -77,6 +82,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
               price: mineBranch ? (p.prices?.[mineBranch] ?? null) : null,
               stock_total: Number(p.stock_total), min_stock: Number(p.min_stock), active: Boolean(p.active),
               cost: p.cost ?? null,
+              expiry_days: p.expiry_days != null && Number(p.expiry_days) <= warnDays ? Number(p.expiry_days) : null,
             }}
           />
         ))}

@@ -56,7 +56,7 @@ export function ProductForm({
     }
   }
 
-  const trigger = <button className="btn-primary btn-sm" onClick={() => { setNote(null); setOpen(true); }}>+ {t(locale, "new_product")}</button>;
+  const trigger = <button className="btn-primary btn-sm" onClick={() => { setNote(null); setOpen(true); }}>{t(locale, "new_product")}</button>;
   if (!open) return trigger;
 
   return (

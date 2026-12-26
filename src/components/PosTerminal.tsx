@@ -871,11 +871,6 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
             {shelf.slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
-              const openBatches = p.batches.filter((b) => b.qty_on_hand > 0 && b.expiry_date);
-              const nearestDays = openBatches.length
-                ? Math.min(...openBatches.map((b) => Math.round((new Date(b.expiry_date).getTime() - Date.now()) / 86400000)))
-                : null;
-              const near = nearestDays !== null && nearestDays <= catalog.expiry_warn_days;
               return (
                 <div key={p.id} className="relative min-w-0">
                 <button
@@ -907,11 +902,6 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                       {left <= 0 ? (
                         <span data-testid={`pos-stock-${p.sku}`} className={p.seasonal_demo ? "pos-chip-stock is-season" : "pos-chip-stock is-out"}>
                           {p.seasonal_demo ? key("seasonal_item") : p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock")}
-                        </span>
-                      ) : null}
-                      {near && left > 0 ? (
-                        <span className="pos-chip-stock is-near" data-testid={`pos-near-expiry-${p.sku}`} title={key("near_expiry")}>
-                          {nearestDays !== null && nearestDays <= 0 ? key("expires_today") : `${nearestDays} ${key("day_unit")}`}
                         </span>
                       ) : null}
                     </span>

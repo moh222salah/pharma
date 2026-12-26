@@ -2137,3 +2137,7 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 @media (prefers-reduced-motion: reduce) {
   .phx, .phx *, .phx *::before, .phx *::after { animation: none !important; transition: none !important; }
 }
+
+/* Expiry on the catalogue card: amber and worded, so the number says what it counts. */
+.pos-chip-stock.is-expiry { color: #9a4d00; background: #ffedd5; box-shadow: inset 0 0 0 1px #fdba74; }
+.dark .pos-chip-stock.is-expiry, [data-theme="dark"] .pos-chip-stock.is-expiry { color: #fdba74; background: rgb(251 146 60 / .16); }
