@@ -1774,14 +1774,18 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .pos-hero.pos-stage .pos-rail-tools > div { flex: none; width: auto; min-width: 0; }
   .pos-hero.pos-stage .pos-rail-btn,
   .pos-hero.pos-stage .pos-rail-tools > div > button {
-    min-height: 2.6rem;
-    padding-inline: .22rem;
-    font-size: .6rem;
+    /* 44px is the floor for a thumb, and this rule is the last word on the phone rail: it sits in a
+       narrower media query than the min-h-11 utility on the element, so the height has to be set
+       here or the utility loses. The label steps up with it; the row is a grid, so the button grows
+       without pushing the search field off the line. */
+    min-height: 44px;
+    padding-inline: .3rem;
+    font-size: .68rem;
     gap: .1rem;
     white-space: nowrap;
   }
   .pos-hero.pos-stage .pos-rail-tools > div > button svg { width: .7rem; height: .7rem; }
-  .pos-hero.pos-stage .pos-rail-search .input { min-height: 2.6rem; font-size: .78rem; }
+  .pos-hero.pos-stage .pos-rail-search .input { min-height: 44px; font-size: .78rem; }
   .pos-hero.pos-stage .pos-rail-tools > button { display: none; }
 }
 

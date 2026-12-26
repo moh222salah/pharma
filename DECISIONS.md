@@ -789,3 +789,28 @@ header says «غير مسقّرة» now, the same way the branch cards already d
   «0.00 ج.م», which read as a price.
 - The catalogue's ready toggle was a 28px dot on 623 cards; the dot stays 28px and the button around
   it is 44px, so the art is unchanged and the target is a thumb's.
+
+## Two zeros on a branch card, and a share that has nothing to divide
+
+A branch card's headline slot holds the branch's stock value, and two different zeros were both
+falling through to a printed currency figure:
+
+- **A branch holding units whose cost has not arrived** is unpriced: the card says «غير مسعّرة», as
+  the header does. Unchanged.
+- **A branch holding nothing** (مدينتي, التجمع الخامس: الكمية 0) has nothing to value, so it says
+  «لا يوجد رصيد» with the reason on hover. It used to print «0.00 ج.م», which read as a price of
+  zero for a shelf that was never counted. Only a branch with a real cost prints money now.
+
+The percentage badge and share bar went with it. When the cost is missing, every card divided by a
+total of zero and all nine read 0% while seven of them held 60,500 units each. A share of an
+unpriced shelf is not a fact, so a card carries a share only when the figure behind it is real; the
+«كل الفروع» total keeps its full bar because a total is 100% of itself.
+
+## The till's phone rail: 44px set where the last rule lives
+
+The two rail chips measured 41.6px on a phone. The `min-h-11` utility on the element was not the
+rule that won: a `@media (max-width: 767px)` block for `.pos-hero.pos-stage` sets
+`min-height: 2.6rem` on the same buttons, and a media query later in the sheet beats a utility
+class. Adding another class on top would have lost the same way. The height is 44px in that block
+now, the label steps from 9.6px to 10.88px with it, and the search field beside them — 41.6px by the
+same rule — is 44px too. The rail is a grid, so the row grows without pushing the field off the line.

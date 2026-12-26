@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+import fs from 'fs';
+const token=fs.readFileSync('/tmp/tok-moh222salah','utf8').trim();
+const b=await chromium.launch();
+const c=await b.newContext({viewport:{width:390,height:844},storageState:{cookies:[{name:'pharma_session',value:token,domain:'localhost',path:'/',httpOnly:true,sameSite:'Lax'}],origins:[]}});
+const p=await c.newPage();
+const r=await p.goto('http://localhost:3100/ar/stock',{waitUntil:'networkidle',timeout:60000});
+console.log(r.status(), p.url());
+console.log((await p.evaluate(()=>document.body.innerText)).slice(0,300));
+await b.close();

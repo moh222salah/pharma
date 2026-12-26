@@ -117,21 +117,30 @@ export default async function StockPage({
         /* A counted shelf whose cost has not arrived is unpriced, not worthless: 61,600 units at
            0.00 ج.م would read as an empty shop. The quantity is real, so the card says what it
            knows and names what it is waiting for. */
+        /* Two different zeros, and neither is a price. A branch holding units whose cost has not
+           arrived is unpriced; a branch holding nothing has nothing to value and says so. Only a
+           branch with a real cost prints a currency figure. */
         const valueNode = (value: string | number, units: string | number) =>
-          Number(value) === 0 && Number(units) > 0
-            ? <span className="text-sm text-muted" title={t(safe, "stock_unpriced_hint")}>{t(safe, "stock_unpriced")}</span>
-            : <MoneyValue amount={String(value)} locale={safe} />;
+          Number(units) === 0
+            ? <span className="text-sm text-muted" title={t(safe, "stock_empty_branch_hint")}>{t(safe, "stock_empty_branch")}</span>
+            : Number(value) === 0
+              ? <span className="text-sm text-muted" title={t(safe, "stock_unpriced_hint")}>{t(safe, "stock_unpriced")}</span>
+              : <MoneyValue amount={String(value)} locale={safe} />;
         return (
           <div className="grid gap-3 sm:grid-cols-3">
             {totals.map((b, i) => {
               const shown = money ? Number(b.stock_value) : Number(b.units);
+              /* A share of an unpriced shelf is not a fact: every card would read 0% while holding
+                 60,500 units. The card carries a share only when the figure behind it is real. */
+              const priced = !money || shown > 0;
               return (
                 <BranchCard
                   key={b.id}
                   index={i}
                   title={b.name_ar}
                   value={money ? valueNode(b.stock_value, b.units) : num(b.units, safe)}
-                  share={shown / biggest}
+                  share={priced ? shown / biggest : 0}
+                  showShare={priced}
                   metrics={[
                     { label: t(safe, "quantity"), value: num(b.units, safe) },
                     {
