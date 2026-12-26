@@ -2229,3 +2229,17 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .phx-clear { color: #c3d5f7; }
 .phx-clear:hover { background: #ffffff1f; }
 .phx-scan { background: #061330aa; box-shadow: inset 0 0 0 1px #ffffff2e; }
+
+/* Phone header: the search is a slim pill the height of the round controls beside it. */
+@media (max-width: 767px) {
+  header.app-header.app-header-x { padding-block: 7px; gap: 2px; }
+  .app-header-x input[data-testid="global-search-mobile-input"] { height: 36px; border-radius: 999px; font-size: 12px;
+    padding-inline-start: 2.1rem; padding-inline-end: .5rem; display: block; }
+  .app-header-x span:has(+ input[data-testid="global-search-mobile-input"]) { inset-inline-start: 6px; }
+}
+/* One size for the three round controls, the same 36px as the search beside them. */
+@media (max-width: 767px) {
+  .app-header-x .conn-pill { width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; justify-content: center; border-radius: 999px; border: 1px solid #ffffff2e; }
+  .app-header-x [data-testid="header-bell"] > span.rounded-full:not([data-testid]), .app-header-x [data-testid="header-signout"] > span { width: 36px; height: 36px; }
+  .app-header-x [data-testid="header-signout"], .app-header-x [data-testid="header-signout"]:hover { background: none; box-shadow: none; width: 40px; }
+}
