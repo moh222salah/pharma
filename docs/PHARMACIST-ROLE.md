@@ -4,7 +4,7 @@ Built from what a pharmacist does at the counter, grouped by that work rather th
 app happens to have. Every cell below names a permission the app enforces; a permission that does
 not exist yet is listed under **to build** and is not granted until it does.
 
-The role holds **25 of 41** permissions and all 25 are enforced by the app. `pos.batch` refuses an
+The role holds **25 of 42** permissions and all 25 are enforced by the app. `pos.batch` refuses an
 expired batch by name and a named batch from a role without it; `prescriptions.write` refuses a
 prescription from a role that cannot record one; `sales.hold` parks an invoice and resumes it;
 `purchases.request` lets a requester create a draft while only a manager orders or receives; and
