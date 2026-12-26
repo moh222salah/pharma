@@ -2358,3 +2358,9 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   0%, 100% { box-shadow: 0 0 0 0 rgb(94 234 212 / 0); }
   50% { box-shadow: 0 0 0 4px rgb(94 234 212 / .10), 0 0 14px 1px rgb(56 189 248 / .22); }
 }
+
+/* The camera sheet's reading window: a line that travels down the frame, the same gesture the
+   barcode glyph in the hero makes, so the two read as one feature. */
+.scan-line { position: absolute; inset-inline: 6px; height: 2px; top: 8%;
+  background: #fb7185; box-shadow: 0 0 10px 2px #fb7185; animation: scan-sweep 1.8s ease-in-out infinite alternate; }
+@keyframes scan-sweep { from { top: 8%; } to { top: 88%; } }

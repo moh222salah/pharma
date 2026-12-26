@@ -47,6 +47,7 @@ import { failedSales, getMeta, listOutbox, loadCatalog, pendingCount, queueCashM
 import { deviceId } from "@/lib/device";
 import { flushOutbox, refreshCatalog } from "@/lib/sync-client";
 import { ReceiptBody, receiptHtml } from "./Receipt";
+import { CameraScan } from "./CameraScan";
 import { receiptContact } from "@/lib/shop-settings";
 import { receiptJobBase64, saleLines, sendViaUsb } from "@/lib/receipt-raster";
 import { fromBase64 } from "@/lib/escpos";
@@ -167,6 +168,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
   // On a phone the rail is one line and every control must still read its value, so the
   // long names give way to the short ones rather than the line breaking into a second row.
   const [narrow, setNarrow] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const sortLabel = (k: SortKey) => key(SORT_LABEL[k] as Parameters<typeof key>[0]);
   useEffect(() => {
     try {
@@ -833,7 +835,10 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                   ✕
                 </button>
               ) : null}
-              <button type="button" tabIndex={-1} aria-hidden className="phx-scan" onClick={() => searchRef.current?.focus()}><i /></button>
+              {/* The glyph is a control now: it opens the camera, the camera reads the barcode, and
+                  the code goes through the same path a wedge scanner uses. */}
+              <button type="button" className="phx-scan" onClick={() => setScanning(true)}
+                      aria-label={key("scan_title")} data-testid="pos-scan-open"><i /></button>
             </div>
 
               <RailMenu
@@ -862,6 +867,16 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
               />
           </div>
         </div>
+
+        {/* The camera sheet sits above the page, outside the hero and outside the receipt, and it
+            stops its stream the moment it closes. */}
+        {scanning ? (
+          <CameraScan
+            locale={locale}
+            onClose={() => { setScanning(false); searchRef.current?.focus({ preventScroll: true }); }}
+            onCode={(code) => { setScanning(false); scanIntoCart(code); }}
+          />
+        ) : null}
 
       <div className="grid gap-4 pb-40 lg:items-start lg:pb-24">
         <section className="min-w-0">
