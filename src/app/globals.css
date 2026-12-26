@@ -1048,7 +1048,7 @@
    of the dock's top edge so the eye finds it first. 58 tall against the dock's 54, and it never
    reaches a card. */
 .dock-cart { position: relative; align-self: end; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 0; height: 52px; margin-bottom: 0; padding: 0 2px; border-radius: .85rem;
+  justify-content: center; gap: 0; height: 44px; margin-bottom: 0; padding: 0 2px; border-radius: .85rem;
   background: rgb(var(--accent)); color: rgb(var(--accent-ink));
   box-shadow: 0 10px 20px -12px rgb(var(--accent) / .95), inset 0 0 0 1px rgb(255 255 255 / .16);
   transition: transform .18s ease, box-shadow .18s ease; }
@@ -2563,4 +2563,14 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .phx-search { min-height: 46px; }
   .phx-scan { width: 44px; height: 44px; }
   .phx-m { opacity: .9; }
+}
+
+/* 390, his order: the header search was squeezed until its own placeholder was cut to «ابح». The
+   field keeps its words by giving up what the drawer already carries - the brand's word (the mark
+   stays) and the sign-out key - so one control behaves the same at 390 and at 717 instead of
+   turning into a different element at the narrow width. */
+@media (max-width: 480px) {
+  header.app-header-x [data-testid="header-brand"] .brand-word { display: none; }
+  header.app-header-x [data-testid="header-signout"] { display: none; }
+  .app-header-x input[data-testid="global-search-mobile-input"] { font-size: 12px; padding-inline-start: 2rem; }
 }
