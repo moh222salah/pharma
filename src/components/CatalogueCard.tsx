@@ -52,6 +52,11 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
     if (ok) { setSavedCategory(category); setSavedMin(Number(minStock)); setSavedPrice(price); setSavedShelf(shelfOrder); setEditing(false); }
   }
 
+  async function verifyCandidate() {
+    const ok = await patch({ catalogue_status: "verified", active: true });
+    if (ok) setActive(true);
+  }
+
   async function toggleActive() {
     const next = !active;
     setActive(next);
