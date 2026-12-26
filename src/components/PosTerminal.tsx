@@ -865,7 +865,17 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
 
       <div className="grid gap-4 pb-40 lg:items-start lg:pb-24">
         <section className="min-w-0">
-          <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          {/* The shelf is named once and counted, the way every other list in the app is: what is on
+              it right now, and how much of it is on screen. */}
+          <div className="mt-3 flex items-baseline justify-between gap-2" data-testid="pos-shelf-head">
+            <h2 className="text-[13px] font-extrabold">
+              {tab === "all" ? key("all_items") : tab === "fav" ? key("favourites") : tab}
+            </h2>
+            <span className="text-[11px] tabular-nums text-muted" dir="ltr" data-testid="pos-shelf-count">
+              {String(Math.min(shown, filtered.length).toLocaleString("en-GB"))} / {String(filtered.length.toLocaleString("en-GB"))}
+            </span>
+          </div>
+          <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-1.5 grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {shelf.slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);

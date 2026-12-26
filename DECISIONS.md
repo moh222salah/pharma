@@ -991,3 +991,12 @@ The alias is verified by reading `GET /v4/aliases/pharma-phi-three.vercel.app` a
 deployment id, not by health returning 200 — a green health check on the wrong build is how a stale
 link hides. The two routes that exist only after `7dbd98e` (`/ar/reports/stock`, `/ar/controlled`)
 return 404 on it, which is a second, page-level proof of which build is serving.
+
+## The till's shelf is named and counted
+
+The shelf is a named block like every other list in the app: the current category or «كل الأصناف», and
+the count on screen against the count on the shelf («60 / 623»), in Latin digits and isolated LTR. The
+rest of the till work in this batch is the permission layer: the batch picker, the prescription fields
+and the hold button each have a denied line for a role that lacks them, and the parked invoices list
+sits under the cart. Measured at 390, 1440 light and 1440 dark: 0 overflow, 0 targets under 44px, 0
+console errors.
