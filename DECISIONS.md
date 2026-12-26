@@ -973,3 +973,21 @@ The money split is enforced by the permission (`reports.stock` opens this page, 
 the money report) and kept honest by a check that fails the build if a currency string ever appears on
 this page for a storekeeper: `scripts/qa/stock-report-no-money.mjs`. That is the piece that protects
 the split if someone later adds a cost column to a batch row.
+
+## The production domain moved by itself once. It cannot now.
+
+On 26 Dec the Vercel project had `autoAssignCustomDomains: true`, which means every deployment Vercel
+built with `target: production` took `pharma-phi-three.vercel.app` on its own. `gitProviderOptions`
+already had `createDeployments: disabled`, so pushes were assumed to be inert; the domain assignment is
+a separate switch and it was on. Two pushes therefore promoted themselves: the link served a build that
+selects `products.controlled` for about seven minutes before the column existed in his database, which
+would have failed every sale attempted in that window. None was attempted — production had no open
+shift and no sale in the 90 minutes around it.
+
+The switch is now **off**, so a build no longer takes the domain by itself: the alias moves only when
+someone moves it. If anyone ever turns `autoAssignCustomDomains` back on, this is what it cost.
+
+The alias is verified by reading `GET /v4/aliases/pharma-phi-three.vercel.app` and comparing the
+deployment id, not by health returning 200 — a green health check on the wrong build is how a stale
+link hides. The two routes that exist only after `7dbd98e` (`/ar/reports/stock`, `/ar/controlled`)
+return 404 on it, which is a second, page-level proof of which build is serving.
