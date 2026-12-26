@@ -2653,3 +2653,27 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
   .phx .phx-search { padding-inline: 10px 6px; gap: 6px; }
   .phx .phx-search input, .phx .phx-search input::placeholder { font-size: 14px; }
 }
+
+/* The words inside the hero field. The hint is a real element so it can carry a sheen across its
+   glyphs; the input keeps its own direction, so Arabic reads right to left and digits or English
+   read left to right the moment the first strong character arrives. */
+.phx .phx-field { position: relative; flex: 1 1 0%; min-width: 0; height: 100%; display: flex; align-items: center; }
+.phx .phx-field input { width: 100%; caret-color: #67e8f9; }
+.phx .phx-field input:focus { text-shadow: 0 0 12px #67e8f966; }
+.phx .phx-hint { position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%);
+  text-align: start; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: clip;
+  font-size: 15px; font-weight: 700; letter-spacing: .01em; color: #e8f1ff;
+  background-image: linear-gradient(100deg, #cfe4ff 0%, #cfe4ff 38%, #ffffff 50%, #cfe4ff 62%, #cfe4ff 100%);
+  background-size: 240% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .phx .phx-hint { animation: hint-sheen 6.5s ease-in-out infinite; }
+}
+@keyframes hint-sheen {
+  0% { background-position: 100% 0; }
+  45%, 55% { background-position: 0% 0; }
+  100% { background-position: 100% 0; }
+}
+@media (max-width: 640px) {
+  .phx .phx-hint { font-size: 14px; }
+}
