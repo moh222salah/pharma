@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+import fs from 'fs';
+const cashier=fs.readFileSync('/tmp/tok-qa-cashier','utf8').trim();
+const b=await chromium.launch();
+const c=await b.newContext({viewport:{width:1440,height:900},storageState:{cookies:[{name:'pharma_session',value:cashier,domain:'localhost',path:'/',httpOnly:true,sameSite:'Lax'}],origins:[]}});
+const p=await c.newPage();
+const errs=[]; p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
+await p.goto('http://localhost:3100/ar/pos',{waitUntil:'networkidle',timeout:60000});
+await p.waitForTimeout(1500);
+console.log('testids before', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('[data-testid]')].map(e=>e.getAttribute('data-testid')).slice(0,40))));
+await p.locator('[data-testid=pos-search]').first().fill('لاريفكس');
+await p.waitForTimeout(1200);
+console.log('testids after', JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('[data-testid]')].map(e=>e.getAttribute('data-testid')).slice(0,40))));
+console.log('text', (await p.evaluate(()=>document.body.innerText)).replace(/\n+/g,' | ').slice(0,500));
+console.log('errs', errs.slice(0,3));
+await b.close();

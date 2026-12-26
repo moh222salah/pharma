@@ -64,7 +64,7 @@ function reasonText(code: string | undefined, key: (k: keyof Dict) => string) {
   return k ? key(k) : key("reason_unknown");
 }
 
-export function PosTerminal({ locale, cashierName, branchId, seesStock = true, canPickBatch = false }: { locale: Locale; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean }) {
+export function PosTerminal({ locale, cashierName, branchId, seesStock = true, canPickBatch = false, canPrescribe = false }: { locale: Locale; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean; canPrescribe?: boolean }) {
   const key = (k: keyof Dict) => t(locale, k);
   // The band's light is driven by where the pointer is, not by a loop. One rAF per frame at most,
   // and only transforms are written, so the shelf underneath never repaints for it.
@@ -1129,12 +1129,20 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <input className="input" value={rx.no} onChange={(e) => setRx({ ...rx, no: e.target.value })}
-                     placeholder={key("prescription_no")} aria-label={key("prescription_no")} data-testid="pos-rx-no" />
-              <input className="input" value={rx.doctor} onChange={(e) => setRx({ ...rx, doctor: e.target.value })}
-                     placeholder={key("doctor_name")} aria-label={key("doctor_name")} data-testid="pos-rx-doctor" />
-            </div>
+            {canPrescribe ? (
+              <div className="grid grid-cols-2 gap-2">
+                <input className="input" value={rx.no} onChange={(e) => setRx({ ...rx, no: e.target.value })}
+                       placeholder={key("prescription_no")} aria-label={key("prescription_no")} data-testid="pos-rx-no" />
+                <input className="input" value={rx.doctor} onChange={(e) => setRx({ ...rx, doctor: e.target.value })}
+                       placeholder={key("doctor_name")} aria-label={key("doctor_name")} data-testid="pos-rx-doctor" />
+              </div>
+            ) : (
+              /* The field is a permission. A role without it reads why the invoice cannot carry a
+                 prescription, instead of finding two inputs that refuse the sale at the end. */
+              <p className="rounded-lg bg-surface-2 px-2.5 py-2 text-[11px] text-muted" data-testid="pos-rx-denied">
+                {key("rx_denied")}
+              </p>
+            )}
 
             {/* Holding or clearing an empty basket is nothing a cashier can use: the pair appears
                 with the first line and disappears with the last. */}

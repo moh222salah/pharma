@@ -3,12 +3,13 @@
  * really takes. A cell exists only where the app enforces something, so the matrix on the
  * users screen can never offer a switch that does nothing.
  */
-export type ActionKey = "view" | "sell" | "batch" | "create" | "edit" | "delete" | "price" | "print" | "export";
+export type ActionKey = "view" | "sell" | "batch" | "prescribe" | "create" | "edit" | "delete" | "price" | "print" | "export";
 
 export const ACTIONS: { key: ActionKey; ar: string; en: string }[] = [
   { key: "view", ar: "عرض", en: "View" },
   { key: "sell", ar: "بيع", en: "Sell" },
   { key: "batch", ar: "التشغيلة", en: "Batch" },
+  { key: "prescribe", ar: "الوصفة", en: "Prescription" },
   { key: "create", ar: "إضافة", en: "Create" },
   { key: "edit", ar: "تعديل", en: "Edit" },
   { key: "delete", ar: "حذف", en: "Delete" },
@@ -28,7 +29,7 @@ export type Section = {
 
 export const SECTIONS: Section[] = [
   { id: "today", ar: "الرئيسية", en: "Home", href: "today", group: "sell", actions: { view: "today.view" } },
-  { id: "pos", ar: "الكاشير", en: "Cashier", href: "pos", group: "sell", actions: { view: "pos.view", sell: "pos.sell", batch: "pos.batch" } },
+  { id: "pos", ar: "الكاشير", en: "Cashier", href: "pos", group: "sell", actions: { view: "pos.view", sell: "pos.sell", batch: "pos.batch", prescribe: "prescriptions.write" } },
   { id: "sales", ar: "المبيعات", en: "Sales", href: "sales", group: "sell", actions: { view: "sales.view", export: "sales.export" } },
   { id: "returns", ar: "المرتجعات", en: "Returns", href: "returns", group: "sell", actions: { view: "returns.view", create: "returns.create" } },
   { id: "shifts", ar: "الورديات", en: "Shifts", href: "shifts", group: "sell", actions: { view: "shifts.view", create: "shifts.own", edit: "shifts.own" } },

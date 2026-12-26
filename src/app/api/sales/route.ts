@@ -81,6 +81,11 @@ export async function POST(req: Request) {
       return fail(400, "credit_needs_customer");
     }
 
+    // A prescription on the invoice is a pharmacist's act: a role without the permission cannot
+    // attach one, and the refusal happens here rather than by hiding the two fields.
+    if ((str(body.prescription_no, 60) || str(body.doctor_name, 120)) && !can(user, "prescriptions.write")) {
+      throw new HttpError(403, "prescription_forbidden");
+    }
     const shiftId = str(body.shift_id, 64);
     const deviceId = str(body.device_id, 64);
     const catalogFetchedAt = str(body.catalog_fetched_at, 40);

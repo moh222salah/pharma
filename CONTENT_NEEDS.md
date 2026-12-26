@@ -39,3 +39,11 @@ What he must supply, and nothing here is a substitute for it:
 3. Which of these he actually carries. Anything he does not carry should be deactivated rather than
    left in the grid.
 4. His own pack sizes if they differ from the listing; the pack size here is the one the listing showed.
+
+## Batch depth (his data, a dependency not a defect)
+
+Every product carries one opening batch: 611 products, 3,666 batches, one per product per branch, all
+named OPENING. A batch picker, FEFO and the near-expiry list only become meaningful once real purchase
+receipts start creating more than one batch per product, because until then there is no second option
+to pick and nothing to be earlier than. Nothing to fix in the app; it needs his purchasing to start
+landing.

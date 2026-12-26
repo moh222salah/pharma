@@ -872,3 +872,16 @@ Proved on `pharma_qa` with four calls to the live route: owner + expired batch �
 The till no longer offers an expired batch in the picker, and a role without the permission reads
 «اختيار التشغيلة مش من صلاحيتك — الصرف بالأقرب انتهاءً» on the line instead of losing the control
 without a word.
+
+## prescriptions.write: the invoice carries a prescription only from a role allowed to record one
+
+The two fields existed on the till for everyone and were sent with every sale; nothing decided who
+could put a prescription number on an invoice. The rule is on the server now: a sale carrying
+`prescription_no` or `doctor_name` from a role without `prescriptions.write` is refused with
+`403 prescription_forbidden`, and a role without the permission reads on the cart panel
+«تسجيل الوصفة مش من صلاحيتك — الفاتورة تخرج بدون رقم وصفة ولا طبيب» instead of two inputs that
+fail the sale at the end.
+
+Proved on `pharma_qa` against the live route: cashier + prescription → 403; cashier without → 200;
+owner + prescription → 200 and the row saved with `prescription_no` and `doctor_name` on it. On the
+screen: the cashier's cart panel shows the denied line and neither input; the owner's shows both.
