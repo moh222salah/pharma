@@ -87,8 +87,21 @@ export async function PATCH(req: Request) {
         );
       }
     }
+    const currentProduct = await one<{ catalogue_status: string }>(`select catalogue_status from products where id = $1`, [id]);
+    if (!currentProduct) return fail(404, "product_not_found");
+    if (currentProduct.catalogue_status === "candidate" && body.active === true && body.catalogue_status !== "verified") {
+      return fail(409, "candidate_requires_verification");
+    }
     const fields: string[] = [];
     const values: unknown[] = [];
+    if (body.catalogue_status !== undefined) {
+      assertCan(user, "products.write");
+      const status = str(body.catalogue_status, 20);
+      if (!["verified", "rejected"].includes(status ?? "")) return fail(400, "invalid_catalogue_status");
+      values.push(status); fields.push(`catalogue_status = ${values.length}`);
+      if (status === "rejected") { values.push(false); fields.push(`active = ${values.length}`); }
+      if (status === "verified" && body.active === true) { values.push(true); fields.push(`active = ${values.length}`); }
+    }
     if (typeof body.active === "boolean") {
       assertCan(user, "products.write");
       values.push(body.active); fields.push(`active = $${values.length}`);
