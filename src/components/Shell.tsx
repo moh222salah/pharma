@@ -15,6 +15,7 @@ import { GlobalSearch } from "./GlobalSearch";
 import { ConnectionDot } from "./ConnectionDot";
 import { ToastHost } from "./ToastHost";
 import { BranchSwitcher } from "./BranchSwitcher";
+import { can } from "@/lib/rbac";
 import { PageTransition } from "./PageTransition";
 import { sectionForHref, viewPerm } from "@/lib/permissions";
 
@@ -83,6 +84,9 @@ export function Shell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  // The branches window is an owner's and a manager's. A cashier or a pharmacist taps the shop's name
+  // and nothing happens, because for them it is a name, not a control.
+  const canSwitchBranches = can({ role: user.role, perms: user.perms ?? [] } as never, "branches.manage");
   const [open, setOpen] = useState(false);
   const [branches, setBranches] = useState(false);
   // The rail remembers how he left it: a collapsed menu is a preference, not a per-visit choice.
@@ -255,10 +259,17 @@ export function Shell({
           {/* His order, 26-12 19:47: the shop's name opens the branches window, at every width. The
               mark carries the name alone — the branch reads in the hero two rows below — and the
               target stays at 44. */}
-          <button type="button" onClick={() => setBranches(true)} data-testid="header-brand" dir="ltr"
-                  className="press-soft flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 active:scale-95">
-            <BrandMark />
-          </button>
+          {canSwitchBranches ? (
+            <button type="button" onClick={() => setBranches(true)} data-testid="header-brand" dir="ltr"
+                    className="press-soft flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 active:scale-95">
+              <BrandMark />
+            </button>
+          ) : (
+            <div data-testid="header-brand" dir="ltr"
+                 className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-1">
+              <BrandMark />
+            </div>
+          )}
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
           <button onClick={signOut} aria-label={t(locale, "sign_out")} data-testid="header-signout"
@@ -277,7 +288,7 @@ export function Shell({
             <div className="side drawer-panel flex flex-col" role="dialog" aria-modal="true">
               <div className="mb-3 flex shrink-0 items-center justify-between">
                 <div className="min-w-0">
-                  <Brand locale={locale} compact onBranches={() => { setOpen(false); setBranches(true); }} />
+                  <Brand locale={locale} compact onBranches={canSwitchBranches ? () => { setOpen(false); setBranches(true); } : undefined} />
                   <div className="truncate px-1 text-[11px] font-medium text-muted" data-testid="drawer-branch">{branchLabel} · {user.name}</div>
                 </div>
                 <button className="btn-ghost btn-sm min-w-11" onClick={() => setOpen(false)} aria-label={t(locale, "close")}>
@@ -325,7 +336,7 @@ export function Shell({
         ) : null}
         <TableCards />
         <ToastHost />
-        {branches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
+        {branches && canSwitchBranches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
       </div>
     </div>
   );

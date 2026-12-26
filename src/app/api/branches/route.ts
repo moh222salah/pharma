@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { BRANCH_COOKIE } from "@/lib/auth";
 import { q } from "@/lib/db";
-import { assertCan } from "@/lib/rbac";
+import { assertCan, can } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
 
@@ -11,13 +11,23 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const user = await requireUser();
-    const rows = await q(`select id, code, short_code, name_ar, name_en, address, phone, active from branches where not is_test order by code`);
+    // Switching branches is an owner's and a manager's work. Anyone else reads only the branch they
+    // are on, and the answer never carries the rest: a gate on the button alone would still hand the
+    // whole branch list to anyone who asked the endpoint directly.
+    const canManage = can(user, "branches.manage");
+    const rows = await q(
+      `select id, code, short_code, name_ar, name_en, address, phone, active
+         from branches
+        where not is_test and ($1::boolean or id = $2::uuid)
+        order by code`,
+      [canManage, user.branch_id ?? user.active_branch_id ?? null],
+    );
     const main = await q<{ id: string }>(`select value #>> '{}' as id from settings where key = 'main_branch'`);
     return ok({
       branches: rows,
       main_id: main[0]?.id ?? null,
       active_id: user.role === "owner" ? user.active_branch_id ?? null : user.branch_id,
-      can_manage: user.role === "owner",
+      can_manage: canManage,
     });
   } catch (err) {
     return handleError(err);
