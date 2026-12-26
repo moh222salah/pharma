@@ -663,3 +663,14 @@ The home screen's hero became a dashboard band rather than a title bar with numb
 - **The week behind it.** The seven-day sparkline stays, now in the band's side column with its own
   maximum printed, because the day's figure means nothing without the week it sits in.
 - The band's top rule is the same drawn rule the cards carry: inset, round-ended, its own colour.
+
+## Slice 2 of the interface rebuild: the charts say what they measure
+
+- Every chart card carries a caption under its title that names the measure and the money:
+  «قيمة المبيعات في كل ساعة · ج.م», «قيمة المبيعات لكل طريقة دفع · ج.م», «قيمة المبيعات يومًا بيوم ·
+  ج.م», «حصة كل قسم من قيمة الأسبوع · ج.م», «قيمة المبيعات لكل صنف · ج.م», «عدد الأصناف في كل حالة».
+  A ring of colours with no measure is decoration.
+- Every bar carries its own reading: a compact value under the hour (1.2k, 63k) and under each day of
+  the week, so the chart is measured without a tap. The exact figure stays on the tap.
+- The donut legend now carries three things per row - the name, the amount and the share - and its
+  rows are 44px, so the legend is the chart's table rather than a key to it.

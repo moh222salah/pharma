@@ -1877,3 +1877,7 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 @media (prefers-reduced-motion: reduce) {
   .card::before { transition: none; }
 }
+
+/* A chart's caption names what is measured and in what money: a ring of colours with no measure is
+   decoration, and a legend that carries only a share makes the reader divide. */
+.chart-cap { margin-top: .15rem; font-size: 11px; line-height: 1.35; color: rgb(var(--muted)); }

@@ -113,6 +113,16 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel, emptyLab
                     className={`min-w-0 flex-1 basis-0 text-center text-[10px] tabular-nums ${picked === r.hour ? "font-semibold text-ink" : "text-muted"}`}>{r.hour}</span>
             ))}
           </div>
+          {/* The reading under each bar: the hour's own value, compact, so the chart is measured
+              without a tap. The axis still names the top of the plot. */}
+          <div className="mt-0.5 flex justify-center gap-1 sm:gap-2" dir="ltr">
+            {rows.map((r) => (
+              <span key={r.hour} style={{ maxWidth: 44 }}
+                    className={`min-w-0 flex-1 basis-0 text-center text-[9px] tabular-nums ${r.value > 0 ? "text-muted" : "text-muted/40"}`}>
+                {r.value > 0 ? axisFmt(r.value) : "—"}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -188,6 +198,13 @@ export function TrendChart({ rows }: { rows: { key: string; value: number; label
           <span key={r.key} className={`flex-1 text-center text-[10px] ${picked === i ? "font-semibold text-ink" : "text-muted"}`}>{r.label}</span>
         ))}
       </div>
+      <div className="flex pt-0.5" dir="ltr">
+        {rows.map((r, i) => (
+          <span key={r.key} className={`flex-1 text-center text-[9px] tabular-nums ${picked === i ? "text-ink" : "text-muted"}`}>
+            {r.value > 0 ? axisFmt(r.value) : "—"}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -229,10 +246,11 @@ export function Donut({ rows, totalLabel, totalText }: {
         {rows.map((r, i) => (
           <li key={i}>
             <button type="button" onClick={() => setPicked(picked === i ? null : i)} aria-pressed={picked === i}
-                    className={`press-soft flex min-h-[36px] w-full items-center gap-2 rounded-lg px-2 text-start ${picked === i ? "bg-surface-2" : ""}`}>
+                    className={`press-soft flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2 text-start ${picked === i ? "bg-surface-2" : ""}`}>
               <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SLICE[(r.color ?? i) % SLICE.length] }} />
               <span className="min-w-0 flex-1 leading-tight">{r.label}</span>
-              <span className="shrink-0 text-xs tabular-nums text-muted">{sum > 0 ? Math.round((Math.max(0, r.value) / sum) * 100) : 0}%</span>
+              <span className="shrink-0 text-xs tabular-nums text-ink">{r.text}</span>
+              <span className="w-9 shrink-0 text-end text-xs tabular-nums text-muted">{sum > 0 ? Math.round((Math.max(0, r.value) / sum) * 100) : 0}%</span>
             </button>
           </li>
         ))}

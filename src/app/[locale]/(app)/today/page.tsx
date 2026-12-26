@@ -462,7 +462,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       </section>
       <div className="mt-4 grid gap-4 md:grid-cols-3 [&>*]:min-w-0">
         <section data-reveal data-reveal-delay="0" className="card card-pad md:col-span-2 tone-sales">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
+          <div className="mb-1 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "sales_by_hour")}</h2>
             {/* The bars and the day's sales are two views of one sum; they are printed side by
                 side so a reader can see that they agree instead of trusting that they do. */}
@@ -470,6 +470,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               {t(safe, "hours_sum")} · <span className="tabular-nums">{egp(hours.reduce((n, h) => n + h.value, 0), safe)}</span>
             </span>
           </div>
+          <p className="chart-cap mb-3">{t(safe, "cap_hours")}</p>
           {hourly.length ? (
             <HourColumns
               rows={hours}
@@ -481,7 +482,8 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
         <section data-reveal data-reveal-delay="60" className="card card-pad tone-sales">
-          <h2 className="h2 mb-3">{t(safe, "by_payment")}</h2>
+          <h2 className="h2 mb-1">{t(safe, "by_payment")}</h2>
+          <p className="chart-cap mb-3">{t(safe, "cap_methods")}</p>
           <Donut
             totalLabel={t(safe, "today_sales")}
             totalText={egp(todayTotal, safe)}
@@ -496,10 +498,11 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <section data-reveal data-reveal-delay="120" className="card card-pad tone-stock">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
+          <div className="mb-1 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "top_items")}</h2>
             <span className="text-xs text-muted">{t(safe, "share_of_day")}</span>
           </div>
+          <p className="chart-cap mb-3">{t(safe, "cap_items")}</p>
           {topItems.length ? (
             <ShareBars rows={topItems.map((r) => ({
               label: r.name,
@@ -510,28 +513,31 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         </section>
 
         <section data-reveal data-reveal-delay="180" className="card card-pad tone-sales">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
+          <div className="mb-1 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "last_7_days")}</h2>
             <span className="text-xs text-muted">
               {t(safe, "week_total")} · <span className="tabular-nums">{egp(weekRows.reduce((n, r) => n + r.value, 0), safe)}</span>
             </span>
           </div>
+          <p className="chart-cap mb-3">{t(safe, "cap_daily")}</p>
           <TrendChart rows={weekRows.map((r) => ({ ...r, amountText: egp(r.value, safe) }))} />
         </section>
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
         <section data-reveal data-reveal-delay="240" className="card card-pad tone-stock">
-          <div className="mb-3 flex items-baseline justify-between gap-2">
+          <div className="mb-1 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "category_share")}</h2>
             <span className="text-xs text-muted">{t(safe, "last_7_days")}</span>
           </div>
+          <p className="chart-cap mb-3">{t(safe, "cap_category")}</p>
           {categoryRows.length ? (
             <Donut totalLabel={t(safe, "week_total")} totalText={egp(categoryRows.reduce((n, r) => n + r.value, 0), safe)} rows={categoryRows} />
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
         {seesStock && <section data-reveal data-reveal-delay="300" className="card card-pad tone-stock">
-          <h2 className="h2 mb-3">{t(safe, "stock_health")}</h2>
+          <h2 className="h2 mb-1">{t(safe, "stock_health")}</h2>
+          <p className="chart-cap mb-3">{t(safe, "cap_stock")}</p>
           <Donut
             totalLabel={t(safe, "nav_products")}
             totalText={String(healthTotal)}
