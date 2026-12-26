@@ -8,7 +8,8 @@ type Row = {
   id: string; sku: string; barcode: string | null; name_ar: string; name_en: string;
   form: string | null; unit: string | null; tax_rate: string; min_stock: number;
   price: string | null; stock: string; expired_qty: string; batches: any;
-  category: string | null; favourite: boolean;
+  category: string | null; favourite: boolean; sort_order: number | null;
+  seasonal_demo: boolean; source_url: string | null; market_price: string | null; market_price_seen_on: string | null;
 };
 
 export async function GET(req: Request) {
@@ -36,7 +37,8 @@ export async function GET(req: Request) {
 
     const branch = await one(`select id, code, short_code, name_ar, name_en from branches where id = $1`, [branchId]);
     const rows = await q<Row>(
-      `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category, p.favourite, p.sort_order,
+      `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category, p.favourite, p.sort_order, p.seasonal_demo, p.source_url,
+              p.market_price::text, to_char(p.market_price_seen_on,'YYYY-MM-DD') as market_price_seen_on,
               p.tax_rate::text, p.min_stock,
               coalesce(pp.price, (select min(x.price) from product_prices x where x.product_id = p.id))::text as price,
               coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)), 0)::text as stock,
@@ -79,7 +81,12 @@ export async function GET(req: Request) {
         id: r.id, sku: r.sku, barcode: r.barcode, name_ar: r.name_ar, name_en: r.name_en,
         category: r.category, favourite: r.favourite,
         form: r.form, unit: r.unit, tax_rate: Number(r.tax_rate), min_stock: r.min_stock,
-        price: Number(r.price ?? 0), stock: Number(r.stock), expired_qty: Number(r.expired_qty ?? 0),
+        // No price is not a price of zero: an item without a selling price keeps null so the card
+        // can say it needs one instead of showing 0.00.
+        price: r.price == null ? null : Number(r.price),
+        stock: Number(r.stock), expired_qty: Number(r.expired_qty ?? 0),
+        sort_order: r.sort_order ?? null, seasonal_demo: !!r.seasonal_demo, source_url: r.source_url ?? null,
+        market_price: r.market_price == null ? null : Number(r.market_price), market_price_seen_on: r.market_price_seen_on ?? null,
         batches: (r.batches as any[]).map((b) => ({ ...b, qty_on_hand: Number(b.qty_on_hand) })),
       })),
       shift,

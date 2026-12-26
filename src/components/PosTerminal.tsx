@@ -318,8 +318,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const ordered = useMemo(() => {
     const rows = [...filtered];
     if (sort === "name") rows.sort((a, b) => (locale === "ar" ? a.name_ar : a.name_en).localeCompare(locale === "ar" ? b.name_ar : b.name_en, "ar"));
-    if (sort === "price_asc") rows.sort((a, b) => a.price - b.price);
-    if (sort === "price_desc") rows.sort((a, b) => b.price - a.price);
+    // An item with no selling price sorts last on a price sort rather than pretending to be free.
+    const at = (v: number | null) => (v == null ? Number.POSITIVE_INFINITY : v);
+    if (sort === "price_asc") rows.sort((a, b) => at(a.price) - at(b.price));
+    if (sort === "price_desc") rows.sort((a, b) => (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price));
     if (sort === "expiry") rows.sort((a, b) => {
       const ea = Math.min(...a.batches.map((x) => new Date(x.expiry_date).getTime()), Infinity);
       const eb = Math.min(...b.batches.map((x) => new Date(x.expiry_date).getTime()), Infinity);
@@ -445,6 +447,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   function addToCart(product: CatalogProduct, refocusSearch = false) {
     // A basket is never blocked: the shift is enforced at collection, where the payment step
     // opens one in a tap. A shelf that refuses to sell is a broken cashier at the counter.
+    if (product.price == null) { setToast(`${key("price_needs_your_price")} — ${locale === "ar" ? product.name_ar : product.name_en}`); return; }
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter((l) => l.product_id === product.id).reduce((s, l) => s + l.qty, 0);
     if (available - inCart <= 0) { setToast(`${key("out_of_stock")} — ${locale === "ar" ? product.name_ar : product.name_en}`); return; }
@@ -456,7 +459,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         key: `${product.id}-${batch?.id ?? "none"}`,
         product_id: product.id, batch_id: batch?.id ?? null,
         name_ar: product.name_ar, name_en: product.name_en,
-        qty: 1, unit_price: product.price, tax_rate: product.tax_rate,
+        qty: 1, unit_price: product.price ?? 0, tax_rate: product.tax_rate,
       }];
     });
     if (refocusSearch) {
@@ -718,7 +721,11 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   }
 
   /* What the eye sees is what Enter takes: items with stock lead, in the chosen order. */
-  const shelf = [...ordered.filter((p) => (stock[p.id] ?? 0) > 0), ...ordered.filter((p) => (stock[p.id] ?? 0) <= 0)];
+  // The owner's shelf order leads, then what is on the shelf, then what is not. A seasonal item he
+  // has not priced or stocked yet still stands where he put it, and its card says why it cannot sell.
+  const pinned = ordered.filter((p) => p.sort_order != null);
+  const rest = ordered.filter((p) => p.sort_order == null);
+  const shelf = [...pinned, ...rest.filter((p) => (stock[p.id] ?? 0) > 0), ...rest.filter((p) => (stock[p.id] ?? 0) <= 0)];
 
   if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;
 
@@ -855,8 +862,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                           the normal state, and a number on every card was noise. Only a shelf that
                           cannot sell says anything here. */}
                       {left <= 0 ? (
-                        <span data-testid={`pos-stock-${p.sku}`} className="pos-chip-stock is-out">
-                          {p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock")}
+                        <span data-testid={`pos-stock-${p.sku}`} className={p.seasonal_demo ? "pos-chip-stock is-season" : "pos-chip-stock is-out"}>
+                          {p.seasonal_demo ? key("seasonal_item") : p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock")}
                         </span>
                       ) : null}
                       {near && left > 0 ? (
@@ -866,7 +873,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                       ) : null}
                     </span>
                     <span className="flex w-full flex-wrap items-center justify-between gap-1">
-                      <span className="pos-price">{egp(p.price, locale)}</span>
+                      <span className="pos-price">{p.price == null ? key("price_needs_your_price") : egp(p.price, locale)}</span>
                       <span className={`pos-add ms-auto ${left <= 0 ? "pos-add-off" : ""}`} aria-hidden>
                         <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                           <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />

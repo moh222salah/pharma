@@ -21,7 +21,12 @@ export type CatalogProduct = {
   unit: string | null;
   tax_rate: number;
   min_stock: number;
-  price: number;
+  price: number | null;
+  sort_order?: number | null;
+  seasonal_demo?: boolean;
+  source_url?: string | null;
+  market_price?: number | null;
+  market_price_seen_on?: string | null;
   stock: number;
   expired_qty: number;
   batches: CatalogBatch[];

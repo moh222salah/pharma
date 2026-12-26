@@ -20,3 +20,22 @@ are invented for the demo. One list, `scripts/catalog-demo.mjs`, holds the names
 packs, categories and suppliers, so the seed and `scripts/tidy-shelf.mjs` (which corrects a
 shelf that is already in the database) can never disagree. The owner's real
 catalogue replaces them by import; nothing here should be quoted to a customer.
+
+## Seasonal winter / January catalogue (18 items, added 26/12)
+
+These were read from public Egyptian pharmacy listings on 26/12/2026 and stored with the page each
+one came from and the market price that page showed. They are marked `seasonal_demo` in the database
+so they can be told apart from his own products, and they carry no selling price and no stock.
+
+Sources, per category:
+- cold, flu, cough, throat, nasal: https://chefaa.com/eg-ar/categories/medications/cough-cold-allergy
+- vitamins and immunity: https://chefaa.com/eg-ar/categories/vitamins-supplements/vitamins-minerals
+- devices (thermometer, oximeter, blood pressure): https://chefaa.com/eg-ar/categories/health-care-devices/health-monitors
+
+What he must supply, and nothing here is a substitute for it:
+1. His selling price for each item. The market price is stored separately (`market_price`) and is NOT
+   used as his price; until he sets one, the card says «يحتاج سعرك» and cannot be sold.
+2. His stock. Every item has zero stock, so the till shows it as unavailable.
+3. Which of these he actually carries. Anything he does not carry should be deactivated rather than
+   left in the grid.
+4. His own pack sizes if they differ from the listing; the pack size here is the one the listing showed.

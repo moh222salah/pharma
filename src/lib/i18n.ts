@@ -367,6 +367,8 @@ const ar = {
   ready_on: "جاهز للبيع",
   min_stock: "الحد الأدنى",
   shelf_order: "ترتيب الشبكة",
+  price_needs_your_price: "يحتاج سعرك",
+  seasonal_item: "موسمي",
   // stock
   stock_title: "المخزون والتشغيلات",
   needs_me_now: "ما يحتاج تدخّلك",
@@ -957,6 +959,8 @@ const en: typeof ar = {
   ready_on: "Ready to sell",
   min_stock: "Minimum",
   shelf_order: "Shelf order",
+  price_needs_your_price: "Needs your price",
+  seasonal_item: "Seasonal",
   stock_title: "Stock and batches",
   needs_me_now: "What needs you",
   needs_me_now_hint: "counted from real rows",

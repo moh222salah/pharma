@@ -544,3 +544,21 @@ What was built:
   اب..., ات..., then the rest, instead of code-point order that put «أنجيوفوكس» before «ابيدرا».
 - Pinned items lead the shelf even with no stock, so a seasonal catalogue can be shown at the front
   without pretending it is on the shelf; the card still says it has no stock and no price.
+
+## A seasonal catalogue that says where it came from, and never invents a price
+
+Order: add winter/January items that are actually sold in Egypt, ahead of the two cards he pointed
+at, with real names and pack sizes from public listings, and never present a market price as his.
+
+What was built:
+- 18 items across cold/flu/cough/throat/nasal, vitamins and immunity, and devices (thermometer,
+  oximeter, blood pressure), each stored with `source_url` (the Chefaa category page it was read on),
+  `market_price` and `market_price_seen_on`, and flagged `seasonal_demo` so it can be told apart
+  from his own products.
+- No selling price and no stock are set. The card says «يحتاج سعرك» instead of a price and
+  «موسمي» instead of a red out-of-stock badge, and tapping it explains instead of adding a
+  zero-price line. A market price is not his price, so it never appears as one.
+- They lead the grid through `products.sort_order` (negative numbers), the same editable field he
+  can change on the catalogue card, so nothing about the order is hard-coded.
+- CONTENT_NEEDS lists exactly what he must supply: his prices, his stock, which items he carries,
+  and his pack sizes where they differ.
