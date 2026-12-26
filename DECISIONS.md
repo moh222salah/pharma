@@ -1087,3 +1087,12 @@ returns nothing but generic barcode-lookup homepages, and the manufacturer's own
 slug, not by GTIN. So the catalogue learns: the scan opens the new-item form with the code in it and
 says in plain words that this code is not in the catalogue yet, and saving binds the code to that
 record for every branch and every device. Nothing is fetched, guessed or invented.
+
+## Scan codes are stored as printed, and a bad check digit is not a new item
+A decoder can hand back a different digit string from the one printed on the pack: the carton photographed
+by the owner carries 6224009387069 (13 digits, valid GS1 check digit) and the form captured 62240009387069
+(14 digits, check digit fails). `cleanScan` keeps the digits as read and drops a leading packaging zero only
+when what remains carries a valid check digit; `scanVariants` widens the lookup (never the stored value) so a
+carton bar still finds its shelf item. A standard-length numeric read whose check digit fails is held with a
+plain Arabic sentence and two ways forward (scan again, or keep the code as read) instead of opening the
+new-item form, because a corrupt barcode saved against stock binds nothing.

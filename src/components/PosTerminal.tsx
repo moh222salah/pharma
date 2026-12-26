@@ -882,7 +882,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                   text side, the barcode tile inset at the other end. Tapping the tile opens the
                   camera; the field still types. */}
               <svg aria-hidden viewBox="0 0 24 24" className="phx-search-ico" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-              <div className="phx-inputwrap">
+              <div className="phx-inputwrap" onClick={() => { if (!query) setScanning(true); }}>
                 <input
                   ref={searchRef}
                   data-testid="pos-search" aria-label={key("scan_title")} dir="auto"

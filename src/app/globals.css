@@ -2672,3 +2672,24 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 @media (max-width: 640px) {
   .phx .phx-hint { font-size: 14px; }
 }
+
+/* The capture sheet: corner brackets on a wide window and one cyan laser travelling inside it, the
+   controls as 44px keys on the dark surface. Motion stops for anyone who asked it to. */
+.scan-corner { position: absolute; width: 26px; height: 26px; border: 3px solid #22d3ee; border-radius: 6px; }
+.scan-corner.tl { top: 0; inset-inline-start: 0; border-width: 3px 0 0 3px; }
+.scan-corner.tr { top: 0; inset-inline-end: 0; border-width: 3px 3px 0 0; }
+.scan-corner.bl { bottom: 0; inset-inline-start: 0; border-width: 0 0 3px 3px; }
+.scan-corner.br { bottom: 0; inset-inline-end: 0; border-width: 0 3px 3px 0; }
+.scan-laser { position: absolute; inset-inline: 6px; top: 12%; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, #22d3ee00, #67e8f9, #22d3ee00);
+  box-shadow: 0 0 10px #22d3eecc, 0 0 22px #22d3ee66; }
+@media (prefers-reduced-motion: no-preference) {
+  .scan-laser { animation: laser-run 2.2s cubic-bezier(.45,0,.55,1) infinite; }
+}
+@keyframes laser-run { 0%, 100% { top: 12%; opacity: 1; } 50% { top: 84%; opacity: .75; } }
+.scan-ctl { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 76px; height: 56px; padding: 0 10px; border-radius: 14px; font-size: 11px; font-weight: 600;
+  color: #e6f0ff; background: #ffffff14; border: 1px solid #ffffff1f; }
+.scan-ctl:active { transform: scale(.97); }
+.scan-ctl.is-on { background: #22d3ee2e; border-color: #22d3ee80; color: #cffafe; }
+.scan-ctl:disabled { opacity: .4; }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CameraScan } from "./CameraScan";
+import { cleanScan, scanCheck, scanVariants } from "@/lib/scan";
 import { t, type Locale } from "@/lib/i18n";
 
 type Code = { code: string; sku: string; name: string };
@@ -14,6 +15,9 @@ type Code = { code: string; sku: string; name: string };
 export function ScanToAdd({ locale, codes }: { locale: Locale; codes: Code[] }) {
   const [scanning, setScanning] = useState(false);
   const [note, setNote] = useState<{ kind: "found" | "new"; text: string } | null>(null);
+  // A read whose check digit does not add up is held here instead of being sent to the form:
+  // a corrupt code saved as a barcode would bind the shop's stock to nothing.
+  const [suspect, setSuspect] = useState<string | null>(null);
   // The card a scan opens can be a page below the buttons, so the answer travels with the eye:
   // it sits above the bottom bar for a few seconds instead of scrolling out of sight.
   const noteTimer = useRef<number | undefined>(undefined);
@@ -33,10 +37,21 @@ export function ScanToAdd({ locale, codes }: { locale: Locale; codes: Code[] }) 
     byCode.current = m;
   }, [codes]);
 
+  const goNew = useCallback((code: string) => {
+    say({ kind: "new", text: `${t(locale, "scan_new_item")}: ${code}` });
+    window.dispatchEvent(new CustomEvent("pharma:new-product", { detail: { barcode: code } }));
+  }, [locale, say]);
+
   const handle = useCallback((raw: string) => {
-    const code = String(raw ?? "").trim();
+    // The code is kept exactly as the pack prints it. Only the lookup tries the neighbouring
+    // forms, because a carton bar carries a packaging digit its shelf item does not.
+    const code = cleanScan(raw);
     if (!code) return;
-    const hit = byCode.current.get(code.toLowerCase());
+    let hit: Code | undefined;
+    for (const form of scanVariants(code)) {
+      hit = byCode.current.get(form.toLowerCase());
+      if (hit) break;
+    }
     if (hit) {
       const card = document.querySelector<HTMLElement>(`[data-testid="catalogue-card-${CSS.escape(hit.sku)}"]`);
       if (card) {
@@ -46,12 +61,14 @@ export function ScanToAdd({ locale, codes }: { locale: Locale; codes: Code[] }) 
         const edit = card.querySelector<HTMLButtonElement>(`[data-testid="catalogue-edit-${CSS.escape(hit.sku)}"]`);
         if (edit && !edit.disabled) window.setTimeout(() => edit.click(), 260);
       }
+      setSuspect(null);
       say({ kind: "found", text: `${t(locale, "scan_found")}: ${hit.name}` });
       return;
     }
-    say({ kind: "new", text: `${t(locale, "scan_new_item")}: ${code}` });
-    window.dispatchEvent(new CustomEvent("pharma:new-product", { detail: { barcode: code } }));
-  }, [locale, say]);
+    if (scanCheck(code) === "suspect") { setSuspect(code); setNote(null); return; }
+    setSuspect(null);
+    goNew(code);
+  }, [goNew, locale, say]);
 
   // A wedge scanner types the code and presses Enter. Only a fast burst counts, and never while
   // the shop is typing in a field of its own.
@@ -90,6 +107,25 @@ export function ScanToAdd({ locale, codes }: { locale: Locale; codes: Code[] }) 
       {note ? (
         <p role="status" data-testid="products-scan-note"
            className={`scan-note ${note.kind === "found" ? "is-found" : "is-new"}`}>{note.text}</p>
+      ) : null}
+      {suspect ? (
+        <div role="alert" data-testid="products-scan-suspect" className="scan-note is-new">
+          <p>
+            {locale === "ar"
+              ? `القراءة ناقصة: \u2066${suspect}\u2067 — ${suspect.length} رقم، ورقم التحقق لا يطابق. امسح العلبة مرة أخرى.`
+              : `Incomplete read: ${suspect} — ${suspect.length} digits, and the check digit does not match. Scan the pack again.`}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="btn-primary btn-sm" data-testid="scan-suspect-retry"
+                    onClick={() => { setSuspect(null); setScanning(true); }}>
+              {locale === "ar" ? "أعد المسح" : "Scan again"}
+            </button>
+            <button type="button" className="btn-ghost btn-sm" data-testid="scan-suspect-keep"
+                    onClick={() => { const c = suspect; setSuspect(null); goNew(c); }}>
+              {locale === "ar" ? "استخدمه كما هو" : "Use as read"}
+            </button>
+          </div>
+        </div>
       ) : null}
       {scanning ? <CameraScan locale={locale} onClose={() => setScanning(false)} onCode={(c) => { setScanning(false); handle(c); }} /> : null}
     </>
