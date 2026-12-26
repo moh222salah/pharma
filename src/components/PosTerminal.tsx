@@ -824,7 +824,9 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && shelf[0]) addToCart(shelf[0], true); if (e.key === "Escape") setQuery(""); }}
               />
-              <TypingPlaceholder target={searchRef} locale={locale} />
+              {/* On a phone the field is half a hero wide: the animated hint was caught mid-word
+                  there, so the phone shows the short placeholder and holds it still. */}
+              {narrow ? null : <TypingPlaceholder target={searchRef} locale={locale} />}
               {query ? (
                 <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label={key("clear_cart")}
                         data-testid="pos-search-clear" className="phx-clear">
@@ -837,6 +839,9 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
               <RailMenu
                 testid="pos-category-select" label={key("categories")} open={menu === "cat"} onOpen={(v) => setMenu(v ? "cat" : null)}
                 text={tab === "all" || tab === "fav" ? key("all_items") : tab}
+                // On a phone the chip is a third of the rail, where «كل الأصناف» was caught as
+                // «كل الأصنـ...»: the short word says the same thing without the cut.
+                shortText={tab === "all" || tab === "fav" ? key("all_short") : tab}
                 value={tab === "fav" ? "all" : tab} onPick={(v) => setTab(v)} grow
                 options={[
                   { id: "all", label: key("all_items"), count: catalog.products.length, testid: "pos-chip-all" },

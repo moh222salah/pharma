@@ -10,7 +10,6 @@ import { Icon } from "./Icon";
 import { SyncBadge } from "./SyncBadge";
 import { SyncEngine } from "./SyncEngine";
 import { ImpersonationBar } from "./ImpersonationBar";
-import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
 import { GlobalSearch } from "./GlobalSearch";
 import { ConnectionDot } from "./ConnectionDot";
@@ -239,7 +238,6 @@ export function Shell({
             <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
               <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
             </Link>
-            <NotificationBell locale={locale} />
             <button onClick={signOut} className="btn-ghost btn-sm ms-1 grid h-11 w-11 place-items-center rounded-full bg-accent-soft text-accent" aria-label={t(locale, "sign_out")} data-testid="header-signout">
               <Icon name="signout" />
             </button>
@@ -295,9 +293,7 @@ export function Shell({
                     <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
                   </Link>
                   <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
-                  <Link href={`/${locale}/audit`} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "notifications")} onClick={() => setOpen(false)}>
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" /><path d="M10 18a2 2 0 004 0" /></svg>
-                  </Link>
+
                   <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")}>
                     <Icon name="signout" />
                   </button>

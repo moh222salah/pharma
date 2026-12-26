@@ -300,6 +300,7 @@ const ar = {
   // pos
   search_placeholder: "ابحث بالاسم أو الباركود",
   search_placeholder_s: "ابحث…",
+  all_short: "الكل",
   cart: "السلة",
   cart_lines: "أصناف",
   cart_units: "قطعة",
@@ -982,6 +983,7 @@ const en: typeof ar = {
   role_cashier: "Cashier",
   search_placeholder: "Search by name or barcode",
   search_placeholder_s: "Search…",
+  all_short: "All",
   cart: "Cart",
   cart_lines: "lines",
   cart_units: "units",

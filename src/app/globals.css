@@ -2074,7 +2074,7 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .phx-search input[data-lang="en"]::placeholder { color: #2453c0; }
 .phx-clear { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #62739a; }
 .phx-clear:hover { background: #e9f0ff; }
-.phx-scan { flex: none; position: relative; width: 58px; height: 42px; border-radius: 12px; overflow: hidden; background: #0d2458; }
+.phx-scan { flex: none; position: relative; width: 58px; height: 44px; border-radius: 12px; overflow: hidden; background: #0d2458; }
 .phx-scan i { position: absolute; inset: 11px;
   background: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 4px, #fff 4px 5px, transparent 5px 9px); }
 .phx-scan::after { content: ""; position: absolute; inset-inline: 5px; height: 2px; top: 7px; background: #fb7185;
@@ -2268,4 +2268,25 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .app-header-x input[data-testid="global-search-mobile-input"] { height: 38px; font-size: 12.5px; padding-inline-start: 2.25rem; }
   .app-header-x [data-testid="header-signout"] { width: 38px; }
   .app-header-x [data-testid="header-menu"] { width: 36px; height: 36px; border-radius: 999px; background: #ffffff14; border: 1px solid #ffffff2e; }
+}
+
+
+/* Phone, 26-12 evening, his order on top of the redesign: every control in the header and the hero
+   keeps a 44px finger, and the search is a field a cashier can read what he typed into. The
+   barcode glyph inside the field was decoration that only focused the input (aria-hidden, tabIndex
+   -1), and at 390 it took a third of the field's width, so on the phone the field keeps that width
+   for the words instead. */
+@media (max-width: 767px) {
+  header.app-header-x [data-testid="header-menu"],
+  header.app-header-x [data-testid="header-signout"],
+  header.app-header-x [data-testid="connection-dot"] { width: 44px; min-width: 44px; height: 44px; }
+  header.app-header-x [data-testid="header-brand"] { min-height: 44px; }
+  header.app-header-x input[data-testid="global-search-mobile-input"] { height: 44px; font-size: 13px; border-radius: 12px; }
+
+  .phx-search { min-height: 52px; border-radius: 14px; padding-inline: 11px 8px; gap: 7px; }
+  .phx-search input { height: 44px; font-size: 13px; }
+  .phx-search-ico { width: 17px; height: 17px; }
+  .phx-scan { display: none; }
+  .phx-clear { width: 34px; height: 34px; }
+  .phx-row .pos-rail-btn { min-height: 44px; }
 }
