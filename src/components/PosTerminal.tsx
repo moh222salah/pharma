@@ -882,7 +882,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                   text side, the barcode tile inset at the other end. Tapping the tile opens the
                   camera; the field still types. */}
               <svg aria-hidden viewBox="0 0 24 24" className="phx-search-ico" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-              <div className="phx-field">
+              <div className="phx-inputwrap">
                 <input
                   ref={searchRef}
                   data-testid="pos-search" aria-label={key("scan_title")} dir="auto"
@@ -892,7 +892,12 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                 />
                 {/* The hint lives in the box and is alive: a slow sheen crosses its own glyphs,
                     never its box, so the words never move and are never clipped. */}
-                {!query ? <span className="phx-hint" aria-hidden data-testid="pos-hint">{key("scan_title")}</span> : null}
+                {!query ? (
+                  <span className="phx-hint" aria-hidden data-testid="pos-hint">
+                    <span className="phx-hint-base">{key("scan_title")}</span>
+                    <span className="phx-hint-sheen" aria-hidden>{key("scan_title")}</span>
+                  </span>
+                ) : null}
               </div>
               {query ? (
                 <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label={key("clear_cart")}
