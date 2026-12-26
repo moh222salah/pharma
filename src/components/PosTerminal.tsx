@@ -883,22 +883,22 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                   magnifier stays the search. */}
               <button type="button" className="phx-scan" onClick={() => setScanning(true)}
                       aria-label={key("scan_title")} data-testid="pos-scan-open">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden>
-                  <path d="M4 6v12M7.5 6v12M11 6v12M14.5 6v12M18 6v12M20.5 6v12" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
+                  <path d="M4.5 5.5v13M7.6 5.5v13M10.7 5.5v13M13.8 5.5v13M16.9 5.5v13M20 5.5v13" />
                 </svg>
+                {/* The line the scanner draws: it travels inside the tile only, so the field never
+                    moves, and it stops for anyone who asked for less motion. */}
+                <span className="phx-scan-line" aria-hidden />
               </button>
               <svg aria-hidden viewBox="0 0 24 24" className="phx-search-ico" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
               <input
                 ref={searchRef}
                 data-testid="pos-search" aria-label={key("availability_search")}
-                placeholder={key(narrow ? "search_placeholder_s" : "search_placeholder")}
+                placeholder={key("scan_title")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && shelf[0]) addToCart(shelf[0], true); if (e.key === "Escape") setQuery(""); }}
               />
-              {/* The animated hint runs on a phone too; only its phrases are shorter, because the
-                  field there is half a hero wide and a long line was caught mid-word. */}
-              <TypingPlaceholder target={searchRef} locale={locale} short={narrow} />
               {query ? (
                 <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label={key("clear_cart")}
                         data-testid="pos-search-clear" className="phx-clear">

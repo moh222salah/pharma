@@ -2100,12 +2100,23 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 /* The scan control: a glass key the same family as the rail beside it, with a scanner's four
    corners and its beam. It used to be a striped block with a red line, which read as a broken
    image rather than a camera. */
-/* The scan tile inside the search box: 44px of finger in a 34px tile, a barcode drawn as bars,
-   and the field's own glass around it. Tapping it opens the camera; the field still types. */
+/* The scan tile, to his screenshot: a dark rounded tile inside the field with the bars in white and
+   a crimson line under them, the line the scanner draws travelling inside the tile and nowhere
+   else. 44px of finger, 40px of tile, so the target is honest and the picture stays small. */
 .phx-scan { flex: none; position: relative; display: grid; place-items: center; width: 44px; height: 44px;
-  border-radius: 12px; color: #dbeafe; background: linear-gradient(#ffffff26, #ffffff10);
-  border: 1px solid #ffffff2e; transition: background .2s ease, box-shadow .25s ease, transform .2s ease; }
-.phx-scan svg { width: 20px; height: 20px; }
+  border-radius: 11px; color: #f8fafc; overflow: hidden;
+  background: linear-gradient(180deg, #ffffff1c, #ffffff0a);
+  border: 1px solid #ffffff2b; box-shadow: inset 0 1px 0 #ffffff1f;
+  transition: background .2s ease, box-shadow .25s ease, transform .2s ease; }
+.phx-scan svg { width: 21px; height: 21px; margin-top: -4px; }
+.phx-scan-line { position: absolute; inset-inline: 6px; bottom: 9px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, #ef2d56, #ff5c7a 55%, #ef2d56);
+  box-shadow: 0 0 8px #ef2d56b8, 0 0 2px #ff8fa3; }
+@media (prefers-reduced-motion: no-preference) {
+  .phx-scan-line { animation: scan-travel 2.6s cubic-bezier(.45,0,.55,1) infinite; }
+  .phx-search:focus-within .phx-scan { box-shadow: inset 0 1px 0 #ffffff26, 0 0 0 2px #2dd4bf4d, 0 10px 22px -14px #2dd4bf; }
+}
+@keyframes scan-travel { 0%,100% { transform: translateY(0); opacity: .95; } 50% { transform: translateY(-9px); opacity: .7; } }
 .phx-scan:hover { background: linear-gradient(#ffffff33, #ffffff14); box-shadow: 0 0 0 2px #2dd4bf66, 0 12px 22px -14px #2dd4bf; }
 .phx-scan:active { transform: scale(.95); }
 
