@@ -1052,3 +1052,22 @@ inside the phone query, so the desk and the wide layout are untouched. The rebas
 
 The conflict is not reported as a blocker: the work continued, and the build, the till and the shift
 window were re-verified on the rebased tree rather than assumed.
+
+## A scanned barcode on the items screen (2026-12-26)
+
+One handler serves the camera and any wedge scanner, and a code ends in one of two places and
+nowhere else. A code the catalogue already carries opens that item's card and its editor; a code it
+does not carry opens «صنف جديد» with the barcode and code filled and everything else empty. The
+alternative - always opening the form - would let a shop create a second row for a barcode it
+already stocks; the alternative of inventing a name from a barcode is not a decision a system can
+make honestly. The SKU is a lookup key as well as the barcode, because a scanner is often configured
+to send the shelf code.
+
+## The sale is a window inside the till (2026-12-26)
+
+The cart and the payment step are one floating window at about half the screen area (54vh on a
+phone, 60vh on a laptop), with no dim and no blur, so the shelf and the search stay readable while a
+sale is rung up. The order that made it a full-height sheet was replaced by his own: a full screen
+hides the system he is selling from. The list scrolls inside the window and the total and the
+collect control hold its bottom edge. The payment step is the same window rather than a second
+overlay, portal'd to the page so it sits in the screen and not inside the cart's own box.
