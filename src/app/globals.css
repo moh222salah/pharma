@@ -1952,3 +1952,7 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .needs-ticker-track.is-moving { animation: none; }
   .needs-ticker-viewport { overflow-x: auto; }
 }
+
+/* A cell the person editing may not touch: it is inert and it says why, so the ceiling is seen
+   before the click rather than refused after it. */
+.perm-ceiling { opacity: .32; cursor: not-allowed; }

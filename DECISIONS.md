@@ -748,3 +748,13 @@ the payment-method card gone; the four charts one row of آخر 7 أيام · ح
   each method prints its own amount, comparison and week; a second donut of the same three numbers
   was a repeat, not a second view.
 - The hours chart took its place in the four-chart row, and the four money cards stay in one row.
+
+## The permission editor's ceiling is drawn, not refused
+
+A person editing permissions sees, before the click, what he may not hand out: a cell for a
+permission he does not hold himself is inert, faint, and carries its reason on hover and to a screen
+reader. The dialog says it in one line - how many permissions are outside his own - so the ceiling is
+a fact on the screen rather than a refusal after the save. The role picker refuses the owner role to
+anyone who may not hand it out, and the server still refuses every one of these on its own: the
+ceiling is drawn because a refusal that arrives after the click is a bad answer, not because the
+server trusts the screen.

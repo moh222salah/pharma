@@ -31,6 +31,8 @@ export function PermissionsModal({
   user,
   label,
   variant = "primary",
+  mine,
+  canDefineRoles = true,
 }: {
   locale: Locale;
   roles: RoleRow[];
@@ -40,6 +42,9 @@ export function PermissionsModal({
   user?: { id: string; name: string; email: string; role: string; perms: string[]; overrides: { perm: string; allowed: boolean }[] };
   label: string;
   variant?: "primary" | "ghost";
+  /** What the person doing the editing holds himself: a cell outside it is not his to give. */
+  mine?: string[];
+  canDefineRoles?: boolean;
 }) {
   const router = useRouter();
   const ar = locale === "ar";
@@ -76,6 +81,10 @@ export function PermissionsModal({
   }, [open]);
 
   const locked = mode === "role-edit" && role?.locked;
+  // The ceiling, drawn before the click rather than refused after it: a permission the person
+  // editing does not hold himself is not his to hand out, so the cell is inert and says why.
+  const outside = (perm: string) => (mine ? !mine.includes(perm) : false);
+  const ceiling = mine ? all.filter((p) => !mine.includes(p)).length : 0;
   const columns = ACTIONS.filter((a) => SECTIONS.some((s) => s.actions[a.key]));
 
   function toggle(perm: string) {
@@ -190,7 +199,9 @@ export function PermissionsModal({
                 <label className="block">
                   <span className="perm-field-label">{ar ? "الدور" : "Role"}</span>
                   <select className="input" value={userRole} onChange={(e) => setUserRole(e.target.value)} aria-label={ar ? "الدور" : "Role"}>
-                    {roles.map((r) => <option key={r.key} value={r.key}>{ar ? r.name_ar : r.name_en}</option>)}
+                    {roles.map((r) => (
+                      <option key={r.key} value={r.key} disabled={r.locked && !canDefineRoles}>{ar ? r.name_ar : r.name_en}</option>
+                    ))}
                   </select>
                 </label>
                 <p className="self-end text-[11px] text-muted">
@@ -199,6 +210,12 @@ export function PermissionsModal({
               </div>
             )}
 
+            {mode === "user" && ceiling > 0 ? (
+              <p className="perm-locked">
+                {ar ? `الخانات الباهتة صلاحيات لا تملكها أنت (${ceiling})، فلا يمكنك منحها أو سحبها.`
+                    : `Greyed cells are permissions you do not hold (${ceiling}), so you cannot grant or withdraw them.`}
+              </p>
+            ) : null}
             {locked ? (
               <p className="perm-locked">{ar ? "دور المالك محفوظ: يملك كل الصلاحيات دائماً ولا يمكن سلبها." : "The owner role is locked: it always holds every permission."}</p>
             ) : null}
@@ -235,6 +252,17 @@ export function PermissionsModal({
                           if (!perm) return <td key={a.key} className="perm-none">·</td>;
                           if (mode === "user") {
                             const state = overrides.has(perm) ? (overrides.get(perm) ? "grant" : "deny") : "inherit";
+                            if (outside(perm)) {
+                              return (
+                                <td key={a.key}>
+                                  <span className="perm-cell perm-ceiling" role="img"
+                                        title={ar ? "لا تملك هذه الصلاحية، فلا تستطيع منحها" : "You do not hold this permission, so you cannot grant it"}
+                                        aria-label={`${ar ? s.ar : s.en} ${ar ? a.ar : a.en} — ${ar ? "خارج صلاحياتك" : "outside your own permissions"}`}>
+                                    {state === "inherit" ? (roleOn(perm) ? "✓" : "") : state === "grant" ? "+" : "✕"}
+                                  </span>
+                                </td>
+                              );
+                            }
                             return (
                               <td key={a.key}>
                                 <button type="button" className={`perm-cell perm-${state}`} onClick={() => cycleOverride(perm)} aria-label={`${ar ? s.ar : s.en} ${ar ? a.ar : a.en}`}>
@@ -274,6 +302,14 @@ export function PermissionsModal({
                       {perms.map(([action, perm]) => {
                         const on = mode === "user" ? effective(perm) : picked.has(perm);
                         const state = mode === "user" ? (overrides.has(perm) ? (overrides.get(perm) ? "grant" : "deny") : "inherit") : "role";
+                        if (mode === "user" && outside(perm)) {
+                          return (
+                            <span key={perm} className={`perm-chip perm-ceiling ${on ? "perm-chip-on" : ""}`}
+                                  title={ar ? "لا تملك هذه الصلاحية، فلا تستطيع منحها" : "You do not hold this permission, so you cannot grant it"}>
+                              {ACTIONS.find((x) => x.key === action)?.[ar ? "ar" : "en"]}
+                            </span>
+                          );
+                        }
                         return (
                           <button
                             key={perm}

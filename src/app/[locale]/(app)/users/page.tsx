@@ -1,6 +1,7 @@
 import { q } from "@/lib/db";
 import { ListTools } from "@/components/ListTools";
 import { requirePage } from "@/lib/guard";
+import { can } from "@/lib/rbac";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat } from "@/components/ui";
 import { UserForm } from "@/components/UserForm";
@@ -87,6 +88,11 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
     return [...base];
   };
 
+  // What the person doing the editing holds himself. The editor draws that ceiling before the
+  // click: a permission he does not have is not a switch he can flip and be refused on.
+  const mine = ALL_PERMISSIONS.filter((p) => can(user, p));
+  const canDefineRoles = user.role === "owner" || user.role === "admin";
+
   const live = users.filter((u) => u.active);
   const roleCount = new Set(users.map((u) => u.role)).size;
 
@@ -98,7 +104,7 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
           <div className="flex flex-wrap items-center gap-2">
             {/* A role is a shop-wide definition: the button that creates one is drawn for the two
                 roles that may define it, and the server refuses it for anyone else. */}
-            {seesEveryBranch && <PermissionsModal locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="role-new" label={`+ ${t(safe, "new_role")}`} variant="ghost" />}
+            {seesEveryBranch && <PermissionsModal locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="role-new" mine={mine} canDefineRoles={canDefineRoles} label={`+ ${t(safe, "new_role")}`} variant="ghost" />}
             <UserForm locale={safe} branches={branches} roles={assignableRoles.map((r) => ({ key: r.key, name: safe === "ar" ? r.name_ar : r.name_en }))} />
           </div>
         }
@@ -141,7 +147,7 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
                     <div className="flex items-center justify-end gap-1.5">
                       {canEnterAs(u) ? <ImpersonateButton locale={safe} userId={u.id} name={u.name} /> : null}
                       <PermissionsModal
-                        locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user"
+                        locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user" mine={mine} canDefineRoles={canDefineRoles}
                         user={{ id: u.id, name: u.name, email: u.email, role: u.role, perms, overrides: overrides.filter((o) => o.user_id === u.id) }}
                         label={t(safe, "edit_permissions")} variant="ghost"
                       />
@@ -183,7 +189,7 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
               <div className={`mt-2 grid gap-2 ${canEnterAs(u) ? "grid-cols-2" : "grid-cols-1"}`}>
                 {canEnterAs(u) ? <ImpersonateButton locale={safe} userId={u.id} name={u.name} wide /> : null}
                 <PermissionsModal
-                  locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user"
+                  locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user" mine={mine} canDefineRoles={canDefineRoles}
                   user={{ id: u.id, name: u.name, email: u.email, role: u.role, perms, overrides: overrides.filter((o) => o.user_id === u.id) }}
                   label={t(safe, "edit_permissions")} variant="ghost"
                 />
