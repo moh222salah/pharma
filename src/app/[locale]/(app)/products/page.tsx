@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function ProductsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  const user = await requirePage(safe, "products.read");
+  const user = await requirePage(safe, "products.write");
   const branches = await q<{ id: string; code: string; name_ar: string; name_en: string }>(
     `select id, code, name_ar, name_en from branches where active and not is_test order by code`,
   );

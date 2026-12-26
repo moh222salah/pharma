@@ -52,6 +52,7 @@ export const SECTIONS: Section[] = [
   { id: "print", ar: "الطباعة", en: "Printing", href: "print", group: "admin", actions: { view: "print.view", print: "print.manage" } },
   { id: "users", ar: "المستخدمون والصلاحيات", en: "Users and roles", href: "users", group: "admin", actions: { view: "users.view", create: "users.manage", edit: "users.manage", delete: "users.manage" } },
   { id: "audit", ar: "سجل الحركات", en: "Audit log", href: "audit", group: "admin", actions: { view: "audit.read", export: "audit.read" } },
+  { id: "settings", ar: "الإعدادات", en: "Settings", href: "settings", group: "admin", actions: { view: "settings.manage", edit: "settings.manage" } },
 ];
 
 /** Every permission the app enforces, once each. */

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { flushOutbox } from "@/lib/sync-client";
-import { failedSales, pendingCount } from "@/lib/offline";
+import { failedSales, pendingCount, retrySale } from "@/lib/offline";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
@@ -12,6 +12,21 @@ export function SyncBadge({ locale }: { locale: Locale }) {
   const [pending, setPending] = useState(0);
   const [refused, setRefused] = useState(0);
   const [busy, setBusy] = useState(false);
+
+  // A refused sale waits for a person. This is that person's control: it re-sends every refused
+  // sale under a fresh op id and drains again, instead of leaving a red line nobody can act on.
+  const retryAll = async () => {
+    setBusy(true);
+    try {
+      const rows = await failedSales();
+      for (const r of rows) await retrySale(r.client_id);
+      window.dispatchEvent(new CustomEvent("pharma:queued"));
+      await flushOutbox();
+    } finally {
+      setBusy(false);
+      await tick();
+    }
+  };
 
   const tick = useCallback(async () => {
     setOnline(typeof navigator === "undefined" ? true : navigator.onLine);
@@ -65,10 +80,13 @@ export function SyncBadge({ locale }: { locale: Locale }) {
   // fixes it. The badge says so instead of claiming everything is synced.
   if (refused > 0) {
     return (
-      <span className="badge-bad" data-testid="refused-badge" title={t(locale, "refused_title")}>
+      <button type="button" onClick={retryAll} disabled={busy} data-testid="refused-badge"
+              title={`${t(locale, "refused_title")} · ${t(locale, "refused_retry")}`}
+              className="badge-bad">
         <Icon name="returns" className="h-3.5 w-3.5" />
         {t(locale, "notif_refused")} · <span dir="ltr">{refused}</span>
-      </span>
+        <span className="underline underline-offset-2">{t(locale, "refused_retry")}</span>
+      </button>
     );
   }
 

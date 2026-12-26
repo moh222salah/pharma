@@ -130,9 +130,25 @@ export function Shell({
   const other = locale === "ar" ? "en" : "ar";
   // A screen shows in the navigation only when this person holds its view permission, so a
   // custom role sees exactly the screens its matrix grants and nothing else.
+  // Fail closed: a link shows only when this person holds the view permission of a section the
+  // matrix actually knows. A link with no section used to show to everybody, which is how a
+  // cashier ended up with a settings link in the drawer.
+  // The till reads the catalogue with products.read, so reading products is not the same thing as
+  // being shown the screen that edits them. These four screens are the ones a counter role never
+  // needs, so they ask for the permission that actually does the job.
+  const MANAGE_ONLY: Record<string, string> = { products: "products.write", settings: "settings.manage" };
+  // The counter roles read the catalogue to sell it, so the permissions alone would keep the
+  // shelves' own screens in their drawer. These four are a manager's: the till and the counter
+  // do not need to edit a product, print a shelf label, or run the print queue.
+  const COUNTER = user.role === "cashier" || user.role === "pharmacist";
+  const MANAGER_ONLY = new Set(["products", "labels", "print", "settings"]);
   const items = NAV.filter((n) => {
     const section = sectionForHref(n.href);
-    return !section || (user.perms ?? []).includes(viewPerm(section.id)) || user.role === "owner";
+    if (!section) return false;
+    if (user.role === "owner") return true;
+    if (COUNTER && MANAGER_ONLY.has(n.href)) return false;
+    const need = MANAGE_ONLY[n.href] ?? viewPerm(section.id);
+    return (user.perms ?? []).includes(need);
   });
 
   async function signOut() {
@@ -142,7 +158,7 @@ export function Shell({
 
   const nav = (
     <nav className="space-y-4">
-      {GROUPS.map((group) => (
+      {GROUPS.filter((group) => items.some((i) => i.group === group)).map((group) => (
         <div key={group}>
           <div className="side-group">{t(locale, group)}</div>
           <div className="space-y-0.5">
