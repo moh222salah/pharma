@@ -217,8 +217,17 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
       setShift(fact);
       await setMeta("shift", fact);
     } else {
+      // The server has no open drawer for this person. A shift kept on the device is only real if
+      // the device is actually offline and opened it there; otherwise it is yesterday's leftover,
+      // and showing it is how the till claimed a shift since 1:08 AM on a working connection and
+      // then had its sales refused for carrying a shift the server never had.
       const local = await getMeta<{ id: string; opened_at: string; opening_cash: number }>("shift");
-      setShift(local ? { ...local, local: true } : null);
+      if (local && typeof navigator !== "undefined" && !navigator.onLine) {
+        setShift({ ...local, local: true });
+      } else {
+        if (local) await setMeta("shift", null);
+        setShift(null);
+      }
     }
   }, []);
 

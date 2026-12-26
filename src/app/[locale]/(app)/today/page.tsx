@@ -136,6 +136,17 @@ export default async function TodayPage({ params, searchParams }: {
     [branchId],
   );
 
+  // His own day, across every drawer he opened today: the shift figure answers "this drawer",
+  // this one answers "my day", so a cashier who has just opened a shift does not land on zeros.
+  const ownDay = ownId
+    ? Number((await one<{ total: string }>(
+        `select coalesce(sum(s.total),0)::text as total
+           from sales s
+          where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+            and s.status <> 'void' and s.cashier_id = $1::uuid
+            and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
+        [ownId]))?.total ?? 0)
+    : null;
   // Yesterday is compared at the same hours of the day, not as a finished day: a morning figure
   // against a full day always looks like a collapse. Before the shop's day has begun (the first
   // hours after midnight) there is no same-hours window worth comparing, so the card names
@@ -431,6 +442,14 @@ export default async function TodayPage({ params, searchParams }: {
                   calling his shift "today". */}
               <div className="hero-dash-fig-label">{ownShift ? t(safe, "shift_sales_own") : t(safe, "today_sales")}</div>
               <div className="hero-dash-big"><span dir="ltr">{egp(todayTotal, safe)}</span></div>
+              {ownShift ? (
+                <div className="hero-dash-delta">
+                  <span>{t(safe, "your_day_sales")}</span>
+                  <b dir="ltr">{egp(ownDay ?? 0, safe)}</b>
+                  <span aria-hidden className="hero-dash-sep" />
+                  <span>{t(safe, "your_shifts_today")}</span>
+                </div>
+              ) : null}
               <div className="hero-dash-delta">
                 <span>{compareLabel}</span>
                 <b dir="ltr">{comparison}</b>
