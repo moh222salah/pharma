@@ -897,3 +897,18 @@ button is replaced by «تعليق الفواتير مش من صلاحيتك».
 Measured on the local build against pharma_qa: owner, cart 1 → hold → cart 0 and the list reads
 «فواتير معلّقة · 1 · صنف واحد · 13:38» with `pharma-held` written (379 bytes) → resume → cart 1 and the
 list empty. Cashier: no hold button, the denied line in its place, cart untouched.
+
+## purchases.request: a requester raises a draft, a manager turns it into an order
+
+The status is decided by the permission, on the server, never by the body: a role with
+`purchases.manage` creates an `ordered` purchase, a role with only `purchases.request` creates a
+`draft`, and receiving is still `purchases.manage`. Reading the list is `purchases.view`; the panel
+hides the receive action and labels the create button «طلب شراء» for a requester.
+
+The request is stored as `draft` rather than a new `requested` state because the table's CHECK
+constraint allows only draft, ordered, partial, received and cancelled. Adding `requested` is a schema
+change on production and waits for authorisation; the UI reads «طلب شراء (مسودة)» for that state so the
+screen tells the truth about what is stored.
+
+Proved on `pharma_qa` against the live route: pharmacist → 200 with the row at `draft`; owner → 200 with
+the row at `ordered`; pharmacist attempting to receive → 403. Test rows deleted afterwards.

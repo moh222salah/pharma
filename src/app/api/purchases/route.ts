@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { q, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, can, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 
@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   try {
     const user = await requireUser();
-    assertCan(user, "purchases.manage");
+    // Reading the list is one permission; changing it is another. A requester may look.
+    if (!can(user, "purchases.manage") && !can(user, "purchases.view")) throw new HttpError(403, "forbidden");
     const url = new URL(req.url);
     const branchId = url.searchParams.get("branch_id") || (user.role === "owner" ? null : user.branch_id);
     const purchases = await q(
@@ -34,7 +35,12 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
-    assertCan(user, "purchases.manage");
+    // A requester raises a request; only a manager turns it into an order. The status is decided
+    // here from the permission, never from the body, so a requester cannot post "ordered".
+    // The request is stored as `draft`: the table's CHECK constraint allows draft, ordered, partial,
+    // received and cancelled, and adding a `requested` state is a schema change of its own.
+    const mayManage = can(user, "purchases.manage");
+    if (!mayManage && !can(user, "purchases.request")) throw new HttpError(403, "forbidden");
     const body = await readJson(req);
     const branchId = str(body.branch_id, 64) ?? user.branch_id;
     const lines = Array.isArray(body.lines) ? body.lines : [];
@@ -46,8 +52,8 @@ export async function POST(req: Request) {
       const number = `PO-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}-${id.slice(0, 4).toUpperCase()}`;
       await c.query(
         `insert into purchases (id, branch_id, supplier_id, number, invoice_no, status, notes, created_by)
-         values ($1,$2,$3,$4,$5,'ordered',$6,$7)`,
-        [id, branchId, str(body.supplier_id, 64), number, str(body.invoice_no, 60), str(body.notes, 300), user.id],
+         values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [id, branchId, str(body.supplier_id, 64), number, str(body.invoice_no, 60), mayManage ? "ordered" : "draft", str(body.notes, 300), user.id],
       );
       for (const l of lines) {
         const qty = Math.round(num(l.qty_ordered));
@@ -61,7 +67,7 @@ export async function POST(req: Request) {
       return { id, number };
     });
 
-    await audit({ user, action: "purchase.create", entity: "purchase", entityId: result.id, summary: result.number, ip: clientIp(req) });
+    await audit({ user, action: mayManage ? "purchase.create" : "purchase.request", entity: "purchase", entityId: result.id, summary: result.number, ip: clientIp(req) });
     return ok({ ok: true, ...result });
   } catch (err) {
     return handleError(err);

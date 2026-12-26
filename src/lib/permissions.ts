@@ -3,7 +3,7 @@
  * really takes. A cell exists only where the app enforces something, so the matrix on the
  * users screen can never offer a switch that does nothing.
  */
-export type ActionKey = "view" | "sell" | "batch" | "prescribe" | "hold" | "create" | "edit" | "delete" | "price" | "print" | "export";
+export type ActionKey = "view" | "sell" | "batch" | "prescribe" | "hold" | "request" | "create" | "edit" | "delete" | "price" | "print" | "export";
 
 export const ACTIONS: { key: ActionKey; ar: string; en: string }[] = [
   { key: "view", ar: "عرض", en: "View" },
@@ -11,6 +11,7 @@ export const ACTIONS: { key: ActionKey; ar: string; en: string }[] = [
   { key: "batch", ar: "التشغيلة", en: "Batch" },
   { key: "prescribe", ar: "الوصفة", en: "Prescription" },
   { key: "hold", ar: "تعليق", en: "Hold" },
+  { key: "request", ar: "طلب", en: "Request" },
   { key: "create", ar: "إضافة", en: "Create" },
   { key: "edit", ar: "تعديل", en: "Edit" },
   { key: "delete", ar: "حذف", en: "Delete" },
@@ -41,7 +42,7 @@ export const SECTIONS: Section[] = [
   { id: "movements", ar: "حركات المخزون", en: "Stock movements", href: "stock/movements", group: "stock", actions: { view: "movements.view" } },
   { id: "expiry", ar: "قريب الانتهاء", en: "Expiry", href: "stock/expiry", group: "stock", actions: { view: "expiry.view" } },
   { id: "transfers", ar: "التحويلات", en: "Transfers", href: "transfers", group: "stock", actions: { view: "transfers.view", create: "transfers.create", edit: "transfers.receive" } },
-  { id: "purchases", ar: "المشتريات", en: "Purchases", href: "purchases", group: "stock", actions: { view: "purchases.view", create: "purchases.manage", edit: "purchases.manage" } },
+  { id: "purchases", ar: "المشتريات", en: "Purchases", href: "purchases", group: "stock", actions: { view: "purchases.view", create: "purchases.manage", edit: "purchases.manage", request: "purchases.request" } },
   { id: "labels", ar: "الملصقات", en: "Labels", href: "labels", group: "stock", actions: { view: "labels.view", print: "print.manage" } },
   { id: "reports", ar: "التقارير", en: "Reports", href: "reports", group: "admin", actions: { view: "reports.branch", export: "reports.all" } },
   { id: "integrations", ar: "الربط", en: "Integrations", href: "integrations", group: "admin", actions: { view: "integrations.view", edit: "settings.manage" } },

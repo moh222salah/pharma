@@ -4,11 +4,12 @@ Built from what a pharmacist does at the counter, grouped by that work rather th
 app happens to have. Every cell below names a permission the app enforces; a permission that does
 not exist yet is listed under **to build** and is not granted until it does.
 
-The role holds **25 of 41** permissions: 22 the app enforces today and 3 this order requires that the
-app does not have yet. Built so far: `pos.batch` (the server refuses an expired batch by name and
-refuses a named batch from a role that does not hold it), `prescriptions.write` (a prescription on the
-invoice is refused by the server for a role that cannot record one) and `sales.hold` (a held invoice
-is parked on the device and resumed, not emptied).
+The role holds **25 of 41** permissions: 23 the app enforces today and 2 this order requires that the
+app does not have yet. Built: `pos.batch` (the server refuses an expired batch by name and refuses a
+named batch from a role that does not hold it), `prescriptions.write` (a prescription on the invoice is
+refused by the server for a role that cannot record one), `sales.hold` (a held invoice is parked on the
+device and resumed, not emptied) and `purchases.request` (a requester creates a draft, only a manager
+orders or receives). Still to build: the controlled flag, the register and its setting.
 
 ## 1. البيع على الكاشير · Selling at the counter — 4
 
@@ -84,8 +85,9 @@ receiving.
 | `purchases.view` | يشوف المشتريات وحالتها | Sees purchases and their state |
 | `purchases.request` | يرفع طلب شراء؛ ولا يستلم بضاعة ولا يحدد سعراً | Raises a purchase request; does not receive goods and does not set a price |
 
-**to build:** purchases have one `purchases.manage` permission that creates, receives and prices in
-one step. `purchases.request` needs a request state that stops before receiving.
+**built:** the status is decided from the permission — a manager creates an `ordered` purchase, a
+requester creates a `draft`, and receiving stays with the manager. The request is stored as `draft`
+because the table's CHECK constraint has no `requested` state; the screen reads «طلب شراء (مسودة)».
 
 ## 8. المرضى والاستشارة · Patients and counselling — 2
 

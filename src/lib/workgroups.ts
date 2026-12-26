@@ -88,7 +88,7 @@ export const WORK_GROUPS: WorkGroup[] = [
     en: "Purchases and purchase requests",
     perms: [
       { key: "purchases.view", ar: "يشوف المشتريات وحالتها", en: "Sees purchases and their state" },
-      { key: "purchases.request", ar: "يرفع طلب شراء؛ ولا يستلم بضاعة ولا يحدد سعراً", en: "Raises a purchase request; does not receive goods or set a price", pending: true },
+      { key: "purchases.request", ar: "يرفع طلب شراء؛ ولا يستلم بضاعة ولا يحدد سعراً", en: "Raises a purchase request; does not receive goods or set a price" },
       { key: "purchases.manage", ar: "ينشئ أمر شراء ويستلم البضاعة ويحدد أسعارها", en: "Creates a purchase, receives the goods and sets their cost" },
     ],
   },
