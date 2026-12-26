@@ -47,3 +47,10 @@ named OPENING. A batch picker, FEFO and the near-expiry list only become meaning
 receipts start creating more than one batch per product, because until then there is no second option
 to pick and nothing to be earlier than. Nothing to fix in the app; it needs his purchasing to start
 landing.
+
+## Customers (his data, a dependency not a defect)
+
+The customer list is empty because the shop has not started using it: production holds zero customer
+rows, and a credit sale needs one. Nothing to fix in the screen — it renders its own empty state and
+the panel adds a customer in two fields — but the receivables report stays at zero until the first
+customer is added at the till or in the panel.

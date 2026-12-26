@@ -46,6 +46,7 @@ export const SECTIONS: Section[] = [
   { id: "purchases", ar: "المشتريات", en: "Purchases", href: "purchases", group: "stock", actions: { view: "purchases.view", create: "purchases.manage", edit: "purchases.manage", request: "purchases.request" } },
   { id: "labels", ar: "الملصقات", en: "Labels", href: "labels", group: "stock", actions: { view: "labels.view", print: "print.manage" } },
   { id: "controlled", ar: "سجل المراقبة", en: "Controlled register", href: "controlled", group: "admin", actions: { view: "controlled.register" } },
+  { id: "reports-stock", ar: "تقرير المخزون", en: "Stock report", href: "reports/stock", group: "stock", actions: { view: "reports.stock" } },
   { id: "reports", ar: "التقارير", en: "Reports", href: "reports", group: "admin", actions: { view: "reports.branch", export: "reports.all" } },
   { id: "integrations", ar: "الربط", en: "Integrations", href: "integrations", group: "admin", actions: { view: "integrations.view", edit: "settings.manage" } },
   { id: "print", ar: "الطباعة", en: "Printing", href: "print", group: "admin", actions: { view: "print.view", print: "print.manage" } },

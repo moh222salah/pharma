@@ -80,6 +80,7 @@ export const WORK_GROUPS: WorkGroup[] = [
       { key: "transfers.create", ar: "يرفع طلب تحويل؛ ولا ينقل مخزون بنفسه", en: "Raises a transfer request; does not move stock" },
       { key: "transfers.receive", ar: "يستلم تحويلاً ويدخله للمخزون", en: "Receives a transfer into stock" },
       { key: "labels.view", ar: "يطبع ملصق الصنف", en: "Prints an item label" },
+      { key: "reports.stock", ar: "يشوف تقرير المخزون: الكميات والنواقص وقرب الانتهاء، بدون أرقام فلوس", en: "Sees the stock report — units, shortages and near-expiry — without money figures" },
     ],
   },
   {

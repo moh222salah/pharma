@@ -942,3 +942,18 @@ people to bring back, so the last visit belongs beside the balance. The phone ca
 line. Measured at 390, 1440 light and 1440 dark: 0 horizontal overflow, 0 targets under 44px, 0 console
 errors. The frames were taken on `pharma_qa` with six sample customers, marked `QA` in their notes so
 the screen shows its own «تجريبي» badge, and deleted afterwards.
+
+## The reports split: stock without money, money without stock
+
+There was one reports permission, and it opened the money report — so the storekeeper could not be
+given any report without also seeing the shop's takings. There are two now:
+
+- `reports.stock` opens **تقرير المخزون** (`/ar/reports/stock`): units on hand, batches, near-expiry,
+  expired, the items under their minimum, and the batches inside the 90-day window. No money figure
+  anywhere on it.
+- `reports.branch` keeps the money report exactly as it was: sales by branch, payments, top items,
+  receivables.
+
+Proved on `pharma_qa`: the storekeeper opens the stock report (units 61,098, batches 611) and is
+redirected to the home screen from the money report; the nav shows the stock report to the storekeeper
+and not to a cashier; the owner opens both.
