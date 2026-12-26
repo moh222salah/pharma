@@ -31,12 +31,16 @@ export function ProductForm({
       if (!code) return;
       setForm((f) => ({ ...f, barcode: code, sku: f.sku || code }));
       setNote(null);
+      setScanned(code);
       setOpen(true);
     }
     window.addEventListener("pharma:new-product", onScan as EventListener);
     return () => window.removeEventListener("pharma:new-product", onScan as EventListener);
   }, []);
   const [note, setNote] = useState<"saved" | "failed" | null>(null);
+  // Set only when a scan opened this form: it is the one case where the code is known and the
+  // product is not, so the window says so instead of leaving the shop guessing.
+  const [scanned, setScanned] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -86,6 +90,13 @@ export function ProductForm({
               <button type="button" className="btn-ghost btn-sm min-w-11" onClick={() => setOpen(false)} aria-label={t(locale, "close")}>✕</button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              {scanned ? (
+                <p className="mb-3 rounded-xl border border-line bg-surface-2/60 px-3 py-2 text-[12px] leading-relaxed text-muted"
+                   data-testid="product-scan-note">
+                  <span className="font-semibold text-ink" dir="ltr">{scanned}</span>{" — "}
+                  {t(locale, "scan_not_in_catalogue")}
+                </p>
+              ) : null}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div><label className="label">{t(locale, "name_ar")}</label><input aria-label={t(locale, "name_ar")} className="input" value={form.name_ar} onChange={(e) => setForm({ ...form, name_ar: e.target.value })} required autoFocus /></div>
                 <div><label className="label">{t(locale, "name_en")}</label><input aria-label={t(locale, "name_en")} className="input" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} dir="ltr" /></div>

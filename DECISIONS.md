@@ -1071,3 +1071,19 @@ sale is rung up. The order that made it a full-height sheet was replaced by his 
 hides the system he is selling from. The list scrolls inside the window and the total and the
 collect control hold its bottom edge. The payment step is the same window rather than a second
 overlay, portal'd to the page so it sits in the screen and not inside the cart's own box.
+
+## The cart window stays at half the screen (2026-12-26)
+
+His order is a window at about 50% of the screen, and it stays there: 56vh on a phone (52.6% of the
+area), 62vh on a laptop. At that size a phone shows two whole cart lines. Three would need the
+product name cut to one line, and a cut name is worse than one fewer visible line - the list
+scrolls inside the window and the money and the collect control never move. The lever, if he ever
+wants it, is the window's share, not the name.
+
+## A scanned code the catalogue does not know (2026-12-26)
+
+No public source keys Egyptian pharmacy barcodes: a search for the code on the carton he photographed
+returns nothing but generic barcode-lookup homepages, and the manufacturer's own page is keyed by
+slug, not by GTIN. So the catalogue learns: the scan opens the new-item form with the code in it and
+says in plain words that this code is not in the catalogue yet, and saving binds the code to that
+record for every branch and every device. Nothing is fetched, guessed or invented.
