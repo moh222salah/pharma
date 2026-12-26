@@ -257,10 +257,10 @@ export function Shell({
               its picker — a phone is one cashier at one counter, a desk is someone comparing. */}
           <div data-testid="header-brand" dir="ltr"
                className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-1">
+            {/* The name, and only the name: his order put it at the far right of the phone bar and
+                the branch already reads in large type in the hero two rows below. No picker, no
+                branch code, nothing to tap. */}
             <BrandMark />
-            {branchCode ? (
-              <span dir="ltr" className="brand-branch">{branchCode}</span>
-            ) : null}
           </div>
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />

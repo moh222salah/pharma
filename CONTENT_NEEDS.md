@@ -75,3 +75,24 @@ So with «تليفون الفرع على الإيصال» turned on, no receipt 
 record for all eight branches but in mixed Arabic and English (`Gesr elnile st. ElQattah, Monshat
 alqanater` next to `26 شارع احمد عرابي، الحي الاول، مدينة العبور`); if the receipt should read one way,
 the address lines are his to reword on the same screen.
+
+## Branch addresses and phones as they will print (his data, a dependency not a defect)
+
+Every branch carries an address and a phone that are transliterations or placeholders rather than the
+words a customer should read on a receipt. Nothing is invented here; this is what the database holds,
+and the settings screen at `/ar/settings` is where he types the real thing.
+
+| Branch | Stored address | Stored phone | What a receipt would print today |
+| --- | --- | --- | --- |
+| فرع الجيزة (BR3) | Gesr elnile st. ElQattah, Monshat alqanater | `0100` | a Latin transliteration, and no phone line (four digits) |
+| فرع الشيخ زايد (B4) | V5, street of haybr one, elsheikh Zaid | `015555` | a Latin transliteration with «haybr» for «hyper», and no phone line |
+| فرع الهرم (B5) | 15 street of haram | `0177777` | English words for an Arabic street, and no phone line |
+| فرع العبور (B6) | 26 شارع احمد عرابي، الحي الاول، مدينة العبور | `0133333` | the only address in Arabic, and no phone line |
+| فرع مدينتي (B7) | 19 ثاوث بارك، مدينتي، القاهرة | `0133333` | reads correctly; the phone is a placeholder |
+| فرع التجمع الخامس (B8) | 3 شارع التسعين،  التجمع الخامس، القاهرة | `0166666` | reads correctly (double space before the district); placeholder phone |
+| فرع المهندسين (BR1) | شارع جامعة الدول العربية، المهندسين | — | address reads correctly; no phone on record |
+| فرع مدينة نصر (BR2) | عباس العقاد، مدينة نصر | — | address reads correctly; no phone on record |
+
+So with both receipt switches on, three branches print a Latin transliteration where an Arabic address
+belongs, and no branch prints a phone line at all. He needs, per branch: the address in the words he
+wants a customer to read, and a full diallable phone number.
