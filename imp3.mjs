@@ -1,0 +1,18 @@
+import { chromium } from 'playwright';
+import fs from 'fs';
+const owner=fs.readFileSync('/tmp/tok-qa-owner','utf8').trim();
+const CASHIER_ID='91a87b56-7901-4775-a0d2-313631d35d23';
+const b=await chromium.launch();
+const c=await b.newContext({viewport:{width:390,height:844}});
+const p=await c.newPage();
+await p.goto('http://localhost:3100/ar/today',{waitUntil:'domcontentloaded',timeout:60000});
+await p.context().addCookies([{name:'pharma_session',value:owner,domain:'localhost',path:'/',httpOnly:true,sameSite:'Lax'}]);
+await p.goto('http://localhost:3100/ar/today',{waitUntil:'domcontentloaded'});
+await p.waitForTimeout(1000);
+console.log('imp', await p.evaluate(async(id)=>{const r=await fetch(`/api/users/${id}/impersonate`,{method:'POST'});return r.status;},CASHIER_ID));
+console.log('cookies', (await c.cookies()).map(x=>x.name));
+await p.goto('http://localhost:3100/ar/pos',{waitUntil:'domcontentloaded',timeout:60000});
+await p.waitForTimeout(2500);
+console.log('url', p.url());
+console.log('head', (await p.evaluate(()=>document.body.innerText)).replace(/\n+/g,' | ').slice(0,200));
+await b.close();

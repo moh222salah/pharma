@@ -875,6 +875,15 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
 
           <div className="phx-row">
             <div className="phx-search">
+              {/* His order: the scan belongs inside the box, as it was, and the box itself is what
+                  opens the camera. A barcode tile leads the field, the words follow it, and the
+                  magnifier stays the search. */}
+              <button type="button" className="phx-scan" onClick={() => setScanning(true)}
+                      aria-label={key("scan_title")} data-testid="pos-scan-open">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden>
+                  <path d="M4 6v12M7.5 6v12M11 6v12M14.5 6v12M18 6v12M20.5 6v12" />
+                </svg>
+              </button>
               <svg aria-hidden viewBox="0 0 24 24" className="phx-search-ico" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
               <input
                 ref={searchRef}
@@ -893,16 +902,6 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                   ✕
                 </button>
               ) : null}
-              {/* The glyph is a control now: it opens the camera, the camera reads the barcode, and
-                  the code goes through the same path a wedge scanner uses. */}
-              <button type="button" className="phx-scan" onClick={() => setScanning(true)}
-                      aria-label={key("scan_title")} data-testid="pos-scan-open">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M4 8.5V6.6A2.6 2.6 0 0 1 6.6 4h1.9" /><path d="M15.5 4h1.9A2.6 2.6 0 0 1 20 6.6v1.9" />
-                  <path d="M20 15.5v1.9A2.6 2.6 0 0 1 17.4 20h-1.9" /><path d="M8.5 20H6.6A2.6 2.6 0 0 1 4 17.4v-1.9" />
-                  <path d="M4.6 12h14.8" />
-                </svg>
-              </button>
             </div>
 
               <RailMenu

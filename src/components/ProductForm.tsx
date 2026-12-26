@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { TOP_CATEGORIES } from "@/lib/categories";
 import { useRouter } from "next/navigation";
@@ -22,6 +22,20 @@ export function ProductForm({
     tax_rate: "0", min_stock: "0", branch_id: branches[0]?.id ?? "", price: "", category: "",
   });
   const [everywhere, setEverywhere] = useState(true);
+
+  // A scanned barcode the catalogue does not know opens this form with the code already in it, so
+  // the shop types a name and a price and nothing else. No duplicate row, no invented name.
+  useEffect(() => {
+    function onScan(e: Event) {
+      const code = String((e as CustomEvent<{ barcode?: string }>).detail?.barcode ?? "").trim();
+      if (!code) return;
+      setForm((f) => ({ ...f, barcode: code, sku: f.sku || code }));
+      setNote(null);
+      setOpen(true);
+    }
+    window.addEventListener("pharma:new-product", onScan as EventListener);
+    return () => window.removeEventListener("pharma:new-product", onScan as EventListener);
+  }, []);
   const [note, setNote] = useState<"saved" | "failed" | null>(null);
 
   async function submit(e: React.FormEvent) {

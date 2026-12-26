@@ -7,6 +7,7 @@ import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty, Stat } from "@/components/ui";
 import { egp, num } from "@/lib/money";
 import { ProductForm } from "@/components/ProductForm";
+import { ScanToAdd } from "@/components/ScanToAdd";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
     `select id, code, name_ar, name_en from branches where active and not is_test order by code`,
   );
   const products = await q<any>(
-    `select p.id, p.sku, p.name_ar, p.name_en, p.tax_rate::text, p.min_stock, p.active,
+    `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.tax_rate::text, p.min_stock, p.active,
             (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id) as prices,
             (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id) as stock_total,
             (select round(coalesce(sum(b.qty_on_hand * coalesce(b.cost,0)) / nullif(sum(b.qty_on_hand),0), 0), 2)::text from batches b where b.product_id = p.id) as cost,
@@ -53,7 +54,14 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         variant="plain"
         title={t(safe, "products_title")}
         subtitle={t(safe, "vat_notice")}
-        actions={can(user, "products.write") ? <ProductForm locale={safe} branches={branches} /> : null}
+        actions={
+          can(user, "products.write") ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <ScanToAdd locale={safe} codes={active.map((p) => ({ code: p.barcode ?? "", sku: p.sku, name: safe === "en" ? p.name_en : p.name_ar }))} />
+              <ProductForm locale={safe} branches={branches} />
+            </div>
+          ) : null
+        }
       />
             <div className="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         <Stat label={t(safe, "products_title")} value={num(active.length, safe)} hint={t(safe, "active")} icon="stock" index={0} />
