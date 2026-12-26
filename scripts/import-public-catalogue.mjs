@@ -69,7 +69,7 @@ for (const row of snapshots) {
   if (cancelled(row)) { cancelledRows++; continue; }
   const date = String(row.date || "");
   if (!row.name_ar || !(Number(row.price) > 0) || !validDate(date)) { invalidRows++; continue; }
-  const key = normalize(row.name_ar);
+  const key = productKey(row.name_ar);
   if (!key) { invalidRows++; continue; }
   const id = hash(key);
   const item = {
