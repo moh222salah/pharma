@@ -33,7 +33,7 @@ export const WORK_GROUPS: WorkGroup[] = [
     en: "Prescriptions",
     perms: [
       { key: "prescriptions.write", ar: "يسجّل وصفة: الطبيب والمريض ورقم الوصفة، ويعلّم الفاتورة بأنها بصريحة", en: "Records a prescription — prescriber, patient, number — and marks the invoice prescription-backed" },
-      { key: "sales.hold", ar: "يعلّق فاتورة في نص البيع ويرجع لها", en: "Holds an invoice mid-sale and comes back to it", pending: true },
+      { key: "sales.hold", ar: "يعلّق فاتورة في نص البيع ويرجع لها", en: "Holds an invoice mid-sale and comes back to it" },
     ],
   },
   {

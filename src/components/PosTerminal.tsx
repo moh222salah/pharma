@@ -64,7 +64,7 @@ function reasonText(code: string | undefined, key: (k: keyof Dict) => string) {
   return k ? key(k) : key("reason_unknown");
 }
 
-export function PosTerminal({ locale, cashierName, branchId, seesStock = true, canPickBatch = false, canPrescribe = false }: { locale: Locale; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean; canPrescribe?: boolean }) {
+export function PosTerminal({ locale, cashierName, branchId, seesStock = true, canPickBatch = false, canPrescribe = false, canHold = false }: { locale: Locale; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean; canPrescribe?: boolean; canHold?: boolean }) {
   const key = (k: keyof Dict) => t(locale, k);
   // The band's light is driven by where the pointer is, not by a loop. One rAF per frame at most,
   // and only transforms are written, so the shelf underneath never repaints for it.
@@ -123,6 +123,36 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
   const [scan, setScan] = useState("");
   const [rx, setRx] = useState({ no: "", doctor: "" });
+  /* A held invoice is the counter's own memory, not the server's: it is a basket in the middle of a
+     sale, so it lives on the device and survives a reload. Holding used to empty the cart and lose
+     it, which is a clear button wearing the word "hold". */
+  type Held = { id: string; at: number; cart: CartLine[]; rx: { no: string; doctor: string }; customerId: string };
+  const [held, setHeld] = useState<Held[]>([]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("pharma-held");
+      if (raw) setHeld(JSON.parse(raw));
+    } catch {}
+  }, []);
+  const saveHeld = (next: Held[]) => {
+    setHeld(next);
+    try { localStorage.setItem("pharma-held", JSON.stringify(next)); } catch {}
+  };
+  const holdCurrent = () => {
+    if (!cart.length) return;
+    saveHeld([{ id: `${Date.now()}`, at: Date.now(), cart, rx, customerId }, ...held].slice(0, 20));
+    setCart([]);
+    setRx({ no: "", doctor: "" });
+    setCustomerId("");
+  };
+  const resumeHeld = (id: string) => {
+    const entry = held.find((h) => h.id === id);
+    if (!entry) return;
+    setCart(entry.cart);
+    setRx(entry.rx);
+    setCustomerId(entry.customerId);
+    saveHeld(held.filter((h) => h.id !== id));
+  };
   const [tab, setTab] = useState<string>("all");
   const [shown, setShown] = useState(60);
   // The till opens alphabetically: a cashier looks for a name, not for our idea of a shelf. The
@@ -1148,12 +1178,39 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                 with the first line and disappears with the last. */}
             {cart.length ? (
               <div className="flex items-center justify-between gap-2">
-                <button type="button" className="btn-ghost btn-sm flex-1" onClick={() => setCart([])} data-testid="pos-hold">
-                  {key("hold_cart")}
-                </button>
+                {canHold ? (
+                  <button type="button" className="btn-ghost btn-sm flex-1" onClick={holdCurrent} data-testid="pos-hold">
+                    {key("hold_cart")}
+                  </button>
+                ) : (
+                  <span className="flex-1 rounded-lg bg-surface-2 px-2 py-1.5 text-[10.5px] text-muted" data-testid="pos-hold-denied">
+                    {key("hold_denied")}
+                  </span>
+                )}
                 <button type="button" className="btn-ghost btn-sm flex-1" onClick={() => setCart([])} data-testid="pos-clear-cart-2">
                   {key("clear_cart")}
                 </button>
+              </div>
+            ) : null}
+
+            {/* The parked invoices, oldest last: a counter with a queue needs to see what is waiting. */}
+            {held.length ? (
+              <div className="rounded-lg border border-line bg-surface-2/60 p-1.5" data-testid="pos-held-list">
+                <p className="mb-1 px-1 text-[10.5px] font-bold text-muted">{key("held_invoices")} · {held.length}</p>
+                <ul className="space-y-1">
+                  {held.map((h) => (
+                    <li key={h.id} className="flex items-center justify-between gap-2 rounded-md bg-surface px-2 py-1">
+                      <span className="min-w-0 truncate text-[11px]">
+                        {locale === "ar" ? (h.cart.length === 1 ? "صنف واحد" : `${h.cart.length} أصناف`) : `${h.cart.length} ${h.cart.length === 1 ? "item" : "items"}`}
+                        {" · "}
+                        <span dir="ltr">{new Date(h.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
+                      </span>
+                      <button type="button" className="btn-ghost btn-sm" onClick={() => resumeHeld(h.id)} data-testid={`pos-resume-${h.id}`}>
+                        {key("resume")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : null}
 

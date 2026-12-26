@@ -4,9 +4,11 @@ Built from what a pharmacist does at the counter, grouped by that work rather th
 app happens to have. Every cell below names a permission the app enforces; a permission that does
 not exist yet is listed under **to build** and is not granted until it does.
 
-The role holds **25 of 41** permissions: 20 the app enforces today and 5 this order requires that the
-app does not have yet. `pos.batch` was the sixth and is built: the server refuses an expired batch by
-name and refuses a named batch from a role that does not hold it.
+The role holds **25 of 41** permissions: 22 the app enforces today and 3 this order requires that the
+app does not have yet. Built so far: `pos.batch` (the server refuses an expired batch by name and
+refuses a named batch from a role that does not hold it), `prescriptions.write` (a prescription on the
+invoice is refused by the server for a role that cannot record one) and `sales.hold` (a held invoice
+is parked on the device and resumed, not emptied).
 
 ## 1. البيع على الكاشير · Selling at the counter — 4
 
@@ -24,9 +26,10 @@ name and refuses a named batch from a role that does not hold it.
 | `prescriptions.write` | يسجّل وصفة: الطبيب والمريض ورقم الوصفة، ويعلّم الفاتورة بأنها بصريحة | Records a prescription — prescriber, patient, prescription number — and marks the invoice as prescription-backed |
 | `sales.hold` | يعلّق فاتورة في نص البيع ويرجع لها | Holds an invoice mid-sale and comes back to it |
 
-**to build:** the prescription fields exist as columns on `sales` (`prescription_no`, `doctor_name`,
-`patient_name`) and in `customer_prescriptions`, with no screen or route that writes them; and there
-is no parked-invoice state at all. Both permissions need their enforcement before they are granted.
+**built:** the two fields were on the till for everyone and went out with every sale; the server now
+refuses a prescription from a role without the permission (`403 prescription_forbidden`), and the cart
+panel states the reason instead of showing two inputs that fail at the end. A held invoice is parked
+on the device (up to twenty) with a list to resume it; holding used to empty the cart and lose it.
 
 ## 3. التشغيلة والصلاحية عند الصرف · Batch and expiry at the counter — 2
 

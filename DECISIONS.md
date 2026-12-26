@@ -885,3 +885,15 @@ fail the sale at the end.
 Proved on `pharma_qa` against the live route: cashier + prescription → 403; cashier without → 200;
 owner + prescription → 200 and the row saved with `prescription_no` and `doctor_name` on it. On the
 screen: the cashier's cart panel shows the denied line and neither input; the owner's shows both.
+
+## sales.hold: a held invoice is parked, not emptied
+
+The «تعليق السلة» button emptied the cart — a clear button wearing the word hold. A held invoice is
+the counter's own memory of a basket in the middle of a sale, so it lives on the device: up to twenty
+parked baskets with their prescription and customer, a list showing each one's item count and the
+time it was parked, and «استكمال» to bring it back. The permission is real: without `sales.hold` the
+button is replaced by «تعليق الفواتير مش من صلاحيتك».
+
+Measured on the local build against pharma_qa: owner, cart 1 → hold → cart 0 and the list reads
+«فواتير معلّقة · 1 · صنف واحد · 13:38» with `pharma-held` written (379 bytes) → resume → cart 1 and the
+list empty. Cashier: no hold button, the denied line in its place, cart untouched.
