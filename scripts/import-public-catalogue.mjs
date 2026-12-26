@@ -20,7 +20,8 @@ const sourceLog = "adwya-price-log";
 const normalize = (value) => String(value ?? "").normalize("NFKC").toLowerCase()
   .replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي")
   .replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim().replace(/\s+/g, " ");
-const productKey = (value) => { const normalized = normalize(value); const arabic = normalized.replace(/[a-z]+/g, " ").replace(/\s+/g, " ").trim(); return arabic || normalized; };\nconst hash = (value) => createHash("sha256").update(value).digest("hex");
+const productKey = (value) => { const normalized = normalize(value); const arabic = normalized.replace(/[a-z]+/g, " ").replace(/\s+/g, " ").trim(); return arabic || normalized; };
+const hash = (value) => createHash("sha256").update(value).digest("hex");
 const cancelled = (row) => /cancelled|withdrawn|ملغي|ملغى|مسحوب/i.test([row.name_ar, row.name_en].join(" "));
 const parsePreviousPrice = (value) => {
   const match = String(value ?? "").match(/[\d,]+(?:\.\d+)?/);
