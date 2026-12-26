@@ -366,6 +366,7 @@ const ar = {
   ready_off: "إيقاف البيع",
   ready_on: "جاهز للبيع",
   min_stock: "الحد الأدنى",
+  shelf_order: "ترتيب الشبكة",
   // stock
   stock_title: "المخزون والتشغيلات",
   needs_me_now: "ما يحتاج تدخّلك",
@@ -955,6 +956,7 @@ const en: typeof ar = {
   ready_off: "Stop selling",
   ready_on: "Ready to sell",
   min_stock: "Minimum",
+  shelf_order: "Shelf order",
   stock_title: "Stock and batches",
   needs_me_now: "What needs you",
   needs_me_now_hint: "counted from real rows",

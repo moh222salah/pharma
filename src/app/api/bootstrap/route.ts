@@ -36,7 +36,7 @@ export async function GET(req: Request) {
 
     const branch = await one(`select id, code, short_code, name_ar, name_en from branches where id = $1`, [branchId]);
     const rows = await q<Row>(
-      `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category, p.favourite,
+      `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category, p.favourite, p.sort_order,
               p.tax_rate::text, p.min_stock,
               coalesce(pp.price, (select min(x.price) from product_prices x where x.product_id = p.id))::text as price,
               coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)), 0)::text as stock,
@@ -52,7 +52,7 @@ export async function GET(req: Request) {
          left join batches b on b.product_id = p.id and b.branch_id = $1
         where p.active
         group by p.id, pp.price
-        order by p.name_ar`,
+        order by p.sort_order asc nulls last, p.name_ar collate "ar-x-icu"`,
       [branchId],
     );
 

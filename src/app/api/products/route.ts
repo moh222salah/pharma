@@ -14,7 +14,7 @@ export async function GET(req: Request) {
     const branchId = url.searchParams.get("branch_id") || user.branch_id;
     const rows = await q(
       `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit,
-              p.tax_rate::text, p.min_stock, p.active,
+              p.tax_rate::text, p.min_stock, p.active, p.sort_order,
               (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id) as prices,
               (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id and b.branch_id = $1::uuid) as stock_branch,
               (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id) as stock_total
@@ -97,6 +97,12 @@ export async function PATCH(req: Request) {
     if (body.tax_rate !== undefined) {
       assertCan(user, "products.write");
       values.push(num(body.tax_rate)); fields.push(`tax_rate = $${values.length}`);
+    }
+    if (body.sort_order !== undefined) {
+      // The owner's shelf order: a product with a number leads the till, lowest first.
+      assertCan(user, "products.write");
+      const n = body.sort_order === null || body.sort_order === "" ? null : Math.round(num(body.sort_order));
+      values.push(n); fields.push(`sort_order = $${values.length}`);
     }
     if (body.min_stock !== undefined) {
       assertCan(user, "products.write");

@@ -528,3 +528,19 @@ What was built:
 Proof of atomicity: 25 simultaneous requests to the numbering endpoint against the live database
 returned 25 distinct numbers, 001 to 025, no duplicates and no gaps, and every one was handed back
 so the day started clean.
+
+## The shelf order is a field, and Arabic sorts like Arabic
+
+Order: two real medicines from the catalogue must lead the till grid, and the ordering must be
+something the owner can change himself, not a hard-coded list. Also: the default order was sorting
+Arabic by code point, which is not an order a pharmacist reads.
+
+What was built:
+- `products.sort_order` (integer, nullable). A product with a number leads the grid, lowest first;
+  everything else follows in name order. It is editable on the catalogue card's edit panel
+  («ترتيب الشبكة»), so the owner changes the order himself with no code change.
+- The default order is `sort_order asc nulls last, name_ar collate "ar-x-icu"`. The ICU Arabic
+  collation groups أ إ ا with the alef and orders by the next letter, so the grid now reads
+  اب..., ات..., then the rest, instead of code-point order that put «أنجيوفوكس» before «ابيدرا».
+- Pinned items lead the shelf even with no stock, so a seasonal catalogue can be shown at the front
+  without pretending it is on the shelf; the card still says it has no stock and no price.
