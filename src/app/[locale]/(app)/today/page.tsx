@@ -40,6 +40,13 @@ export default async function TodayPage({ params, searchParams }: {
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
   // A cashier's home is his own figures: the same rule the sales list follows.
   const ownId = ownRecordsOnly(user) ? user.id : null;
+  // A cashier's day is the drawer he is standing at: his own takings on his own open shift, not the
+  // branch's and not his own across shifts. No open shift means no takings yet, and the screen says
+  // that honestly instead of showing someone else's money.
+  const ownShift = ownId
+    ? (await one<{ id: string }>(
+        `select id from shifts where user_id = $1 and status = 'open' and voided_at is null limit 1`, [ownId]))?.id ?? null
+    : null;
   // Stock figures and the expiry lists belong to the branch manager and the owner.
   const seesStock = can(user, "stock.view");
   const seesExpiry = can(user, "expiry.view");
@@ -54,8 +61,9 @@ export default async function TodayPage({ params, searchParams }: {
       where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
+        and ($3::uuid is null or s.shift_id = $3::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
-    [branchId, ownId],
+    [branchId, ownId, ownShift],
   );
 
   const hourly = await q<{ hour: number; total: string; count: number }>(
@@ -65,9 +73,10 @@ export default async function TodayPage({ params, searchParams }: {
       where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
+        and ($3::uuid is null or s.shift_id = $3::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
       group by 1 order by 1`,
-    [branchId, ownId],
+    [branchId, ownId, ownShift],
   );
   // Every hour that holds money is on the axis. The chart used to show a ten-hour window,
   // which quietly left out the small hours when a day had sales there: the bars no longer
@@ -179,11 +188,12 @@ export default async function TodayPage({ params, searchParams }: {
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
+        and ($3::uuid is null or s.shift_id = $3::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
       group by sl.name_snapshot
       order by sum(sl.line_total) desc
       limit 5`,
-    [branchId, ownId],
+    [branchId, ownId, ownShift],
   );
 
   const week = await q<{ day: string; total: string }>(
@@ -321,6 +331,11 @@ export default async function TodayPage({ params, searchParams }: {
 
   // The band's third count, from the same rows the shifts screen lists.
   const openShifts = Number(needs?.open_shifts ?? 0);
+  // Arabic counts a drawer the way it counts anything: one, two, a few, then many.
+  const openShiftLabel = openShifts === 1 ? t(safe, "open_shifts_one")
+    : openShifts === 2 ? t(safe, "open_shifts_two")
+    : openShifts <= 10 ? t(safe, "open_shifts_short")
+    : t(safe, "open_shifts_one");
 
   // The rows behind each counter, so the count opens into the things it counts.
   const outRows = await q<{ name_ar: string }>(
@@ -412,7 +427,9 @@ export default async function TodayPage({ params, searchParams }: {
 
             {/* The day's takings: the one loud figure on the screen. */}
             <div className="hero-dash-figure">
-              <div className="hero-dash-fig-label">{t(safe, "today_sales")}</div>
+              {/* For a counter role the figure is his own drawer, so the label says so rather than
+                  calling his shift "today". */}
+              <div className="hero-dash-fig-label">{ownShift ? t(safe, "shift_sales_own") : t(safe, "today_sales")}</div>
               <div className="hero-dash-big"><span dir="ltr">{egp(todayTotal, safe)}</span></div>
               <div className="hero-dash-delta">
                 <span>{compareLabel}</span>
@@ -440,7 +457,7 @@ export default async function TodayPage({ params, searchParams }: {
               {can(user, viewPerm("shifts")) ? (
                 <Link href={`/${safe}/shifts`} className="hero-chip">
                   <span className="hero-chip-count" dir="ltr">{openShifts}</span>
-                  <span className="hero-chip-label">{t(safe, "open_shifts_short")}</span>
+                  <span className="hero-chip-label">{openShiftLabel}</span>
                 </Link>
               ) : null}
             </div>

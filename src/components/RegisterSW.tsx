@@ -13,7 +13,22 @@ export function RegisterSW() {
 
     (async () => {
       try {
-        await navigator.serviceWorker.register("/sw.js");
+        // A new build must reach him on the next navigation, never after a manual cache clear:
+        // the worker script is checked with no HTTP cache, and a worker that takes over an
+        // already-controlled page reloads it once so the shell, the chunks and the data all come
+        // from the same build.
+        const reg = await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (!hadController) return;
+          try {
+            if (sessionStorage.getItem("pharma-sw-reloaded") === "1") return;
+            sessionStorage.setItem("pharma-sw-reloaded", "1");
+          } catch { /* private mode: reload without the guard, once per activation */ }
+          if (document.visibilityState === "visible") window.location.reload();
+        });
+        reg.update().catch(() => {});
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
         await navigator.serviceWorker.ready;
         if (cancelled) return;
 
@@ -28,7 +43,7 @@ export function RegisterSW() {
           });
         }
 
-        const cache = await caches.open("pharma-v1-pages");
+        const cache = await caches.open("pharma-v2-pages");
         const res = await fetch(window.location.href, { cache: "reload" });
         if (res.ok) await cache.put(window.location.href, res.clone());
 

@@ -43,7 +43,7 @@ import { egp, num, round2 } from "@/lib/money";
 import { fmtTime } from "@/lib/dates";
 import { t, type Dict } from "@/lib/i18n";
 import type { Catalog, CatalogProduct, CartLine, Locale, PendingSale } from "@/lib/types";
-import { failedSales, getMeta, listOutbox, loadCatalog, pendingCount, queueCashMove, queueReturn, queueSale, retrySale, setMeta } from "@/lib/offline";
+import { failedSales, getMeta, listOutbox, loadCatalog, pendingCount, queueCashMove, queueReturn, queueSale, queueShiftClose, retrySale, setMeta } from "@/lib/offline";
 import { deviceId } from "@/lib/device";
 import { flushOutbox, refreshCatalog } from "@/lib/sync-client";
 import { ReceiptBody, receiptHtml } from "./Receipt";
@@ -117,6 +117,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
   const [stock, setStock] = useState<Record<string, number>>({});
   const [shift, setShift] = useState<{ id: string; opened_at?: string; opening_cash?: number; local?: boolean } | null>(null);
   const [openingCash, setOpeningCash] = useState("");
+  const [counted, setCounted] = useState("");
   const [method, setMethod] = useState<"cash" | "card" | "wallet" | "credit">("cash");
   const [customerId, setCustomerId] = useState("");
   const [cust, setCust] = useState<{ id: string; name: string; phone: string | null; points: number; last_purchase: string | null; outstanding: number } | null>(null);
@@ -547,6 +548,32 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
     } finally { setBusy(false); }
   }
 
+  /** The drawer is closed where it is opened: the same window, with the counted cash the shifts
+      page asks for, so the variance is real and nobody is sent to another page to finish. */
+  async function closeShift() {
+    setBusy(true);
+    const countedCash = Number(counted) || 0;
+    try {
+      const res = await fetch("/api/shifts", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "close", counted_cash: countedCash }),
+      });
+      if (res.ok) {
+        await setMeta("shift", null);
+        setShift(null);
+        setShiftSheet(false);
+        setToast(key("shift_closed_ok"));
+      } else setToast(key("error_generic"));
+    } catch {
+      // No connection: the close is recorded on the device and pushed with the queue.
+      await queueShiftClose({ client_id: crypto.randomUUID(), action: "close", counted_cash: countedCash, notes: "" });
+      await setMeta("shift", null);
+      setShift(null);
+      setShiftSheet(false);
+      setToast(key("shift_closed_offline"));
+    } finally { setBusy(false); }
+  }
+
   /** Collection is only valid when the money is accounted for: cash covers the total and a credit
       sale names the customer. A card or wallet approval number is the terminal's, it is optional,
       and it never holds a sale up. */
@@ -891,6 +918,9 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
             name={cashierName}
             branch={locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
             shift={shift}
+            counted={counted}
+            setCounted={setCounted}
+            onCloseShift={closeShift}
             openingCash={openingCash}
             setOpeningCash={setOpeningCash}
             busy={busy}
@@ -1600,9 +1630,10 @@ function Line({ label, value }: { label: string; value: string }) {
 
 /** The drawer's own window: the person confirms the record the system holds — their name, their
     role, their branch and the time the shift will be stamped with — not a copy they typed. */
-function ShiftSheet({ locale, name, branch, shift, openingCash, setOpeningCash, busy, onOpen, onClose }: {
+function ShiftSheet({ locale, name, branch, shift, openingCash, setOpeningCash, counted, setCounted, busy, onOpen, onCloseShift, onClose }: {
   locale: Locale; name: string; branch: string;
   shift: { id: string; opened_at?: string; opening_cash?: number; local?: boolean } | null;
+  counted: string; setCounted: (v: string) => void; onCloseShift: () => void;
   openingCash: string; setOpeningCash: (v: string) => void; busy: boolean;
   onOpen: () => void | Promise<void>; onClose: () => void;
 }) {
@@ -1626,7 +1657,7 @@ function ShiftSheet({ locale, name, branch, shift, openingCash, setOpeningCash, 
         <div className="mb-3 flex items-start justify-between gap-2">
           <div>
             <h2 className="h2">{shift ? t(locale, "shift_is_open") : t(locale, "open_shift")}</h2>
-            <p className="text-xs text-muted">{t(locale, "shift_sheet_hint")}</p>
+            <p className="text-xs text-muted">{shift ? t(locale, "shift_running_hint") : t(locale, "shift_sheet_hint")}</p>
           </div>
           <button type="button" onClick={onClose} data-testid="shift-sheet-close" aria-label={t(locale, "close")}
                   className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink">
@@ -1644,7 +1675,15 @@ function ShiftSheet({ locale, name, branch, shift, openingCash, setOpeningCash, 
         </dl>
 
         {shift ? (
-          <p className="mt-3 text-xs text-muted">{t(locale, "shift_close_hint")}</p>
+          <div className="mt-3">
+            <label className="block text-xs font-medium text-muted" htmlFor="shift-counted">{t(locale, "counted_cash")}</label>
+            <input id="shift-counted" className="input mt-1 w-full tabular-nums" inputMode="decimal" dir="ltr"
+                   placeholder="0.00" value={counted}
+                   onChange={(e) => setCounted(e.target.value)} data-testid="shift-sheet-counted" />
+            <button type="button" onClick={onCloseShift} disabled={busy} data-testid="shift-sheet-confirm-close"
+                    className="btn-primary mt-3 w-full">{t(locale, "confirm_close")}</button>
+            <p className="mt-2 text-[11px] text-muted">{t(locale, "shift_close_hint")}</p>
+          </div>
         ) : (
           <div className="mt-3">
             <label className="block text-xs font-medium text-muted" htmlFor="shift-float">{t(locale, "opening_cash")}</label>
@@ -1652,10 +1691,11 @@ function ShiftSheet({ locale, name, branch, shift, openingCash, setOpeningCash, 
                    placeholder="0.00" value={openingCash}
                    onChange={(e) => setOpeningCash(e.target.value)} data-testid="shift-sheet-float" />
             <button type="button" onClick={onOpen} disabled={busy} data-testid="shift-sheet-open"
-                    className="btn-primary mt-3 w-full">{t(locale, "open_shift")}</button>
+                    className="btn-primary mt-3 w-full">{t(locale, "confirm_open")}</button>
           </div>
         )}
-        <a href={`/${locale}/shifts`} className="mt-2 block text-center text-xs text-accent underline-offset-2 hover:underline">
+        <a href={`/${locale}/shifts`} data-testid="shift-sheet-close-link"
+           className="mt-2 block text-center text-[11px] text-muted underline underline-offset-2 hover:text-accent">
           {t(locale, "nav_shifts")}
         </a>
       </div>

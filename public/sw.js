@@ -1,5 +1,5 @@
 /* pharma service worker: app shell + static assets, so the till keeps working offline */
-const VERSION = "pharma-v1";
+const VERSION = "pharma-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 
