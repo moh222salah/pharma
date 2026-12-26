@@ -34,7 +34,7 @@ export async function GET(req: Request) {
     if (!branchId) return ok({ error: "no_branch" });
     assertBranch(user, branchId);
 
-    const branch = await one(`select id, code, name_ar, name_en from branches where id = $1`, [branchId]);
+    const branch = await one(`select id, code, short_code, name_ar, name_en from branches where id = $1`, [branchId]);
     const rows = await q<Row>(
       `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category, p.favourite,
               p.tax_rate::text, p.min_stock,
@@ -66,6 +66,8 @@ export async function GET(req: Request) {
 
     return ok({
       branch_id: branchId,
+      branch_code: (branch as any)?.short_code || (branch as any)?.code || "",
+      pharmacy_code: (map.invoice as any)?.pharmacy_code ?? "PH",
       branch_name_ar: (branch as any)?.name_ar ?? "",
       branch_name_en: (branch as any)?.name_en ?? "",
       currency: "EGP",

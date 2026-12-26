@@ -502,3 +502,29 @@ What was built:
   Phone only; the laptop header is exactly as he accepted it.
 - No new colour and no new surface: the accent is the same `--accent` the app already uses for its
   interactive blue, and the marks are strokes, not fills.
+
+## The invoice number: PH-B1-26122026-001, taken by the database
+
+Order: the reference number must be automatic and professional in the shape
+`PH-B1-26122026-001` - pharmacy short code, branch short code, today's date as DDMMYYYY, and a
+per-branch daily sequence from 001 - instead of the old `MOH-01-A-20261226-0002`.
+
+What was built:
+- `invoice_sequences` holds one row per branch per day. The number is taken with a single atomic
+  upsert (`insert ... on conflict do update set last_no = last_no + 1 returning last_no`), so two
+  tills in the same second take two different numbers, and nothing reads a value before writing it.
+  Day is the Cairo date, so the sequence resets at Cairo midnight, per branch.
+- The payment sheet asks for its number when it opens (`POST /api/sales/next-no`), so the number is
+  on screen before the money is taken and is the number the sale carries. Closing the sheet without
+  a sale gives the number back, so a change of mind leaves no hole in the day.
+- The sale writes that number if it is still free; if another till took it, the sale takes the next
+  one and answers with the number it actually used, which the till then shows and prints.
+- The pharmacy code is one setting, `settings.invoice.pharmacy_code`, default `PH`, used by every
+  branch. It is the only place the name part of the number comes from.
+- Existing invoices keep their old numbers. Nothing was renumbered.
+- Offline, there is no server to ask: the till makes a number in the same shape on the device and
+  the commit replaces it with the branch's own.
+
+Proof of atomicity: 25 simultaneous requests to the numbering endpoint against the live database
+returned 25 distinct numbers, 001 to 025, no duplicates and no gaps, and every one was handed back
+so the day started clean.

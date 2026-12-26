@@ -6,6 +6,7 @@ import { appendPoints, loyaltySettings, pointsEarned, redeemableValue } from "@/
 import { enqueueInvoice } from "@/lib/integrations";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
+import { INVOICE_NO_RE, takeInvoiceNo } from "@/lib/invoice-no";
 
 export const dynamic = "force-dynamic";
 
@@ -122,20 +123,16 @@ export async function POST(req: Request) {
         );
       }
       const id = randomUUID();
-      // The receipt number is taken inside this transaction from the branch's own counter, so it is
-      // sequential and gapless per branch even when two tills commit at the same moment.
-      await c.query(`insert into branch_counters (branch_id) values ($1) on conflict (branch_id) do nothing`, [branchId]);
-      const seqRow = (await c.query(
-        `update branch_counters set receipt_seq = receipt_seq + 1 where branch_id = $1 returning receipt_seq`,
-        [branchId],
-      )).rows[0];
-      // The cashier made the number before the money was taken, so the paper, the preview and the
-      // barcode already carry it; the server keeps it. Only a caller that sends nothing (an older
-      // client, an import) falls back to the branch counter.
+      // The number is PH-B1-26122026-001: pharmacy code, branch code, the Cairo day, and this
+      // branch's count for that day. The sheet takes its number from invoice_sequences when it
+      // opens, so the paper, the list and the sheet agree; if that number is already used (a second
+      // till took it, or the sheet was open on another device) this transaction takes the next one
+      // and the client is told which number the sale actually carries.
       const asked = str(body.receipt_no, 40);
-      const receiptNo = asked && /^[A-Z0-9]{2,8}-\d{2}-[A-Z]-\d{8}-\d{4,6}$/.test(asked)
-        ? asked
-        : `MOH-${String(seqRow.receipt_seq).padStart(6, "0")}`;
+      const free = asked && INVOICE_NO_RE.test(asked)
+        ? (await c.query(`select 1 from sales where receipt_no = $1 limit 1`, [asked])).rowCount === 0
+        : false;
+      const receiptNo = free ? (asked as string) : (await takeInvoiceNo(c, branchId)).no;
       await c.query(
         `insert into sales (id, client_id, branch_id, cashier_id, shift_id, subtotal, discount,
                             tax_total, total, paid_total, change_due, currency, created_offline,

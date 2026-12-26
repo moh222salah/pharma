@@ -1,46 +1,31 @@
 "use client";
 
-/* One number for a sale, made on the cashier itself before the money is taken.
+/* The number a sale carries, and the only place its shape is written down.
 
-   The shape is branch, cashier, series, day, counter: MOH-01-A-20261225-0007. It is built here,
-   not on the server, so it exists the instant the cashier opens the payment step, with no round
-   trip and no connection. The cashier's code is part of the number, so two tills can count their
-   own days without ever agreeing on anything, and the day is in the number, so the counter can
-   start again tomorrow without repeating today. The counter lives in this browser's storage: it
-   survives a reload, a restart and a reconnect, and a sale synced twice carries the same number
-   because the number travels with the sale. */
+   PH-B1-26122026-001: the pharmacy's short code, the branch's short code, the Cairo day, and that
+   branch's count for the day. The real number is taken by the database when the payment sheet
+   opens (see src/lib/invoice-no.ts) so two tills can never take the same one and the sheet, the
+   sales list and the paper cannot disagree. This file keeps the shape and a local fallback for the
+   one case the server cannot answer: a sale rung up with no connection. That number is provisional
+   and the commit replaces it with the branch's own. */
 
-const CODE_KEY = "pharma-device-code";
-const COUNTER_PREFIX = "pharma-ref-counter:";
-
-/** This cashier's own two-digit code, kept locally: the first cashier here is 01. */
-export function deviceCode(): string {
-  if (typeof window === "undefined") return "01";
-  let code = window.localStorage.getItem(CODE_KEY);
-  if (!code) {
-    code = "01";
-    window.localStorage.setItem(CODE_KEY, code);
-  }
-  return code;
-}
+const COUNTER_PREFIX = "pharma-invoice-counter:";
 
 function dayStamp(d: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`;
+  return `${p(d.getDate())}${p(d.getMonth() + 1)}${d.getFullYear()}`;
 }
 
-/** The next number for this cashier. Called once when the payment step opens, never again for that
-    sale, so the number on the screen is the number on the paper. */
-export function nextReceiptNo(branchCode = "MOH", now: Date = new Date()): string {
+/** A number for an offline sale: same shape, counted on this device, replaced at commit. */
+export function nextReceiptNo(pharmacy = "PH", branch = "B1", now: Date = new Date()): string {
   const day = dayStamp(now);
-  const code = deviceCode();
-  const key = `${COUNTER_PREFIX}${code}:${day}`;
+  const key = `${COUNTER_PREFIX}${branch}:${day}`;
   let current = 0;
   if (typeof window !== "undefined") current = Number(window.localStorage.getItem(key) ?? "0") || 0;
   const next = current + 1;
   if (typeof window !== "undefined") window.localStorage.setItem(key, String(next));
-  return `${branchCode}-${code}-A-${day}-${String(next).padStart(4, "0")}`;
+  return `${pharmacy}-${branch}-${day}-${String(next).padStart(3, "0")}`;
 }
 
 /** What the server accepts from a cashier: the shape above and nothing else. */
-export const RECEIPT_NO_RE = /^[A-Z0-9]{2,8}-\d{2}-[A-Z]-\d{8}-\d{4,6}$/;
+export const RECEIPT_NO_RE = /^[A-Z0-9]{2,6}-[A-Z0-9]{1,8}-\d{8}-\d{3,6}$/;

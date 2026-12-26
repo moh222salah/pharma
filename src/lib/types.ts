@@ -39,6 +39,8 @@ export type Customer = { id: string; name: string; phone: string | null; balance
 
 export type Catalog = {
   branch_id: string;
+  branch_code?: string;
+  pharmacy_code?: string;
   branch_name_ar: string;
   branch_name_en: string;
   currency: string;

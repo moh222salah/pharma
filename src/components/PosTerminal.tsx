@@ -505,11 +505,51 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
     : method === "credit" ? Boolean(customerId || newCustomer.name.trim())
     : true;
 
-  // One number per sale, made here the moment the payment step opens.
+  // One number per sale, taken from the branch's own daily sequence the moment the payment step
+  // opens: PH-B1-26122026-001. It is the server's number, so the sheet, the list and the paper
+  // cannot disagree, and two tills opening a sheet in the same second get two different numbers.
+  // Offline there is no server to ask, so the number is made here and the commit replaces it.
+  const reservation = useRef<{ seq: number; day: string } | null>(null);
+  const soldRef = useRef(false);
   useEffect(() => {
-    if (payOpen && !refNo) setRefNo(nextReceiptNo("MOH"));
-    if (!payOpen && refNo) setRefNo(null);
-  }, [payOpen, refNo]);
+    if (!payOpen) { if (refNo) setRefNo(null); return; }
+    if (refNo) return;
+    let alive = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/sales/next-no", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ branch_id: branchId }),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (alive && json?.receipt_no) {
+            reservation.current = { seq: Number(json.seq), day: String(json.day) };
+            setRefNo(json.receipt_no);
+            return;
+          }
+        }
+      } catch { /* offline: fall through to the local number */ }
+      if (alive) setRefNo(nextReceiptNo(catalog?.pharmacy_code ?? "PH", catalog?.branch_code ?? "B1"));
+    })();
+    return () => { alive = false; };
+  }, [payOpen, refNo, branchId, catalog?.pharmacy_code, catalog?.branch_code]);
+
+  // A sheet closed without a sale gives its number back, so a change of mind leaves no hole in
+  // the day's sequence. A sale keeps it: the number on the paper is the number in the ledger.
+  useEffect(() => {
+    if (payOpen) { soldRef.current = false; return; }
+    const held = reservation.current;
+    if (!held) return;
+    reservation.current = null;
+    if (soldRef.current) return;
+    void fetch("/api/sales/next-no", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ branch_id: branchId, release: held }),
+    }).catch(() => {});
+  }, [payOpen, branchId]);
 
   useEffect(() => {
     let alive = true;
@@ -583,6 +623,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
       return next;
     });
     setLastSale(sale);
+    soldRef.current = true;
     setPayOpen(false);
     setCart([]); setDiscount(""); setPaid(""); setCustomerId(""); setCust(null); setRedeem("");
     setNewCustomer({ name: "", phone: "" });
