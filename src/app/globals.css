@@ -2621,3 +2621,30 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
      it cost a line of the sale, so it steps out there and stays everywhere else. */
   .cart-line [dir="ltr"].line-clamp-1 { display: none; }
 }
+
+/* The hero barcode field, matched to his own screenshot: a cyan stroke with a soft glow around the
+   whole field, a fill that is lighter at the top, the magnifier at the far end, the words on the
+   text side and the barcode tile inset at the other end. */
+.phx .phx-search { border: 1px solid #22d3ee85; border-radius: 16px;
+  background: linear-gradient(180deg, #16385c 0%, #102943 46%, #0a1a2e 100%);
+  box-shadow: 0 0 0 1px #22d3ee26, 0 12px 30px -20px #22d3ee, inset 0 1px 0 #ffffff14;
+  color: #dbeafe; padding-inline: 12px 8px; gap: 8px; }
+.phx .phx-search:focus-within { box-shadow: 0 0 0 2px #22d3ee59, 0 14px 34px -18px #22d3ee; }
+.phx .phx-search input { color: #f1f6ff; font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+.phx .phx-search input::placeholder { color: #e8f1ff; opacity: .95; font-weight: 700; font-size: 15px; }
+.phx .phx-search-ico { color: #7dd3fc; width: 18px; height: 18px; }
+.phx .phx-clear { color: #cfe4ff; }
+.phx .phx-clear:hover { background: #ffffff1f; }
+/* 44px of finger; the tile itself is drawn 3px inside it, so the picture is inset and the target
+   stays honest. */
+.phx .phx-scan { width: 44px; height: 44px; background: transparent; border: 0; box-shadow: none; }
+.phx .phx-scan::before { content: ""; position: absolute; inset: 3px; border-radius: 11px;
+  background: linear-gradient(180deg, #ffffff26, #ffffff0e); border: 1px solid #ffffff33;
+  box-shadow: inset 0 1px 0 #ffffff26; }
+.phx .phx-scan svg, .phx .phx-scan-line { position: relative; z-index: 1; }
+.phx .phx-scan:hover { background: transparent; box-shadow: none; }
+.phx .phx-scan:hover::before { background: linear-gradient(180deg, #ffffff33, #ffffff14); }
+@media (max-width: 640px) {
+  .phx .phx-search { padding-inline: 10px 6px; gap: 6px; }
+  .phx .phx-search input, .phx .phx-search input::placeholder { font-size: 14px; }
+}

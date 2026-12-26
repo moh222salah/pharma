@@ -878,18 +878,9 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
 
           <div className="phx-row">
             <div className="phx-search">
-              {/* His order: the scan belongs inside the box, as it was, and the box itself is what
-                  opens the camera. A barcode tile leads the field, the words follow it, and the
-                  magnifier stays the search. */}
-              <button type="button" className="phx-scan" onClick={() => setScanning(true)}
-                      aria-label={key("scan_title")} data-testid="pos-scan-open">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
-                  <path d="M4.5 5.5v13M7.6 5.5v13M10.7 5.5v13M13.8 5.5v13M16.9 5.5v13M20 5.5v13" />
-                </svg>
-                {/* The line the scanner draws: it travels inside the tile only, so the field never
-                    moves, and it stops for anyone who asked for less motion. */}
-                <span className="phx-scan-line" aria-hidden />
-              </button>
+              {/* His screenshot, exactly: the magnifier at the field's far end, the words on the
+                  text side, the barcode tile inset at the other end. Tapping the tile opens the
+                  camera; the field still types. */}
               <svg aria-hidden viewBox="0 0 24 24" className="phx-search-ico" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
               <input
                 ref={searchRef}
@@ -905,6 +896,13 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                   ✕
                 </button>
               ) : null}
+              <button type="button" className="phx-scan" onClick={() => setScanning(true)}
+                      aria-label={key("scan_title")} data-testid="pos-scan-open">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
+                  <path d="M4.5 5.5v13M7.6 5.5v13M10.7 5.5v13M13.8 5.5v13M16.9 5.5v13M20 5.5v13" />
+                </svg>
+                <span className="phx-scan-line" aria-hidden />
+              </button>
             </div>
 
               <RailMenu
