@@ -113,6 +113,7 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
       </span>
 
       <span className="mt-1 flex w-full items-center gap-1 px-1">
+        {p.catalogue_status === "candidate" && canWrite ? <button type="button" className="btn-primary btn-sm" disabled={busy} onClick={verifyCandidate}>{locale === "ar" ? "تحقق واعتماد" : "Verify & approve"}</button> : null}
         <button type="button" className="btn-ghost btn-sm" disabled={!canWrite || p.catalogue_status === "candidate"} onClick={() => setEditing(true)} data-testid={`catalogue-edit-${p.sku}`}>
           {t(locale, "edit")}
         </button>
