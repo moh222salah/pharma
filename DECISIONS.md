@@ -594,3 +594,30 @@ What was built:
   so an icon and a card for the same subject can never disagree.
 - Reduced motion: no animation is added; the rule is static, and the existing reduced-motion rules
   still cover the cards' own transitions.
+
+## Permissions wired to his two answers
+
+He settled the two open questions: a branch manager has his own branch's powers, and the stock
+figures and expiry belong to the branch manager and the owner. What that turned into in the code:
+
+- **Own records.** A cashier reads the invoice he rang. `/api/sales/[id]` now checks the permission
+  and then the owner of the row (`own_records_only`), and the sales screen and the home screen filter
+  their rows and their figures to his own (`ownRecordsOnly`). A manager and above read the branch.
+- **Staff scope.** A new `staffScope` answers one question for both the users screen and the users
+  API: owner and admin reach every branch, a manager reaches his own branch's staff only, everyone
+  else reaches nobody. A manager cannot hand out a role that outranks his own, cannot touch an
+  account above him, and cannot grant a permission he does not hold himself.
+- **A role is shop-wide.** Defining a role is the owner's and the system admin's, not a branch
+  manager's, and the screen no longer draws the "new role" button for him.
+- **Stock figures.** `stock.view` guards the shelf API, `availability.view` guards the per-branch
+  availability API, the products list returns `null` quantities to a role without `stock.view`, and
+  the bell only counts stock and expiry for a role that may see them. The home screen drops the
+  stock-health, low-stock and expiry cards for those roles, and the quick row only draws doors the
+  person can actually open.
+- **The till.** It still receives the shelf it sells from - a sale cannot be rung without it - but a
+  role without `stock.view` is never shown a quantity or a day count in the batch picker; it names
+  the batch and says it is sellable. This is the one place where the rule is applied to what is
+  printed rather than to what is fetched, and it is recorded in the matrix.
+- **Migration 030** applies the two rulings to the roles that exist today: the cashier loses
+  `stock.view` and `availability.view`, the manager gains `users.view` and `users.manage` and loses
+  the shop-wide integrations screen.

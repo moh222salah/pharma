@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   try {
     const user = await requireUser();
-    assertCan(user, "products.read");
+    // The shelf and its quantities are a stock figure: stock.view, not the right to read a product.
+    assertCan(user, "stock.view");
     const url = new URL(req.url);
     const branchId = url.searchParams.get("branch_id") || user.branch_id;
     if (branchId && user.role !== "owner") assertBranch(user, branchId);

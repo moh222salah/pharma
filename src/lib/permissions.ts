@@ -88,10 +88,11 @@ export const ROLE_TEMPLATES: Record<string, string[]> = {
     "transfers.view", "transfers.create", "transfers.receive",
     "purchases.view", "purchases.manage", "labels.view", "reports.branch",
     "integrations.view", "print.view", "print.manage", "audit.read",
+    "users.view", "users.manage",
   ],
   cashier: [
     "today.view", "pos.view", "pos.sell", "sales.view", "customers.view",
-    "products.read", "stock.view", "availability.view", "labels.view",
+    "products.read", "labels.view",
     "shifts.view", "shifts.own", "print.view", "print.manage",
   ],
 };

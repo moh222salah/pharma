@@ -17,22 +17,25 @@ export function NeedsDoors({
   needs,
   detail,
   screens,
+  hide = [],
 }: {
   locale: Locale;
   needs: Record<NeedKey, number>;
   detail: Record<NeedKey, NeedRow[]>;
   screens: Record<NeedKey, string>;
+  /** The doors this person may not open: a stock figure is not offered to a role that may not see one. */
+  hide?: NeedKey[];
 }) {
   const [open, setOpen] = useState<NeedKey | null>(null);
-  const tiles = [
+  const tiles = ([
     ["low", "needs_low_stock", "warn"],
     ["out", "needs_out_of_stock", "danger"],
     ["expiring", "needs_near_expiry", "warn"],
     ["open_shifts", "needs_open_shifts", "accent"],
-  ] as const;
+  ] as const).filter(([k]) => !hide.includes(k));
 
   const rows = open ? detail[open] : [];
-  const total = needs.low + needs.out + needs.expiring + needs.open_shifts;
+  const total = tiles.reduce((n, [k]) => n + needs[k], 0);
   if (total === 0) {
     return (
       <p className="flex items-center gap-2 py-2 text-sm text-muted" data-needs-calm>

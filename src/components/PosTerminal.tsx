@@ -64,7 +64,7 @@ function reasonText(code: string | undefined, key: (k: keyof Dict) => string) {
   return k ? key(k) : key("reason_unknown");
 }
 
-export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale; cashierName: string; branchId: string }) {
+export function PosTerminal({ locale, cashierName, branchId, seesStock = true }: { locale: Locale; cashierName: string; branchId: string; seesStock?: boolean }) {
   const key = (k: keyof Dict) => t(locale, k);
   // The band's light is driven by where the pointer is, not by a loop. One rAF per frame at most,
   // and only transforms are written, so the shelf underneath never repaints for it.
@@ -1046,7 +1046,11 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                           const days = b.expiry_date ? Math.round((new Date(b.expiry_date).getTime() - Date.now()) / 86400000) : null;
                           return (
                             <option key={b.id} value={b.id}>
-                              {b.expiry_date ? `${fmtDate(b.expiry_date)} · ${days} ${key("days_left")}` : key("no_expiry")} · {b.qty_on_hand} {key("stock_left")}
+                              {/* The shelf's numbers and its day counts belong to a stock role: the till
+                                  names the batch and that it is sellable, and prints no figure. */}
+                              {seesStock
+                                ? <>{b.expiry_date ? `${fmtDate(b.expiry_date)} · ${days} ${key("days_left")}` : key("no_expiry")} · {b.qty_on_hand} {key("stock_left")}</>
+                                : <>{b.expiry_date ? fmtDate(b.expiry_date) : key("no_expiry")} · {key("available")}</>}
                             </option>
                           );
                         })}

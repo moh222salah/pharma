@@ -36,6 +36,8 @@ export async function POST(req: Request) {
   try {
     const user = await requireUser();
     assertCan(user, "users.manage");
+    // A role is shop-wide, not a branch's: only the owner and the system admin define one.
+    if (user.role !== "owner" && user.role !== "admin") return fail(403, "roles_owner_only");
     const body = await readJson(req);
     const key = str(body.key, 40);
     const nameAr = str(body.name_ar, 60);

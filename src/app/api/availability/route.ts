@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   try {
     const user = await requireUser();
-    assertCan(user, "products.read");
+    // Where an item sits and how much of it is on each shelf is a stock figure.
+    assertCan(user, "availability.view");
     const url = new URL(req.url);
     const term = (url.searchParams.get("q") ?? "").trim();
     const productId = url.searchParams.get("product_id");

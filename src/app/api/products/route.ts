@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertCan } from "@/lib/rbac";
+import { assertCan, can } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 
@@ -21,6 +21,14 @@ export async function GET(req: Request) {
          from products p order by p.name_ar`,
       [branchId ?? null],
     );
+    // The shelf's quantities are a stock figure, not part of reading a product: a role without
+    // stock.view gets the catalogue and no numbers at all, rather than a zero that reads as empty.
+    if (!can(user, "stock.view")) {
+      for (const row of rows as any[]) {
+        row.stock_branch = null;
+        row.stock_total = null;
+      }
+    }
     return ok({ products: rows });
   } catch (err) {
     return handleError(err);

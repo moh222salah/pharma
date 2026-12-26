@@ -2,6 +2,8 @@ import Link from "next/link";
 import { fmtDate, fmtTime } from "@/lib/dates";
 import { q, one } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
+import { can, ownRecordsOnly } from "@/lib/rbac";
+import { viewPerm } from "@/lib/permissions";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat, Empty, MoneyValue, MoneyStat } from "@/components/ui";
 import { ScrollReveal } from "@/components/ScrollReveal";
@@ -27,6 +29,11 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "today.view");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
+  // A cashier's home is his own figures: the same rule the sales list follows.
+  const ownId = ownRecordsOnly(user) ? user.id : null;
+  // Stock figures and the expiry lists belong to the branch manager and the owner.
+  const seesStock = can(user, "stock.view");
+  const seesExpiry = can(user, "expiry.view");
 
   const totals = await one<{ total: string; count: string; cash: string; card: string; credit: string; wallet: string }>(
     `select coalesce(sum(s.total),0)::text as total, count(*)::text as count,
@@ -37,8 +44,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
        from sales s left join sale_payments sp on sp.sale_id = s.id
       where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
+        and ($2::uuid is null or s.cashier_id = $2::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
-    [branchId],
+    [branchId, ownId],
   );
 
   const hourly = await q<{ hour: number; total: string; count: number }>(
@@ -47,9 +55,10 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
        from sales s
       where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
+        and ($2::uuid is null or s.cashier_id = $2::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
       group by 1 order by 1`,
-    [branchId],
+    [branchId, ownId],
   );
   // Every hour that holds money is on the axis. The chart used to show a ten-hour window,
   // which quietly left out the small hours when a day had sales there: the bars no longer
@@ -122,8 +131,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date - 1
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
+        and ($2::uuid is null or s.cashier_id = $2::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
-    [branchId],
+    [branchId, ownId],
   );
   const yesterday = Number((earlyDay ? yest?.total : yest?.same_hours) ?? 0);
   const yesterdayLabel = earlyDay ? t(safe, "yesterday_full") : t(safe, "vs_yesterday");
@@ -147,11 +157,12 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
+        and ($2::uuid is null or s.cashier_id = $2::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
       group by sl.name_snapshot
       order by sum(sl.line_total) desc
       limit 5`,
-    [branchId],
+    [branchId, ownId],
   );
 
   const week = await q<{ day: string; total: string }>(
@@ -161,9 +172,10 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
          on (s.created_at at time zone 'Africa/Cairo')::date = d::date
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
+        and ($2::uuid is null or s.cashier_id = $2::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
       group by d order by d`,
-    [branchId],
+    [branchId, ownId],
   );
   const WEEKDAY_AR = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
   const weekRows = week.map((r) => {
@@ -182,9 +194,10 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       where (s.created_at at time zone 'Africa/Cairo')::date >= (now() at time zone 'Africa/Cairo')::date - 6
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
+        and ($2::uuid is null or s.cashier_id = $2::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
       group by p.category order by sum(sl.line_total) desc`,
-    [branchId],
+    [branchId, ownId],
   );
   const restTotal = categories.slice(5).reduce((n, c) => n + Number(c.total), 0);
   const categoryRows = categories.slice(0, 5).map((c) => ({
@@ -285,12 +298,14 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     .map((r, i) => `${i ? "L" : "M"}${((i + 0.5) / weekRows.length) * 100} ${30 - (r.value / weekMax) * 26}`)
     .join(" ");
 
+  // A shortcut is only drawn for a screen the person may open: a tile that redirects is a dead
+  // button, and the quick row is the first thing a cashier sees.
   const quick = ([
     ["pos", "nav_pos"],
     ["stock", "nav_stock"],
     ["availability", "nav_availability"],
     ["shifts", "nav_shifts"],
-  ] as const);
+  ] as const).filter(([id]) => can(user, viewPerm(id)));
 
   return (
     <>
@@ -372,7 +387,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           </Link>
         </div>
       </section>
-      <nav className="mb-4 grid grid-cols-4 gap-2 sm:gap-3">
+      {/* The row is as wide as the doors the person actually has: two shortcuts fill the line
+          instead of leaving half of it empty. */}
+      <nav className="mb-4 grid gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${Math.max(quick.length, 1)}, minmax(0, 1fr))` }}>
         {quick.map(([href, key], i) => (
           <Link key={href} href={`/${safe}/${href}`} className={`quick hue-${href} stagger-in`} style={{ "--i": i } as React.CSSProperties}>
             <span className="quick-icon"><Icon name={href} className="h-6 w-6" /></span>
@@ -410,6 +427,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           }}
           detail={needDetail}
           screens={needScreens}
+          hide={[...(seesStock ? [] : (["low", "out"] as const)), ...(seesExpiry ? [] : (["expiring"] as const))]}
         />
       </section>
       <div className="mt-4 grid gap-4 md:grid-cols-3 [&>*]:min-w-0">
@@ -482,7 +500,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             <Donut totalLabel={t(safe, "week_total")} totalText={egp(categoryRows.reduce((n, r) => n + r.value, 0), safe)} rows={categoryRows} />
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>
-        <section data-reveal data-reveal-delay="300" className="card card-pad tone-stock">
+        {seesStock && <section data-reveal data-reveal-delay="300" className="card card-pad tone-stock">
           <h2 className="h2 mb-3">{t(safe, "stock_health")}</h2>
           <Donut
             totalLabel={t(safe, "nav_products")}
@@ -493,7 +511,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               { label: t(safe, "health_out"), value: health?.out ?? 0, text: String(health?.out ?? 0), color: 3 },
             ]}
           />
-        </section>
+        </section>}
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
@@ -505,7 +523,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         </section>
 
         <div className="space-y-4">
-          <section data-reveal data-reveal-delay="420" className="card card-pad tone-stock">
+          {seesExpiry && <section data-reveal data-reveal-delay="420" className="card card-pad tone-stock">
             <h2 className="h2 mb-2">{t(safe, "near_expiry_list")}</h2>
             {nearExpiry.length ? (
               <ShowMore locale={safe} initial={4} listClassName="space-y-1.5 text-sm">
@@ -526,9 +544,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 ))}
               </ShowMore>
             ) : <Empty text={t(safe, "empty_checked")} />}
-          </section>
+          </section>}
 
-          <section data-reveal data-reveal-delay="480" className="card card-pad tone-stock">
+          {seesStock && <section data-reveal data-reveal-delay="480" className="card card-pad tone-stock">
             <h2 className="h2 mb-2">{t(safe, "low_stock_list")}</h2>
             {lowStock.length ? (
               <ShowMore locale={safe} initial={4} listClassName="space-y-1.5 text-sm">
@@ -543,7 +561,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                 ))}
               </ShowMore>
             ) : <Empty text={t(safe, "empty_checked")} />}
-          </section>
+          </section>}
         </div>
       </div>
       <p className="mt-4 text-center text-[11px] text-muted">{t(safe, "demo_notice")}</p>
