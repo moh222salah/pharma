@@ -1,0 +1,173 @@
+{
+  "created_at": "2026-12-26T11:04:42.763Z",
+  "tables": {
+    "audit_log": {
+      "rows": 329,
+      "hash": "a3899d64e13fd9b8"
+    },
+    "batches": {
+      "rows": 3666,
+      "hash": "bb131794b7783951"
+    },
+    "branch_counters": {
+      "rows": 3,
+      "hash": "34ffb3e3a7629cff"
+    },
+    "branches": {
+      "rows": 9,
+      "hash": "8d508ba26b8e1f3d"
+    },
+    "cash_movements": {
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c"
+    },
+    "change_feed": {
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c"
+    },
+    "customer_ledger": {
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c"
+    },
+    "customer_prescriptions": {
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c"
+    },
+    "customers": {
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c"
+    },
+    "devices": {
+      "rows": 258,
+      "hash": "670482852fe26c54"
+    },
+    "integration_queue": {
+      "rows": 860,
+      "hash": "fbba4ecc9a4d4408"
+    },
+    "integration_runs": {
+      "rows": 46,
+      "hash": "10d5819fcd8b6fc7"
+    },
+    "invoice_sequences": {
+      "rows": 1,
+      "hash": "daebb265d1e291cd"
+    },
+    "login_attempts": {
+      "rows": 1734,
+      "hash": "7623bc97d3d720b5"
+    },
+    "loyalty_settings": {
+      "rows": 1,
+      "hash": "a64afd6027325bf9"
+    },
+    "points_ledger": {
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c"
+    },
+    "print_jobs": {
+      "rows": 6,
+      "hash": "c5cc11b04ba07463"
+    },
+    "product_prices": {
+      "rows": 3666,
+      "hash": "30a366413f7073f4"
+    },
+    "products": {
+      "rows": 634,
+      "hash": "54aebf4ec799ce20"
+    },
+    "purchase_lines": {
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c"
+    },
+    "purchases": {
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c"
+    },
+    "return_lines": {
+      "rows": 2,
+      "hash": "b38a0a3ed3dca330"
+    },
+    "returns": {
+      "rows": 2,
+      "hash": "3cce9fe096289fc4"
+    },
+    "role_permissions": {
+      "rows": 124,
+      "hash": "189e482e4d52028a"
+    },
+    "roles": {
+      "rows": 6,
+      "hash": "8f5c774df1f067ee"
+    },
+    "sale_line_batches": {
+      "rows": 380,
+      "hash": "9c670d80e95f4883"
+    },
+    "sale_lines": {
+      "rows": 380,
+      "hash": "e87b49bb4d46f077"
+    },
+    "sale_payments": {
+      "rows": 47,
+      "hash": "7d9eb4ee887cbaa0"
+    },
+    "sales": {
+      "rows": 47,
+      "hash": "1da2677a97385816"
+    },
+    "schema_migrations": {
+      "rows": 26,
+      "hash": "8262c9678aeb2ffb"
+    },
+    "sessions": {
+      "rows": 14,
+      "hash": "8ab1f006efdd5452"
+    },
+    "settings": {
+      "rows": 7,
+      "hash": "7278ff0125274760"
+    },
+    "shifts": {
+      "rows": 2,
+      "hash": "c890ef2b37aaa216"
+    },
+    "stock_movements": {
+      "rows": 4048,
+      "hash": "ae3b2272ea0449ea"
+    },
+    "suppliers": {
+      "rows": 12,
+      "hash": "df0774890ed2b44e"
+    },
+    "sync_conflicts": {
+      "rows": 2,
+      "hash": "5feb121f26f229f9"
+    },
+    "sync_ops": {
+      "rows": 802,
+      "hash": "c6f2c87e3c0a5dd9"
+    },
+    "terminals": {
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c"
+    },
+    "transfer_lines": {
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c"
+    },
+    "transfers": {
+      "rows": 0,
+      "hash": "4f53cda18c2baa0c"
+    },
+    "user_permissions": {
+      "rows": 1,
+      "hash": "af15f4a163e02c5a"
+    },
+    "users": {
+      "rows": 4,
+      "hash": "58cb41141586a5d0"
+    }
+  }
+}

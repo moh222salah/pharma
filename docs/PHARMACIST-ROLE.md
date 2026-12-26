@@ -1,0 +1,118 @@
+# دور الصيدلي · The pharmacist role
+
+Built from what a pharmacist does at the counter, grouped by that work rather than by the menu the
+app happens to have. Every cell below names a permission the app enforces; a permission that does
+not exist yet is listed under **to build** and is not granted until it does.
+
+The role holds **25 of 41** permissions: 19 that exist today and 6 that this order requires and the
+app does not yet have.
+
+## 1. البيع على الكاشير · Selling at the counter — 4
+
+| Permission | عربي | English |
+| --- | --- | --- |
+| `today.view` | يفتح الشاشة الرئيسية؛ أرقام الفلوس عليها محجوبة لأنها تحتاج `reports.branch` وهو لا يملكها | Opens the home screen; its money blocks stay shut because they need `reports.branch`, which this role does not hold |
+| `pos.view` | يفتح الكاشير | Opens the till |
+| `pos.sell` | يبيع ويطبع الإيصال | Rings a sale and prints the receipt |
+| `sales.view` | يشوف فواتير فرعه، ومنها يرجع صنف | Sees his branch's invoices, which is how a return is started |
+
+## 2. الوصفة الطبية · Prescriptions — 2
+
+| Permission | عربي | English |
+| --- | --- | --- |
+| `prescriptions.write` | يسجّل وصفة: الطبيب والمريض ورقم الوصفة، ويعلّم الفاتورة بأنها بصريحة | Records a prescription — prescriber, patient, prescription number — and marks the invoice as prescription-backed |
+| `sales.hold` | يعلّق فاتورة في نص البيع ويرجع لها | Holds an invoice mid-sale and comes back to it |
+
+**to build:** the prescription fields exist as columns on `sales` (`prescription_no`, `doctor_name`,
+`patient_name`) and in `customer_prescriptions`, with no screen or route that writes them; and there
+is no parked-invoice state at all. Both permissions need their enforcement before they are granted.
+
+## 3. التشغيلة والصلاحية عند الصرف · Batch and expiry at the counter — 2
+
+| Permission | عربي | English |
+| --- | --- | --- |
+| `pos.batch` | يختار التشغيلة عند الصرف، والأقدم انتهاءً أولاً، والمهتلكة مرفوضة | Picks the batch at the counter, earliest expiry first, and an expired batch is refused |
+| `expiry.view` | يشوف اللي قرب ينتهي في فرعه | Sees what is near expiry in his branch |
+
+**to build:** the till draws stock without offering a batch, so `pos.batch` has nothing to gate yet.
+FEFO and the expiry refusal belong on the server rule, not on the screen alone.
+
+## 4. الأدوية المراقبة والمخدرة · Controlled and narcotic items — 2
+
+| Permission | عربي | English |
+| --- | --- | --- |
+| `controlled.dispense` | يصرف صنفاً مراقباً أو مخدراً، وكل صرف يتسجل في سجل المراقبة | Dispenses a controlled or narcotic item, and every dispense writes to the controlled register |
+| `controlled.register` | يقرأ سجل المراقبة لفرعه | Reads the controlled register for his branch |
+
+**to build:** there is no controlled flag on a product and no register table. The setting
+`controlled_requires_approval` (default off) decides whether a dispense needs a second hand before it
+stands; with it off the pharmacist dispenses and the register is the control.
+
+## 5. المرتجعات والاستبدال · Returns and exchanges — 2
+
+| Permission | عربي | English |
+| --- | --- | --- |
+| `returns.view` | يشوف المرتجعات وحالتها | Sees returns and where each one stands |
+| `returns.create` | يرفع مرتجع على فاتورة مبيعة بالسبب | Raises a return against a sold invoice, with the reason |
+
+He does not approve his own return above the cashier limit: above it the return goes for approval,
+the same path a cashier's does. Approving is not a pharmacist permission.
+
+## 6. المخزون بين الفروع · Stock across branches — 5
+
+| Permission | عربي | English |
+| --- | --- | --- |
+| `availability.view` | يشوف توفر الصنف في الفروع، للقراءة فقط | Sees where an item is available across branches, read-only |
+| `products.read` | يشوف الصنف وسعره ومخزونه في فرعه | Sees an item, its price and its stock at his branch |
+| `transfers.view` | يشوف التحويلات | Sees transfers |
+| `transfers.create` | يرفع طلب تحويل؛ ولا ينقل مخزون بنفسه | Raises a transfer request; does not move stock himself |
+| `labels.view` | يطبع ملصق الصنف | Prints an item label |
+
+He does not hold `transfers.receive` and does not hold `stock.view`, so no stock figure screen and no
+receiving.
+
+## 7. طلبات الشراء · Purchase requests — 2
+
+| Permission | عربي | English |
+| --- | --- | --- |
+| `purchases.view` | يشوف المشتريات وحالتها | Sees purchases and their state |
+| `purchases.request` | يرفع طلب شراء؛ ولا يستلم بضاعة ولا يحدد سعراً | Raises a purchase request; does not receive goods and does not set a price |
+
+**to build:** purchases have one `purchases.manage` permission that creates, receives and prices in
+one step. `purchases.request` needs a request state that stops before receiving.
+
+## 8. المرضى والاستشارة · Patients and counselling — 2
+
+| Permission | عربي | English |
+| --- | --- | --- |
+| `customers.view` | يبحث عن مريض ويشوف تاريخ شرائه للاستشارة | Finds a patient and reads their purchase history for counselling |
+| `customers.write` | يضيف مريضاً ويعدّل بياناته | Adds a patient and edits their details |
+
+## 9. الوردية والتقارير · His shift and his reports — 4
+
+| Permission | عربي | English |
+| --- | --- | --- |
+| `shifts.view` | يشوف الورديات | Sees shifts |
+| `shifts.own` | يفتح ويقفل ورديته هو فقط | Opens and closes his own shift only |
+| `print.view` | يشوف طابور الطباعة | Sees the print queue |
+| `print.manage` | يعيد طباعة إيصال | Reprints a receipt |
+
+His reports are the shift he closed, the expiry list he already has, and the controlled register. The
+money reports stay behind `reports.branch`, which he does not hold.
+
+## ما لا يفعله الصيدلي · What he explicitly cannot do — 0
+
+`users.view` · `users.manage` · `prices.write` · `products.write` · `stock.view` · `stock.receive` ·
+`stock.adjust` · `movements.view` · `transfers.receive` · `purchases.manage` · `reports.branch` ·
+`reports.all` · `sales.export` · `integrations.view` · `settings.manage` · `audit.read`
+
+No user or role management, no price change, no deleting or voiding an invoice, no closing another
+person's shift, no settings, no backups, no exporting the shop.
+
+## الشكل على الشاشة · How the role page shows it
+
+The permission editor reads as nine named groups in this order, each with its Arabic heading, its
+English label, the count of permissions in it, and one line under each cell saying what it allows.
+The 16 permissions he does not hold are shown greyed under the same groups with the reason, the way
+the editor's ceiling already works — not hidden, so the matrix can be defended to a pharmacist who
+reads it.
