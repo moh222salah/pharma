@@ -766,3 +766,11 @@ the same rows here - serial, branch and time, the amount, and the pill that says
 is settled, on account or voided. The block carries the same named strip, the period is four 44px
 tabs, and the shown total sits under the list. The phone keeps the state pill: it used to be a table
 column that vanished under `sm`, so a voided invoice read like a paid one on a phone.
+
+## The stock screen: a named shelf, and a cost that is missing is not a zero
+
+The shelf block is named once, the way the ledger and the sales list are, with the count of rows it
+is showing; the phone's «التفاصيل» is a 44px row and the three expiry filters are 44px tabs.
+The header used to print «0.00 ج.م» of stock value over 362,604 units, because the opening stock was
+counted without a cost. A counted shelf whose cost has not arrived is unpriced, not worthless: the
+header says «غير مسقّرة» now, the same way the branch cards already did.
