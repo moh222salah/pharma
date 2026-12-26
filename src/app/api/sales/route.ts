@@ -21,6 +21,12 @@ type LineIn = {
   tax_amount: number;
 };
 
+/** Whether the shop has decided a controlled dispense needs a second hand before it stands. */
+async function controlledNeedsApproval(c: any): Promise<boolean> {
+  const { rows } = await c.query(`select value from settings where key = 'controlled_requires_approval'`);
+  return Boolean(rows[0]?.value?.on);
+}
+
 /** Allocate qty across a branch's batches, nearest expiry first. Returns allocations and any shortfall. */
 async function fefoAllocate(
   c: any,
@@ -181,7 +187,7 @@ export async function POST(req: Request) {
 
       for (const l of lines) {
         const { rows: prodRows } = await c.query(
-          `select p.id, p.name_ar, p.name_en, p.tax_rate::text, pp.price::text as price
+          `select p.id, p.name_ar, p.name_en, p.controlled, p.tax_rate::text, pp.price::text as price
              from products p left join product_prices pp on pp.product_id = p.id and pp.branch_id = $2
             where p.id = $1`,
           [l.product_id, branchId],
@@ -259,6 +265,12 @@ export async function POST(req: Request) {
         }
         const share = subtotalForShare > 0 ? round2((invoiceDiscount * num(l.line_total)) / subtotalForShare) : 0;
         const netTotal = round2(num(l.line_total) + num(l.tax_amount) - share);
+        // A controlled or narcotic item is a pharmacist's dispense, not an ordinary line: the role
+        // must hold the permission, and with the setting on the dispense waits for a second hand.
+        if (prod.controlled && prod.controlled !== "none") {
+          if (!can(user, "controlled.dispense")) throw new HttpError(403, `controlled_forbidden:${prod.name_ar}`);
+          if (await controlledNeedsApproval(c)) throw new HttpError(409, `controlled_needs_approval:${prod.name_ar}`);
+        }
         const { rows: lineRows } = await c.query(
           `insert into sale_lines (sale_id, product_id, batch_id, name_snapshot, qty, unit_price, tax_rate, line_total, tax_amount, discount_share, net_total)
            values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`,
@@ -269,6 +281,15 @@ export async function POST(req: Request) {
             num(l.line_total), num(l.tax_amount), share, netTotal,
           ],
         );
+        if (prod.controlled && prod.controlled !== "none") {
+          await c.query(
+            `insert into controlled_register (branch_id, product_id, batch_id, sale_id, sale_line_id, qty, schedule,
+               dispensed_by, patient_name, prescriber, prescription_no)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+            [branchId, l.product_id, firstBatch, id, lineRows[0].id, qty, prod.controlled,
+             user.id, str(body.patient_name, 120), str(body.doctor_name, 120), str(body.prescription_no, 60)],
+          );
+        }
         const lineId = lineRows[0].id as string;
 
         for (const a of allocations) {

@@ -50,8 +50,8 @@ export const WORK_GROUPS: WorkGroup[] = [
     ar: "الأدوية المراقبة والمخدرة",
     en: "Controlled and narcotic items",
     perms: [
-      { key: "controlled.dispense", ar: "يصرف صنفاً مراقباً أو مخدراً، وكل صرف يتسجل في سجل المراقبة", en: "Dispenses a controlled or narcotic item; every dispense writes to the register", pending: true },
-      { key: "controlled.register", ar: "يقرأ سجل المراقبة لفرعه", en: "Reads the controlled register for their branch", pending: true },
+      { key: "controlled.dispense", ar: "يصرف صنفاً مراقباً أو مخدراً، وكل صرف يتسجل في سجل المراقبة", en: "Dispenses a controlled or narcotic item; every dispense writes to the register" },
+      { key: "controlled.register", ar: "يقرأ سجل المراقبة لفرعه", en: "Reads the controlled register for their branch" },
     ],
   },
   {

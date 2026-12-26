@@ -33,6 +33,7 @@ const NAV: NavItem[] = [
   { href: "availability", key: "nav_availability", icon: "availability", group: "nav_group_stock" },
   { href: "stock/movements", key: "nav_movements", icon: "transfers", group: "nav_group_stock" },
   { href: "stock/expiry", key: "nav_expiry", icon: "shifts", group: "nav_group_stock" },
+  { href: "controlled", key: "nav_controlled", icon: "shifts", group: "nav_group_stock" },
   { href: "transfers", key: "nav_transfers", icon: "transfers", group: "nav_group_stock" },
   { href: "purchases", key: "nav_purchases", icon: "purchases", group: "nav_group_stock" },
   { href: "labels", key: "nav_labels", icon: "labels", group: "nav_group_stock" },

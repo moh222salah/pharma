@@ -912,3 +912,23 @@ screen tells the truth about what is stored.
 
 Proved on `pharma_qa` against the live route: pharmacist → 200 with the row at `draft`; owner → 200 with
 the row at `ordered`; pharmacist attempting to receive → 403. Test rows deleted afterwards.
+
+## Controlled and narcotic items: a flag, a register, and one setting
+
+- `products.controlled` is `none | controlled | narcotic`, default `none`, so every existing row stays
+  an ordinary item until someone marks it.
+- `controlled_register` holds one row per dispense: branch, product, batch, sale and sale line, quantity,
+  schedule, who dispensed, when, patient, prescriber and prescription number.
+- `settings.controlled_requires_approval` is `{"on": false}`. With it off the pharmacist dispenses and
+  the register is the control; with it on the dispense is refused with
+  `409 controlled_needs_approval:<item>` until a second hand releases it.
+
+The rule is on the server: a line whose product is controlled needs `controlled.dispense`, refused with
+`403 controlled_forbidden:<item>` by name, and the register row is written inside the same transaction
+as the sale line, so a dispense cannot exist without its record.
+
+Proved on `pharma_qa`: pharmacist dispense with the flag off → 200 and a register row (narcotic, qty 2,
+patient «مريض تجربة», prescription RX-CTRL-77); cashier → 403 `controlled_forbidden:بيديكال 100مل شراب`;
+flag on → 409 `controlled_needs_approval`; the register page reads for a role holding
+`controlled.register` and redirects a cashier to the home screen; the nav shows the register to the
+pharmacist and not to the cashier. Test product reset to `none` and the test shift closed afterwards.
