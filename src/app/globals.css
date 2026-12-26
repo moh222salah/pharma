@@ -134,10 +134,16 @@
     box-shadow: 0 1px 2px rgb(var(--shadow) / .06), 0 8px 24px rgb(var(--shadow) / .05);
     --card-accent: var(--accent);
   }
+  /* The accent is a drawn rule, not a painted edge: it begins and ends inside the card, its ends
+     are round, it is the same 3px on every card, and it sits on a soft bloom of its own colour so
+     it reads as laid on the surface. Its colour is the card's subject, never its position. */
   .card::before {
-    content: ""; position: absolute; z-index: 4; inset-block-start: 0; inset-inline: 0;
-    height: 4px; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(90deg, rgb(var(--card-accent)), rgb(var(--card-accent) / .34));
+    content: ""; position: absolute; z-index: 4;
+    inset-block-start: 0; inset-inline: 14px;
+    height: 3px; border-radius: 999px; pointer-events: none;
+    background: rgb(var(--card-accent));
+    box-shadow: 0 5px 14px -6px rgb(var(--card-accent) / .85);
+    opacity: .95;
   }
   /* A soft bloom of the same colour at the inline-end top corner: light from a corner, not a
      flat fill. It is painted as the card's own background, so it is clipped to the card and can
@@ -466,23 +472,12 @@
   }
 }
 
-/* One hue per destination. Outside the layer: these class names are built at run time. */
-.hue-pos, .hue-reports { --h: 217; }
-.hue-stock, .hue-sales { --h: 217; }
-.hue-availability { --h: 268; }
-.hue-shifts { --h: 32; }
-/* Without a hue the gradient is invalid and the icon paints white on white, so every icon the
-   nav and the stat cards can name gets one, and .stat-icon carries a default above. */
-.hue-today { --h: 217; }
-.hue-products { --h: 268; }
-.hue-labels { --h: 292; }
-.hue-customers { --h: 190; }
-.hue-returns { --h: 20; }
-.hue-purchases { --h: 24; }
-.hue-transfers { --h: 200; }
-.hue-users { --h: 210; }
-.hue-audit { --h: 340; }
-.hue-integrations { --h: 275; }
+/* One tone per kind of thing, not per destination: selling and money, stock, people and
+   administration. Every screen and every card takes its colour from what it is about, so two cards
+   side by side can only differ for a reason a person can read. */
+.hue-pos, .hue-sales, .hue-returns, .hue-reports, .hue-today, .hue-labels { --h: 217; }   /* selling and money */
+.hue-stock, .hue-products, .hue-availability, .hue-transfers, .hue-purchases { --h: 190; } /* stock */
+.hue-shifts, .hue-customers, .hue-users, .hue-audit, .hue-integrations { --h: 268; }       /* people and admin */
 .hue-print { --h: 250; }
 .hue-more { --h: 220; }
 .hue-plus { --h: 217; }
@@ -1836,3 +1831,12 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 /* A seasonal catalogue entry is a proposal, not a broken shelf: it is marked in the same quiet
    language as a shelf that is merely low, not in the red used for something that cannot sell. */
 .pos-chip-stock.is-season { color: rgb(var(--accent)); background: rgb(var(--accent) / .10); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .22); }
+
+/* The three tones the dashboard draws with, bound to the same tokens the rest of the app uses.
+   A card declares what it is about; nothing picks a colour by its index in a list. */
+.card.tone-sales, .quick.hue-pos { --card-accent: var(--accent); }
+.card.tone-stock, .quick.hue-stock, .quick.hue-availability { --card-accent: var(--teal); }
+.card.tone-ops, .quick.hue-shifts { --card-accent: var(--violet); }
+@media (prefers-reduced-motion: reduce) {
+  .card::before { transition: none; }
+}

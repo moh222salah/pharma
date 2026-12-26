@@ -578,3 +578,19 @@ What was built:
   the way down; the in-stock-first split still applies, with each half in alphabetical order.
 - The choice is remembered per device in localStorage (`pharma-sort`), so a till left on «الأقل سعراً»
   opens that way next time and a fresh till opens alphabetical.
+
+## The card accent is a drawn rule with a meaning, not a stripe
+
+Order: the thin line above each home card read as random; it had to become a deliberate design.
+
+What was built:
+- The rule is 3px, inset 14px from each side so it begins and ends inside the card, with round ends,
+  a soft bloom of its own colour under it, and the same geometry on every card. It is painted at the
+  top edge and cannot float over the corner or end raggedly.
+- Colour is meaning, not position: three tones bound to the tokens the app already uses - selling and
+  money (`--accent` blue), stock (`--teal`), people and administration (`--violet`). Every dashboard
+  card declares its tone by what it is about (`tone-sales`, `tone-stock`, `tone-ops`), and the screen
+  hues were collapsed from eleven arbitrary hues (two of them orange) to those same three families,
+  so an icon and a card for the same subject can never disagree.
+- Reduced motion: no animation is added; the rule is static, and the existing reduced-motion rules
+  still cover the cards' own transitions.
