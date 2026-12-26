@@ -932,3 +932,13 @@ patient «مريض تجربة», prescription RX-CTRL-77); cashier → 403 `cont
 flag on → 409 `controlled_needs_approval`; the register page reads for a role holding
 `controlled.register` and redirects a cashier to the home screen; the nav shows the register to the
 pharmacist and not to the cashier. Test product reset to `none` and the test shift closed afterwards.
+
+## The customers screen on the same system as the shelf and the ledger
+
+The list is a named block with its count, like the shelf and the sales ledger, and it gained the one
+column it was already fetching and never showing: **آخر زيارة**, the customer's last invoice, with
+«لم يزر بعد» for someone on the list who has never bought. A pharmacy's customer list is a list of
+people to bring back, so the last visit belongs beside the balance. The phone card carries the same
+line. Measured at 390, 1440 light and 1440 dark: 0 horizontal overflow, 0 targets under 44px, 0 console
+errors. The frames were taken on `pharma_qa` with six sample customers, marked `QA` in their notes so
+the screen shows its own «تجريبي» badge, and deleted afterwards.
