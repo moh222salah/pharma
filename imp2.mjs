@@ -10,10 +10,12 @@ await p.waitForTimeout(1200);
 const has=await p.evaluate(()=>!!document.querySelector('[data-supplier-import]'));
 console.log('panel', has, 'url', p.url());
 if (has){
-  await p.setInputFiles('[data-supplier-file]','/tmp/dist2.csv');
+  await p.setInputFiles('[data-supplier-file]','/tmp/dist3.csv');
   await p.click('[data-supplier-dry]');
   await p.waitForTimeout(1500);
   console.log('report', JSON.stringify(await p.evaluate(()=>document.querySelector('[data-supplier-report]')?.innerText.replace(/\n/g,' | '))));
+  console.log('refused', JSON.stringify(await p.evaluate(()=>document.querySelector('[data-supplier-refused]')?.innerText.replace(/\n/g,' / '))));
+  console.log('sum', JSON.stringify(await p.evaluate(()=>document.querySelector('[data-supplier-sum]')?.innerText)));
   const el=await p.$('[data-supplier-import]'); await el.scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
   await el.screenshot({path:'/downloads/shots/IMP2-supplier-390.png'});
 }

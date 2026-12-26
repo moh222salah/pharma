@@ -1,18 +1,21 @@
 import { chromium } from 'playwright';
 import fs from 'fs';
-const owner=fs.readFileSync('/tmp/tok-qa-owner','utf8').trim();
-const CASHIER_ID='91a87b56-7901-4775-a0d2-313631d35d23';
-const b=await chromium.launch();
-const c=await b.newContext({viewport:{width:390,height:844}});
+const tok=fs.readFileSync('/tmp/tok-qa-owner','utf8').trim();
+const b=await chromium.launch(); const out='/downloads/shots/';
+const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,locale:'ar-EG'});
+await c.addCookies([{name:'pharma_session',value:tok,domain:'localhost',path:'/'}]);
 const p=await c.newPage();
-await p.goto('http://localhost:3100/ar/today',{waitUntil:'domcontentloaded',timeout:60000});
-await p.context().addCookies([{name:'pharma_session',value:owner,domain:'localhost',path:'/',httpOnly:true,sameSite:'Lax'}]);
-await p.goto('http://localhost:3100/ar/today',{waitUntil:'domcontentloaded'});
-await p.waitForTimeout(1000);
-console.log('imp', await p.evaluate(async(id)=>{const r=await fetch(`/api/users/${id}/impersonate`,{method:'POST'});return r.status;},CASHIER_ID));
-console.log('cookies', (await c.cookies()).map(x=>x.name));
-await p.goto('http://localhost:3100/ar/pos',{waitUntil:'domcontentloaded',timeout:60000});
-await p.waitForTimeout(2500);
-console.log('url', p.url());
-console.log('head', (await p.evaluate(()=>document.body.innerText)).replace(/\n+/g,' | ').slice(0,200));
+await p.goto('http://localhost:3100/ar/products',{waitUntil:'networkidle'}); await p.waitForTimeout(1400);
+await p.click('h1',{force:true}).catch(()=>{});
+await p.keyboard.type('6224000730001',{delay:10}); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+const r=await p.evaluate(()=>{
+  const card=document.querySelector('[data-testid^="catalogue-card-"]');
+  const note=document.querySelector('[data-testid="products-scan-note"]')?.textContent;
+  const row=document.querySelector('[data-testid="catalogue-card-6224000730001"]');
+  return {note, cardFound:!!row, editorOpen:!!row?.querySelector('[data-testid^="catalogue-order-"]'),
+    priceText: row?.innerText.replace(/\n/g,' | ').slice(0,140)};
+});
+console.log(JSON.stringify(r,null,1));
+const row=await p.$('[data-testid="catalogue-card-6224000730001"]');
+if(row){ await row.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({path:out+'IMP3-scan-imported-390.png'}); }
 await b.close();

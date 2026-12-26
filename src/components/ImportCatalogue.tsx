@@ -28,6 +28,18 @@ const MESSAGES: Record<string, { ar: string; en: string }> = {
   file_too_large: { ar: "الملف أكبر من 4 ميجابايت", en: "the file is larger than 4 MB" },
 };
 
+/* The server answers a row problem with a code; the shop reads a sentence. */
+const SUPPLIER_MESSAGES: Record<string, { ar: string; en: string }> = {
+  missing_barcode: { ar: "بلا باركود، لم يُستورد", en: "no barcode, not imported" },
+  duplicate_in_file: { ar: "كود مكرر داخل الملف", en: "duplicate code in the file" },
+  missing_name: { ar: "بلا اسم، لم يُستورد", en: "no name, not imported" },
+  no_barcode_column: { ar: "لا يوجد عمود باركود في الملف", en: "the file has no barcode column" },
+  empty_sheet: { ar: "الملف فارغ", en: "the sheet is empty" },
+  unreadable_workbook: { ar: "الملف غير مقروء", en: "the file cannot be read" },
+  file_too_large: { ar: "الملف أكبر من 4 ميجابايت", en: "the file is larger than 4 MB" },
+  missing_file: { ar: "لم يتم اختيار ملف", en: "no file chosen" },
+};
+
 export function ImportCatalogue({ locale }: { locale: Locale }) {
   const ar = locale === "ar";
   const input = useRef<HTMLInputElement>(null);
@@ -235,11 +247,18 @@ function SupplierFile({ locale }: { locale: Locale }) {
         </div>
       ) : null}
       {res?.errors?.length ? (
-        <ul className="mt-3 space-y-1 text-xs text-danger" dir="auto">
+        <ul className="mt-3 space-y-1 text-xs text-danger" dir="auto" data-supplier-refused>
           {res.errors.slice(0, 8).map((e: any, i: number) => (
-            <li key={i}>{ar ? "سطر" : "row"} {e.row} · {e.message}</li>
+            <li key={i}>{ar ? `السطر ${e.row}: ${SUPPLIER_MESSAGES[e.message]?.ar ?? e.message}` : `row ${e.row}: ${SUPPLIER_MESSAGES[e.message]?.en ?? e.message}`}</li>
           ))}
         </ul>
+      ) : null}
+      {c ? (
+        <p className="mt-2 text-[11px] text-muted" dir="auto" data-supplier-sum>
+          {ar
+            ? `${c.rows} سطر = ${c.bind} سيُربط + ${c.missingBarcode} بلا باركود + ${c.duplicates} كود مكرر + ${c.existing} موجود بالفعل + ${c.missingName} بلا اسم`
+            : `${c.rows} rows = ${c.bind} will bind + ${c.missingBarcode} no barcode + ${c.duplicates} duplicate code + ${c.existing} already in the shop + ${c.missingName} no name`}
+        </p>
       ) : null}
       {res?.ok && res?.mode === "commit" ? (
         <p className="mt-3 text-sm font-semibold text-success" role="status" data-supplier-done>
