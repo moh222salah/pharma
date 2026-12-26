@@ -714,3 +714,18 @@ yesterday, and its own seven-day line.
   and the payment split keep their own row under it.
 - **The ledger takes the page's width.** «أحدث العمليات» is now full width above the two stock lists
   instead of sharing a column with them.
+
+### Three defects he caught on the 1440 frame, and what they were
+
+- **The strip was stranded in a full-width row.** It is now as wide as what it carries and sits at
+  the row's start - the icon at the right edge in Arabic, the strip flowing left, the empty space at
+  the end of the row. Measured: right edge 1215px on a 1440 page, which is the content column's own
+  edge.
+- **The four chart cards ended at four different heights inside their boxes.** The row now sizes to
+  one height (599px for all four, measured), and each body fills what it was given: the week's line
+  grows into the space, the two donuts centre in theirs, the best-items list spreads across its own.
+  The second label in that card's header is gone - the caption under the title already names the
+  measure - and a product name now owns a whole line, so it wraps instead of being cut to «…».
+- **The hours chart took two thirds of the page for two bars.** The row is now two equal halves, and
+  the plot is only as wide as the hours it carries (a bar's width plus its gutter), centred under its
+  axis. A two-hour day no longer draws an empty field.
