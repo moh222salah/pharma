@@ -1,19 +1,19 @@
 import { chromium } from 'playwright';
 import fs from 'fs';
-const owner=fs.readFileSync('/tmp/tok-qa-owner','utf8').trim();
-const CASHIER_ID='91a87b56-7901-4775-a0d2-313631d35d23';
-const b=await chromium.launch();
-const c=await b.newContext({viewport:{width:390,height:844}});
+const tok=fs.readFileSync('/tmp/tok-qa-owner','utf8').trim();
+const b=await chromium.launch(); const out='/downloads/shots/';
+const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,locale:'ar-EG'});
+await c.addCookies([{name:'pharma_session',value:tok,domain:'localhost',path:'/'}]);
 const p=await c.newPage();
-p.on('console',m=>{if(m.type()==='error')console.log('CONSOLE',m.text().slice(0,200));});
-p.on('requestfailed',r=>console.log('REQFAIL',r.url().slice(0,120),r.failure()?.errorText));
-p.on('response',r=>{if(r.status()>=400)console.log('HTTP',r.status(),r.url().slice(0,120));});
-await p.context().addCookies([{name:'pharma_session',value:owner,domain:'localhost',path:'/',httpOnly:true,sameSite:'Lax'}]);
-await p.goto('http://localhost:3100/ar/today',{waitUntil:'domcontentloaded'});
-await p.waitForTimeout(800);
-await p.evaluate(async(id)=>{await fetch(`/api/users/${id}/impersonate`,{method:'POST'});},CASHIER_ID);
-await p.goto('http://localhost:3100/ar/pos',{waitUntil:'domcontentloaded',timeout:60000});
-await p.waitForTimeout(8000);
-console.log('keys', await p.evaluate(()=>document.querySelectorAll('[data-testid="pos-shift-open"]').length));
-console.log('loading', await p.evaluate(()=>document.body.innerText.includes('جارٍ التحميل')));
+await p.goto('http://localhost:3100/ar/products',{waitUntil:'networkidle'}); await p.waitForTimeout(1400);
+await p.click('h1',{force:true}).catch(()=>{});
+await p.keyboard.type('9990000001234',{delay:10}); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+console.log('scan', JSON.stringify(await p.evaluate(()=>{
+  const row=document.querySelector('[data-testid="catalogue-card-9990000001234"]');
+  return {note:document.querySelector('[data-testid="products-scan-note"]')?.textContent?.slice(0,50)??null,
+    found:!!row, editorOpen:!!row?.querySelector('[data-testid^="catalogue-order-"]'),
+    text:row?.innerText.replace(/\n/g,' | ').slice(0,100)};
+})));
+const row=await p.$('[data-testid="catalogue-card-9990000001234"]');
+if(row){await row.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({path:out+'IMP4-throwaway-390.png'});}
 await b.close();

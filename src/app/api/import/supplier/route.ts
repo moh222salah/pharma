@@ -110,7 +110,9 @@ export async function POST(req: Request) {
       const name = nameAr || nameEn;
       if (!name) { counts.missingName++; errors.push({ row, column: "name", message: "missing_name" }); return; }
       const unit = [strength, pack].filter(Boolean).join(" ") || null;
-      fresh.push({ barcode, sku: skuCell || barcode, name_ar: name, name_en: nameEn || null, form: formCell, unit, category, price });
+      // name_en is not nullable in the catalogue, and a name copied from the file is not an invention:
+      // when the file carries only one language, that name stands in both columns.
+      fresh.push({ barcode, sku: skuCell || barcode, name_ar: name, name_en: nameEn || name, form: formCell, unit, category, price });
       counts.bind++;
       if (price !== null) { counts.prices++; priced.push({ barcode, price }); }
     });

@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+import fs from 'fs';
+const tok=fs.readFileSync('/tmp/tok-qa-owner','utf8').trim();
+const b=await chromium.launch();
+const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,locale:'ar-EG'});
+await c.addCookies([{name:'pharma_session',value:tok,domain:'localhost',path:'/'}]);
+const p=await c.newPage(); await p.goto('http://localhost:3100/ar/products',{waitUntil:'networkidle'}); await p.waitForTimeout(1500);
+console.log('counter', JSON.stringify(await p.evaluate(()=>document.body.innerText.match(/\d+\s*\/\s*\d+/g)?.slice(0,3) ?? null)));
+await p.evaluate(()=>window.scrollTo(0,0)); await p.waitForTimeout(300);
+await p.screenshot({path:'/downloads/shots/CLEAN-count-390.png'});
+await b.close();
