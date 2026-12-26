@@ -109,3 +109,10 @@ Still needed from the owner, and deliberately left empty on the row:
   are stored without a basis rather than guessed.
 - The message that ordered this row quoted calcium 150 mg and vitamin D3 140 IU; the pack prints 100 mg and 160 IU.
   The pack is what was stored.
+
+## كال اوليبه — the pack contradicts itself on two figures (PH-000621)
+Both panels are printed on the same carton and both are stored, each labelled with its panel:
+- Arabic panel: كالسيوم 100 مجم، فيتامين د3 160 وحدة دولية، ماغنسيوم 75 مجم، زنك 1.5 مجم، نحاس 0.125 مجم.
+- English Supplement Facts panel, per 5 ml: calcium 150 mg, vitamin D3 140 IU, magnesium 75 mg, zinc 1.5 mg, copper 0.125 mg.
+Calcium (100 vs 150 mg) and vitamin D3 (160 vs 140 IU) disagree. No side was chosen. The manufacturer needs to say
+which panel is right before either figure is used on a label, a report or a shelf card.

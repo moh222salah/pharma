@@ -10,8 +10,9 @@ import { cleanScan, scanCheck, usableScan } from "@/lib/scan";
    read, then hands it to the caller. Continuous mode keeps the sheet open for the next item. */
 type State = "starting" | "live" | "denied" | "nocamera" | "inuse" | "insecure" | "unsupported" | "error";
 
-export function CameraScan({ locale, onClose, onCode, continuous: continuousDefault = false }: {
-  locale: Locale; onClose: () => void; onCode: (code: string) => void; continuous?: boolean;
+export function CameraScan({ locale, onClose, onCode, continuous: continuousDefault = false, startManual = false }: {
+  locale: Locale; onClose: () => void; onCode: (code: string, source: "camera" | "manual") => void;
+  continuous?: boolean; startManual?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -25,7 +26,9 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
   const [bad, setBad] = useState<string | null>(null);
   const [continuous, setContinuous] = useState(continuousDefault);
   const [retry, setRetry] = useState(0);
-  const [manual, setManual] = useState(false);
+  const [manual, setManual] = useState(startManual);
+  // A phone with one camera and no torch should not be shown two dead buttons.
+  const [cameras, setCameras] = useState(1);
   const [manualValue, setManualValue] = useState("");
   const lastRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
   const readTimer = useRef<number | undefined>(undefined);
@@ -51,9 +54,9 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
     window.clearTimeout(readTimer.current);
     if (continuous) {
       readTimer.current = window.setTimeout(() => setRead(null), 900);
-      codeRef.current(code);
+      codeRef.current(code, "camera");
     } else {
-      readTimer.current = window.setTimeout(() => { codeRef.current(code); onClose(); }, 620);
+      readTimer.current = window.setTimeout(() => { codeRef.current(code, "camera"); onClose(); }, 620);
     }
   }, [continuous, onClose]);
 
@@ -76,6 +79,10 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
         const video = videoRef.current;
         if (video) { video.srcObject = stream; await video.play().catch(() => {}); }
         setState("live");
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          setCameras(Math.max(1, devices.filter((d) => d.kind === "videoinput").length));
+        } catch { /* a browser that will not list devices still has one */ }
 
         // One loop, and the frame the decoder sees is a crop of the window at the camera's own
         // resolution - not a downscaled copy of the whole picture. A phone that hands us 1920 wide
@@ -234,17 +241,21 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
 
       <p className="px-4 pt-3 text-center text-[12.5px] text-white/75">{t(locale, "scan_guide")}</p>
 
-      <div className="flex items-center justify-between gap-2 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
-        <button type="button" onClick={toggleTorch} disabled={!torch.available} data-testid="scan-torch"
+      <div className="flex items-center justify-center gap-3 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3">
+        {torch.available ? (
+        <button type="button" onClick={toggleTorch} data-testid="scan-torch"
                 aria-pressed={torch.on} className={`scan-ctl ${torch.on ? "is-on" : ""}`}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M9 3h6v4l-1 2v11a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V9L9 7z" /><path d="M12 9v2" /></svg>
           <span>{t(locale, "scan_torch")}</span>
         </button>
+        ) : null}
+        {cameras > 1 ? (
         <button type="button" onClick={() => setFacing((f) => (f === "environment" ? "user" : "environment"))} data-testid="scan-switch"
                 className="scan-ctl">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8a8 8 0 0 1 13-2M20 16a8 8 0 0 1-13 2" /><path d="M4 4v4h4M20 20v-4h-4" /></svg>
           <span>{t(locale, "scan_switch")}</span>
         </button>
+        ) : null}
         <button type="button" onClick={() => setContinuous((c) => !c)} data-testid="scan-continuous"
                 aria-pressed={continuous} className={`scan-ctl ${continuous ? "is-on" : ""}`}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h11l-3-3M20 17H9l3 3" /></svg>
@@ -264,7 +275,13 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
             <input id="scan-manual-input" className="input h-12 tabular-nums" dir="ltr" inputMode="numeric" autoFocus
                    value={manualValue} onChange={(e) => setManualValue(e.target.value)} data-testid="scan-manual-input" />
             <button type="button" className="btn-primary h-12 shrink-0 px-4" data-testid="scan-manual-send"
-                    onClick={() => { const c = cleanScan(manualValue); if (usableScan(c)) { accept(c); setManual(false); setManualValue(""); } }}>
+                    onClick={() => {
+                      const c = cleanScan(manualValue);
+                      if (!usableScan(c)) return;
+                      try { navigator.vibrate?.(35); } catch { /* no motor */ }
+                      setManual(false); setManualValue("");
+                      codeRef.current(c, "manual"); onClose();
+                    }}>
               {t(locale, "scan_manual_send")}
             </button>
           </div>

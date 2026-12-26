@@ -3,6 +3,7 @@ import { one, q, tx } from "@/lib/db";
 import { assertCan, can } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
+import { scanCheck } from "@/lib/scan";
 
 export const dynamic = "force-dynamic";
 
@@ -44,13 +45,19 @@ export async function POST(req: Request) {
     const nameEn = str(body.name_en, 200) ?? nameAr;
     if (!nameAr) return fail(400, "missing_name");
     const sku = str(body.sku, 60) ?? `SKU-${Date.now()}`;
+    // The same check digit the scanner runs, run again where the row is written: a code that cannot
+    // be read cleanly is not a code, and a hand-typed one is kept but marked as unproven.
+    const barcode = str(body.barcode, 60);
+    const typedByHand = body.barcode_manual === true;
+    if (barcode && scanCheck(barcode) === "suspect" && !typedByHand) return fail(400, "barcode_check_digit");
     const id = randomUUID();
     await tx(async (c) => {
       await c.query(
-        `insert into products (id, sku, barcode, name_ar, name_en, form, unit, tax_rate, min_stock, category)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-        [id, sku, str(body.barcode, 60), nameAr, nameEn, str(body.form, 60), str(body.unit, 40),
-         num(body.tax_rate), Math.round(num(body.min_stock)), str(body.category, 60)],
+        `insert into products (id, sku, barcode, name_ar, name_en, form, unit, tax_rate, min_stock, category, barcode_verified)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+        [id, sku, barcode, nameAr, nameEn, str(body.form, 60), str(body.unit, 40),
+         num(body.tax_rate), Math.round(num(body.min_stock)), str(body.category, 60),
+         !(barcode && typedByHand)],
       );
       const prices = body.prices && typeof body.prices === "object" ? body.prices : {};
       for (const [branchId, price] of Object.entries(prices)) {
@@ -111,6 +118,14 @@ export async function PATCH(req: Request) {
       assertCan(user, "products.write");
       const n = body.sort_order === null || body.sort_order === "" ? null : Math.round(num(body.sort_order));
       values.push(n); fields.push(`sort_order = $${values.length}`);
+    }
+    if (body.barcode !== undefined) {
+      assertCan(user, "products.write");
+      const bc = str(body.barcode, 60);
+      const typed = body.barcode_manual === true;
+      if (bc && scanCheck(bc) === "suspect" && !typed) return fail(400, "barcode_check_digit");
+      values.push(bc); fields.push(`barcode = $${values.length}`);
+      values.push(!(bc && typed)); fields.push(`barcode_verified = $${values.length}`);
     }
     if (body.min_stock !== undefined) {
       assertCan(user, "products.write");

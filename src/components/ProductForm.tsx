@@ -27,8 +27,10 @@ export function ProductForm({
   // the shop types a name and a price and nothing else. No duplicate row, no invented name.
   useEffect(() => {
     function onScan(e: Event) {
-      const code = String((e as CustomEvent<{ barcode?: string }>).detail?.barcode ?? "").trim();
+      const detail = (e as CustomEvent<{ barcode?: string; manual?: boolean }>).detail;
+      const code = String(detail?.barcode ?? "").trim();
       if (!code) return;
+      setManual(detail?.manual === true);
       setForm((f) => ({ ...f, barcode: code, sku: f.sku || code }));
       setNote(null);
       setScanned(code);
@@ -38,9 +40,13 @@ export function ProductForm({
     return () => window.removeEventListener("pharma:new-product", onScan as EventListener);
   }, []);
   const [note, setNote] = useState<"saved" | "failed" | null>(null);
+  // A code the camera read is proven by its check digit; a code typed by hand is not, and the row
+  // says which one it is instead of hiding the difference.
+  const [manual, setManual] = useState(false);
   // Set only when a scan opened this form: it is the one case where the code is known and the
   // product is not, so the window says so instead of leaving the shop guessing.
   const [scanned, setScanned] = useState<string | null>(null);
+  const [failCode, setFailCode] = useState<"barcode_check_digit" | "product_save_failed" | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -53,7 +59,7 @@ export function ProductForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name_ar: form.name_ar, name_en: form.name_en, sku: form.sku || undefined,
-          barcode: form.barcode, form: form.form, unit: form.unit,
+          barcode: form.barcode, barcode_manual: manual, form: form.form, unit: form.unit,
           tax_rate: Number(form.tax_rate), min_stock: Number(form.min_stock),
           category: form.category || undefined,
           prices: !form.price ? {} : everywhere
@@ -66,7 +72,11 @@ export function ProductForm({
         setNote(more ? "saved" : null);
         setForm({ ...form, name_ar: "", name_en: "", sku: "", barcode: "", price: "" });
         router.refresh();
-      } else setNote("failed");
+      } else {
+        const body = await res.json().catch(() => null);
+        setNote("failed");
+        setFailCode(body?.error === "barcode_check_digit" ? "barcode_check_digit" : "product_save_failed");
+      }
     } catch {
       setNote("failed");
     } finally {
@@ -100,7 +110,8 @@ export function ProductForm({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div><label className="label">{t(locale, "name_ar")}</label><input aria-label={t(locale, "name_ar")} className="input" value={form.name_ar} onChange={(e) => setForm({ ...form, name_ar: e.target.value })} required autoFocus /></div>
                 <div><label className="label">{t(locale, "name_en")}</label><input aria-label={t(locale, "name_en")} className="input" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} dir="ltr" /></div>
-                <div><label className="label">{t(locale, "barcode")}</label><input aria-label={t(locale, "barcode")} className="input" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} dir="ltr" /></div>
+                <div><label className="label">{t(locale, "barcode")}</label><input aria-label={t(locale, "barcode")} className="input" value={form.barcode} onChange={(e) => { setManual(true); setForm({ ...form, barcode: e.target.value }); }} dir="ltr" />
+                  {manual && form.barcode ? <p className="mt-1 text-[11px] text-muted">{t(locale, "barcode_typed_note")}</p> : null}</div>
                 <div><label className="label">{t(locale, "sku")}</label><input aria-label={t(locale, "sku")} className="input" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} dir="ltr" /></div>
                 <div><label className="label">{t(locale, "category")}</label>
                   <select aria-label={t(locale, "category")} className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
@@ -123,7 +134,7 @@ export function ProductForm({
                   </div>
                 )}
               </div>
-              {note ? <p role="status" className={`mt-3 text-sm ${note === "saved" ? "text-success" : "text-danger"}`}>{t(locale, note === "saved" ? "product_saved" : "product_save_failed")}</p> : null}
+              {note ? <p role="status" className={`mt-3 text-sm ${note === "saved" ? "text-success" : "text-danger"}`}>{t(locale, note === "saved" ? "product_saved" : (failCode ?? "product_save_failed"))}</p> : null}
             </div>
             <div className="flex flex-wrap gap-2 border-t border-line p-4">
               <button className="btn-primary flex-1" disabled={busy}>{t(locale, "save")}</button>

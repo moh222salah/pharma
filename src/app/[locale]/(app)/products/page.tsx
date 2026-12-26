@@ -57,7 +57,12 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
         actions={
           can(user, "products.write") ? (
             <div className="flex flex-wrap items-center gap-2">
-              <ScanToAdd locale={safe} codes={active.map((p) => ({ code: p.barcode ?? "", sku: p.sku, name: safe === "en" ? p.name_en : p.name_ar }))} />
+              <ScanToAdd locale={safe} codes={active.map((p) => ({
+                code: p.barcode ?? "", sku: p.sku,
+                name: safe === "en" ? (p.name_en || p.name_ar) : p.name_ar,
+                latin: safe === "en" ? p.name_ar : (p.name_en || undefined),
+                priceText: priceOf(p), stock: p.stock_total, category: p.category ?? null,
+              }))} />
               <ProductForm locale={safe} branches={branches} />
             </div>
           ) : null
