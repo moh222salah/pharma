@@ -497,14 +497,21 @@
     .table.table-cards { display: block; min-width: 0; width: 100%; }
     .table-cards thead { display: none; }
     .table-cards tbody, .table-cards tfoot { display: block; }
-    .table-cards tr { display: block; margin: .6rem; padding: .35rem .8rem; border-radius: 1rem; background: rgb(var(--surface));
-      border: 1px solid rgb(var(--border) / var(--border-alpha)); border-inline-start: 4px solid rgb(var(--accent) / .7); @apply shadow-card;
+    .table-cards tr { display: block; margin: .55rem; padding: .3rem .8rem; border-radius: 1rem; background: rgb(var(--surface));
+      border: 1px solid rgb(var(--border) / var(--border-alpha)); border-inline-start: 3px solid rgb(var(--accent) / .8); @apply shadow-card;
       animation: fade-up .3s cubic-bezier(.22,.61,.36,1) both; }
     .table-cards tr[hidden] { display: none; }
     .table.table-cards td { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem;
       position: static; background: transparent; border: 0; padding: .4rem 0; text-align: end; min-width: 0; }
     .table-cards td + td { border-top: 1px dashed rgb(var(--border) / .12); }
     .table-cards td::before { content: attr(data-label); color: rgb(var(--muted)); font-size: .72rem; font-weight: 600; text-align: start; }
+    /* The first cell is the row's identity, not a field: it is the document number, set as a pill,
+       with no label over it and no rule under it. Every other field keeps its name. */
+    .table-cards td:first-child::before { display: none; }
+    .table-cards td:first-child { padding-block: .45rem .2rem; font-size: .92rem; font-weight: 700; color: rgb(var(--accent));
+      letter-spacing: -.01em; }
+    .table-cards td:first-child + td { border-top: 0; }
+    .table-cards td:last-child:empty { display: none; }
     .table-cards td:empty, .table-cards td.hidden { display: none; }
   }
 }
@@ -1096,12 +1103,19 @@
    in Arabic-first type, and the page's own figures as glass chips that rise once on load. The
    motion is transform and opacity only, and it stops entirely for reduced motion. */
 .hero-band { position: relative; overflow: hidden; border-radius: 1.25rem; padding: .95rem 1.05rem;
-  background: linear-gradient(118deg, #0a1c38 0%, #15305a 48%, #1f3f72 100%);
-  color: #fff; box-shadow: 0 26px 50px -34px rgb(10 28 56 / .85), inset 0 1px 0 rgb(255 255 255 / .08); }
+  background:
+    radial-gradient(520px 220px at 100% 0%, rgb(var(--teal) / .26), transparent 70%),
+    radial-gradient(600px 300px at 0% 100%, rgb(var(--accent) / .34), transparent 70%),
+    linear-gradient(135deg, #0c234e, #254384);
+  color: #fff; box-shadow: 0 22px 46px -30px rgb(10 28 56 / .8), inset 0 1px 0 rgb(255 255 255 / .07); }
+/* The band every screen shares carries the same drawn rule as the home band and the cards: inset,
+   round-ended, in the accent. One language from the top of the product down. */
+.hero-band::before { content: ""; position: absolute; z-index: 3; inset-block-start: 0; inset-inline: 14px;
+  height: 3px; border-radius: 999px; pointer-events: none;
+  background: rgb(var(--accent)); box-shadow: 0 5px 14px -6px rgb(var(--accent) / .85); opacity: .95; }
 .hero-band::after { content: ""; position: absolute; inset-inline: 0; top: 0; height: 2px;
   background: linear-gradient(90deg, rgb(var(--accent)) 0%, rgb(20 184 166 / .55) 45%, transparent 85%); }
-.hero-glow { position: absolute; border-radius: 50%; filter: blur(42px); opacity: .42; pointer-events: none;
-  animation: hero-drift 16s ease-in-out infinite; }
+.hero-glow { position: absolute; border-radius: 50%; filter: blur(42px); opacity: .30; pointer-events: none; }
 .hero-glow-a { width: 240px; height: 240px; inset-inline-start: -70px; top: -130px; background: #3b82f6; }
 .hero-glow-b { width: 200px; height: 200px; inset-inline-end: -50px; bottom: -140px; background: #14b8a6; animation-delay: -7s; }
 .hero-grid { position: absolute; inset: 0; pointer-events: none; opacity: .5;
@@ -1896,3 +1910,39 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .invoice-pill-paid { background: rgb(var(--success) / .14); color: rgb(var(--success)); }
 .invoice-pill-credit { background: rgb(var(--warn) / .16); color: rgb(var(--warn)); }
 .invoice-pill-void { background: rgb(var(--danger) / .14); color: rgb(var(--danger)); }
+
+/* ── What needs a decision, in one moving line ──────────────────────────────────
+   An icon names the block; the strip beside it carries the live counts. It moves only when there
+   is more than one thing to say, it stops under the pointer or a focused link, and with reduced
+   motion it is a still row you can scroll. */
+.needs-ticker { display: flex; align-items: center; gap: .65rem; min-width: 0;
+  border-radius: var(--r-lg); border: 1px solid rgb(var(--border) / var(--border-alpha));
+  background: linear-gradient(90deg, rgb(var(--warn) / .10), rgb(var(--accent) / .05));
+  padding: .5rem .6rem; }
+.needs-ticker-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: 0 0 auto;
+  border-radius: .9rem; background: rgb(var(--warn) / .18); color: rgb(var(--warn));
+  box-shadow: inset 0 0 0 1px rgb(var(--warn) / .22); }
+.needs-ticker-icon.is-calm { background: rgb(var(--success) / .16); color: rgb(var(--success)); box-shadow: inset 0 0 0 1px rgb(var(--success) / .22); }
+.needs-ticker-viewport { min-width: 0; flex: 1; overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.needs-ticker-track { display: flex; align-items: center; gap: .5rem; width: max-content; }
+.needs-ticker-track.is-moving { animation: needs-marquee 26s linear infinite; }
+.needs-ticker:hover .needs-ticker-track, .needs-ticker:focus-within .needs-ticker-track { animation-play-state: paused; }
+@keyframes needs-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+[dir="rtl"] .needs-ticker-track.is-moving { animation-name: needs-marquee-rtl; }
+@keyframes needs-marquee-rtl { from { transform: translateX(0); } to { transform: translateX(50%); } }
+.needs-pill { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding-inline: .7rem;
+  border-radius: 999px; border: 1px solid rgb(var(--border) / var(--border-alpha)); background: rgb(var(--surface));
+  font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: border-color .2s, background .2s, transform .12s; }
+.needs-pill:hover { transform: translateY(-1px); }
+.needs-pill-count { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.needs-pill.tone-warn .needs-pill-count { color: rgb(var(--warn)); }
+.needs-pill.tone-danger .needs-pill-count { color: rgb(var(--danger)); }
+.needs-pill.tone-accent .needs-pill-count { color: rgb(var(--accent)); }
+.needs-pill.tone-warn:hover { border-color: rgb(var(--warn) / .5); }
+.needs-pill.tone-danger:hover { border-color: rgb(var(--danger) / .5); }
+.needs-pill.tone-accent:hover { border-color: rgb(var(--accent) / .5); }
+@media (prefers-reduced-motion: reduce) {
+  .needs-ticker-track.is-moving { animation: none; }
+  .needs-ticker-viewport { overflow-x: auto; }
+}

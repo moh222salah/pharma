@@ -5,6 +5,7 @@ import { requirePage } from "@/lib/guard";
 import { can, ownRecordsOnly } from "@/lib/rbac";
 import { viewPerm } from "@/lib/permissions";
 import { RefreshButton } from "@/components/RefreshButton";
+import { NeedsTicker } from "@/components/NeedsTicker";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat, Empty, MoneyValue, MoneyStat } from "@/components/ui";
 import { ScrollReveal } from "@/components/ScrollReveal";
@@ -472,14 +473,6 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       </section>
       {/* The row is as wide as the doors the person actually has: two shortcuts fill the line
           instead of leaving half of it empty. */}
-      <nav className="mb-4 grid gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${Math.max(quick.length, 1)}, minmax(0, 1fr))` }}>
-        {quick.map(([href, key], i) => (
-          <Link key={href} href={`/${safe}/${href}`} className={`quick hue-${href} stagger-in`} style={{ "--i": i } as React.CSSProperties}>
-            <span className="quick-icon"><Icon name={href} className="h-6 w-6" /></span>
-            <span className="text-center text-[12px] font-semibold leading-tight sm:text-sm">{t(safe, key)}</span>
-          </Link>
-        ))}
-      </nav>
       {/* The money row is a different animal from the shortcut row above it: the figure leads,
           the label is its caption, and each card carries its own share of the day as a hairline
           bar, so the four read as one instrument rather than four more buttons. */}
@@ -497,25 +490,68 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           shareLabel={`${t(safe, "today_count")} · ${todayCount}`} />
       </div>
 
-      {/* Four counts, each a door: the number is the rows, and the door is where they are fixed. */}
-      <section data-reveal className="card card-pad mb-4 tone-sales">
-        <div className="mb-3 flex items-baseline justify-between gap-2">
-          <h2 className="h2">{t(safe, "needs_me_now")}</h2>
-          <span className="text-xs text-muted">{t(safe, "needs_me_now_hint")}</span>
-        </div>
-        <NeedsDoors
+      {/* What needs a decision: an icon names the block, and the strip beside it carries the live
+          counts as doors that move past the eye. Still for reduced motion, still on hover. */}
+      <section data-reveal className="mb-4">
+        <NeedsTicker
           locale={safe}
-          needs={{
-            low: Number(needs?.low ?? 0),
-            out: Number(needs?.out ?? 0),
-            expiring: Number(needs?.expiring ?? 0),
-            open_shifts: Number(needs?.open_shifts ?? 0),
-          }}
-          detail={needDetail}
-          screens={needScreens}
-          hide={[...(seesStock ? [] : (["low", "out"] as const)), ...(seesExpiry ? [] : (["expiring"] as const))]}
+          calm={t(safe, "needs_calm")}
+          items={[
+            ...(seesStock ? [{ key: "low" as const, label: t(safe, "needs_low_stock"), count: Number(needs?.low ?? 0), href: `/${safe}/stock`, tone: "warn" as const }] : []),
+            ...(seesStock ? [{ key: "out" as const, label: t(safe, "needs_out_of_stock"), count: Number(needs?.out ?? 0), href: `/${safe}/stock`, tone: "danger" as const }] : []),
+            ...(seesExpiry ? [{ key: "expiring" as const, label: t(safe, "needs_near_expiry"), count: Number(needs?.expiring ?? 0), href: `/${safe}/stock/expiry`, tone: "warn" as const }] : []),
+            { key: "open_shifts" as const, label: t(safe, "needs_open_shifts"), count: Number(needs?.open_shifts ?? 0), href: `/${safe}/shifts`, tone: "accent" as const },
+          ].filter((i) => i.count > 0)}
         />
       </section>
+      {/* One row on a laptop, in his order: the week, the category split, today's best items,
+          the shelf. On a phone and a tablet they stack two by two. */}
+      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+
+        <section data-reveal data-reveal-delay="180" className="card card-pad tone-sales">
+          <div className="mb-1 flex items-baseline justify-between gap-2">
+            <h2 className="h2">{t(safe, "last_7_days")}</h2>
+            <span className="text-xs text-muted">
+              {t(safe, "week_total")} · <span className="tabular-nums">{egp(weekRows.reduce((n, r) => n + r.value, 0), safe)}</span>
+            </span>
+          </div>
+          <p className="chart-cap mb-3">{t(safe, "cap_daily")}</p>
+          <TrendChart rows={weekRows.map((r) => ({ ...r, amountText: egp(r.value, safe) }))} />
+        </section>        <section data-reveal data-reveal-delay="240" className="card card-pad tone-stock">
+          <div className="mb-1 flex items-baseline justify-between gap-2">
+            <h2 className="h2">{t(safe, "category_share")}</h2>
+            <span className="text-xs text-muted">{t(safe, "last_7_days")}</span>
+          </div>
+          <p className="chart-cap mb-3">{t(safe, "cap_category")}</p>
+          {categoryRows.length ? (
+            <Donut totalLabel={t(safe, "week_total")} totalText={egp(categoryRows.reduce((n, r) => n + r.value, 0), safe)} rows={categoryRows} />
+          ) : <Empty text={t(safe, "empty_checked")} />}
+        </section>        <section data-reveal data-reveal-delay="120" className="card card-pad tone-stock">
+          <div className="mb-1 flex items-baseline justify-between gap-2">
+            <h2 className="h2">{t(safe, "top_items")}</h2>
+            <span className="text-xs text-muted">{t(safe, "share_of_day")}</span>
+          </div>
+          <p className="chart-cap mb-3">{t(safe, "cap_items")}</p>
+          {topItems.length ? (
+            <ShareBars rows={topItems.map((r) => ({
+              label: r.name,
+              value: Number(r.rev),
+              text: `${todayTotal > 0 ? Math.round((Number(r.rev) / todayTotal) * 100) : 0}% · ${r.qty} × · ${egp(r.rev, safe)}`,
+            }))} />
+          ) : <Empty text={t(safe, "empty_checked")} />}
+        </section>        {seesStock && <section data-reveal data-reveal-delay="300" className="card card-pad tone-stock">
+          <h2 className="h2 mb-1">{t(safe, "stock_health")}</h2>
+          <p className="chart-cap mb-3">{t(safe, "cap_stock")}</p>
+          <Donut
+            totalLabel={t(safe, "nav_products")}
+            totalText={String(healthTotal)}
+            rows={[
+              { label: t(safe, "health_good"), value: health?.good ?? 0, text: String(health?.good ?? 0), color: 1 },
+              { label: t(safe, "health_low"), value: health?.low ?? 0, text: String(health?.low ?? 0), color: 2 },
+              { label: t(safe, "health_out"), value: health?.out ?? 0, text: String(health?.out ?? 0), color: 3 },
+            ]}
+          />
+        </section>}      </div>
       <div className="mt-4 grid gap-4 md:grid-cols-3 [&>*]:min-w-0">
         <section data-reveal data-reveal-delay="0" className="card card-pad md:col-span-2 tone-sales">
           <div className="mb-1 flex items-baseline justify-between gap-2">
@@ -553,60 +589,13 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-        <section data-reveal data-reveal-delay="120" className="card card-pad tone-stock">
-          <div className="mb-1 flex items-baseline justify-between gap-2">
-            <h2 className="h2">{t(safe, "top_items")}</h2>
-            <span className="text-xs text-muted">{t(safe, "share_of_day")}</span>
-          </div>
-          <p className="chart-cap mb-3">{t(safe, "cap_items")}</p>
-          {topItems.length ? (
-            <ShareBars rows={topItems.map((r) => ({
-              label: r.name,
-              value: Number(r.rev),
-              text: `${todayTotal > 0 ? Math.round((Number(r.rev) / todayTotal) * 100) : 0}% · ${r.qty} × · ${egp(r.rev, safe)}`,
-            }))} />
-          ) : <Empty text={t(safe, "empty_checked")} />}
-        </section>
-
-        <section data-reveal data-reveal-delay="180" className="card card-pad tone-sales">
-          <div className="mb-1 flex items-baseline justify-between gap-2">
-            <h2 className="h2">{t(safe, "last_7_days")}</h2>
-            <span className="text-xs text-muted">
-              {t(safe, "week_total")} · <span className="tabular-nums">{egp(weekRows.reduce((n, r) => n + r.value, 0), safe)}</span>
-            </span>
-          </div>
-          <p className="chart-cap mb-3">{t(safe, "cap_daily")}</p>
-          <TrendChart rows={weekRows.map((r) => ({ ...r, amountText: egp(r.value, safe) }))} />
-        </section>
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-        <section data-reveal data-reveal-delay="240" className="card card-pad tone-stock">
-          <div className="mb-1 flex items-baseline justify-between gap-2">
-            <h2 className="h2">{t(safe, "category_share")}</h2>
-            <span className="text-xs text-muted">{t(safe, "last_7_days")}</span>
-          </div>
-          <p className="chart-cap mb-3">{t(safe, "cap_category")}</p>
-          {categoryRows.length ? (
-            <Donut totalLabel={t(safe, "week_total")} totalText={egp(categoryRows.reduce((n, r) => n + r.value, 0), safe)} rows={categoryRows} />
-          ) : <Empty text={t(safe, "empty_checked")} />}
-        </section>
-        {seesStock && <section data-reveal data-reveal-delay="300" className="card card-pad tone-stock">
-          <h2 className="h2 mb-1">{t(safe, "stock_health")}</h2>
-          <p className="chart-cap mb-3">{t(safe, "cap_stock")}</p>
-          <Donut
-            totalLabel={t(safe, "nav_products")}
-            totalText={String(healthTotal)}
-            rows={[
-              { label: t(safe, "health_good"), value: health?.good ?? 0, text: String(health?.good ?? 0), color: 1 },
-              { label: t(safe, "health_low"), value: health?.low ?? 0, text: String(health?.low ?? 0), color: 2 },
-              { label: t(safe, "health_out"), value: health?.out ?? 0, text: String(health?.out ?? 0), color: 3 },
-            ]}
-          />
-        </section>}
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
+      {/* The ledger is the width of the page: it is the thing the screen is read for. */}
+      <div className="mt-4">
         <section data-reveal data-reveal-delay="360" className="card overflow-hidden">
           {/* The strip belongs to the list under it: the block is named once, and the way to the
               whole ledger is where the list ends rather than buried under it. */}
@@ -623,8 +612,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
             ) : <Empty text={t(safe, "empty_checked")} />}
           </div>
         </section>
+      </div>
 
-        <div className="space-y-4">
+      <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
           {seesExpiry && <section data-reveal data-reveal-delay="420" className="card card-pad tone-stock">
             <h2 className="h2 mb-2">{t(safe, "near_expiry_list")}</h2>
             {nearExpiry.length ? (
@@ -664,7 +654,6 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               </ShowMore>
             ) : <Empty text={t(safe, "empty_checked")} />}
           </section>}
-        </div>
       </div>
       <p className="mt-4 text-center text-[11px] text-muted">{t(safe, "demo_notice")}</p>
     </>

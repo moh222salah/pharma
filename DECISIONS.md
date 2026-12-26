@@ -699,3 +699,18 @@ yesterday, and its own seven-day line.
   chips ran past the card's edge and the last one was clipped to a stub.
 - The tap-target floor: the home screen had 17 targets under 44px at 390 and 16 at 1440 before this
   slice. After it, the same measurement reads 1 and 0.
+
+## The home screen's second shape, on his order
+
+- **The four shortcut cards are gone** (cashier, stock, availability, shifts). They were doors to
+  screens the dock already carries, and they took the place of the thing the screen exists for.
+- **What needs a decision is one line that moves.** An icon names the block, and beside it a strip
+  carries each live count as a door - the shelf's short items, what is out, what is near expiry, the
+  shifts still open. It moves only when there is more than one thing to say, it stops under the
+  pointer and on focus, and with reduced motion it is a still row you can scroll. Counts that are
+  zero are not carried at all, and the counts a role may not see are never built into the list.
+- **Four charts in one row on a laptop**, in his order: the last seven days, sales by category,
+  today's best items, the shelf's state. Two by two on a tablet, stacked on a phone. The hours chart
+  and the payment split keep their own row under it.
+- **The ledger takes the page's width.** «أحدث العمليات» is now full width above the two stock lists
+  instead of sharing a column with them.
