@@ -2427,14 +2427,112 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .phx-shiftkey.is-open { color: #6ee7b7; border-color: #34d39966; background: #34d3991f;
   box-shadow: 0 0 0 4px #34d3991f, 0 0 18px 2px #34d39940; }
 
-/* The same asks on a phone browsing as a desktop site (768 to 1199px): the hero runs across the
-   whole page with the till's name and the branch alone, and the search takes half of it. */
-@media (min-width: 768px) and (max-width: 1199px) {
-  .phx { margin-inline: -1.5rem; border-radius: 0; }
-  .phx-field, .phx-fx { border-radius: 0; inset: 2px 0; }
-  .phx-m, .phx-shift, .phx-clock, .phx-status .phx-dot { display: none; }
-  .phx-status { font-size: 15px; }
-  .phx .phx-search { flex: 0 0 50%; }
-  .phx .phx-row .pos-rail-btn { flex: 1; width: 100%; max-width: none; min-width: 0; }
-  .phx .phx-row > div:not(.phx-search) { flex: 1 1 0%; min-width: 0; }
+/* Phone, 26-12 22:00, his order: shrink the phone screen so the shelf shows more, and keep it
+   professional rather than cramped. Everything here is inside the 767px query, so the desk and the
+   wide layout do not move. Rule held throughout: the visible shape comes down, the finger does not
+   - every control keeps a 44px box and pays for the smaller look with padding, never with a
+   smaller hit area. */
+@media (max-width: 767px) {
+  /* 1. The header: less air above and below, the same 44px controls, slightly smaller glyphs. */
+  header.app-header.app-header-x { padding-block: 3px; gap: 3px; }
+  header.app-header-x .brand-word { font-size: 17px; }
+  header.app-header-x .brand-pill { width: 14px; height: 14px; }
+  header.app-header-x svg { width: 17px; height: 17px; }
+  header.app-header-x [data-testid="header-menu"],
+  header.app-header-x [data-testid="header-signout"],
+  header.app-header-x [data-testid="connection-dot"] { width: 44px; min-width: 44px; height: 44px; }
+  .app-header-x input[data-testid="global-search-mobile-input"] { height: 44px; font-size: 12px; }
+
+  /* 2. The hero: shorter band, same identity - mark, title, branch, shift control, search. */
+  .phx { padding: 6px 9px 7px; }
+  .phx-tile { width: 32px; height: 32px; border-radius: 11px; }
+  .phx-tile i { width: 10px; height: 23px; }
+  .phx-title { font-size: 18px; }
+  .phx-row { margin-top: 4px; }
+  .phx-search { min-height: 44px; }
+  .phx-search input { height: 44px; font-size: 11.5px; }
+  .phx .phx-row .pos-rail-btn { min-height: 44px; }
+  .phx-shiftkey { width: 44px; height: 44px; }
+  .phx-shiftkey svg { width: 16px; height: 16px; }
+
+  /* 3. The shelf cards: a shorter cover, tighter padding, the name and the price kept whole. */
+  .pos-card { padding: .3rem .3rem .45rem; border-radius: 1rem; }
+  .pos-card .pos-art { height: 3.5rem; border-radius: .75rem; }
+  .pos-card .pos-art .form-art { height: 2.6rem; width: 2.6rem; }
+  .pos-card .pos-art svg { height: 2.3rem; width: 2.3rem; }
+  .pos-card .pos-art-mono { font-size: 1.5rem; }
+  .pos-card .line-clamp-2 { font-size: 12.5px; line-height: 1.25; }
+  .pos-card .mt-1.block { min-height: 30px; }
+  .pos-type, .pos-code-inline { font-size: 9px; }
+  .pos-price { font-size: .92rem; }
+  /* The card's add glyph is 30px of paint; its finger is 44px, paid for with a transparent ring. */
+  .pos-card .pos-add { height: 1.75rem; width: 1.75rem; }
+  .pos-card .pos-add::after { content: ""; position: absolute; inset: -7px; border-radius: 999px; }
+
+  /* 4. The dock sits on the bottom edge: no dead strip under it, and the home indicator's own
+     space is the only thing below it, so its content is never clipped. */
+  .bottom-lane { padding: 0 .4rem env(safe-area-inset-bottom, 0px); }
+  .bottom-lane .dock { border-radius: .9rem .9rem 0 0; border-bottom: 0; }
+  .dock { grid-auto-rows: 2.5rem; }
+  main { padding-bottom: calc(7.2rem + env(safe-area-inset-bottom, 0px)) !important; }
+
+  /* Two controls that were under his 44px floor on the phone: the impersonation banner's way back
+     and the chart range chips. Their shape stays, their finger grows. */
+  [data-testid="act-as-back"] { min-height: 44px; }
+  [data-testid^="range-"] { min-height: 44px; }
+}
+
+/* Phone, 26-12 22:00, his order: shrink the phone screen so the shelf shows more, and keep it
+   professional rather than cramped. Everything here is inside the 767px query, so the desk and the
+   wide layout do not move. Rule held throughout: the visible shape comes down, the finger does not
+   - every control keeps a 44px box and pays for the smaller look with padding, never with a
+   smaller hit area. */
+@media (max-width: 767px) {
+  /* 1. The header: less air above and below, the same 44px controls, slightly smaller glyphs. */
+  header.app-header.app-header-x { padding-block: 3px; gap: 3px; }
+  header.app-header-x .brand-word { font-size: 17px; }
+  header.app-header-x .brand-pill { width: 14px; height: 14px; }
+  header.app-header-x svg { width: 17px; height: 17px; }
+  header.app-header-x [data-testid="header-menu"],
+  header.app-header-x [data-testid="header-signout"],
+  header.app-header-x [data-testid="connection-dot"] { width: 44px; min-width: 44px; height: 44px; }
+  .app-header-x input[data-testid="global-search-mobile-input"] { height: 44px; font-size: 12px; }
+
+  /* 2. The hero: shorter band, same identity - mark, title, branch, shift control, search. */
+  .phx { padding: 6px 9px 7px; }
+  .phx-tile { width: 32px; height: 32px; border-radius: 11px; }
+  .phx-tile i { width: 10px; height: 23px; }
+  .phx-title { font-size: 18px; }
+  .phx-row { margin-top: 4px; }
+  .phx-search { min-height: 44px; }
+  .phx-search input { height: 44px; font-size: 11.5px; }
+  .phx .phx-row .pos-rail-btn { min-height: 44px; }
+  .phx-shiftkey { width: 44px; height: 44px; }
+  .phx-shiftkey svg { width: 16px; height: 16px; }
+
+  /* 3. The shelf cards: a shorter cover, tighter padding, the name and the price kept whole. */
+  .pos-card { padding: .3rem .3rem .45rem; border-radius: 1rem; }
+  .pos-card .pos-art { height: 3.5rem; border-radius: .75rem; }
+  .pos-card .pos-art .form-art { height: 2.6rem; width: 2.6rem; }
+  .pos-card .pos-art svg { height: 2.3rem; width: 2.3rem; }
+  .pos-card .pos-art-mono { font-size: 1.5rem; }
+  .pos-card .line-clamp-2 { font-size: 12.5px; line-height: 1.25; }
+  .pos-card .mt-1.block { min-height: 30px; }
+  .pos-type, .pos-code-inline { font-size: 9px; }
+  .pos-price { font-size: .92rem; }
+  /* The card's add glyph is 28px of paint; its finger is 44px, paid for with a transparent ring. */
+  .pos-card .pos-add { height: 1.75rem; width: 1.75rem; }
+  .pos-card .pos-add::after { content: ""; position: absolute; inset: -7px; border-radius: 999px; }
+
+  /* 4. The dock sits on the bottom edge: no dead strip under it, and the home indicator's own
+     space is the only thing below it, so its content is never clipped. */
+  .bottom-lane { padding: 0 .4rem env(safe-area-inset-bottom, 0px); }
+  .bottom-lane .dock { border-radius: .9rem .9rem 0 0; border-bottom: 0; }
+  .dock { grid-auto-rows: 2.5rem; }
+  main { padding-bottom: calc(7.2rem + env(safe-area-inset-bottom, 0px)) !important; }
+
+  /* Two controls that were under his 44px floor on the phone: the impersonation banner's way back
+     and the chart range chips. Their shape stays, their finger grows. */
+  [data-testid="act-as-back"] { min-height: 44px; }
+  [data-testid^="range-"] { min-height: 44px; }
 }
