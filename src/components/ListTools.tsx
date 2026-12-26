@@ -30,7 +30,7 @@ export function ListTools({
   const [sort, setSort] = useState<{ col: number; dir: 1 | -1 } | null>(null);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(pageSize);
-  const [total, setTotal] = useState(0);
+  const [total, setTotal] = useState(-1); // -1: not counted yet
   const [shown, setShown] = useState(0);
   const wired = useRef(false);
 
@@ -61,7 +61,19 @@ export function ListTools({
 
   useEffect(() => {
     const table = document.querySelector(`[data-table="${target}"]`);
-    if (!table) return;
+    if (!table) {
+      // Screens that are only cards have no table to count from.
+      const needle = q.trim().toLowerCase();
+      const cards = cardsOf();
+      const matched = cards.filter((c) => !needle || (c.textContent ?? "").toLowerCase().includes(needle));
+      const current = Math.min(page, Math.max(1, Math.ceil(matched.length / size)) - 1);
+      if (current !== page) setPage(current);
+      const slice = new Set(matched.slice(current * size, current * size + size));
+      for (const card of cards) card.hidden = !slice.has(card);
+      setTotal(matched.length);
+      setShown(slice.size);
+      return;
+    }
     const body = table.querySelector("tbody");
     const all = [...table.querySelectorAll<Row>("tbody tr[data-row]")] as Row[];
     const needle = q.trim().toLowerCase();
@@ -125,7 +137,7 @@ export function ListTools({
       </div>
       {/* Nothing to page through: a range of 0–0 and a pager of 1/1 reads as a fault, so the
           row is replaced by one plain line. */}
-      {total === 0 ? (
+      {total < 0 ? null : total === 0 ? (
         <div className="mt-2 text-xs text-muted" data-testid={`noresults-${target}`}>{key("no_results")}</div>
       ) : (
       <div className="mt-2 flex items-center justify-between gap-2">

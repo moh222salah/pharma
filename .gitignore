@@ -10,3 +10,4 @@ out/
 /playwright-report/
 /.vercel
 *.tsbuildinfo
+backups/

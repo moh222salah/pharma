@@ -15,13 +15,21 @@ export async function POST(req: Request) {
     const ip = clientIp(req);
     if (!email || !password) return fail(400, "missing_fields");
 
-    // Best-effort throttle: 10 failures per email in 15 minutes.
-    const recent = await one<{ count: string }>(
-      `select count(*)::text as count from login_attempts
-        where email = $1 and ok = false and created_at > now() - interval '15 minutes'`,
-      [email],
+    // Best-effort throttle over 15 minutes. The tight limit is per account and address together,
+    // so a stranger cannot lock the owner out by typing their email; the wider two limits
+    // still stop guessing across many accounts or from many addresses.
+    const recent = await one<{ pair: number; address: number; account: number }>(
+      `select count(*) filter (where email = $1 and ip is not distinct from $2)::int as pair,
+              count(*) filter (where ip = $2)::int as address,
+              count(*) filter (where email = $1)::int as account
+         from login_attempts
+        where ok = false and created_at > now() - interval '15 minutes'
+          and (email = $1 or ip = $2)`,
+      [email, ip],
     );
-    if (Number(recent?.count ?? 0) >= 10) return fail(429, "too_many_attempts");
+    if (recent && (recent.pair >= 10 || recent.address >= 50 || recent.account >= 100)) {
+      return fail(429, "too_many_attempts");
+    }
 
     const user = await one<{ id: string; password_hash: string; active: boolean; role: string; name: string }>(
       `select id, password_hash, active, role, name from users where lower(email) = $1`,

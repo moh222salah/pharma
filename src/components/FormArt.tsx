@@ -20,12 +20,12 @@ const HUE: Record<Form, number> = { capsule: 262, tablet: 199, bottle: 28, inhal
 const ART: Record<Form, React.ReactNode> = {
   capsule: <g transform="rotate(-40 24 24)"><rect x="8" y="17" width="32" height="14" rx="7" fill="#fff" /><path d="M24 17h9a7 7 0 010 14h-9z" fill="currentColor" /><path d="M13 21h8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity=".35" /></g>,
   tablet: <><circle cx="19" cy="20" r="11" fill="#fff" /><path d="M12 27l14-14" stroke="currentColor" strokeWidth="2" opacity=".45" /><circle cx="30" cy="30" r="9" fill="currentColor" /><path d="M24.500 30h11" stroke="#fff" strokeWidth="2" opacity=".7" /></>,
-  bottle: <><rect x="18" y="6" width="12" height="7" rx="2" fill="currentColor" /><path d="M17 13h14l3 6v20a3 3 0 01-3 3H17a3 3 0 01-3-3V19z" fill="#fff" /><rect x="14" y="23" width="20" height="12" fill="currentColor" opacity=".85" /><path d="M24 25.500v7M20.500 29h7" stroke="#fff" strokeWidth="2.500" /></>,
+  bottle: <><rect x="18" y="6" width="12" height="7" rx="2" fill="currentColor" /><path d="M17 13h14l3 6v20a3 3 0 01-3 3H17a3 3 0 01-3-3V19z" fill="#fff" /><rect x="14" y="23" width="20" height="12" fill="currentColor" opacity=".85" /><path d="M19 27h10M19 31h6" stroke="#fff" strokeWidth="2" strokeLinecap="round" /></>,
   inhaler: <><rect x="19" y="6" width="11" height="16" rx="3" fill="#fff" /><path d="M16 18h16v14h7v9H24a8 8 0 01-8-8z" fill="currentColor" /><rect x="39" y="32" width="3" height="9" rx="1.500" fill="#fff" /></>,
   syringe: <g transform="rotate(45 24 24)"><rect x="19" y="11" width="10" height="24" rx="2" fill="#fff" /><rect x="19" y="23" width="10" height="12" fill="currentColor" opacity=".7" /><path d="M24 35v9M24 11V4M18 4h12M16 12h16" stroke="currentColor" strokeWidth="2.500" strokeLinecap="round" /></g>,
   tube: <><path d="M15 8h18l-3 28H18z" fill="#fff" /><rect x="14" y="6" width="20" height="4" rx="1" fill="currentColor" /><rect x="18" y="36" width="12" height="6" rx="2" fill="currentColor" /><path d="M20 19h8M20 24h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity=".6" /></>,
   drops: <><path d="M24 7c7 9 12 15 12 22a12 12 0 01-24 0c0-7 5-13 12-22z" fill="#fff" /><path d="M18 30a6 6 0 006 6" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" /></>,
-  care: <><rect x="8" y="13" width="32" height="26" rx="5" fill="#fff" /><path d="M18 13v-3a2 2 0 012-2h8a2 2 0 012 2v3" stroke="#fff" strokeWidth="3" fill="none" /><path d="M24 19v14M17 26h14" stroke="currentColor" strokeWidth="5" /></>,
+  care: <><rect x="8" y="13" width="32" height="26" rx="5" fill="#fff" /><path d="M18 13v-3a2 2 0 012-2h8a2 2 0 012 2v3" stroke="#fff" strokeWidth="3" fill="none" /><path d="M14 22h20M14 29h20" stroke="currentColor" strokeWidth="3.500" strokeLinecap="round" /></>,
   box: <><path d="M9 16l15-8 15 8v17l-15 8-15-8z" fill="#fff" /><path d="M9 16l15 8 15-8M24 24v17" stroke="currentColor" strokeWidth="2" fill="none" /></>,
 };
 

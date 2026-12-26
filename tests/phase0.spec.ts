@@ -10,7 +10,7 @@ async function login(page: any, email: string, password: string) {
   await page.getByLabel("البريد الإلكتروني").fill(email);
   await page.getByLabel("كلمة المرور").fill(password);
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
-  await page.waitForURL(/\/ar\/today/);
+  await page.waitForURL(/\/ar\/(today|pos)/);
 }
 
 

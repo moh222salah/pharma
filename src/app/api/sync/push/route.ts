@@ -51,15 +51,25 @@ export async function POST(req: Request) {
 
       // The op id is the identity of the work. Seeing it again means the device is
       // resending after a lost ack, so it comes back as a duplicate and nothing runs twice.
-      const seen = await one<{ op_id: string; result: string | null }>(
-        `select op_id, result from sync_ops where op_id = $1`, [op.op_id],
+      const seen = await one<{ result: string; unfinished: boolean; stale: boolean }>(
+        `select result,
+                (result = 'pending' or (result = 'applied' and applied_at is null)) as unfinished,
+                received_at < now() - interval '2 minutes' as stale
+           from sync_ops where op_id = $1`, [op.op_id],
       );
-      if (seen) {
+      // A row that was never finished (the function died mid-way) would otherwise block the op
+      // for good. Once it is old it is dropped and run again; every target is idempotent.
+      if (seen?.unfinished && seen.stale) {
+        await q(
+          `delete from sync_ops where op_id = $1 and received_at < now() - interval '2 minutes'`,
+          [op.op_id],
+        );
+      } else if (seen) {
         // What the first attempt did decides the answer. 'duplicate' is reserved for work that
         // is really on the books: a refused op comes back refused, with the same reason, so a
         // device that retries it can never mistake a refusal for a sync.
         const stored = String(seen.result ?? "");
-        if (stored === "applied") {
+        if (stored === "applied" && !seen.unfinished) {
           results.push({ op_id: op.op_id, status: "duplicate" });
         } else if (stored.startsWith("exception:")) {
           results.push({ op_id: op.op_id, status: "exception", code: stored.slice("exception:".length) });
@@ -67,6 +77,16 @@ export async function POST(req: Request) {
           results.push({ op_id: op.op_id, status: "retry", code: "in_flight" });
         }
         continue;
+      }
+
+      // Checked before the op is recorded, so a refusal can never leave a row behind.
+      if (op.payload?.branch_id) {
+        try {
+          assertBranch(user, op.payload.branch_id);
+        } catch {
+          results.push({ op_id: op.op_id, status: "exception", code: "branch_forbidden" });
+          continue;
+        }
       }
 
       const taken = await one<{ op_id: string }>(
@@ -80,7 +100,7 @@ export async function POST(req: Request) {
 
       try {
         await q(
-          `insert into sync_ops (op_id, device_id, seq, type, payload) values ($1,$2,$3,$4,$5)`,
+          `insert into sync_ops (op_id, device_id, seq, type, payload, result) values ($1,$2,$3,$4,$5,'pending')`,
           [op.op_id, deviceId, op.seq, type, JSON.stringify(op.payload ?? {})],
         );
       } catch (err: any) {
@@ -98,12 +118,10 @@ export async function POST(req: Request) {
       }
 
       if (!endpoint) {
-        await q(`update sync_ops set result = 'exception' where op_id = $1`, [op.op_id]);
+        await q(`update sync_ops set result = 'exception:unknown_type' where op_id = $1`, [op.op_id]);
         results.push({ op_id: op.op_id, status: "exception", code: "unknown_type" });
         continue;
       }
-
-      if (op.payload?.branch_id) assertBranch(user, op.payload.branch_id);
 
       try {
         const res = await fetch(origin + endpoint, {

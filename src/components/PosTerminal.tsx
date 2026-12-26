@@ -1142,10 +1142,10 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-0.5">
                       <button type="button" onClick={() => changeQty(l.key, -1)} aria-label="minus"
-                              className="grid h-9 w-9 place-items-center rounded-lg text-base font-semibold text-muted hover:bg-surface-2">−</button>
+                              className="grid h-9 w-9 place-items-center rounded-lg text-base font-semibold text-muted hover:bg-surface-2"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg></button>
                       <span key={l.qty} className="qty-pop w-7 text-center text-sm font-semibold tabular-nums" data-testid={`pos-qty-${l.product_id}`}>{l.qty}</span>
                       <button type="button" onClick={() => changeQty(l.key, 1)} aria-label="plus"
-                              className="grid h-9 w-9 place-items-center rounded-lg text-base font-semibold text-muted hover:bg-surface-2">+</button>
+                              className="grid h-9 w-9 place-items-center rounded-lg text-base font-semibold text-muted hover:bg-surface-2"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 15l6-6 6 6" /></svg></button>
                     </div>
                     <div className="whitespace-nowrap text-end text-[15px] font-bold tabular-nums" dir="ltr">{egp(l.qty * l.unit_price, locale)}</div>
                   </div>

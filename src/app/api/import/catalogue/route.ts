@@ -63,6 +63,9 @@ export async function POST(req: Request) {
     const mode = str(form.get("mode")) === "commit" ? "commit" : "dry";
     if (!(file instanceof File)) return fail(400, "missing_file");
 
+    // The workbook parser has known weaknesses with hostile files, so the input is capped.
+    if (file.size > 4 * 1024 * 1024) return fail(413, "file_too_large");
+
     const buf = Buffer.from(await file.arrayBuffer());
     let wb: XLSX.WorkBook;
     try {

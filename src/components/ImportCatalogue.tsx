@@ -25,6 +25,7 @@ const MESSAGES: Record<string, { ar: string; en: string }> = {
   sheet_missing: { ar: "الورقة غير موجودة في الملف", en: "sheet is missing from the workbook" },
   missing_file: { ar: "لم يتم اختيار ملف", en: "no file chosen" },
   unreadable_workbook: { ar: "الملف غير مقروء كملف إكسل", en: "the file is not a readable workbook" },
+  file_too_large: { ar: "الملف أكبر من 4 ميجابايت", en: "the file is larger than 4 MB" },
 };
 
 export function ImportCatalogue({ locale }: { locale: Locale }) {

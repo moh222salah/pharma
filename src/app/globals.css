@@ -2426,3 +2426,15 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .phx-shiftkey svg { width: 18px; height: 18px; }
 .phx-shiftkey.is-open { color: #6ee7b7; border-color: #34d39966; background: #34d3991f;
   box-shadow: 0 0 0 4px #34d3991f, 0 0 18px 2px #34d39940; }
+
+/* The same asks on a phone browsing as a desktop site (768 to 1199px): the hero runs across the
+   whole page with the till's name and the branch alone, and the search takes half of it. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .phx { margin-inline: -1.5rem; border-radius: 0; }
+  .phx-field, .phx-fx { border-radius: 0; inset: 2px 0; }
+  .phx-m, .phx-shift, .phx-clock, .phx-status .phx-dot { display: none; }
+  .phx-status { font-size: 15px; }
+  .phx .phx-search { flex: 0 0 50%; }
+  .phx .phx-row .pos-rail-btn { flex: 1; width: 100%; max-width: none; min-width: 0; }
+  .phx .phx-row > div:not(.phx-search) { flex: 1 1 0%; min-width: 0; }
+}

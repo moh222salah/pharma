@@ -203,17 +203,6 @@ export function Shell({
       <aside className={`side hidden p-3 md:sticky md:top-0 md:flex md:h-screen md:flex-col ${rail ? "side-rail" : ""}`}>
         <div className="side-head flex items-center justify-between gap-2">
           <Brand locale={locale} compact onBranches={() => setBranches(true)} />
-          <button
-            type="button"
-            onClick={toggleRail}
-            aria-expanded={!rail}
-            aria-label={t(locale, rail ? "menu_expand" : "menu_collapse")}
-            title={t(locale, rail ? "menu_expand" : "menu_collapse")}
-            data-testid="rail-toggle"
-            className="side-toggle grid h-11 w-11 shrink-0 place-items-center rounded-xl"
-          >
-            <Icon name="chevron" className={`h-4 w-4 transition-transform duration-300 ${rail ? "rotate-180" : ""}`} />
-          </button>
         </div>
         <div className="side-scroll mt-5 min-h-0 flex-1 overflow-y-auto">{nav}</div>
         {/* w-0 min-w-full: long names wrap inside the column and never widen it past the menu. */}
@@ -260,6 +249,17 @@ export function Shell({
             </Link>
             <button onClick={signOut} className="btn-ghost btn-sm ms-1 grid h-11 w-11 place-items-center rounded-full bg-accent-soft text-accent" aria-label={t(locale, "sign_out")} data-testid="header-signout">
               <Icon name="signout" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleRail}
+              aria-expanded={!rail}
+              aria-label={t(locale, rail ? "menu_expand" : "menu_collapse")}
+              title={t(locale, rail ? "menu_expand" : "menu_collapse")}
+              data-testid="rail-toggle"
+              className="btn-ghost btn-sm grid h-11 w-11 shrink-0 place-items-center rounded-full"
+            >
+              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
             </button>
           </div>
         </header>

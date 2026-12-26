@@ -1,6 +1,0 @@
-{"key":"owner","name_ar":"مالك","name_en":"Owner","is_system":true,"locked":true,"created_at":"2026-12-25T17:40:09.803Z","voided_at":null}
-{"key":"manager","name_ar":"مدير فرع","name_en":"Manager","is_system":true,"locked":false,"created_at":"2026-12-25T17:40:09.803Z","voided_at":null}
-{"key":"cashier","name_ar":"كاشير","name_en":"Cashier","is_system":true,"locked":false,"created_at":"2026-12-25T17:40:09.803Z","voided_at":null}
-{"key":"pharmacist","name_ar":"صيدلي","name_en":"Pharmacist","is_system":false,"locked":false,"created_at":"2026-12-26T09:52:04.016Z","voided_at":null}
-{"key":"storekeeper","name_ar":"أمين مخزن","name_en":"Storekeeper","is_system":false,"locked":false,"created_at":"2026-12-26T09:52:04.268Z","voided_at":null}
-{"key":"accountant","name_ar":"محاسب","name_en":"Accountant","is_system":false,"locked":false,"created_at":"2026-12-26T09:52:04.492Z","voided_at":null}
