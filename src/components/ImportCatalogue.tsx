@@ -157,6 +157,95 @@ export function ImportCatalogue({ locale }: { locale: Locale }) {
           ) : null}
         </section>
       ) : null}
+      <SupplierFile locale={locale} />
     </div>
+  );
+}
+
+/* The distributor's own file. It is not the template: any single sheet, Arabic or English headers,
+   columns in any order. The report is plain words - how many rows will bind, how many carry no
+   barcode, how many repeat a code, how many are already in the shop - and the commit writes in one
+   transaction. A blank cell stays blank. */
+function SupplierFile({ locale }: { locale: Locale }) {
+  const ar = locale === "ar";
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function send(mode: "dry" | "commit") {
+    if (!file) return;
+    setBusy(true); setErr(null);
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      body.set("mode", mode);
+      const r = await fetch("/api/import/supplier", { method: "POST", body });
+      const j = await r.json();
+      if (!r.ok) { setErr(j?.error ?? `HTTP ${r.status}`); return; }
+      setRes(j);
+    } catch (e) {
+      setErr(String(e).slice(0, 120));
+    } finally { setBusy(false); }
+  }
+
+  const c = res?.counts;
+  return (
+    <section className="card card-pad" data-supplier-import>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="text-sm font-semibold">{ar ? "ملف الموزّع" : "The distributor's file"}</div>
+          <div className="text-xs text-muted">
+            {ar ? "أي ملف إكسل أو CSV، عناوين عربية أو إنجليزية، بأي ترتيب. يُقرأ بالعنوان لا بالعمود."
+                : "Any xlsx or csv, Arabic or English headers, any column order. Read by header, never by position."}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input ref={input} type="file" accept=".xlsx,.xls,.csv" className="hidden"
+                 onChange={(e) => { setFile(e.target.files?.[0] ?? null); setRes(null); setErr(null); }} data-supplier-file />
+          <button type="button" className="btn-ghost btn-sm" onClick={() => input.current?.click()}>
+            {file ? file.name : ar ? "اختر الملف" : "Choose file"}
+          </button>
+          <button type="button" className="btn-ghost btn-sm" disabled={!file || busy} onClick={() => send("dry")} data-supplier-dry>
+            {ar ? "مراجعة أولاً" : "Dry run"}
+          </button>
+          <button type="button" className="btn-primary btn-sm" disabled={!file || busy || !res?.ok} onClick={() => send("commit")} data-supplier-commit>
+            {busy ? t(locale, "loading") : ar ? "استيراد" : "Import"}
+          </button>
+        </div>
+      </div>
+      {err ? <p className="mt-3 text-sm text-danger" role="status">{err}</p> : null}
+      {c ? (
+        <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4" data-supplier-report>
+          {[
+            [ar ? "سجلات في الملف" : "rows in file", c.rows],
+            [ar ? "ستُربط بالباركود" : "will bind", c.bind],
+            [ar ? "بلا باركود" : "no barcode", c.missingBarcode],
+            [ar ? "كود مكرر" : "duplicate code", c.duplicates],
+            [ar ? "موجود بالفعل" : "already in the shop", c.existing],
+            [ar ? "بلا اسم" : "no name", c.missingName],
+            [ar ? "أسعار ستُكتب" : "prices written", c.prices],
+          ].map(([label, value]) => (
+            <div key={String(label)} className="rounded-lg border border-line px-2 py-1.5">
+              <div className="text-muted">{label}</div>
+              <div className="font-bold tabular-nums" dir="ltr">{String(value)}</div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {res?.errors?.length ? (
+        <ul className="mt-3 space-y-1 text-xs text-danger" dir="auto">
+          {res.errors.slice(0, 8).map((e: any, i: number) => (
+            <li key={i}>{ar ? "سطر" : "row"} {e.row} · {e.message}</li>
+          ))}
+        </ul>
+      ) : null}
+      {res?.ok && res?.mode === "commit" ? (
+        <p className="mt-3 text-sm font-semibold text-success" role="status" data-supplier-done>
+          {ar ? "تم الاستيراد وحُفظ الباركود لكل صنف." : "Imported; every barcode is bound."}
+        </p>
+      ) : null}
+    </section>
   );
 }
