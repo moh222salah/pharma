@@ -38,6 +38,7 @@ const SORT_LABEL_S: Record<SortKey, string> = {
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { fmtClock12, fmtDate } from "@/lib/dates";
+import { HeroClock, HeroDecor, TypingPlaceholder } from "@/components/PosHeroDecor";
 import { egp, num, round2 } from "@/lib/money";
 import { fmtTime } from "@/lib/dates";
 import { t, type Dict } from "@/lib/i18n";
@@ -729,66 +730,59 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
             the screen instead of a third. It sticks to the top of the shelf and compacts on scroll
             without changing its height, so nothing jumps under the cashier's finger. */}
         <div
-          className="pos-hero pos-stage card min-w-0"
+          className="phx min-w-0"
           data-pos-hero
           data-compact={compact ? "1" : undefined}
+          data-groups={groups.length > 1 ? "1" : undefined}
           ref={stageRef}
           onPointerMove={onStageMove}
           onPointerDown={onStagePress}
           onPointerLeave={onStageLeave}
         >
-          {/* The band and the filters are one object: the navy field carries the title, the two
-              figures and the rail, and a light inside it follows the pointer. A phone has no
-              pointer, so a tap puts the light where the finger landed and a scroll drifts it. */}
-          <span aria-hidden className="pos-stage-field" />
-          <span aria-hidden className="pos-stage-light" />
-          <div className="pos-stage-body">
-          {/* Two rows and nothing else: the title with the branch and shift line beside it,
-              and under it the one line that holds the search and the three controls. */}
-          <div className="pos-hero-head">
-            <h1 className="hero-title pos-hero-title">{key("nav_pos")}</h1>
-            <span className="hero-sub pos-hero-status">
-              {/* A dot for the shift: filled while one is open, quiet when none is. */}
-              <span aria-hidden className={`pos-hero-dot${shift ? " is-open" : ""}`} />
-              {/* The branch's own name in the language the page is in, not always the Arabic one. */}
-              {locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
-              <span aria-hidden> · </span>
-              {shift ? (
-                <>
-                  {key("shift_now_since")}{" "}
-                  {/* Isolated so an Arabic line reads 1:08 AM and never AM 1:08. */}
-                  <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{shift.opened_at ? fmtClock12(shift.opened_at) : ""}</span>
-                </>
-              ) : key("no_shift")}
-            </span>
+          <HeroDecor />
+          <div className="phx-top">
+            <span aria-hidden className="phx-tile"><i /></span>
+            <h1 className="phx-title">{key("nav_pos")}</h1>
+            <div className="phx-info">
+              <span className="phx-status">
+                <span aria-hidden className={`phx-dot${shift ? " is-open" : ""}`} />
+                <span className="phx-status-text">
+                  {locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
+                  <span aria-hidden> · </span>
+                  {shift ? (
+                    <>
+                      {key("shift_now_since")}{" "}
+                      {/* Isolated so an Arabic line reads 1:08 AM and never AM 1:08. */}
+                      <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{shift.opened_at ? fmtClock12(shift.opened_at) : ""}</span>
+                    </>
+                  ) : key("no_shift")}
+                </span>
+              </span>
+              <HeroClock locale={locale} />
+            </div>
           </div>
 
-          <div className="pos-rail">
-            <div className="pos-rail-search">
+          <div className="phx-row">
+            <div className="phx-search">
+              <svg aria-hidden viewBox="0 0 24 24" className="phx-search-ico" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
               <input
                 ref={searchRef}
                 data-testid="pos-search" aria-label={key("availability_search")}
-                className="input ps-10 pe-14"
                 placeholder={key(narrow ? "search_placeholder_s" : "search_placeholder")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && shelf[0]) addToCart(shelf[0], true); if (e.key === "Escape") setQuery(""); }}
               />
-              <span className="pos-rail-ico pos-rail-ico-search pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-muted">
-                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-              </span>
+              <TypingPlaceholder target={searchRef} locale={locale} />
               {query ? (
                 <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label={key("clear_cart")}
-                        data-testid="pos-search-clear"
-                        className="absolute inset-y-0 end-1.5 my-auto grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-surface-2">
+                        data-testid="pos-search-clear" className="phx-clear">
                   ✕
                 </button>
-              ) : (
-                <kbd className="pos-kbd" aria-hidden>/</kbd>
-              )}
+              ) : null}
+              <button type="button" tabIndex={-1} aria-hidden className="phx-scan" onClick={() => searchRef.current?.focus()}><i /></button>
             </div>
 
-            <div className="pos-rail-tools">
               <RailMenu
                 testid="pos-category-select" label={key("categories")} open={menu === "cat"} onOpen={(v) => setMenu(v ? "cat" : null)}
                 text={tab === "all" || tab === "fav" ? key("all_items") : tab}
@@ -807,11 +801,9 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               ) : null}
               <RailMenu
                 testid="pos-sort" label={key("sort")} open={menu === "sort"} onOpen={(v) => setMenu(v ? "sort" : null)}
-                text={sortLabel(sort)} value={sort} onPick={(v) => setSort(v as SortKey)}
+                text={sortLabel(sort)} shortText={sort === "default" ? key("sort") : undefined} value={sort} onPick={(v) => setSort(v as SortKey)}
                 options={(Object.keys(SORT_LABEL) as SortKey[]).map((k) => ({ id: k, label: sortLabel(k) }))}
               />
-            </div>
-          </div>
           </div>
         </div>
 
