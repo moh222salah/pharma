@@ -26,9 +26,16 @@ function notCashOrCard(locale: Locale, totals: { credit?: string; wallet?: strin
   return parts.length ? parts.join(" · ") : undefined;
 }
 
-export default async function TodayPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function TodayPage({ params, searchParams }: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ days?: string }>;
+}) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
+  // The window the two time charts read. It is a real query parameter, so the range control
+  // re-queries the server rather than redrawing the same seven days with a new label.
+  const asked = Number((await searchParams)?.days ?? 7);
+  const days = asked === 14 || asked === 30 ? asked : 7;
   const user = await requirePage(safe, "today.view");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
   // A cashier's home is his own figures: the same rule the sales list follows.
@@ -181,7 +188,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
 
   const week = await q<{ day: string; total: string }>(
     `select to_char(d, 'YYYY-MM-DD') as day, coalesce(sum(s.total),0)::text as total
-       from generate_series((now() at time zone 'Africa/Cairo')::date - 6, (now() at time zone 'Africa/Cairo')::date, interval '1 day') d
+       from generate_series((now() at time zone 'Africa/Cairo')::date - ($3::int - 1), (now() at time zone 'Africa/Cairo')::date, interval '1 day') d
        left join sales s
          on (s.created_at at time zone 'Africa/Cairo')::date = d::date
         and s.status <> 'void'
@@ -189,7 +196,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         and ($2::uuid is null or s.cashier_id = $2::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
       group by d order by d`,
-    [branchId, ownId],
+    [branchId, ownId, days],
   );
   const WEEKDAY_AR = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
   const weekRows = week.map((r) => {
@@ -197,7 +204,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     return {
       key: r.day,
       value: Number(r.total),
-      label: safe === "ar" ? WEEKDAY_AR[d.getUTCDay()] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()],
+      label: days <= 7
+        ? (safe === "ar" ? WEEKDAY_AR[d.getUTCDay()] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()])
+        : String(d.getUTCDate()),
       title: `${r.day} · ${egp(r.total, safe)}`,
     };
   });
@@ -205,13 +214,13 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const categories = await q<{ name: string | null; total: string }>(
     `select p.category as name, sum(sl.line_total)::text as total
        from sale_lines sl join sales s on s.id = sl.sale_id join products p on p.id = sl.product_id
-      where (s.created_at at time zone 'Africa/Cairo')::date >= (now() at time zone 'Africa/Cairo')::date - 6
+      where (s.created_at at time zone 'Africa/Cairo')::date >= (now() at time zone 'Africa/Cairo')::date - ($3::int - 1)
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
       group by p.category order by sum(sl.line_total) desc`,
-    [branchId, ownId],
+    [branchId, ownId, days],
   );
   const restTotal = categories.slice(5).reduce((n, c) => n + Number(c.total), 0);
   const categoryRows = categories.slice(0, 5).map((c) => ({
@@ -511,18 +520,31 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       {/* One row on a laptop, in his order: the week, the category split, the hours, the shelf. */}
       <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
         <section data-reveal data-reveal-delay="180" className="card card-pad flex flex-col tone-sales">
-          <div className="mb-1 flex items-baseline justify-between gap-2">
-            <h2 className="h2">{t(safe, "last_7_days")}</h2>
+          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="h2">{safe === "ar" ? `آخر ${days} ${days <= 10 ? "أيام" : "يوم"}` : `Last ${days} days`}</h2>
             <span className="text-xs text-muted">
               {t(safe, "week_total")} · <span className="tabular-nums">{egp(weekRows.reduce((n, r) => n + r.value, 0), safe)}</span>
             </span>
+          </div>
+          {/* A range that re-queries: three links, no script, and the URL carries the answer. */}
+          <div className="mb-2 inline-flex rounded-full border border-line p-0.5" role="group"
+               aria-label={safe === "ar" ? "مدة الرسم" : "Chart window"}>
+            {[7, 14, 30].map((d) => (
+              <Link key={d} href={`/${safe}/today?days=${d}`} scroll={false}
+                    aria-current={days === d ? "true" : undefined}
+                    data-testid={`range-${d}`}
+                    className={`grid min-h-[36px] min-w-[52px] place-items-center rounded-full px-3 text-[11px] font-semibold tabular-nums transition-colors ${
+                      days === d ? "bg-accent text-white shadow-sm" : "text-muted hover:text-ink"}`}>
+                {d}
+              </Link>
+            ))}
           </div>
           <p className="chart-cap mb-3">{t(safe, "cap_daily")}</p>
           <div className="flex min-h-0 flex-1 flex-col"><TrendChart rows={weekRows.map((r) => ({ ...r, amountText: egp(r.value, safe) }))} /></div>
         </section>        <section data-reveal data-reveal-delay="240" className="card card-pad flex flex-col tone-stock">
           <div className="mb-1 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "category_share")}</h2>
-            <span className="text-xs text-muted">{t(safe, "last_7_days")}</span>
+            <span className="text-xs text-muted">{safe === "ar" ? `آخر ${days} ${days <= 10 ? "أيام" : "يوم"}` : `Last ${days} days`}</span>
           </div>
           <p className="chart-cap mb-3">{t(safe, "cap_category")}</p>
           {categoryRows.length ? (
