@@ -2347,3 +2347,14 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   0%, 62% { background-position: 140% 0; }
   92%, 100% { background-position: -40% 0; }
 }
+
+/* The title and the tile: the halo glows outside its box, so it was bleeding over the last letter of
+   «الكاشير» on a phone. More room between them and a tighter glow keeps the word whole. */
+@media (max-width: 767px) {
+  .phx-top { gap: 14px; }
+  .phx-title { padding-inline-end: 2px; }
+}
+@keyframes phx-halo {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(94 234 212 / 0); }
+  50% { box-shadow: 0 0 0 4px rgb(94 234 212 / .10), 0 0 14px 1px rgb(56 189 248 / .22); }
+}
