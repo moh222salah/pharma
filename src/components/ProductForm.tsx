@@ -20,14 +20,14 @@ export function ProductForm({
   const [form, setForm] = useState({
     name_ar: "", name_en: "", sku: "", barcode: "", form: "", unit: "",
     generic_name: "", manufacturer: "", category: "", registration_no: "",
-    product_type: "human_pharmaceutical", prescription_class: "unknown",
+    product_type: "human_pharmaceutical", prescription_class: "unknown", active: true,
     tax_rate: "0", min_stock: "0", branch_id: branches[0]?.id ?? "", price: "",
   });
 
   function applyLookup(product: {
     barcode: string; name_ar?: string; name_en?: string; generic_name?: string | null;
     manufacturer?: string | null; category?: string | null; unit?: string | null;
-    product_type?: string; prescription_class?: string; regulatory_status?: string;
+    product_type?: string; prescription_class?: string; regulatory_status?: string; active?: boolean;
   }) {
     setForm((current) => ({
       ...current,
@@ -40,6 +40,7 @@ export function ProductForm({
       unit: product.unit || current.unit,
       product_type: product.product_type || current.product_type,
       prescription_class: product.prescription_class || current.prescription_class,
+      active: product.active === false ? false : current.active,
     }));
     if (product.regulatory_status === "unverified") {
       setNotice(locale === "ar"
@@ -61,7 +62,7 @@ export function ProductForm({
           barcode: form.barcode, form: form.form, unit: form.unit,
           generic_name: form.generic_name, manufacturer: form.manufacturer, category: form.category,
           registration_no: form.registration_no, product_type: form.product_type,
-          prescription_class: form.prescription_class,
+          prescription_class: form.prescription_class, active: form.active,
           tax_rate: Number(form.tax_rate), min_stock: Number(form.min_stock),
           prices: form.branch_id && form.price ? { [form.branch_id]: Number(form.price) } : {},
         }),
@@ -69,7 +70,7 @@ export function ProductForm({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "product_create_failed");
       setOpen(false);
-      setForm({ ...form, name_ar: "", name_en: "", sku: "", barcode: "", form: "", unit: "", generic_name: "", manufacturer: "", category: "", registration_no: "", product_type: "human_pharmaceutical", prescription_class: "unknown", tax_rate: "0", min_stock: "0", price: "" });
+      setForm({ ...form, name_ar: "", name_en: "", sku: "", barcode: "", form: "", unit: "", generic_name: "", manufacturer: "", category: "", registration_no: "", product_type: "human_pharmaceutical", prescription_class: "unknown", active: true, tax_rate: "0", min_stock: "0", price: "" });
       router.refresh();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "save_failed");

@@ -47,12 +47,12 @@ export async function POST(req: Request) {
       await c.query(
         `insert into products
           (id, sku, barcode, name_ar, name_en, form, unit, generic_name, manufacturer, category,
-           product_type, registration_no, prescription_class, tax_rate, min_stock)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+           product_type, registration_no, prescription_class, tax_rate, min_stock, active)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
         [id, sku, str(body.barcode, 60), nameAr, nameEn, str(body.form, 60), str(body.unit, 40),
          str(body.generic_name, 500), str(body.manufacturer, 200), str(body.category, 120),
          productType, str(body.registration_no, 100),
-         prescriptionClass, num(body.tax_rate), Math.round(num(body.min_stock))],
+         prescriptionClass, num(body.tax_rate), Math.round(num(body.min_stock)), body.active === false ? false : true],
       );
       const prices = body.prices && typeof body.prices === "object" ? body.prices : {};
       for (const [branchId, price] of Object.entries(prices)) {
