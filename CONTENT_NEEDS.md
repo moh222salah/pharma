@@ -96,3 +96,16 @@ and the settings screen at `/ar/settings` is where he types the real thing.
 So with both receipt switches on, three branches print a Latin transliteration where an Arabic address
 belongs, and no branch prints a phone line at all. He needs, per branch: the address in the words he
 wants a customer to read, and a full diallable phone number.
+
+## كال اوليبه — PH-000621 (seeded from the owner's photos of the pack)
+Printed and taken from the pack: Arabic name كال اوليبه, Latin name Cal Oley, form معلق, 100 مل, نكهة البرتقال الصناعية,
+manufactured by Marvel Pharma Group for Oley Pharma, NFSA registration 4488/2022, barcode 6224000738884,
+composition as printed (كالسيوم 100 مجم، فيتامين د3 160 وحدة دولية، ماغنسيوم 75 مجم، زنك 1.5 مجم، نحاس 0.125 مجم).
+Still needed from the owner, and deliberately left empty on the row:
+- السعر — the pack prints no price at all (the price line is blank).
+- التصنيف — the pack states no category.
+- عدد الوحدات في العلبة — the pack gives 100 ml and a dose in spoons, not a count of units.
+- The per-dose basis of the composition (per 5 ml, per 10 ml, per spoon) is not printed on the pack; the numbers
+  are stored without a basis rather than guessed.
+- The message that ordered this row quoted calcium 150 mg and vitamin D3 140 IU; the pack prints 100 mg and 160 IU.
+  The pack is what was stored.

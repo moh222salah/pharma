@@ -1,0 +1,13 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+(async()=>{const tok=fs.readFileSync('/tmp/tok-qa-owner','utf8').trim();
+const b=await chromium.launch();const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,locale:'ar-EG'});
+await c.addCookies([{name:'pharma_session',value:tok,domain:'localhost',path:'/'}]);
+const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:3100/ar/products',{waitUntil:'networkidle'});await p.waitForTimeout(1100);
+await p.locator('[data-testid="products-scan-open"]').evaluate(el=>el.click());await p.waitForTimeout(900);
+await p.locator('[data-testid="scan-manual-open"]').evaluate(el=>el.click());await p.waitForTimeout(350);
+await p.fill('[data-testid="scan-manual-input"]','62240009387069');
+await p.locator('[data-testid="scan-manual-send"]').evaluate(el=>el.click());await p.waitForTimeout(1500);
+console.log(await p.locator('[data-testid="products-scan-suspect"]').innerText());
+await p.screenshot({path:'/downloads/shots/SCAN14-suspect-390.png'});
+console.log('errs',JSON.stringify(errs));await b.close();})();

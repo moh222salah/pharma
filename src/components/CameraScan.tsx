@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t, type Locale } from "@/lib/i18n";
-import { cleanScan, usableScan } from "@/lib/scan";
+import { cleanScan, scanCheck, usableScan } from "@/lib/scan";
 
 /* The capture sheet: the camera fills the screen, a wide window frames a 1D barcode, a cyan line
    travels inside it, and the controls a chemist needs sit at the bottom - torch, switch camera,
@@ -21,6 +21,8 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
   const [torch, setTorch] = useState<{ on: boolean; available: boolean }>({ on: false, available: false });
   const [facing, setFacing] = useState<"environment" | "user">("environment");
   const [read, setRead] = useState<string | null>(null);
+  // A read that fails its check digit never leaves this sheet: the shop is told and the loop keeps going.
+  const [bad, setBad] = useState<string | null>(null);
   const [continuous, setContinuous] = useState(continuousDefault);
   const [retry, setRetry] = useState(0);
   const [manual, setManual] = useState(false);
@@ -31,6 +33,16 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
   const accept = useCallback((raw: unknown) => {
     const code = cleanScan(raw);
     if (!usableScan(code)) return;
+    if (scanCheck(code) === "suspect") {
+      if (lastRef.current.code !== code) {
+        lastRef.current = { code, at: Date.now() };
+        try { navigator.vibrate?.([18, 60, 18]); } catch { /* no motor, no error */ }
+        setBad(code);
+        window.clearTimeout(readTimer.current);
+        readTimer.current = window.setTimeout(() => setBad(null), 2600);
+      }
+      return;
+    }
     const now = Date.now();
     if (lastRef.current.code === code && now - lastRef.current.at < 1800) return;
     lastRef.current = { code, at: now };
@@ -54,7 +66,7 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) { setState("unsupported"); return; }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
+          video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 }, focusMode: "continuous" } as MediaTrackConstraints, audio: false,
         });
         if (cancelled) { stream.getTracks().forEach((tr) => tr.stop()); return; }
         streamRef.current = stream;
@@ -65,37 +77,69 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
         if (video) { video.srcObject = stream; await video.play().catch(() => {}); }
         setState("live");
 
-        const w = window as unknown as { BarcodeDetector?: any };
-        if (w.BarcodeDetector) {
-          const supported: string[] = (await w.BarcodeDetector.getSupportedFormats?.()) ?? [];
-          const wanted = ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "itf", "qr_code", "data_matrix"]
-            .filter((f) => supported.includes(f));
-          const detector = new w.BarcodeDetector(wanted.length ? { formats: wanted } : undefined);
-          let stopFlag = false; let frame = 0;
-          const tick = async () => {
-            if (stopFlag || cancelled) return;
+        // One loop, and the frame the decoder sees is a crop of the window at the camera's own
+        // resolution - not a downscaled copy of the whole picture. A phone that hands us 1920 wide
+        // gives the bars roughly a thousand pixels across, which is what a 1D bar needs.
+        const zxlib: any = await import("@zxing/library");
+        const hints = new Map();
+        hints.set(zxlib.DecodeHintType.POSSIBLE_FORMATS, [
+          zxlib.BarcodeFormat.EAN_13, zxlib.BarcodeFormat.EAN_8, zxlib.BarcodeFormat.UPC_A,
+          zxlib.BarcodeFormat.UPC_E, zxlib.BarcodeFormat.ITF, zxlib.BarcodeFormat.CODE_128,
+          zxlib.BarcodeFormat.CODE_39, zxlib.BarcodeFormat.CODABAR,
+        ]);
+        hints.set(zxlib.DecodeHintType.TRY_HARDER, true);
+        hints.set(zxlib.DecodeHintType.ALSO_INVERTED, true);
+        const reader = new zxlib.BrowserMultiFormatReader(hints);
+        // Where the browser has its own detector, let it look at the same crop: on Android it reads
+        // a 1D bar from a moving hand better than any wasm decoder does.
+        const native = (window as unknown as { BarcodeDetector?: any }).BarcodeDetector;
+        let detector: any = null;
+        if (native) {
+          try {
+            const formats: string[] = (await native.getSupportedFormats?.()) ?? [];
+            const wanted = ["ean_13", "ean_8", "upc_a", "upc_e", "itf", "code_128", "code_39"].filter((f) => formats.includes(f));
+            detector = new native(wanted.length ? { formats: wanted } : undefined);
+          } catch { detector = null; }
+        }
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        let stopFlag = false;
+        let raf = 0;
+        let lastTry = 0;
+        const tick = () => {
+          if (stopFlag || cancelled) return;
+          raf = requestAnimationFrame(tick);
+          const v = videoRef.current;
+          const now = performance.now();
+          if (!v || !ctx || v.readyState < 2 || now - lastTry < 90) return;
+          lastTry = now;
+          // the window is the middle band of the preview; decode that, and the whole frame as a fallback
+          const vw = v.videoWidth || 0, vh = v.videoHeight || 0;
+          if (!vw || !vh) return;
+          const boxes = [
+            { x: vw * 0.05, y: vh * 0.34, w: vw * 0.9, h: vh * 0.32 },
+            { x: 0, y: 0, w: vw, h: vh },
+          ];
+          for (const b of boxes) {
+            const scale = Math.min(1, 1400 / b.w);
+            canvas.width = Math.max(1, Math.round(b.w * scale));
+            canvas.height = Math.max(1, Math.round(b.h * scale));
+            ctx.drawImage(v, b.x, b.y, b.w, b.h, 0, 0, canvas.width, canvas.height);
+            if (detector) {
+              detector.detect(canvas).then((found: any[]) => {
+                const value = found?.[0]?.rawValue;
+                if (value) accept(value);
+              }).catch(() => { /* a frame the browser will not read is not an error */ });
+            }
             try {
-              const found = await detector.detect(video);
-              const value = found?.[0]?.rawValue;
-              if (value) accept(value);
-            } catch { /* a frame that will not decode is not an error */ }
-            frame = requestAnimationFrame(tick);
-          };
-          frame = requestAnimationFrame(tick);
-          stop = () => { stopFlag = true; cancelAnimationFrame(frame); };
-        }
-        if (!stop) {
-          const { BrowserMultiFormatReader } = await import("@zxing/library");
-          const zx = new BrowserMultiFormatReader() as unknown as {
-            decodeFromVideoElement: (el: HTMLVideoElement, cb: (r: any) => void) => Promise<void>;
-            reset?: () => void;
-          };
-          await zx.decodeFromVideoElement(video as HTMLVideoElement, (result: any) => {
-            const text = result?.getText?.();
-            if (text) accept(text);
-          });
-          stop = () => { try { zx.reset?.(); } catch { /* already stopped */ } };
-        }
+              const result = reader.decodeFromCanvas(canvas);
+              const text = result?.getText?.();
+              if (text) { accept(text); return; }
+            } catch { /* NotFoundException on most frames is the normal case */ }
+          }
+        };
+        raf = requestAnimationFrame(tick);
+        stop = () => { stopFlag = true; cancelAnimationFrame(raf); };
       } catch (err) {
         const name = (err as { name?: string })?.name ?? "";
         if (name === "NotAllowedError" || name === "SecurityError") setState("denied");
@@ -160,6 +204,15 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
           <span className="scan-corner bl" /><span className="scan-corner br" />
           <span className="scan-laser" />
         </div>
+        {bad ? (
+          <div className="absolute inset-x-0 bottom-4 flex justify-center px-6" data-testid="scan-bad">
+            <p className="rounded-full bg-[#2a1030]/95 px-4 py-2 text-center text-[13px] font-semibold text-white">
+              {locale === "ar"
+                ? `القراءة غير مكتملة — \u2066${bad}\u2067. امسح العلبة مرة أخرى.`
+                : `Incomplete read — ${bad}. Scan the pack again.`}
+            </p>
+          </div>
+        ) : null}
         {read ? (
           <div className="absolute inset-x-0 bottom-6 flex justify-center px-6" data-testid="scan-read">
             <div className="rounded-2xl bg-teal-500/95 px-4 py-2 text-center shadow-pop">

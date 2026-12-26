@@ -112,8 +112,8 @@ export function ScanToAdd({ locale, codes }: { locale: Locale; codes: Code[] }) 
         <div role="alert" data-testid="products-scan-suspect" className="scan-note is-new">
           <p>
             {locale === "ar"
-              ? `القراءة ناقصة: \u2066${suspect}\u2067 — ${suspect.length} رقم، ورقم التحقق لا يطابق. امسح العلبة مرة أخرى.`
-              : `Incomplete read: ${suspect} — ${suspect.length} digits, and the check digit does not match. Scan the pack again.`}
+              ? `القراءة ناقصة: \u2066${suspect}\u2067 — رقم التحقق لا يطابق. امسح العلبة مرة أخرى.`
+              : `Incomplete read: ${suspect} — the check digit does not match. Scan the pack again.`}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" className="btn-primary btn-sm" data-testid="scan-suspect-retry"
