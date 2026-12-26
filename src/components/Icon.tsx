@@ -19,6 +19,8 @@ const PATHS: Record<string, string> = {
   labels: "M3 12l9-9h8v8l-9 9z M16 8h.01",
   customers: "M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-4 4-6 8-6s8 2 8 6",
   more: "M5 12h.01 M12 12h.01 M19 12h.01",
+  // Sliders, not a cog: this screen sets the shop's own switches, and a cog reads as "advanced".
+  settings: "M4 7h9 M17 7h3 M4 17h4 M12 17h8 M15 4.5v5 M8 14.5v5",
   print: "M7 8V4h10v4 M7 16H5V9h14v7h-2 M7 13h10v7H7z",
   plus: "M12 5v14 M5 12h14",
   check: "M4 12l5 5L20 6",

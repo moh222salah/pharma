@@ -56,6 +56,19 @@ export async function PATCH(req: Request) {
       const found = await q(`select 1 from branches where id::text = $1 and active and not is_test`, [id]);
       if (!found.length) return fail(404, "not_found");
     }
+    if (body.action === "contact") {
+      // The two lines that can ride on a receipt. Kept on the branch itself, not copied onto a
+      // setting, so a branch renamed or re-addressed once is right everywhere at once.
+      if (!id) return fail(400, "missing_fields");
+      const address = str(body.address, 300);
+      const phone = str(body.phone, 40);
+      await q(`update branches set address = $2, phone = $3 where id::text = $1 and not is_test`, [id, address, phone]);
+      await audit({
+        user, action: "branch.contact", entity: "branch", entityId: id,
+        summary: `${address ?? "—"} · ${phone ?? "—"}`, ip: clientIp(req),
+      });
+      return ok({ ok: true, address, phone });
+    }
     if (body.action === "main") {
       if (!id) return fail(400, "missing_fields");
       await q(

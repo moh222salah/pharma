@@ -54,3 +54,24 @@ The customer list is empty because the shop has not started using it: production
 rows, and a credit sale needs one. Nothing to fix in the screen — it renders its own empty state and
 the panel adds a customer in two fields — but the receivables report stays at zero until the first
 customer is added at the till or in the panel.
+
+## Branch phone numbers (his data, a dependency not a defect)
+
+The receipt's phone line prints only a number that could be dialled — eight digits or more. Every
+branch in his table holds a placeholder or nothing:
+
+| Branch | Stored phone | Prints |
+| --- | --- | --- |
+| فرع الجيزة (BR3) | `0100` | no |
+| فرع الشيخ زايد (B4) | `015555` | no |
+| فرع الهرم (B5) | `0177777` | no |
+| فرع العبور (B6) | `0133333` | no |
+| فرع مدينتي (B7) | `0133333` | no |
+| فرع التجمع الخامس (B8) | `0166666` | no |
+| فرع المهندسين (BR1) | — | no |
+| فرع مدينة نصر (BR2) | — | no |
+
+So with «تليفون الفرع على الإيصال» turned on, no receipt prints a phone line yet. The addresses are on
+record for all eight branches but in mixed Arabic and English (`Gesr elnile st. ElQattah, Monshat
+alqanater` next to `26 شارع احمد عرابي، الحي الاول، مدينة العبور`); if the receipt should read one way,
+the address lines are his to reword on the same screen.

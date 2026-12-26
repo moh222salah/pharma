@@ -40,6 +40,7 @@ const NAV: NavItem[] = [
   { href: "labels", key: "nav_labels", icon: "labels", group: "nav_group_stock" },
   { href: "reports", key: "nav_reports", icon: "reports", group: "nav_group_admin" },
   { href: "integrations", key: "nav_integrations", icon: "integrations", group: "nav_group_admin" },
+  { href: "settings", key: "nav_settings", icon: "settings", group: "nav_group_admin" },
   { href: "print", key: "nav_print", icon: "print", group: "nav_group_admin" },
   { href: "users", key: "nav_users", icon: "users", group: "nav_group_admin" },
   { href: "audit", key: "nav_audit", icon: "audit", group: "nav_group_admin" },

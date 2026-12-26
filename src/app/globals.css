@@ -865,6 +865,9 @@
 .receipt .rc-head { text-align: center; }
 .receipt .rc-name { font-size: 15px; font-weight: 700; letter-spacing: .01em; }
 .receipt .rc-branch { font-size: 11px; }
+/* The branch's own address and phone, one line each, small enough to stay under the name:
+   an 80mm receipt has no room for a paragraph and the customer reads the phone, not the address. */
+.receipt .rc-contact { font-size: 9.5px; color: rgb(0 0 0 / .72); line-height: 1.45; }
 .receipt .rc-sub { font-size: 9.5px; color: rgb(0 0 0 / .6); }
 .rc-meta { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; margin-top: 6px; font-size: 10.5px; }
 .receipt .rc-meta span:nth-child(odd) { color: #555; }

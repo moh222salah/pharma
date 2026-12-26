@@ -72,10 +72,14 @@ export function saleLines(
   footer: string,
   branchName: string,
   cashier: string,
+  contact?: { address?: string | null; phone?: string | null },
 ): Line[] {
   const lines: Line[] = [
     { text: header || "صيدلية", size: 30, bold: true, align: "center" },
     { text: branchName, size: 24, align: "center" },
+    // The branch's own lines travel only when the shop's receipt switches turn them on.
+    ...(contact?.address ? [{ text: contact.address, size: 20, align: "center" as const }] : []),
+    ...(contact?.phone ? [{ text: contact.phone, size: 20, align: "center" as const }] : []),
     { text: fmtDateTime(sale.created_at), size: 22, align: "center" },
     { text: `كاشير: ${cashier}`, size: 22, align: "center" },
     { text: `#${sale.client_id.slice(0, 8)}`, size: 20, align: "center" },

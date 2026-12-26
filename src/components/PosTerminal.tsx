@@ -47,6 +47,7 @@ import { failedSales, getMeta, listOutbox, loadCatalog, pendingCount, queueCashM
 import { deviceId } from "@/lib/device";
 import { flushOutbox, refreshCatalog } from "@/lib/sync-client";
 import { ReceiptBody, receiptHtml } from "./Receipt";
+import { receiptContact } from "@/lib/shop-settings";
 import { receiptJobBase64, saleLines, sendViaUsb } from "@/lib/receipt-raster";
 import { fromBase64 } from "@/lib/escpos";
 import { Icon } from "./Icon";
@@ -733,7 +734,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
   async function printLast() {
     if (!lastSale || !catalog) return;
     try {
-      const lines = saleLines(lastSale, catalog.receipt.header_ar, catalog.receipt.footer_ar, catalog.branch_name_ar, cashierName);
+      const lines = saleLines(lastSale, catalog.receipt.header_ar, catalog.receipt.footer_ar, catalog.branch_name_ar, cashierName, receiptContact(catalog.receipt, { address: catalog.branch_address, phone: catalog.branch_phone }));
       const payload = receiptJobBase64(lines);
       if (await sendViaUsb(fromBase64(payload))) {
         setToast(key("printed_ok"));
@@ -753,7 +754,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
       /* fall through to the browser receipt */
     }
     // No printer and no connection: the customer still leaves with a receipt.
-    const html = receiptHtml(lastSale, catalog.receipt.header_ar, catalog.receipt.footer_ar, catalog.branch_name_ar, cashierName);
+    const html = receiptHtml(lastSale, catalog.receipt.header_ar, catalog.receipt.footer_ar, catalog.branch_name_ar, cashierName, receiptContact(catalog.receipt, { address: catalog.branch_address, phone: catalog.branch_phone }));
     const w = window.open("", "_blank", "width=380,height=640");
     if (!w) return;
     w.document.write(html);
@@ -1481,6 +1482,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
               <div className="receipt-paper rounded-xl border border-dashed border-black/15 p-3">
                 <ReceiptBody sale={lastSale} header={catalog.receipt.header_ar} footer={catalog.receipt.footer_ar}
                              branchName={catalog.branch_name_ar} cashier={cashierName}
+                             contact={receiptContact(catalog.receipt, { address: catalog.branch_address, phone: catalog.branch_phone })}
                              methodLabel={key(lastSale.payments[0]?.method === "cash" ? "pay_cash" : lastSale.payments[0]?.method === "card" ? "pay_card" : lastSale.payments[0]?.method === "wallet" ? "pay_wallet" : "pay_instapay")}
                              tenderedText={egp(lastSale.paid_total, locale)} changeText={egp(lastSale.change_due, locale)} />
               </div>

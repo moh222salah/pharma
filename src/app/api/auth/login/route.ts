@@ -2,6 +2,8 @@ import { q, one } from "@/lib/db";
 import { createSession, verifyPassword } from "@/lib/auth";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, ok, readJson, str } from "@/lib/api";
+import { landingPathFor } from "@/lib/shop-settings";
+import { shopSettings } from "@/lib/shop-settings-server";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +33,10 @@ export async function POST(req: Request) {
 
     await createSession(user.id, req.headers.get("user-agent"));
     await audit({ user: { id: user.id, name: user.name, role: user.role } as any, action: "auth.login", entity: "user", entityId: user.id, ip });
-    return ok({ ok: true });
+    // The landing page travels with the answer, so the form never has to guess it and the shop's
+    // switch is honoured on the first screen after signing in.
+    const shop = await shopSettings();
+    return ok({ ok: true, next: `/${landingPathFor(user, shop.cashierLanding)}` });
   } catch (err) {
     return handleError(err);
   }

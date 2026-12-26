@@ -1,6 +1,7 @@
 import { q, one } from "@/lib/db";
 import { assertBranch, assertCan } from "@/lib/rbac";
 import { handleError, ok, requireUser } from "@/lib/api";
+import { printablePhone, receiptSettings } from "@/lib/shop-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export async function GET(req: Request) {
     if (!branchId) return ok({ error: "no_branch" });
     assertBranch(user, branchId);
 
-    const branch = await one(`select id, code, short_code, name_ar, name_en from branches where id = $1`, [branchId]);
+    const branch = await one(`select id, code, short_code, name_ar, name_en, address, phone from branches where id = $1`, [branchId]);
     const rows = await q<Row>(
       `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category, p.favourite, p.sort_order, p.seasonal_demo, p.source_url,
               p.market_price::text, to_char(p.market_price_seen_on,'YYYY-MM-DD') as market_price_seen_on,
@@ -76,7 +77,11 @@ export async function GET(req: Request) {
       fetched_at: new Date().toISOString(),
       vat_default: Number(map.vat_default ?? 0),
       expiry_warn_days: Number(map.expiry_warn_days ?? 90),
-      receipt: map.receipt ?? { header_ar: "", header_en: "", footer_ar: "", footer_en: "" },
+      receipt: receiptSettings(map.receipt),
+      // The receipt's contact lines are the owner's switch, and the phone is only carried when it
+      // could be dialled: a placeholder four digits never reaches a customer's hand.
+      branch_address: (branch as any)?.address ?? null,
+      branch_phone: printablePhone((branch as any)?.phone),
       products: rows.map((r) => ({
         id: r.id, sku: r.sku, barcode: r.barcode, name_ar: r.name_ar, name_en: r.name_en,
         category: r.category, favourite: r.favourite,

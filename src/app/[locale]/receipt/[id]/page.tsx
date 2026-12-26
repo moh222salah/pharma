@@ -7,6 +7,8 @@ import { getSessionUser } from "@/lib/auth";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { egp } from "@/lib/money";
 import { PrintButton } from "@/components/PrintButton";
+import { receiptContact } from "@/lib/shop-settings";
+import { shopSettings } from "@/lib/shop-settings-server";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,11 @@ export default async function ReceiptPage({
   if (!sale) notFound();
   if (user.role !== "owner" && user.branch_id !== sale.branch_id) notFound();
 
+  // The same document the till prints: one set of switches decides what rides on it, so the page a
+  // manager opens later and the paper in the customer's hand never disagree.
+  const shop = await shopSettings();
+  const contact = receiptContact(shop.receipt, { address: sale.address, phone: sale.phone });
+
   const lines = await q<any>(`select * from sale_lines where sale_id = $1 order by name_snapshot`, [id]);
   const payments = await q<any>(`select method, amount::text from sale_payments where sale_id = $1`, [id]);
 
@@ -40,9 +47,11 @@ export default async function ReceiptPage({
       </div>
       <div className="receipt receipt-paper rounded-xl border border-dashed border-black/15 p-4" data-testid="receipt-card">
         <div className="text-center">
+          {shop.receipt.header_ar ? <div className="text-[13px] font-bold">{shop.receipt.header_ar}</div> : null}
           {/* The code the sale was issued under, not the branch's code today. */}
           <div className="text-sm font-bold">{sale.branch_ar} <span dir="ltr">· {sale.branch_code ?? ""}</span></div>
-          <div className="text-[11px]">{sale.address ?? ""} {sale.phone ?? ""}</div>
+          {contact.address ? <div className="text-[11px]">{contact.address}</div> : null}
+          {contact.phone ? <div className="text-[11px]" dir="ltr">{contact.phone}</div> : null}
           <div className="text-[11px]">{fmtDateTime(sale.created_at)}</div>
           <div className="text-[11px]">كاشير: {sale.cashier ?? "—"}</div>
           {/* The sale's one number, the same one the cashier made and the barcode carries. */}
@@ -65,7 +74,7 @@ export default async function ReceiptPage({
         {payments.map((p, i) => <Row key={i} label={methodLabel("ar", p.method)} value={egp(p.amount, "ar")} />)}
         <Row label={t(safe, "change_due")} value={egp(sale.change_due, "ar")} />
         <div className="my-2 border-t border-dashed border-black/30" />
-        <div className="text-center text-[10px]">شكراً لتعاملكم معنا</div>
+        <div className="text-center text-[10px]">{shop.receipt.footer_ar || "شكراً لتعاملكم معنا"}</div>
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ import { splitName } from "@/lib/names";
     the totals with الإجمالي as the largest figure, the way the money arrived, and a real Code128
     of the receipt number so it can be scanned back into the system. */
 export function ReceiptBody({
-  sale, header, footer, branchName, cashier, methodLabel, tenderedText, changeText,
+  sale, header, footer, branchName, cashier, methodLabel, tenderedText, changeText, contact,
 }: {
   sale: PendingSale;
   header: string;
@@ -18,6 +18,9 @@ export function ReceiptBody({
   methodLabel?: string;
   tenderedText?: string;
   changeText?: string;
+  /** The branch's own address and dialable phone, already filtered by the shop's receipt switches:
+      the receipt shows what the caller hands it and never decides for itself. */
+  contact?: { address?: string | null; phone?: string | null };
 }) {
   const created = new Date(sale.created_at);
   const serial = sale.receipt_no ?? "—";
@@ -26,6 +29,8 @@ export function ReceiptBody({
       <div className="rc-head">
         <div className="rc-name">{header || "صيدلية"}</div>
         <div className="rc-branch">{branchName}</div>
+        {contact?.address ? <div className="rc-contact">{contact.address}</div> : null}
+        {contact?.phone ? <div className="rc-contact" dir="ltr">{contact.phone}</div> : null}
       </div>
 
       <div className="rc-meta">
@@ -99,7 +104,10 @@ function Row({ label, value }: { label: string; value: string }) {
 
 /** The same receipt as a standalone HTML document, for the print job the counter sends to a
     browser or a thermal printer. It carries the 80mm page rule and nothing from the app shell. */
-export function receiptHtml(sale: PendingSale, header: string, footer: string, branchName: string, cashier: string) {
+export function receiptHtml(
+  sale: PendingSale, header: string, footer: string, branchName: string, cashier: string,
+  contact?: { address?: string | null; phone?: string | null },
+) {
   const created = new Date(sale.created_at);
   const rows = sale.lines.map((l) => {
     const { primary, secondary } = splitName(l.name_snapshot);
@@ -127,6 +135,8 @@ export function receiptHtml(sale: PendingSale, header: string, footer: string, b
 </style></head><body><div class="wrap">
 <h1>${escapeHtml(header || "صيدلية")}</h1>
 <div class="sub">${escapeHtml(branchName)}</div>
+${contact?.address ? `<div class="sub">${escapeHtml(contact.address)}</div>` : ""}
+${contact?.phone ? `<div class="sub" dir="ltr">${escapeHtml(contact.phone)}</div>` : ""}
 <div class="meta"><span>${fmtDate(created)} ${fmtTime(created)}</span><span>${escapeHtml(cashier)}</span></div>
 <div class="rule"></div>
 <table>${rows}</table>

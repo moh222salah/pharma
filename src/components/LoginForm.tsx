@@ -23,7 +23,8 @@ export function LoginForm({ locale }: { locale: Locale }) {
         body: JSON.stringify({ email, password }),
       });
       if (res.ok) {
-        router.replace(`/${locale}/today`);
+        const data = await res.json().catch(() => ({} as { next?: string }));
+        router.replace(`/${locale}${data?.next ?? "/today"}`);
         router.refresh();
         return;
       }

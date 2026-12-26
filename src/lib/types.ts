@@ -52,7 +52,15 @@ export type Catalog = {
   fetched_at: string;
   vat_default: number;
   expiry_warn_days: number;
-  receipt: { header_ar: string; header_en: string; footer_ar: string; footer_en: string };
+  receipt: {
+    header_ar: string; header_en: string; footer_ar: string; footer_en: string;
+    /** The owner's switches: whether the branch's own address and phone ride on the receipt.
+        They travel with the catalogue so an offline device prints the same document as an online one. */
+    show_address?: boolean; show_phone?: boolean;
+  };
+  /** The branch's own contact lines, already filtered to what may be printed. */
+  branch_address?: string | null;
+  branch_phone?: string | null;
   products: CatalogProduct[];
   customers?: Customer[];
 };

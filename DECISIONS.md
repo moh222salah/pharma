@@ -1000,3 +1000,42 @@ rest of the till work in this batch is the permission layer: the batch picker, t
 and the hold button each have a denied line for a role that lacks them, and the parked invoices list
 sits under the cart. Measured at 390, 1440 light and 1440 dark: 0 overflow, 0 targets under 44px, 0
 console errors.
+
+## The receipt's contact lines and the cashier's landing page are switches, not guesses
+
+Two questions were open with the owner and neither is mine to answer: whether the branch address and
+phone belong on the customer's receipt, and whether a cashier should open on his own day or straight on
+the till. Both are now switches on one screen, `/ar/settings` (الإدارة ← إعدادات المتجر), saved to the
+`receipt` and `cashier_landing` settings keys and audited with what changed, because "receipt settings"
+alone tells a later reader nothing about why yesterday's receipts had no phone line.
+
+- **Receipt** carries `show_address` and `show_phone`, both **off by default**. Off is the shape the
+  till printed before this change, so nothing lands on a customer's paper until he turns it on. The
+  address is each branch's own stored address, and the wording is his to type: the header and footer
+  fields on the same screen feed every receipt surface.
+- **One setting, four surfaces.** The receipt card at the till, the 80mm raster the USB printer gets,
+  the browser print, and the receipt page a manager opens later all read the same value. Before this,
+  the till's receipt printed the branch name only while the receipt page printed the address and phone
+  unconditionally and ignored the footer — two documents with the same number on them that disagreed.
+- **A phone prints only if it could be dialled**: eight digits or more after stripping punctuation. His
+  branch table holds `0100`, `015555`, `0177777`, `0133333`, `0166666` and two blanks, so with the
+  switch on every branch shows «الرقم ناقص» and no phone line prints until he fills real numbers. Four
+  digits under a pharmacy's name is worse than no line, and the customer is who would notice.
+- **Cashier landing** is `today` (default) or `pos`. It applies to counter roles only: the owner and a
+  manager always open on the home screen, because their first question is never a sale. The choice
+  travels back with the login response, so the form cannot bypass it.
+
+The receipt settings travel with the catalogue in `/api/bootstrap`, so an offline device prints the
+same document as an online one.
+
+A build failure taught the shape: the pure helpers (defaults, the phone test, the contact filter, the
+landing choice) live in `lib/shop-settings.ts`, and the database read lives in
+`lib/shop-settings-server.ts`. Importing the reader into a client component pulled `pg` into the
+browser bundle and failed `next build` with `Can't resolve 'tls'`.
+
+## Testing note: the dev server cannot hydrate
+
+`next.config.ts` sends `script-src 'self' 'unsafe-inline'` with no `unsafe-eval`, which the dev
+bundler needs. Under `next dev` the page renders and never hydrates, so clicks do nothing and no error
+is printed. Any interactive check has to run against `next build` + `next start`; a passing render in
+dev proves nothing about a button.
