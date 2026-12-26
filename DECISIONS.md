@@ -1039,3 +1039,16 @@ browser bundle and failed `next build` with `Can't resolve 'tls'`.
 bundler needs. Under `next dev` the page renders and never hydrates, so clicks do nothing and no error
 is printed. Any interactive check has to run against `next build` + `next start`; a passing render in
 dev proves nothing about a button.
+
+## Foreign commit b85218c, and how the phone density landed on top of it
+
+A commit from the other builder landed on main while the phone-density work was in flight:
+`b85218c Fix camera policy, stuck sync ops, login lockout and card-only search; drop tracked backups
+and throwaway scripts`. Per the standing order its code wins: the fetch was taken, `globals.css`
+conflicted, its version of the file was taken whole, and the phone-density block was rebuilt on top
+of it as a single self-contained `@media (max-width: 767px)` section at the end of the file, so
+nothing of theirs was reverted and nothing of ours was silently dropped. Every rule in that block is
+inside the phone query, so the desk and the wide layout are untouched. The rebase is `1470ac9`.
+
+The conflict is not reported as a blocker: the work continued, and the build, the till and the shift
+window were re-verified on the rebased tree rather than assumed.
