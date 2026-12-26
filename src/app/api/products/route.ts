@@ -83,6 +83,11 @@ export async function PATCH(req: Request) {
     if (!id) return fail(400, "missing_id");
     assertCan(user, "pos.sell");
     const priceChanges = body.prices && typeof body.prices === "object" ? Object.entries(body.prices) : [];
+    const currentProduct = await one<{ catalogue_status: string }>(`select catalogue_status from products where id = $1`, [id]);
+    if (!currentProduct) return fail(404, "product_not_found");
+    if (currentProduct.catalogue_status === "candidate" && body.active === true && body.catalogue_status !== "verified") {
+      return fail(409, "candidate_requires_verification");
+    }
 
     if (priceChanges.length) {
       assertCan(user, "prices.write");
@@ -96,9 +101,19 @@ export async function PATCH(req: Request) {
     }
     const fields: string[] = [];
     const values: unknown[] = [];
-    if (typeof body.active === "boolean") {
+    if (body.catalogue_status !== undefined) {
       assertCan(user, "products.write");
-      values.push(body.active); fields.push(`active = $${values.length}`);
+      const status = str(body.catalogue_status, 20);
+      if (!["verified", "rejected"].includes(status ?? "")) return fail(400, "invalid_catalogue_status");
+      values.push(status); fields.push(`catalogue_status = ${values.length}`);
+      if (status === "rejected") {
+        if (body.active === true) return fail(400, "rejected_product_cannot_be_activated");
+        values.push(false); fields.push(`active = ${values.length}`);
+      }
+    }
+    if (typeof body.active === "boolean" && body.catalogue_status !== "rejected") {
+      assertCan(user, "products.write");
+      values.push(body.active); fields.push(`active = ${values.length}`);
     }
     if (typeof body.favourite === "boolean") {
       // The cashier's star: whoever sells may keep the quick shelf.

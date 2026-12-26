@@ -1,7 +1,7 @@
 name: ci
 on:
   push:
-    branches: [main]
+    branches: [main, feat/public-catalogue-dynamic-pricing]
   pull_request:
 jobs:
   build:

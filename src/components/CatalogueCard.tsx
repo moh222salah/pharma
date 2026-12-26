@@ -12,7 +12,7 @@ import { egp, num } from "@/lib/money";
 
 export type CatalogueRow = {
   id: string; sku: string; name_ar: string; name_en: string; category: string | null;
-  price: string | null; stock_total: number; min_stock: number; active: boolean; cost: string | null; sort_order?: number | null; expiry_days?: number | null;
+  price: string | null; catalogue_status?: string; market_price?: string | null; market_price_seen_on?: string | null; stock_total: number; min_stock: number; active: boolean; cost: string | null; sort_order?: number | null; expiry_days?: number | null;
 };
 
 export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p: CatalogueRow; locale: Locale; canWrite: boolean; priceText: string; branchId: string | null }) {
@@ -52,6 +52,11 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
     if (ok) { setSavedCategory(category); setSavedMin(Number(minStock)); setSavedPrice(price); setSavedShelf(shelfOrder); setEditing(false); }
   }
 
+  async function verifyCandidate() {
+    const ok = await patch({ catalogue_status: "verified", active: true });
+    if (ok) setActive(true);
+  }
+
   async function toggleActive() {
     const next = !active;
     setActive(next);
@@ -61,7 +66,7 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
 
   return (
     <div className="pos-card cat-card" data-row data-testid={`catalogue-card-${p.sku}`}>
-      {canWrite ? (
+      {canWrite && p.catalogue_status !== "candidate" ? (
         <button
           type="button" onClick={toggleActive} disabled={busy} aria-pressed={active}
           aria-label={active ? t(locale, "ready_off") : t(locale, "ready_on")}
@@ -73,6 +78,7 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
         </button>
       ) : null}
 
+      {p.catalogue_status === "candidate" ? <span className="mx-1 mt-1 inline-flex rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-700">{locale === "ar" ? "صنف مرشح — يحتاج مراجعة" : "Candidate — review required"}</span> : null}
       <span className="pos-art" data-form-cover>
         <FormArt names={[p.name_ar, p.name_en, savedCategory]} />
       </span>
@@ -102,11 +108,13 @@ export function CatalogueCard({ p, locale, canWrite, priceText, branchId }: { p:
 
       <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-1 px-1 pt-1.5">
         <span className="pos-price">{savedPrice ? egp(savedPrice, locale) : priceText}</span>
+        {p.market_price && Number(p.market_price) > 0 ? <span className="w-full text-[10px] text-muted">{locale === "ar" ? "سعر سوق مرجعي" : "Market reference"}: {egp(p.market_price, locale)} · {p.market_price_seen_on ?? ""}</span> : null}
         {active ? null : <span className="text-[11px] font-semibold text-muted">{t(locale, "inactive")}</span>}
       </span>
 
       <span className="mt-1 flex w-full items-center gap-1 px-1">
-        <button type="button" className="btn-ghost btn-sm" disabled={!canWrite} onClick={() => setEditing(true)} data-testid={`catalogue-edit-${p.sku}`}>
+        {p.catalogue_status === "candidate" && canWrite ? <button type="button" className="btn-primary btn-sm" disabled={busy} onClick={verifyCandidate}>{locale === "ar" ? "تحقق واعتماد" : "Verify & approve"}</button> : null}
+        <button type="button" className="btn-ghost btn-sm" disabled={!canWrite || p.catalogue_status === "candidate"} onClick={() => setEditing(true)} data-testid={`catalogue-edit-${p.sku}`}>
           {t(locale, "edit")}
         </button>
         <a className="btn-ghost btn-sm" href={`/${locale}/stock?focus=${encodeURIComponent(p.name_ar)}`}>{t(locale, "file")}</a>

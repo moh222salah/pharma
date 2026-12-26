@@ -8,6 +8,7 @@ import { PageHeader, Empty, Stat } from "@/components/ui";
 import { egp, num } from "@/lib/money";
 import { ProductForm } from "@/components/ProductForm";
 import { ScanToAdd } from "@/components/ScanToAdd";
+import { PricingRulesPanel } from "@/components/PricingRulesPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +24,10 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
             (select json_object_agg(pp.branch_id, pp.price::text) from product_prices pp where pp.product_id = p.id) as prices,
             (select coalesce(sum(b.qty_on_hand),0)::int from batches b where b.product_id = p.id) as stock_total,
             (select round(coalesce(sum(b.qty_on_hand * coalesce(b.cost,0)) / nullif(sum(b.qty_on_hand),0), 0), 2)::text from batches b where b.product_id = p.id) as cost,
-            p.category, p.favourite,
+            p.category, p.favourite, p.catalogue_status, p.market_price::text, p.market_price_seen_on,
             (select (min(b.expiry_date) - (now() at time zone 'Africa/Cairo')::date)::int from batches b
               where b.product_id = p.id and b.qty_on_hand > 0 and ($1::uuid is null or b.branch_id = $1::uuid)) as expiry_days
-       from products p where p.active order by p.name_ar`,
+       from products p where p.active or p.catalogue_status = 'candidate' order by p.name_ar`,
     [user.active_branch_id ?? user.branch_id ?? null],
   );
   const [warn] = await q<{ value: string }>(`select value::text as value from settings where key = 'expiry_warn_days'`);
@@ -81,6 +82,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
           {t(safe, "cost")}: <span className="font-semibold">{t(safe, "stock_unpriced")}</span> — {t(safe, "stock_unpriced_hint")}
         </p>
       ) : null}
+      {can(user, "prices.write") && mineBranch ? <PricingRulesPanel locale={safe} branchId={mineBranch} /> : null}
       <ListTools target="products" placeholder={t(safe, "search_placeholder")} locale={safe} />
       <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-list="products">
         {products.map((p) => (
@@ -94,7 +96,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
               id: p.id, sku: p.sku, name_ar: p.name_ar, name_en: p.name_en, category: p.category,
               price: mineBranch ? (p.prices?.[mineBranch] ?? null) : null,
               stock_total: Number(p.stock_total), min_stock: Number(p.min_stock), active: Boolean(p.active),
-              cost: p.cost ?? null,
+              cost: p.cost ?? null, catalogue_status: p.catalogue_status ?? "manual", market_price: p.market_price ?? null, market_price_seen_on: p.market_price_seen_on ?? null,
               expiry_days: p.expiry_days != null && Number(p.expiry_days) <= warnDays ? Number(p.expiry_days) : null,
             }}
           />

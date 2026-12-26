@@ -290,3 +290,8 @@ For a production check, `npm run build` then `npm start`. Note that the producti
 <div align="center">
   <sub>Built for Egyptian pharmacy counters: Arabic first, priced in Egyptian pounds, and usable on the day the internet is not.</sub>
 </div>
+
+
+### Public catalogue import preflight
+
+Run `npm run catalogue:dry-run` to validate the checked-in public catalogue snapshots and report the candidate/observation counts without connecting to PostgreSQL or writing data. The actual import remains a separately guarded operation requiring `DATABASE_URL` and the manual GitHub Actions workflow.
