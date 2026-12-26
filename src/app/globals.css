@@ -684,13 +684,15 @@
   /* The cashier's cart: on a phone a sheet that comes up from the bottom edge over a
      dimmed shelf, and goes back down the way it came. On a desktop it is a column
      and none of this runs. */
-  .cart-backdrop {
-    position: fixed; inset: 0; z-index: 45;
-    background: rgb(var(--shadow) / .42);
-    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
-    animation: fade-in var(--t-base) var(--ease-out) both;
-  }
-  .cart-sheet { animation: sheet-up var(--t-slow) var(--ease-out) both; }
+  /* The cart is a window inside the till, not a takeover of it: the shop keeps reading the shelf
+     and the search behind it, so the backdrop catches the click that closes it and draws nothing. */
+  .cart-backdrop { position: fixed; inset: 0; z-index: 45; background: transparent; }
+  .cart-sheet, .pay-window { animation: window-in var(--t-slow) var(--ease-out) both; }
+  /* The payment step is the same window with the till behind it, so the cart's own frame steps
+     aside: hidden from the eye, still the ancestor that holds the payment window. */
+  .pay-window { visibility: visible; }
+  @keyframes window-in { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .cart-sheet, .pay-window { animation: none; } }
   @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 
   /* A line arrives where it belongs: it rises a few pixels and its background

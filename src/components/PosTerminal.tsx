@@ -1047,7 +1047,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
         aria-modal={cartOpen ? true : undefined}
         aria-label={key("cart")}
         data-open={cartOpen ? "1" : undefined}
-        className={`${cartOpen ? "cart-sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[88vh] flex-col overflow-hidden rounded-t-3xl border-t border-line bg-bg shadow-pop lg:inset-x-auto lg:inset-y-0 lg:end-0 lg:max-h-none lg:h-dvh lg:w-[26rem] lg:max-w-[92vw] lg:rounded-none lg:rounded-s-3xl lg:border-s lg:border-t-0 lg:bg-surface lg:shadow-[-24px_0_60px_-40px_rgb(15_23_42_/_0.6)]" : "hidden"}`}
+        className={`${cartOpen ? `cart-sheet fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-50 flex h-[54vh] max-h-[54vh] flex-col overflow-hidden rounded-3xl border border-line bg-bg shadow-pop lg:inset-x-auto lg:bottom-6 lg:end-6 lg:h-[60vh] lg:max-h-[60vh] lg:w-[26rem] lg:max-w-[92vw] lg:bg-surface${payOpen ? " invisible" : ""}` : "hidden"}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
@@ -1111,9 +1111,8 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
         ) : null}
 
         <div className="card card-pad flex min-h-0 flex-1 flex-col [&::before]:hidden">
-          {/* The grab handle is the sheet's own edge: it says the panel came up from
-              the bottom and can go back down. It is not a control on a desktop. */}
-          <div className="mx-auto -mt-1 mb-2 h-1.5 w-11 rounded-full bg-ink/15 lg:hidden" aria-hidden />
+          {/* No grab handle: the cart is a window inside the till now, not a sheet that came up
+              from the bottom edge, and a handle would promise a drag that does not exist. */}
 
           {/* Everything a cashier touches scrolls here, basket included, so the money and the pay
               control below can hold the bottom of the pane however long the sale gets. */}
@@ -1359,13 +1358,13 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
         </div>
         </div>
 
-        {payOpen ? (
-          <div className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+        {payOpen && mounted ? createPortal((
+          <div className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[60] flex lg:inset-x-auto lg:bottom-6 lg:end-6"
                role="dialog" aria-modal="true" aria-label={key("pay_action")} data-testid="pos-pay-sheet">
-            <div className="w-full max-w-lg overflow-hidden rounded-t-3xl border border-line bg-surface shadow-pop sm:rounded-3xl">
+            <div className="pay-window flex h-[54vh] w-full flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-pop lg:h-[60vh] lg:w-[26rem]">
               {/* The amount due is the anchor of the sheet, on the navy field, the way a cashier
                   reads it across a counter. */}
-              <div className="relative px-5 pb-4 pt-5 text-white"
+              <div className="relative shrink-0 px-5 pb-4 pt-5 text-white"
                    style={{ background: "linear-gradient(135deg, #0c234e, #254384)" }}>
                 <div className="flex items-center justify-between">
                   <span className="text-[12px] text-white/70">{key("amount_due")}</span>
@@ -1394,7 +1393,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                   </div>
                 </div>
               ) : null}
-              <div className="max-h-[62vh] overflow-y-auto p-4" onKeyDown={(e) => {
+              <div className="scroll-y min-h-0 flex-1 overflow-y-auto p-4" onKeyDown={(e) => {
                 if (e.key === "Enter") { e.preventDefault(); if (payValid) completeSale(); }
               }}>
                 {/* Four methods, each a tile a cashier can hit without reading twice. */}
@@ -1513,7 +1512,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                 )}
               </div>
 
-              <div className="border-t border-line p-3">
+              <div className="shrink-0 border-t border-line p-3">
               <button className="btn-primary h-12 w-full justify-between text-base" onClick={completeSale}
                       disabled={!cart.length || busy || !payValid} data-testid="pos-complete">
                 <span>{key("confirm_payment")}</span>
@@ -1522,7 +1521,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
               </div>
             </div>
           </div>
-        ) : null}
+        ), document.body) : null}
 
       </aside>
 
