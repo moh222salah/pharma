@@ -682,7 +682,9 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
       created_at: new Date().toISOString(),
       created_offline: offlineNow,
       lines: cart.map((l) => ({
-        product_id: l.product_id, batch_id: l.batch_id,
+        // Naming a batch is a permission. The till fills in the earliest one for display, so a
+        // role without it must not send that back, or the server refuses the whole sale.
+        product_id: l.product_id, batch_id: canPickBatch ? l.batch_id : null,
         // Both names travel with the sale: the receipt prints the Arabic name first and the
         // Latin name small beneath it, and neither is lost when the catalogue changes later.
         name_snapshot: `${l.name_ar} ${l.name_en}`.trim(),
@@ -1010,6 +1012,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                 <div key={p.id} className="relative min-w-0">
                 <button
                   data-testid={`pos-product-${p.sku}`}
+                  data-stock={left}
                   onClick={() => addToCart(p)}
                   style={{ "--h": formHue(p.name_ar, p.name_en, p.form, p.category) } as CSSProperties}
                   className={`pos-card press group ${inCart > 0 ? "pos-card-in" : ""}`}

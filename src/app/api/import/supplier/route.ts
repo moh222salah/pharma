@@ -1,4 +1,4 @@
-import * as XLSX from "xlsx";
+import { readSheets, toRows, type Row, type Sheets } from "@/lib/spreadsheet";
 import { q, tx } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
@@ -12,7 +12,6 @@ export const dynamic = "force-dynamic";
    exists in the shop is not written over. A dry run counts what would happen; the commit does the
    same checks again and writes in one transaction or not at all. */
 
-type Row = Record<string, unknown>;
 type RowError = { row: number; column: string; message: string };
 type Counts = { rows: number; bind: number; existing: number; missingBarcode: number; missingName: number; duplicates: number; prices: number };
 
@@ -54,17 +53,15 @@ export async function POST(req: Request) {
     if (file.size > 4 * 1024 * 1024) return fail(413, "file_too_large");
 
     const buf = Buffer.from(await file.arrayBuffer());
-    let wb: XLSX.WorkBook;
+    let wb: Sheets;
     try {
-      // A csv from a distributor is UTF-8 with Arabic headers; without the codepage the parser reads
-    // it as latin1 and every header arrives as mojibake, which would silently map nothing.
-    wb = XLSX.read(buf, { type: "buffer", raw: false, cellDates: false, codepage: 65001 });
+      wb = await readSheets(buf);
     } catch {
       return fail(400, "unreadable_workbook");
     }
-    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const sheet = wb.values().next().value;
     if (!sheet) return fail(400, "unreadable_workbook");
-    const rows = XLSX.utils.sheet_to_json<Row>(sheet, { defval: "", raw: false });
+    const rows = toRows(sheet, "");
     const empty = { rows: 0, bind: 0, existing: 0, missingBarcode: 0, missingName: 0, duplicates: 0, prices: 0 };
     if (!rows.length) return ok({ mode, ok: false, counts: empty, errors: [{ row: 1, column: "", message: "empty_sheet" }], headers: [] });
 

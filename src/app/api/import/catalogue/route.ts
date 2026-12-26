@@ -1,4 +1,4 @@
-import * as XLSX from "xlsx";
+import { readSheets, toRows, type Sheets } from "@/lib/spreadsheet";
 import { q, one, tx } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
@@ -48,12 +48,6 @@ const date = (v: unknown): string | null => {
   return null;
 };
 
-function sheetRows(wb: XLSX.WorkBook, name: string): Row[] {
-  const ws = wb.Sheets[name];
-  if (!ws) return [];
-  return XLSX.utils.sheet_to_json<Row>(ws, { defval: null, raw: true });
-}
-
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
@@ -63,13 +57,13 @@ export async function POST(req: Request) {
     const mode = str(form.get("mode")) === "commit" ? "commit" : "dry";
     if (!(file instanceof File)) return fail(400, "missing_file");
 
-    // The workbook parser has known weaknesses with hostile files, so the input is capped.
+    // An upload is unpacked in memory, so its size is capped.
     if (file.size > 4 * 1024 * 1024) return fail(413, "file_too_large");
 
     const buf = Buffer.from(await file.arrayBuffer());
-    let wb: XLSX.WorkBook;
+    let wb: Sheets;
     try {
-      wb = XLSX.read(buf, { type: "buffer", cellDates: true });
+      wb = await readSheets(buf);
     } catch {
       return fail(400, "unreadable_workbook");
     }
@@ -79,7 +73,7 @@ export async function POST(req: Request) {
       errors.push({ sheet, row, column, message });
 
     for (const name of Object.values(SHEETS)) {
-      if (!wb.Sheets[name]) add(name, 0, "", "sheet_missing");
+      if (!wb.has(name)) add(name, 0, "", "sheet_missing");
     }
 
     // What is already in the shop, so a re-run cannot duplicate it.
@@ -107,7 +101,7 @@ export async function POST(req: Request) {
     const batches: { row: number; sku: string; branch_code: string; batch_no: string; expiry: string; qty: number; cost: number | null; supplier: string | null }[] = [];
 
     // ---- branches first: a branch added in this file is a valid target for the sheets below
-    sheetRows(wb, SHEETS.branches).forEach((r, i) => {
+    toRows(wb.get(SHEETS.branches)).forEach((r, i) => {
       const row = i + 2;
       const code = str(r.code).toLowerCase();
       const nameAr = str(r.name_ar);
@@ -120,7 +114,7 @@ export async function POST(req: Request) {
 
     // ---- products
     const seenSku = new Set<string>();
-    sheetRows(wb, SHEETS.products).forEach((r, i) => {
+    toRows(wb.get(SHEETS.products)).forEach((r, i) => {
       const row = i + 2;
       const sku = str(r.sku);
       const nameAr = str(r.name_ar);
@@ -143,7 +137,7 @@ export async function POST(req: Request) {
     });
 
     // ---- prices
-    sheetRows(wb, SHEETS.prices).forEach((r, i) => {
+    toRows(wb.get(SHEETS.prices)).forEach((r, i) => {
       const row = i + 2;
       const sku = str(r.sku).toLowerCase();
       const code = str(r.branch_code).toLowerCase();
@@ -158,7 +152,7 @@ export async function POST(req: Request) {
     });
 
     // ---- opening stock
-    sheetRows(wb, SHEETS.batches).forEach((r, i) => {
+    toRows(wb.get(SHEETS.batches)).forEach((r, i) => {
       const row = i + 2;
       const sku = str(r.sku).toLowerCase();
       const code = str(r.branch_code).toLowerCase();

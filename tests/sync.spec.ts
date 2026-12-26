@@ -13,7 +13,7 @@ async function owner(page: any) {
 }
 
 test.describe("sync protocol", () => {
-  test("same op twice applies once and reports duplicate", async ({ page }) => {
+  test("a resent op that was refused stays refused, never a duplicate", async ({ page }) => {
     await owner(page);
     const device = "spec-device-" + Date.now();
     const opId = crypto.randomUUID();
@@ -22,7 +22,28 @@ test.describe("sync protocol", () => {
     expect(first.ok()).toBeTruthy();
     const second = await page.request.post(`${BASE}/api/sync/push`, { data: { device_id: device, ops: [op] } });
     const body = await second.json();
-    expect(body.results[0].status).toBe("duplicate");
+    expect(body.results[0].status).toBe("exception");
+    expect(body.results[0].code).toBe("unknown_type");
+  });
+
+  test("a business refusal comes back with its reason, never as retry", async ({ page }) => {
+    await owner(page);
+    const boot = await (await page.request.get(`${BASE}/api/bootstrap`)).json();
+    const op = { op_id: crypto.randomUUID(), seq: Date.now(), type: "sale",
+      payload: { client_id: crypto.randomUUID(), branch_id: boot.branch_id, lines: [{ product_id: boot.products[0].id, qty: 1 }] } };
+    const res = await page.request.post(`${BASE}/api/sync/push`, { data: { device_id: "spec-refusal-" + Date.now(), ops: [op] } });
+    const body = await res.json();
+    expect(body.results[0]).toMatchObject({ status: "exception", code: "no_open_shift" });
+  });
+
+  test("the same op pushed twice at once is never called a sequence clash", async ({ page }) => {
+    await owner(page);
+    for (let round = 0; round < 5; round++) {
+      const device = `spec-race-${Date.now()}-${round}`;
+      const data = { device_id: device, ops: [{ op_id: crypto.randomUUID(), seq: 1, type: "noop", payload: {} }] };
+      const both = await Promise.all([0, 1].map(() => page.request.post(`${BASE}/api/sync/push`, { data })));
+      for (const res of both) expect((await res.json()).results[0].code).not.toBe("seq_taken");
+    }
   });
 
   test("a new op reusing a sequence number is refused, not applied", async ({ page }) => {

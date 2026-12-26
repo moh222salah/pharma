@@ -7,7 +7,9 @@ import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
 
-export function SyncBadge({ locale }: { locale: Locale }) {
+/** `refusedOnly` is the strip under the header: it shows nothing until a sale has been refused,
+    and leaves the draining to SyncEngine. */
+export function SyncBadge({ locale, refusedOnly = false }: { locale: Locale; refusedOnly?: boolean }) {
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
   const [refused, setRefused] = useState(0);
@@ -30,7 +32,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
 
   const tick = useCallback(async () => {
     setOnline(typeof navigator === "undefined" ? true : navigator.onLine);
-    if (navigator.onLine) {
+    if (navigator.onLine && !refusedOnly) {
       setBusy(true);
       try {
         await flushOutbox();
@@ -40,7 +42,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
     }
     setPending(await pendingCount());
     setRefused((await failedSales()).length);
-  }, []);
+  }, [refusedOnly]);
 
   useEffect(() => {
     tick();
@@ -64,7 +66,9 @@ export function SyncBadge({ locale }: { locale: Locale }) {
     };
   }, [tick]);
 
-  if (!online) {
+  if (refusedOnly && refused === 0) return null;
+
+  if (!online && !refusedOnly) {
     return (
       <span className="badge-warn" data-testid="offline-badge">
         <Icon name="wifi_off" className="h-3.5 w-3.5" />
@@ -74,7 +78,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
     );
   }
 
-  if (busy && pending > 0) return <span className="badge-muted">{t(locale, "syncing")}</span>;
+  if (busy && pending > 0 && !refusedOnly) return <span className="badge-muted">{t(locale, "syncing")}</span>;
 
   // A sale the server refused is not waiting to go: it is parked on the device until a person
   // fixes it. The badge says so instead of claiming everything is synced.
@@ -82,7 +86,7 @@ export function SyncBadge({ locale }: { locale: Locale }) {
     return (
       <button type="button" onClick={retryAll} disabled={busy} data-testid="refused-badge"
               title={`${t(locale, "refused_title")} · ${t(locale, "refused_retry")}`}
-              className="badge-bad">
+              className={refusedOnly ? "badge-bad no-print mx-auto my-1 flex min-h-11 w-fit" : "badge-bad"}>
         <Icon name="returns" className="h-3.5 w-3.5" />
         {t(locale, "notif_refused")} · <span dir="ltr">{refused}</span>
         <span className="underline underline-offset-2">{t(locale, "refused_retry")}</span>

@@ -94,6 +94,11 @@ export async function POST(req: Request) {
         [deviceId, op.seq],
       );
       if (taken) {
+        // The same op sent twice at once is not a clash: it is still being worked on.
+        if (taken.op_id === op.op_id) {
+          results.push({ op_id: op.op_id, status: "retry", code: "in_flight" });
+          continue;
+        }
         results.push({ op_id: op.op_id, status: "exception", code: "seq_taken" });
         continue;
       }
@@ -133,9 +138,10 @@ export async function POST(req: Request) {
         if (res.ok) {
           await q(`update sync_ops set result = 'applied', applied_at = now() where op_id = $1`, [op.op_id]);
           results.push({ op_id: op.op_id, status: "applied", ref: data.sale_id ?? data.return_id ?? data.id });
-        } else if (res.status >= 500 || res.status === 409 || data.error === "sale_not_found_yet") {
-          // The work is still valid, it just arrived before the document it refers to. The op
-          // row is dropped so the next flush sends it again instead of parking it as failed.
+        } else if (res.status >= 500 || res.status === 401 || res.status === 429 || data.error === "sale_not_found_yet") {
+          // Only what can change by itself is retried: a server fault, an expired session, or a
+          // return that arrived before its sale. A business refusal (closed shift, price,
+          // stock) would be refused forever, so it goes back to the device with its reason.
           await q(`delete from sync_ops where op_id = $1`, [op.op_id]);
           results.push({ op_id: op.op_id, status: "retry", code: data.error ?? "server_error" });
         } else {

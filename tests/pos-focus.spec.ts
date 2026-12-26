@@ -29,8 +29,8 @@ test("tapping a product card selects it without touching the search field", asyn
   await card.click();
 
   // the selection landed
-  await expect(page.getByTestId(`pos-stock-${sku}`)).toBeVisible();
-  await expect(page.getByTestId("pos-bar-count")).toHaveText("1");
+  await expect(card).toHaveClass(/pos-card-in/);
+  await expect(page.getByTestId("pos-cart-count")).toHaveText("1");
 
   // and nothing else moved
   expect(await search.inputValue()).toBe(typed);

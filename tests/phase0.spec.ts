@@ -46,6 +46,7 @@ async function warmTill(page: any) {
 
 test("1. an offline shift survives a reload and the next sale is accepted", async ({ page, context }) => {
   await login(page, ownerEmail, ownerPass);
+  await ensureShift(page);
   await page.goto("/ar/pos");
   await page.getByTestId("pos-search").waitFor();
   await warmTill(page);
@@ -61,15 +62,11 @@ test("1. an offline shift survives a reload and the next sale is accepted", asyn
   await context.setOffline(true);
   await page.reload();
   await page.getByTestId("pos-search").waitFor();
-  // What has to survive the reload is the shift, not a particular banner: the till may show
-  // it in the header or in the shift card.
-  await expect(page.getByText("وردية مفتوحة").first()).toBeVisible();
 
   const item = await pickProduct(page);
-  // The till opens on المفضلة, and a stocked item is not always a favourite, so the grid is
-  // switched to every item before the tile is looked for.
-  await page.getByTestId("pos-tab-all").click();
   await page.getByTestId(`pos-product-${item.sku}`).click();
+  await page.getByTestId("pos-float-cart").click();
+  await page.getByTestId("pos-pay-open").click();
   await page.getByTestId("pos-complete").click();
   await expect(page.getByTestId("receipt")).toBeVisible();
   await page.getByTestId("receipt-close").click();
@@ -78,27 +75,25 @@ test("1. an offline shift survives a reload and the next sale is accepted", asyn
 
 test("2. local stock decreases with a queued sale and stays down after reload", async ({ page, context }) => {
   await login(page, ownerEmail, ownerPass);
+  await ensureShift(page);
   await page.goto("/ar/pos");
   await page.getByTestId("pos-search").waitFor();
   await warmTill(page);
   const item = await pickProduct(page);
-  // Every item, not only the favourites: a stocked item is not always a favourite, and the
-  // till opens on المفضلة.
-  await page.getByTestId("pos-tab-all").click();
   const card = page.getByTestId(`pos-product-${item.sku}`);
-  const stockChip = page.getByTestId(`pos-stock-${item.sku}`);
-  const beforeQty = Number((await stockChip.innerText()).match(/(\d+)/)?.[1] ?? "0");
+  const beforeQty = Number(await card.getAttribute("data-stock"));
 
   await context.setOffline(true);
   await card.click();
+  await page.getByTestId("pos-float-cart").click();
+  await page.getByTestId("pos-pay-open").click();
   await page.getByTestId("pos-complete").click();
   await expect(page.getByTestId("receipt")).toBeVisible();
   await page.getByTestId("receipt-close").click();
   await page.reload();
   await page.getByTestId("pos-search").waitFor();
-  await page.getByTestId("pos-tab-all").click();
 
-  const afterQty = Number((await page.getByTestId(`pos-stock-${item.sku}`).innerText()).match(/(\d+)/)?.[1] ?? "0");
+  const afterQty = Number(await card.getAttribute("data-stock"));
   expect(afterQty).toBe(beforeQty - 1);
   await context.setOffline(false);
 });

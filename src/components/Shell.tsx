@@ -306,6 +306,7 @@ export function Shell({
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
         </header>
+        <SyncBadge locale={locale} refusedOnly />
         {open ? (
           <div className="md:hidden">
             <button className="drawer-backdrop" aria-label={t(locale, "close")} onClick={() => setOpen(false)} />

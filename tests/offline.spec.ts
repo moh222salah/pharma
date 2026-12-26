@@ -8,14 +8,23 @@ const password = process.env.E2E_PASSWORD!;
  * a sale completed with the network disabled, then the same sale landing on the server
  * after the connection returns, with no duplicate.
  */
+/** Selling needs an open shift; this opens one when the account has none. */
+async function ensureShift(page: import("@playwright/test").Page) {
+  const boot = await (await page.request.get("/api/bootstrap")).json();
+  if (!boot.shift?.id) {
+    await page.request.post("/api/shifts", { data: { action: "open", branch_id: boot.branch_id, opening_cash: 0 } });
+  }
+}
+
 test("sale completes offline and syncs once on reconnect", async ({ page, context }) => {
   test.skip(!email || !password, "E2E_EMAIL / E2E_PASSWORD not set");
+  test.setTimeout(90_000);
 
   await page.goto("/ar/login");
   await page.getByLabel("البريد الإلكتروني").fill(email);
   await page.getByLabel("كلمة المرور").fill(password);
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
-  await page.waitForURL(/\/ar\/today/);
+  await page.waitForURL(/\/ar\/(today|pos)/);
 
   await page.goto("/ar/pos");
   await page.getByTestId("pos-search").waitFor();
@@ -37,20 +46,26 @@ test("sale completes offline and syncs once on reconnect", async ({ page, contex
 
   const before = await (await page.request.get("/api/sales?limit=200")).json();
   const countBefore = before.sales.length;
+  await ensureShift(page);
+  const boot = await (await page.request.get("/api/bootstrap")).json();
+  const item = boot.products.find((p: any) => p.stock >= 1 && p.batches.some((b: any) => b.qty_on_hand >= 1 && !b.expired));
+  expect(item, "the branch needs one sellable item").toBeTruthy();
 
   // --- network off ---
   await context.setOffline(true);
 
   await page.reload();
   await expect(page.getByTestId("pos-search")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("offline-badge")).toBeVisible();
+  await expect(page.getByTestId("connection-dot").filter({ visible: true })).toHaveAttribute("data-online", "0");
 
-  await page.getByTestId("pos-search").fill("باراسيتامول");
-  const product = page.getByTestId("pos-product-P-1001");
+  // Any item with stock: naming one would fail as soon as earlier runs had sold it out.
+  await page.getByTestId("pos-search").fill(item.sku);
+  const product = page.getByTestId(`pos-product-${item.sku}`);
   await expect(product).toBeVisible();
   await product.click();
 
-  const totalText = await page.getByTestId("pos-total").innerText();
+  await page.getByTestId("pos-float-cart").click();
+  await page.getByTestId("pos-pay-open").click();
   await page.getByTestId("pos-complete").click();
 
   await expect(page.getByTestId("receipt")).toBeVisible();

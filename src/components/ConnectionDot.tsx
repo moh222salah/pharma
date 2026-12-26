@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
-import { pendingCount } from "@/lib/offline";
+import { unsentOps } from "@/lib/offline";
+import { SyncIssues } from "./SyncIssues";
 
 /**
  * Whether the cashier can actually reach the server, not merely whether the device has a network.
@@ -41,7 +42,7 @@ export function ConnectionDot({ locale }: { locale: Locale }) {
     setChecked(true);
     setAt(new Date().toISOString());
     setBusy(false);
-    try { setPending(await pendingCount()); } catch { setPending(null); }
+    try { setPending((await unsentOps()).length); } catch { setPending(null); }
   }
 
   useEffect(() => {
@@ -51,12 +52,15 @@ export function ConnectionDot({ locale }: { locale: Locale }) {
     const onDown = () => { setOnline(false); setChecked(true); };
     window.addEventListener("online", onUp);
     window.addEventListener("offline", onDown);
+    const onSync = () => { unsentOps().then((rows) => setPending(rows.length)).catch(() => {}); };
+    window.addEventListener("pharma:sync", onSync);
     const onClick = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
     window.addEventListener("mousedown", onClick);
     return () => {
       if (timer.current) clearInterval(timer.current);
       window.removeEventListener("online", onUp);
       window.removeEventListener("offline", onDown);
+      window.removeEventListener("pharma:sync", onSync);
       window.removeEventListener("mousedown", onClick);
     };
   }, []);
@@ -82,7 +86,7 @@ export function ConnectionDot({ locale }: { locale: Locale }) {
       {open ? (
         <>
           <div className="fixed inset-0 z-30" aria-hidden onClick={() => setOpen(false)} />
-          <div className="pop-in absolute end-0 top-full z-40 mt-1 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-surface p-3 shadow-pop" role="dialog" aria-label={t(locale, "conn_details")} data-testid="connection-panel">
+          <div className="pop-in absolute end-0 top-full z-40 mt-1 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-surface p-3 shadow-pop" role="dialog" aria-label={t(locale, "conn_details")} data-testid="connection-panel">
             <div className="flex items-center gap-2">
               <span aria-hidden className={`conn-dot ${online ? "is-on" : "is-off"}`} />
               <span className="text-sm font-semibold">{label}</span>
@@ -92,6 +96,7 @@ export function ConnectionDot({ locale }: { locale: Locale }) {
               <div className="flex justify-between gap-2"><dt className="text-muted">{t(locale, "conn_latency")}</dt><dd className="tabular-nums">{ms === null ? "—" : `${ms} ms`}</dd></div>
               <div className="flex justify-between gap-2"><dt className="text-muted">{t(locale, "conn_pending")}</dt><dd className="tabular-nums">{pending === null ? "—" : pending}</dd></div>
             </dl>
+            <SyncIssues locale={locale} />
             <button type="button" className="btn btn-sm mt-2 w-full" onClick={beat} disabled={busy} data-testid="connection-check">
               {busy ? t(locale, "conn_checking") : t(locale, "conn_check_now")}
             </button>

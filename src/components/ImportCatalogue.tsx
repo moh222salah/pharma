@@ -214,7 +214,7 @@ function SupplierFile({ locale }: { locale: Locale }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <input ref={input} type="file" accept=".xlsx,.xls,.csv" className="hidden"
+          <input ref={input} type="file" accept=".xlsx,.csv" className="hidden"
                  onChange={(e) => { setFile(e.target.files?.[0] ?? null); setRes(null); setErr(null); }} data-supplier-file />
           <button type="button" className="btn-ghost btn-sm" onClick={() => input.current?.click()}>
             {file ? file.name : ar ? "اختر الملف" : "Choose file"}

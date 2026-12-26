@@ -35,9 +35,13 @@ export async function loadCatalog(branchId: string): Promise<Catalog | null> {
 /** Monotonic per-device sequence: the server keeps (device_id, seq) unique. */
 export async function nextSeq(): Promise<number> {
   const d = await db();
-  const current = ((await d.get("meta", "seq")) as number) ?? 0;
-  const next = current + 1;
-  await d.put("meta", next, "seq");
+  const t = d.transaction("meta", "readwrite");
+  const current = ((await t.store.get("seq")) as number) ?? 0;
+  // Never below the clock in seconds: a device whose storage was cleared keeps its id on the
+  // server, and counting from 1 again would be refused as already used.
+  const next = Math.max(current + 1, Math.floor(Date.now() / 1000));
+  await t.store.put(next, "seq");
+  await t.done;
   return next;
 }
 
@@ -75,7 +79,32 @@ export async function patchSale(clientId: string, patch: Partial<PendingSale>) {
 export async function pendingCount(): Promise<number> {
   const sales = await listOutbox();
   const ops = await listReturns();
-  return sales.filter((s) => s.status !== "synced" && s.status !== "needs_attention").length + ops.length;
+  return sales.filter((s) => s.status !== "synced" && s.status !== "needs_attention").length
+    + ops.filter((o) => o.status !== "needs_attention").length;
+}
+
+export type StuckOp = {
+  client_id: string; type: string; at: string; total?: number;
+  refused: boolean; error?: string;
+};
+
+/** Everything the server has not accepted yet, with the reason it last gave. */
+export async function unsentOps(): Promise<StuckOp[]> {
+  const sales = (await listOutbox()).filter((s) => s.status !== "synced").map((s) => ({
+    client_id: s.client_id, type: "sale", at: s.created_at, total: s.total,
+    refused: s.status === "needs_attention", error: s.last_error,
+  }));
+  const ops = (await listReturns()).map((o) => ({
+    client_id: o.client_id as string, type: (o.type ?? "return") as string, at: o.queued_at as string,
+    total: o.amount as number | undefined, refused: o.status === "needs_attention", error: o.last_error as string | undefined,
+  }));
+  return [...sales, ...ops].sort((a, b) => a.at.localeCompare(b.at));
+}
+
+export async function patchReturn(clientId: string, patch: Record<string, unknown>) {
+  const d = await db();
+  const existing = await d.get("returns", clientId);
+  if (existing) await d.put("returns", { ...existing, ...patch });
 }
 
 /** Sales the server refused. They stay on the device, visible, until a person deals with them. */
@@ -84,13 +113,46 @@ export async function failedSales(): Promise<PendingSale[]> {
   return all.filter((s) => s.status === "needs_attention");
 }
 
-/** Send a refused sale again under a fresh op id: the old one is already recorded as refused on
-    the server, so reusing it would only be answered with the same refusal. */
-export async function retrySale(clientId: string) {
+/** A sale queued by an older till may name a batch its role cannot choose; the server then
+    allocates the earliest itself. */
+export const withoutBatches = (sale: PendingSale): PendingSale["lines"] =>
+  sale.lines.map((l) => ({ ...l, batch_id: null }));
+
+/** Send an op again under a fresh op id: a refused one is already recorded as refused on the
+    server, so reusing its id would only be answered with the same refusal. A sale refused for its
+    drawer moves to the shift that is open now. */
+export async function retryOp(clientId: string): Promise<"ok" | "no_shift"> {
   const d = await db();
-  const existing = (await d.get("outbox", clientId)) as PendingSale | undefined;
-  if (!existing) return;
-  await d.put("outbox", { ...existing, status: "pending", last_error: undefined, op_id: crypto.randomUUID(), seq: await nextSeq() });
+  const sale = (await d.get("outbox", clientId)) as PendingSale | undefined;
+  const fresh = { status: "pending" as const, last_error: undefined, attempts: 0 };
+  if (sale) {
+    const move: Partial<PendingSale> = {};
+    if (sale.last_error === "batch_choice_forbidden") move.lines = withoutBatches(sale);
+    if (/shift/.test(sale.last_error ?? "")) {
+      const res = await fetch("/api/shifts", { cache: "no-store" }).catch(() => null);
+      const current = res?.ok ? (await res.json()).current : null;
+      if (!current || current.branch_id !== sale.branch_id) return "no_shift";
+      move.shift_id = current.id;
+    }
+    // A refused op gets a new identity; one still waiting keeps its own, so it cannot run twice.
+    const identity = sale.status === "needs_attention" ? { op_id: crypto.randomUUID(), seq: await nextSeq() } : {};
+    await d.put("outbox", { ...sale, ...move, ...fresh, ...identity });
+    return "ok";
+  }
+  const op = await d.get("returns", clientId);
+  if (op) {
+    const identity = op.status === "needs_attention" ? { op_id: crypto.randomUUID(), seq: await nextSeq() } : {};
+    await d.put("returns", { ...op, ...fresh, ...identity });
+  }
+  return "ok";
+}
+
+export const retrySale = retryOp;
+
+/** Remove a refused op for good. Only a person decides this, never the sync. */
+export async function discardOp(clientId: string) {
+  await deleteOutbox(clientId);
+  await dropReturn(clientId);
 }
 
 export async function queueShiftClose(payload: any) {
