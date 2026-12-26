@@ -256,6 +256,58 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     [branchId],
   );
 
+  // Each money card carries its own week and its own comparison: the same figure at the same hour
+  // yesterday, and the last seven days of it. Both from the same payment rows the cards print.
+  const methodSeries = await q<{ d: string; cash: string; card: string; other: string }>(
+    `select to_char((s.created_at at time zone 'Africa/Cairo')::date, 'YYYY-MM-DD') as d,
+            coalesce(sum(sp.amount) filter (where sp.method = 'cash'), 0)::text as cash,
+            coalesce(sum(sp.amount) filter (where sp.method = 'card'), 0)::text as card,
+            coalesce(sum(sp.amount) filter (where sp.method not in ('cash','card')), 0)::text as other
+       from sales s join sale_payments sp on sp.sale_id = s.id
+      where (s.created_at at time zone 'Africa/Cairo')::date >= (now() at time zone 'Africa/Cairo')::date - 6
+        and (s.created_at at time zone 'Africa/Cairo')::date <= (now() at time zone 'Africa/Cairo')::date
+        and s.status <> 'void'
+        and ($1::uuid is null or s.branch_id = $1::uuid)
+        and ($2::uuid is null or s.cashier_id = $2::uuid)
+        and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)
+      group by 1 order by 1`,
+    [branchId, ownId],
+  );
+  const yestMethods = (await q<{ cash: string; card: string; other: string }>(
+    `select coalesce(sum(sp.amount) filter (where sp.method = 'cash'), 0)::text as cash,
+            coalesce(sum(sp.amount) filter (where sp.method = 'card'), 0)::text as card,
+            coalesce(sum(sp.amount) filter (where sp.method not in ('cash','card')), 0)::text as other
+       from sales s join sale_payments sp on sp.sale_id = s.id
+      where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date - 1
+        and s.status <> 'void'
+        and extract(hour from s.created_at at time zone 'Africa/Cairo') <= extract(hour from now() at time zone 'Africa/Cairo')
+        and ($1::uuid is null or s.branch_id = $1::uuid)
+        and ($2::uuid is null or s.cashier_id = $2::uuid)
+        and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
+    [branchId, ownId],
+  ))[0];
+  // Seven points per card, oldest first, with a quiet day as a real zero.
+  const days7 = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(Date.now() + (i - 6) * 86400000);
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  });
+  const seriesFor = (key: "cash" | "card" | "other") =>
+    days7.map((day) => Number(methodSeries.find((r) => r.d === day)?.[key] ?? 0));
+  // A percentage against a tiny baseline is a lie on a card, so below a thousand pounds the
+  // difference is named in pounds instead.
+  const deltaFor = (now: number, before: number) => {
+    const diff = now - before;
+    const dir: "up" | "down" | "flat" = Math.abs(diff) < 0.01 ? "flat" : diff > 0 ? "up" : "down";
+    // A percentage is only honest when yesterday is a real baseline: below a thousand pounds, or
+    // when today is several times yesterday, the difference is named in pounds instead of a
+    // four-digit percentage that reads as a bug.
+    const asPercent = before >= 1000 && Math.abs(diff) <= before * 2;
+    const text = asPercent
+      ? `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${Math.round((Math.abs(diff) / before) * 100)}%`
+      : `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${egp(Math.abs(diff), safe)}`;
+    return { text, dir, label: t(safe, "vs_yesterday_same_hours") };
+  };
+
   // The band's third count, from the same rows the shifts screen lists.
   const openShifts = Number(needs?.open_shifts ?? 0);
 
@@ -432,10 +484,13 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           bar, so the four read as one instrument rather than four more buttons. */}
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <MoneyStat index={0} locale={safe} label={t(safe, "today_cash")} amount={totals?.cash ?? 0} tone="accent"
+          delta={deltaFor(Number(totals?.cash ?? 0), Number(yestMethods?.cash ?? 0))} series={seriesFor("cash")}
           share={todayTotal > 0 ? Math.round((Number(totals?.cash ?? 0) / todayTotal) * 100) : 0} shareLabel={t(safe, "cash_share")} />
         <MoneyStat index={1} locale={safe} label={t(safe, "today_card")} amount={totals?.card ?? 0} tone="teal"
+          delta={deltaFor(Number(totals?.card ?? 0), Number(yestMethods?.card ?? 0))} series={seriesFor("card")}
           share={todayTotal > 0 ? Math.round((Number(totals?.card ?? 0) / todayTotal) * 100) : 0} shareLabel={t(safe, "card_share")} />
         <MoneyStat index={2} locale={safe} label={t(safe, "other_methods")} amount={other} tone="violet"
+          delta={deltaFor(other, Number(yestMethods?.other ?? 0))} series={seriesFor("other")}
           share={todayTotal > 0 ? Math.round((other / todayTotal) * 100) : 0} shareLabel={notCashOrCard(safe, totals)} />
         <MoneyStat index={3} locale={safe} label={t(safe, "avg_basket")} amount={basket} tone="green"
           shareLabel={`${t(safe, "today_count")} · ${todayCount}`} />

@@ -128,6 +128,13 @@ export function Stat({
 /** A money card leads with the figure: the number is the subject, the label is its caption, and
  *  the card carries a tinted gradient body so the row of them reads as one instrument, not as a
  *  second row of buttons. */
+/** Seven numbers into a line inside a 100x26 box, with a little air top and bottom. */
+function sparkPath(values: number[]) {
+  const max = Math.max(1, ...values);
+  const step = 100 / Math.max(1, values.length - 1);
+  return values.map((v, i) => `${i ? "L" : "M"}${(i * step).toFixed(2)} ${(24 - (Math.max(0, v) / max) * 21).toFixed(2)}`).join(" ");
+}
+
 export function MoneyStat({
   label,
   amount,
@@ -137,6 +144,8 @@ export function MoneyStat({
   tone = "accent",
   index,
   href,
+  delta,
+  series,
 }: {
   label: string;
   amount: number | string;
@@ -146,6 +155,10 @@ export function MoneyStat({
   tone?: "accent" | "teal" | "violet" | "green";
   index?: number;
   href?: string;
+  /** The same figure at the same hour yesterday, already turned into words. */
+  delta?: { text: string; dir: "up" | "down" | "flat"; label: string };
+  /** The last seven days of this figure, oldest first: the card's own shape. */
+  series?: number[];
 }) {
   const body = (
     <>
@@ -160,13 +173,18 @@ export function MoneyStat({
       <div className="mt-1.5 text-[15px] font-bold leading-none tracking-tight sm:text-[22px]" dir="ltr">
         <MoneyValue amount={amount} locale={locale} />
       </div>
-      {share !== undefined ? (
-        <div className="bar-track mt-2 h-1.5 w-full">
-          {/* A zero share draws nothing: a 2% stub read as a stray dot at the card's edge. */}
-          {share > 0 ? (
-            <span className="bar-fill block h-full rounded-full" style={{ width: `${Math.min(100, share)}%` }} />
-          ) : null}
+      {delta ? (
+        <div className="money-delta mt-1.5 flex items-baseline gap-1" data-dir={delta.dir}>
+          <span aria-hidden className="text-[10px] leading-none">{delta.dir === "up" ? "▲" : delta.dir === "down" ? "▼" : "•"}</span>
+          <span className="text-[11px] font-bold tabular-nums" dir="ltr">{delta.text}</span>
+          <span className="whitespace-nowrap text-[10px] text-muted">{delta.label}</span>
         </div>
+      ) : null}
+      {series && series.length > 1 ? (
+        /* The card's own week, drawn small: the shape the figure came from, not a decoration. */
+        <svg viewBox="0 0 100 26" preserveAspectRatio="none" className="money-spark mt-1.5 h-6 w-full" aria-hidden>
+          <path d={sparkPath(series)} fill="none" stroke="rgb(var(--card-accent))" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+        </svg>
       ) : null}
       {shareLabel ? <div className="mt-1 text-[10px] text-muted">{shareLabel}</div> : null}
     </>

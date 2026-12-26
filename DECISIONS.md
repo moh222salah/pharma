@@ -674,3 +674,16 @@ The home screen's hero became a dashboard band rather than a title bar with numb
   the week, so the chart is measured without a tap. The exact figure stays on the tap.
 - The donut legend now carries three things per row - the name, the amount and the share - and its
   rows are 44px, so the legend is the chart's table rather than a key to it.
+
+## Slice 3a: the money cards carry four layers
+
+Each money card now holds: its label and share chip, the figure, the comparison against the same hour
+yesterday, and its own seven-day line.
+
+- **The comparison is honest about its baseline.** A percentage is printed only when yesterday is at
+  least a thousand pounds and today is within twice it; otherwise the difference is named in pounds.
+  The first pass printed «+4344%» against a 1,300-pound baseline, which is a bug on screen, not a
+  result. The rule lives in `deltaFor` on the home page.
+- **The line is the card's own series**, seven days of that method's payments from the same rows the
+  card prints, with a quiet day drawn as a real zero.
+- The share bar was removed: it repeated the percentage chip. The sparkline takes its place.
