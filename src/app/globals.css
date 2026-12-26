@@ -2141,3 +2141,71 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 /* Expiry on the catalogue card: amber and worded, so the number says what it counts. */
 .pos-chip-stock.is-expiry { color: #9a4d00; background: #ffedd5; box-shadow: inset 0 0 0 1px #fdba74; }
 .dark .pos-chip-stock.is-expiry, [data-theme="dark"] .pos-chip-stock.is-expiry { color: #fdba74; background: rgb(251 146 60 / .16); }
+
+/* ── The header, 26-12: a navy band with a running light line, glass controls, and the shop's
+   name drawn as a living logo (float, halo and glint, the way the NDS site carries its own). */
+.app-header.app-header-x { background: linear-gradient(110deg, #061330, #0d2458 46%, #0b4a60 78%, #152a66) !important;
+  border-bottom: 0 !important; box-shadow: 0 16px 30px -22px #0a1a45; }
+.app-header-x::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #38bdf8, #2dd4bf, #8b5cf6, transparent) 0 0 / 50% 100%;
+  animation: hdr-run 5s linear infinite; }
+
+.brand-mark { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: .4rem;
+  animation: brand-float 6s ease-in-out infinite; transition: scale .3s; }
+.brand-mark:hover { scale: 1.05; }
+.brand-mark::before { content: ""; position: absolute; inset: -45% -16%; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, #40cfc966, #2878d033 55%, transparent); filter: blur(8px);
+  animation: brand-halo 5s ease-in-out infinite; }
+.brand-pill { width: .6rem; height: 1.45rem; border-radius: 1rem; background: linear-gradient(#fff 50%, #2dd4bf 50%);
+  box-shadow: inset -3px 0 5px #0004, inset 2px 0 3px #fff9, 0 0 12px #2dd4bfaa; animation: brand-tilt 6s ease-in-out infinite; }
+.brand-word { position: relative; font-family: var(--font-latin), system-ui, sans-serif; font-size: 22px; font-weight: 800;
+  letter-spacing: -.035em; line-height: 1.3; color: #fff; text-shadow: 0 0 12px #8fc4ff66, 0 4px 10px #0007; }
+.brand-word::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; text-shadow: none;
+  background: linear-gradient(105deg, transparent 38%, #5eead4 46%, #38bdf8 54%, transparent 62%) 170% 0 / 260% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: brand-glint 4.8s ease-in-out infinite; }
+.brand-branch { border-radius: .45rem; padding: .15rem .4rem; font-size: 10.5px; font-weight: 800; line-height: 1.2;
+  font-variant-numeric: tabular-nums; color: #5eead4; background: #2dd4bf22; box-shadow: inset 0 0 0 1px #2dd4bf55; }
+.app-header-x [data-testid="header-brand-desktop"]:hover { background: #ffffff14; }
+
+/* The controls on the navy: glass tiles that lift. Panels that open from them keep their own colours. */
+.app-header-x [data-testid="header-menu"], .app-header-x [data-testid="header-language"],
+.app-header-x .flex > button.btn-ghost, .app-header-x [data-testid^="header-"]:not([data-testid^="header-brand"]) { color: #fff; }
+.app-header-x [data-testid="header-language"], .app-header-x [data-testid="header-signout"], .app-header-x .btn-ghost {
+  background: #ffffff14; border-color: #ffffff2e; transition: transform .2s cubic-bezier(.2,.9,.3,1.6), box-shadow .2s ease; }
+.app-header-x [data-testid="header-language"]:hover, .app-header-x [data-testid="header-signout"]:hover, .app-header-x .btn-ghost:hover {
+  transform: translateY(-2px); background: #ffffff24; box-shadow: 0 0 0 2px #2dd4bf, 0 10px 18px -10px #2dd4bf; }
+.app-header-x [data-testid="header-signout"] > span { background: #ffffff1c; color: #fff; --tw-ring-color: #ffffff33; }
+.app-header-x [data-testid="header-bell"] { color: #fff; }
+.app-header-x [data-testid="header-bell"] > span.rounded-full:not([data-testid]) { background: #ffffff1c; color: #fff; --tw-ring-color: #ffffff33; }
+.app-header-x .conn-pill { background: #ffffff14; color: #fff; border-color: #ffffff2e; }
+.app-header-x input[data-testid^="global-search"] { background: #fff; color: #0c2148; border-color: transparent; transition: box-shadow .25s ease; }
+.app-header-x input[data-testid^="global-search"]:focus { box-shadow: 0 0 0 3px #38bdf8aa, 0 8px 24px -8px #38bdf8; }
+.app-header-x input[data-testid^="global-search"]::placeholder { color: #62739a; }
+@media (max-width: 767px) {
+  .brand-word { font-size: 16px; }
+  .brand-pill { width: .42rem; height: 1.05rem; }
+  .brand-mark { gap: .25rem; }
+  .brand-branch { font-size: 9.5px; padding-inline: .25rem; }
+}
+@keyframes hdr-run { from { background-position: -100% 0; } to { background-position: 300% 0; } }
+@keyframes brand-float { 50% { translate: 0 -3px; } }
+@keyframes brand-halo { 50% { opacity: .5; scale: 1.15; } }
+@keyframes brand-glint { from { background-position: 170% 0; } to { background-position: -70% 0; } }
+@keyframes brand-tilt { 0%, 100% { rotate: 25deg; } 50% { rotate: 45deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .app-header-x::after, .brand-mark, .brand-mark::before, .brand-pill, .brand-word::after { animation: none; }
+}
+
+/* The hero's word carries the same logo motion as the shop's name: float, halo, glint. */
+.phx .phx-title { position: relative; isolation: isolate; background: none; color: #fff; animation: brand-float 6s ease-in-out infinite; }
+.phx-title::before { content: ""; position: absolute; inset: -30% -18%; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, #40cfc966, #2878d033 55%, transparent); filter: blur(10px);
+  animation: brand-halo 5s ease-in-out infinite; }
+.phx-title > span { position: relative; display: block; text-shadow: 0 0 14px #8fc4ff77, 0 7px 14px #0008; }
+.phx-title > span::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; text-shadow: none;
+  background: linear-gradient(105deg, transparent 38%, #5eead4 46%, #38bdf8 54%, transparent 62%) 170% 0 / 260% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: brand-glint 4.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .phx .phx-title, .phx-title::before, .phx-title > span::after { animation: none !important; } }
+.app-header-x [data-testid="header-bell"]:hover, .app-header-x [data-testid="header-bell"][aria-expanded="true"] { background: #ffffff24; color: #fff; }
+.app-header-x .brand-mark { margin-inline: .15rem; }
+@media (max-width: 767px) { .app-header-x [data-testid="header-brand"] { margin-inline-end: .3rem; } }

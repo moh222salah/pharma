@@ -790,7 +790,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
           <HeroDecor />
           <div className="phx-top">
             <span aria-hidden className="phx-tile"><i /></span>
-            <h1 className="phx-title">{key("nav_pos")}</h1>
+            <h1 className="phx-title"><span data-text={key("nav_pos")}>{key("nav_pos")}</span></h1>
             <div className="phx-info">
               <span className="phx-status">
                 <span aria-hidden className={`phx-dot${shift ? " is-open" : ""}`} />

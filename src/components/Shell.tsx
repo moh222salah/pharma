@@ -55,6 +55,16 @@ function shortLabel(label: string) {
   return label.replace(/^فرع\s+/, "").trim() || label;
 }
 
+/** The shop's name as a logo: a tilting capsule, a lit wordmark and a glint that crosses it. */
+function BrandMark() {
+  return (
+    <span className="brand-mark">
+      <span aria-hidden className="brand-pill" />
+      <span className="brand-word" data-text="Pharma">Pharma</span>
+    </span>
+  );
+}
+
 export function Shell({
   locale,
   user,
@@ -209,15 +219,15 @@ export function Shell({
             language and sign out, and notifications live in the sheet. */}
         <header
           ref={headerRef}
-          className="app-header sticky top-0 z-20 hidden items-center gap-3 border-b border-line bg-surface/80 px-4 py-2.5 backdrop-blur-xl md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] xl:px-6"
+          className="app-header app-header-x sticky top-0 z-20 hidden items-center gap-3 border-b border-line bg-surface/80 px-4 py-2.5 backdrop-blur-xl md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] xl:px-6"
         >
           <div className="flex min-w-0 items-center gap-3">
             {/* One mark, one button, and no second cart: the cart is the corner control's alone. */}
             <button type="button" onClick={() => setBranches(true)} data-testid="header-brand-desktop" dir="ltr"
                     className="press-soft flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 py-1 hover:bg-surface-2">
-              <span className="text-[13px] font-extrabold tracking-tight text-ink">Pharma</span>
+              <BrandMark />
               {branchCode ? (
-                <span className="rounded-md bg-accent/10 px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-accent ring-1 ring-accent/20">{branchCode}</span>
+                <span className="brand-branch">{branchCode}</span>
               ) : null}
             </button>
           </div>
@@ -240,7 +250,7 @@ export function Shell({
             reach them without crowding the bar. */}
         {/* One row at every width, in his order: the shop's name (which opens the side menu), the
             search taking the free space, the live connection, the bell and sign out. */}
-        <header className="app-header sticky top-0 z-30 flex items-center gap-0 border-b border-line bg-surface/85 px-1 py-[3px] backdrop-blur-xl md:hidden">
+        <header className="app-header app-header-x sticky top-0 z-30 flex items-center gap-0 border-b border-line bg-surface/85 px-1 py-[3px] backdrop-blur-xl md:hidden">
           <button className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
@@ -248,9 +258,9 @@ export function Shell({
               it. Tapping the group opens the branch picker, the same window the old name opened. */}
           <button type="button" onClick={() => setBranches(true)} data-testid="header-brand" dir="ltr"
                   className="press-soft flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 active:scale-95">
-            <span className="text-[12px] font-extrabold leading-none tracking-tight text-ink">Pharma</span>
+            <BrandMark />
             {branchCode ? (
-              <span dir="ltr" className="rounded-md bg-accent/10 px-1 py-0.5 text-[10.5px] font-extrabold leading-none tabular-nums text-accent ring-1 ring-accent/20">{branchCode}</span>
+              <span dir="ltr" className="brand-branch">{branchCode}</span>
             ) : null}
           </button>
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
