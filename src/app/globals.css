@@ -2209,3 +2209,23 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .app-header-x [data-testid="header-bell"]:hover, .app-header-x [data-testid="header-bell"][aria-expanded="true"] { background: #ffffff24; color: #fff; }
 .app-header-x .brand-mark { margin-inline: .15rem; }
 @media (max-width: 767px) { .app-header-x [data-testid="header-brand"] { margin-inline-end: .3rem; } }
+
+/* Both search boxes are tinted glass, part of the navy band rather than a white slab on it. */
+.app-header-x input[data-testid^="global-search"], .phx .phx-search {
+  background: linear-gradient(180deg, #ffffff1f, #ffffff0f); color: #fff;
+  border: 1px solid #7dd3fc55; box-shadow: inset 0 1px 0 #ffffff1f; }
+.app-header-x input[data-testid^="global-search"]:hover, .phx .phx-search:hover { border-color: #5eead4aa; }
+.app-header-x input[data-testid^="global-search"]:focus, .phx .phx-search:focus-within {
+  background: #ffffff24; border-color: #5eead4; box-shadow: 0 0 0 3px #2dd4bf55, 0 10px 26px -10px #2dd4bf; }
+.app-header-x input[data-testid^="global-search"]::placeholder { color: #c3d5f7; opacity: 1; }
+.app-header-x input[data-testid^="global-search"] ~ span, .app-header-x input[data-testid^="global-search"] ~ span.border {
+  background: #ffffff14; border-color: #ffffff2e; color: #c3d5f7; }
+.app-header-x span:has(+ input[data-testid^="global-search"]) { background: #2dd4bf26; color: #5eead4; }
+.phx-search { color: #c3d5f7; }
+.phx-search-ico { color: #5eead4; }
+.phx-search input { color: #fff; caret-color: #5eead4; }
+.phx-search input::placeholder { color: #e0f2fe; }
+.phx-search input[data-lang="en"]::placeholder { color: #5eead4; }
+.phx-clear { color: #c3d5f7; }
+.phx-clear:hover { background: #ffffff1f; }
+.phx-scan { background: #061330aa; box-shadow: inset 0 0 0 1px #ffffff2e; }
