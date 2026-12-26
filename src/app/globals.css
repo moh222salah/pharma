@@ -2570,7 +2570,8 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
    stays) and the sign-out key - so one control behaves the same at 390 and at 717 instead of
    turning into a different element at the narrow width. */
 @media (max-width: 480px) {
-  header.app-header-x [data-testid="header-brand"] .brand-word { display: none; }
-  header.app-header-x [data-testid="header-signout"] { display: none; }
+  /* The mark was left half outside the viewport when only its word went. It goes whole, and the
+     drawer carries it; the sign-out key stays, so 390 and 717 show the same controls. */
+  header.app-header-x [data-testid="header-brand"] { display: none; }
   .app-header-x input[data-testid="global-search-mobile-input"] { font-size: 12px; padding-inline-start: 2rem; }
 }
