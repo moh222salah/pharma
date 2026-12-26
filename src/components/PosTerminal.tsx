@@ -276,6 +276,9 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
     const focusTimer = window.setTimeout(() => {
       const first = document.querySelector<HTMLElement>('[data-testid="pos-cart-close"]');
       first?.focus();
+      // The window opens on the top of the sale: a half row cut by the upper edge reads as a
+      // broken list, and the first thing a cashier wants is the first thing they rang up.
+      document.querySelector<HTMLElement>(".cart-sheet .scroll-y")?.scrollTo({ top: 0 });
     }, 60);
     return () => {
       document.body.style.overflow = previous;
@@ -1047,7 +1050,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
         aria-modal={cartOpen ? true : undefined}
         aria-label={key("cart")}
         data-open={cartOpen ? "1" : undefined}
-        className={`${cartOpen ? `cart-sheet fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-50 flex h-[54vh] max-h-[54vh] flex-col overflow-hidden rounded-3xl border border-line bg-bg shadow-pop lg:inset-x-auto lg:bottom-6 lg:end-6 lg:h-[60vh] lg:max-h-[60vh] lg:w-[26rem] lg:max-w-[92vw] lg:bg-surface${payOpen ? " invisible" : ""}` : "hidden"}`}
+        className={`${cartOpen ? `cart-sheet fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-50 flex h-[56vh] max-h-[56vh] flex-col overflow-hidden rounded-3xl border border-line bg-bg shadow-pop lg:inset-x-auto lg:bottom-6 lg:end-6 lg:h-[62vh] lg:max-h-[62vh] lg:w-[26rem] lg:max-w-[92vw] lg:bg-surface${payOpen ? " invisible" : ""}` : "hidden"}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
@@ -1118,16 +1121,16 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
               control below can hold the bottom of the pane however long the sale gets. */}
           <div className="scroll-y -me-1 mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto pe-1">
           {!cart.length ? (
-            <div className="flex flex-col items-center gap-1.5 py-4 text-center">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-surface-2 text-muted"><Icon name="pos" className="h-5 w-5" /></span>
+            <div className="flex flex-col items-center gap-1 py-2 text-center">
+              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-surface-2 text-muted"><Icon name="pos" className="h-4 w-4" /></span>
               <p className="text-sm font-medium">{key("cart_empty")}</p>
-              <p className="max-w-[230px] text-xs leading-relaxed text-muted">{key("cart_empty_hint")}</p>
+              <p className="max-w-[260px] text-xs leading-relaxed text-muted">{key("cart_empty_hint")}</p>
             </div>
           ) : (
             <ul className="space-y-2">
               {cart.map((l, i) => (
                 <li key={l.key} style={{ "--i": i } as CSSProperties}
-                    className="cart-line card relative overflow-hidden px-3 pb-2.5 pt-3"
+                    className="cart-line card relative overflow-hidden px-3 pb-2 pt-2"
                     data-cart-line>
                   {/* Each line is a card with its own tinted rule, coloured by the dosage form the
                       shelf is organised by — the same colour the tile carried, so the eye can follow
@@ -1140,7 +1143,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                           nothing at all when the two are the same text. */}
                       <div className="line-clamp-2 text-[13px] font-semibold leading-snug">{splitName(l.name_ar).primary}</div>
                       {(() => { const sec = splitName(l.name_ar).secondary; return sec ? <div className="line-clamp-1 text-[10.5px] text-muted" dir="ltr">{sec}</div> : null; })()}
-                      <div className="mt-0.5 text-[11px] tabular-nums text-muted">{egp(l.unit_price, locale)} / {l.tax_rate ? `${l.tax_rate}%` : key("unit_price_short")}</div>
+                      <div className="mt-0 text-[11px] leading-tight tabular-nums text-muted">{egp(l.unit_price, locale)} / {l.tax_rate ? `${l.tax_rate}%` : key("unit_price_short")}</div>
                     </div>
                     <button type="button" onClick={() => setCart(cart.filter((x) => x.key !== l.key))}
                             aria-label={key("remove")} data-testid={`pos-remove-${l.product_id}`}
@@ -1148,7 +1151,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                       <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
                     </button>
                   </div>
-                  <div className="mt-2 flex items-center justify-between gap-2">
+                  <div className="mt-1 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-0.5">
                       <button type="button" onClick={() => changeQty(l.key, -1)} aria-label="minus"
                               className="grid h-9 w-9 place-items-center rounded-lg text-base font-semibold text-muted hover:bg-surface-2"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg></button>
@@ -1337,31 +1340,35 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
           </div>
 
           {/* The figure and the control that takes the money, pinned as one block. */}
-          <div className="mt-3 shrink-0 space-y-1 border-t border-line pt-3 text-sm">
-            <Line label={key("subtotal")} value={egp(totals.subtotal, locale)} />
-            <Line label={key("tax")} value={egp(totals.tax, locale)} />
-            <div className="flex items-center justify-between">
-              <span className="text-muted">{key("discount")}</span>
-              <input className="input w-24 py-1.5 text-end" inputMode="decimal" value={discount}
-                     onChange={(e) => setDiscount(e.target.value)} placeholder="0" aria-label={key("discount")} />
+          <div className="mt-2 shrink-0 border-t border-line pt-2 text-sm">
+            <div className="flex items-center justify-between gap-2 text-[11.5px] text-muted">
+              <span className="whitespace-nowrap tabular-nums" dir="ltr">
+                {egp(totals.subtotal, locale)} <span className="opacity-70">·</span> {key("tax")} {egp(totals.tax, locale)}
+              </span>
+              <label className="flex items-center gap-1 whitespace-nowrap">
+                <span>{key("discount")}</span>
+                <input className="input h-7 w-16 px-1.5 py-0 text-end text-[11.5px] tabular-nums" inputMode="decimal" value={discount}
+                       onChange={(e) => setDiscount(e.target.value)} placeholder="0" aria-label={key("discount")} />
+              </label>
             </div>
-            <div className="mt-2 flex items-end justify-between gap-2 border-t border-line pt-2">
-              <span className="pb-1 text-xs font-medium uppercase tracking-wide text-muted">{key("total")}</span>
-              <span key={totals.total} className="amount-pop text-2xl font-bold leading-none tracking-tight tabular-nums sm:text-3xl" data-testid="pos-total">{egp(totals.total, locale)}</span>
+            <div className="mt-1 flex items-center gap-2">
+              <div className="flex min-w-0 flex-col">
+                <span className="text-[10px] font-medium uppercase tracking-wide text-muted">{key("total")}</span>
+                <span key={totals.total} className="amount-pop text-xl font-bold leading-none tracking-tight tabular-nums" data-testid="pos-total">{egp(totals.total, locale)}</span>
+              </div>
+              <button className="btn-primary ms-auto flex h-11 min-w-0 flex-1 justify-center text-[13px] sm:text-sm" onClick={() => setPayOpen(true)}
+                      disabled={!cart.length || busy} data-testid="pos-pay-open">
+                {key("pay_action")} · {egp(totals.total, locale)}
+              </button>
             </div>
           </div>
-
-          <button className="btn-primary mt-2 flex h-12 w-full shrink-0 text-base" onClick={() => setPayOpen(true)}
-                  disabled={!cart.length || busy} data-testid="pos-pay-open">
-            {key("pay_action")} · {egp(totals.total, locale)}
-          </button>
         </div>
         </div>
 
         {payOpen && mounted ? createPortal((
           <div className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[60] flex lg:inset-x-auto lg:bottom-6 lg:end-6"
                role="dialog" aria-modal="true" aria-label={key("pay_action")} data-testid="pos-pay-sheet">
-            <div className="pay-window flex h-[54vh] w-full flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-pop lg:h-[60vh] lg:w-[26rem]">
+            <div className="pay-window flex h-[56vh] w-full flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-pop lg:h-[62vh] lg:w-[26rem]">
               {/* The amount due is the anchor of the sheet, on the navy field, the way a cashier
                   reads it across a counter. */}
               <div className="relative shrink-0 px-5 pb-4 pt-5 text-white"
