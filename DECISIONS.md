@@ -814,3 +814,9 @@ rule that won: a `@media (max-width: 767px)` block for `.pos-hero.pos-stage` set
 class. Adding another class on top would have lost the same way. The height is 44px in that block
 now, the label steps from 9.6px to 10.88px with it, and the search field beside them — 41.6px by the
 same rule — is 44px too. The rail is a grid, so the row grows without pushing the field off the line.
+
+## The header's search field was the last thing under 44px
+
+Every earlier 44px sweep counted links, buttons and summaries, so the app's own search field slipped
+through at 40px on both widths — the one control a thumb reaches for first. Both the desktop field
+and the phone's are 44px now, and the sweep counts inputs as well.
