@@ -820,3 +820,26 @@ same rule — is 44px too. The rail is a grid, so the row grows without pushing 
 Every earlier 44px sweep counted links, buttons and summaries, so the app's own search field slipped
 through at 40px on both widths — the one control a thumb reaches for first. Both the desktop field
 and the phone's are 44px now, and the sweep counts inputs as well.
+
+## The pharmacist role: 25 of 41, read by the work
+
+The role is built from what a pharmacist does at the counter, not from the menu: selling, the
+prescription, the batch and its expiry, controlled items, returns, stock across branches, purchase
+requests, patients, and his own shift and reports. It holds 19 permissions the app enforces and six
+this order requires that the app does not have yet — prescriptions, holding an invoice mid-sale,
+picking the batch, dispensing a controlled item, reading the controlled register, and raising a
+purchase request.
+
+Those six are in the catalogue with `pending: true`, counted in every group («2 قيد البناء»), shown
+inert in both readings of the matrix, and refused by the server: `ALL_PERMISSIONS` does not contain
+them, so a role cannot hold a cell whose behaviour does not exist. A granted cell that does nothing
+is the thing the matrix rule forbids.
+
+The editor now has two readings of one catalogue: **حسب العمل** — the nine groups of the job, each
+permission with its own line in Arabic and English and the count stated per group — and **حسب الشاشة**
+— the existing screen × action grid, unchanged. The work reading is the default, because it is the
+one a pharmacist or an inspector can read.
+
+The role was upgraded in place on production (13 → 19 permissions, same `pharmacist` key, the
+صيدلي تجريبي assignment untouched, an audit row recording the change) rather than a second pharmacist
+role being created: two roles with the same job and different counts is a confusion nobody needs.

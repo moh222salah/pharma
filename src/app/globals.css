@@ -1960,3 +1960,29 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 /* A cell the person editing may not touch: it is inert and it says why, so the ceiling is seen
    before the click rather than refused after it. */
 .perm-ceiling { opacity: .32; cursor: not-allowed; }
+
+/* ── The permission matrix read by the work ───────────────────────────────────
+   The grid answers "what can this person open". This answers "what is this person
+   trusted to do at the counter", one group per piece of the job, each permission
+   carrying its own line in both languages, and the count stated per group so a
+   reader can see at a glance how much of the group the role holds. A permission
+   whose behaviour is still being built is listed, counted and inert. */
+.perm-tabs { display: inline-flex; gap: .25rem; padding: .2rem; border-radius: .7rem; background: rgb(var(--surface-2)); margin-bottom: .6rem; }
+.perm-tab { padding: .3rem .7rem; border-radius: .55rem; font-size: 12px; font-weight: 700; color: rgb(var(--ink) / .7); }
+.perm-tab.is-on { background: rgb(var(--surface)); color: rgb(var(--ink)); box-shadow: 0 1px 2px rgb(var(--ink) / .12); }
+.perm-group { border: 1px solid rgb(var(--line)); border-radius: .8rem; padding: .55rem .65rem; margin-bottom: .5rem; }
+.perm-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding-bottom: .35rem; border-bottom: 1px solid rgb(var(--line)); }
+.perm-group-title { font-size: 12.5px; font-weight: 800; }
+.perm-group-count { font-size: 11px; color: rgb(var(--ink) / .55); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.perm-work-list { display: grid; gap: .15rem; margin-top: .35rem; }
+.perm-work-item { display: flex; align-items: flex-start; gap: .5rem; width: 100%; text-align: start; padding: .3rem .35rem; border-radius: .5rem; }
+.perm-work-item:hover:not(:disabled) { background: rgb(var(--surface-2)); }
+.perm-work-mark { flex: 0 0 auto; width: 1.05rem; height: 1.05rem; margin-top: .1rem; display: grid; place-items: center;
+  border-radius: .3rem; border: 1px solid rgb(var(--line)); font-size: 10px; font-weight: 800; color: rgb(var(--accent-ink)); }
+.perm-work-item.is-on .perm-work-mark { background: rgb(var(--accent)); border-color: rgb(var(--accent)); color: #fff; }
+.perm-work-ar { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+.perm-work-en { display: block; font-size: 11px; color: rgb(var(--ink) / .55); line-height: 1.3; word-spacing: .14em; }
+.perm-work-item.is-pending { opacity: .55; cursor: not-allowed; }
+.perm-pending { flex: 0 0 auto; align-self: center; font-size: 10px; font-weight: 700; padding: .1rem .4rem; border-radius: 999px;
+  background: rgb(var(--surface-2)); color: rgb(var(--ink) / .6); box-shadow: inset 0 0 0 1px rgb(var(--line)); white-space: nowrap; }
+.perm-panel > .perm-scroll { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding-bottom: .5rem; }

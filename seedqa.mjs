@@ -1,0 +1,16 @@
+import pg from "/tmp/pharma/node_modules/pg/lib/index.js";
+import { readFileSync } from "node:fs";
+const PHARM=["today.view","pos.view","pos.sell","sales.view","returns.view","returns.create","shifts.view","shifts.own","customers.view","customers.write","products.read","availability.view","expiry.view","transfers.view","transfers.create","purchases.view","labels.view","print.view","print.manage"];
+const db=new pg.Client({connectionString:readFileSync("/tmp/pharma-qa-url","utf8").replace("&channel_binding=require","").trim(),ssl:{rejectUnauthorized:false}});
+await db.connect();
+const r=await db.query(`select key,name_ar,name_en,is_system from roles order by key`);
+console.log(JSON.stringify(r.rows));
+const before=await db.query(`select perm from role_permissions where role_key='pharmacist' order by 1`);
+console.log('before', before.rowCount, before.rows.map(x=>x.perm).join(','));
+await db.query('begin');
+await db.query(`delete from role_permissions where role_key='pharmacist' and perm <> all($1::text[])`,[PHARM]);
+await db.query(`insert into role_permissions (role_key, perm) select 'pharmacist', unnest($1::text[]) on conflict do nothing`,[PHARM]);
+await db.query('commit');
+const after=await db.query(`select perm from role_permissions where role_key='pharmacist' order by 1`);
+console.log('after', after.rowCount);
+await db.end();
