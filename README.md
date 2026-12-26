@@ -139,6 +139,21 @@ Receipt content is rendered in the browser and converted to ESC/POS raster data.
 
 Direct printer delivery without WebUSB or a local bridge is not currently provided.
 
+### 5. Shop settings
+
+One screen carries the decisions that belong to the shop rather than to the software:
+
+- The receipt header and footer in both languages.
+- Whether the branch address rides on the receipt.
+- Whether the branch phone rides on the receipt. Only a number that could be dialled is printed, so a
+  short or placeholder number leaves the line off instead of putting four digits under the shop's name.
+- Whether a cashier opens on his own day's figures or straight on the till. The owner and a branch
+  manager open on the home screen either way.
+
+Each receipt surface — the receipt card at the till, the ESC/POS raster, the browser print and the
+receipt page — reads the same values, and the receipt settings travel with the offline catalogue so a
+disconnected device prints the same document.
+
 ## Bilingual experience and interface design
 
 The application is intended for teams working in both Arabic and English.
@@ -345,6 +360,7 @@ These specifications cover the listed flows only. They do not prove that every s
 | Supplier purchase orders | Implemented; receiving flow has E2E coverage. |
 | ESC/POS receipt jobs | Queue and encoding flow implemented; delivery depends on WebUSB or a local bridge. |
 | Offline shift operations | Implemented in the local queue and server operation handling; E2E verification remains pending. |
+| Shop settings (receipt wording, receipt contact lines, cashier landing) | Implemented; the two receipt contact switches default off and are the owner's to turn on. |
 | Complete offline operation coverage | Partial; not every management operation is supported offline. |
 | Barcode scanner hardware | Keyboard-wedge scanners can use the search field; dedicated hardware integration is not implemented. |
 | Direct printer delivery without a bridge | Not implemented. |
