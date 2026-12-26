@@ -7,7 +7,7 @@ const snapshots = read("../data/catalogue-prices-2026-12-24.json");
 const normalize = (value) => String(value ?? "").normalize("NFKC").toLowerCase()
   .replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي")
   .replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim().replace(/\s+/g, " ");
-const hash = (value) => createHash("sha256").update(value).digest("hex");
+const productKey = (value) => { const normalized = normalize(value); const arabic = normalized.replace(/[a-z]+/g, " ").replace(/\\s+/g, " ").trim(); return arabic || normalized; };\nconst hash = (value) => createHash("sha256").update(value).digest("hex");
 const cancelled = (row) => /cancelled|withdrawn|ملغي|ملغى|مسحوب/i.test([row.name_ar, row.name_en].join(" "));
 const validDate = (value) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value ?? ""))) return false;
@@ -20,7 +20,7 @@ let cancelledRows = 0, invalidRows = 0, eligibleAdditionRows = 0, eligiblePriceR
 for (const row of additions) {
   if (cancelled(row)) { cancelledRows++; continue; }
   if (!row.name_ar || !(Number(row.price) > 0)) { invalidRows++; continue; }
-  const key = normalize(row.name_ar);
+  const key = productKey(row.name_ar);
   if (!key) { invalidRows++; continue; }
   eligibleAdditionRows++;
   const id = hash(key);
