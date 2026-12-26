@@ -30,7 +30,7 @@ for (const row of additions) {
 for (const row of snapshots) {
   if (cancelled(row)) { cancelledRows++; continue; }
   if (!row.name_ar || !(Number(row.price) > 0) || !validDate(row.date)) { invalidRows++; continue; }
-  const key = normalize(row.name_ar);
+  const key = productKey(row.name_ar);
   if (!key) { invalidRows++; continue; }
   eligiblePriceRows++;
   const id = hash(key);
