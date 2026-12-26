@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
+import { assertBranch, assertCan, can, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { appendPoints, loyaltySettings, pointsEarned, redeemableValue } from "@/lib/loyalty";
 import { enqueueInvoice } from "@/lib/integrations";
@@ -20,6 +20,12 @@ type LineIn = {
   line_total: number;
   tax_amount: number;
 };
+
+/** Whether the shop has decided a controlled dispense needs a second hand before it stands. */
+async function controlledNeedsApproval(c: any): Promise<boolean> {
+  const { rows } = await c.query(`select value from settings where key = 'controlled_requires_approval'`);
+  return Boolean(rows[0]?.value?.on);
+}
 
 /** Allocate qty across a branch's batches, nearest expiry first. Returns allocations and any shortfall. */
 async function fefoAllocate(
@@ -81,6 +87,11 @@ export async function POST(req: Request) {
       return fail(400, "credit_needs_customer");
     }
 
+    // A prescription on the invoice is a pharmacist's act: a role without the permission cannot
+    // attach one, and the refusal happens here rather than by hiding the two fields.
+    if ((str(body.prescription_no, 60) || str(body.doctor_name, 120)) && !can(user, "prescriptions.write")) {
+      throw new HttpError(403, "prescription_forbidden");
+    }
     const shiftId = str(body.shift_id, 64);
     const deviceId = str(body.device_id, 64);
     const catalogFetchedAt = str(body.catalog_fetched_at, 40);
@@ -176,7 +187,7 @@ export async function POST(req: Request) {
 
       for (const l of lines) {
         const { rows: prodRows } = await c.query(
-          `select p.id, p.name_ar, p.name_en, p.tax_rate::text, pp.price::text as price
+          `select p.id, p.name_ar, p.name_en, p.controlled, p.tax_rate::text, pp.price::text as price
              from products p left join product_prices pp on pp.product_id = p.id and pp.branch_id = $2
             where p.id = $1`,
           [l.product_id, branchId],
@@ -205,16 +216,21 @@ export async function POST(req: Request) {
         const requestedBatch = str(l.batch_id, 64);
         let allocations: { batch_id: string | null; qty: number }[] = [];
         if (requestedBatch) {
+          // Naming the batch is a permission, and the server is where it is decided: a role without
+          // it sells on FEFO and cannot steer the box that leaves the counter.
+          if (!can(user, "pos.batch")) throw new HttpError(403, "batch_choice_forbidden");
           const { rows: b } = await c.query(
-            `select id, qty_on_hand, expiry_date from batches where id = $1 and branch_id = $2 and product_id = $3`,
+            `select id, qty_on_hand, expiry_date, batch_no from batches where id = $1 and branch_id = $2 and product_id = $3`,
             [requestedBatch, branchId, l.product_id],
           );
           const batch = b[0];
-          // A batch with no expiry never expires: only a date in the past does.
-          const expired = batch ? (batch.expiry_date ? new Date(batch.expiry_date) < new Date(new Date().toISOString().slice(0, 10)) : false) : true;
-          if (!batch || expired) {
-            allocations = await fefoAllocate(c, branchId, l.product_id, qty);
-          } else {
+          if (!batch) throw new HttpError(409, "batch_not_found");
+          // A batch with no expiry never expires: only a date in the past does. An expired batch is
+          // refused by name, not silently swapped for another one: the cashier has to see that the
+          // box in their hand is out of date.
+          const expired = batch.expiry_date ? new Date(batch.expiry_date) < new Date(new Date().toISOString().slice(0, 10)) : false;
+          if (expired) throw new HttpError(409, `batch_expired:${batch.batch_no ?? ""}`);
+          {
             const take = Math.min(qty, Math.max(0, Number(batch.qty_on_hand)));
             allocations = [{ batch_id: requestedBatch, qty: take }];
             const rest = qty - take;
@@ -249,6 +265,12 @@ export async function POST(req: Request) {
         }
         const share = subtotalForShare > 0 ? round2((invoiceDiscount * num(l.line_total)) / subtotalForShare) : 0;
         const netTotal = round2(num(l.line_total) + num(l.tax_amount) - share);
+        // A controlled or narcotic item is a pharmacist's dispense, not an ordinary line: the role
+        // must hold the permission, and with the setting on the dispense waits for a second hand.
+        if (prod.controlled && prod.controlled !== "none") {
+          if (!can(user, "controlled.dispense")) throw new HttpError(403, `controlled_forbidden:${prod.name_ar}`);
+          if (await controlledNeedsApproval(c)) throw new HttpError(409, `controlled_needs_approval:${prod.name_ar}`);
+        }
         const { rows: lineRows } = await c.query(
           `insert into sale_lines (sale_id, product_id, batch_id, name_snapshot, qty, unit_price, tax_rate, line_total, tax_amount, discount_share, net_total)
            values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`,
@@ -259,6 +281,15 @@ export async function POST(req: Request) {
             num(l.line_total), num(l.tax_amount), share, netTotal,
           ],
         );
+        if (prod.controlled && prod.controlled !== "none") {
+          await c.query(
+            `insert into controlled_register (branch_id, product_id, batch_id, sale_id, sale_line_id, qty, schedule,
+               dispensed_by, patient_name, prescriber, prescription_no)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+            [branchId, l.product_id, firstBatch, id, lineRows[0].id, qty, prod.controlled,
+             user.id, str(body.patient_name, 120), str(body.doctor_name, 120), str(body.prescription_no, 60)],
+          );
+        }
         const lineId = lineRows[0].id as string;
 
         for (const a of allocations) {

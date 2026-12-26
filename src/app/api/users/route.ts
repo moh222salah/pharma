@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { q } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
+import { assertRoleAssignable, assertStaffTarget, staffScope } from "@/lib/staff-scope";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
 import { hashPassword } from "@/lib/auth";
@@ -11,9 +12,14 @@ export async function GET() {
   try {
     const user = await requireUser();
     assertCan(user, "users.manage");
+    // A branch manager sees his branch's staff; the owner and the system admin see everyone.
+    const scope = staffScope(user);
     const rows = await q(
       `select u.id, u.email, u.name, u.role, u.active, u.branch_id, b.name_ar as branch_ar, b.name_en as branch_en
-         from users u left join branches b on b.id = u.branch_id order by u.created_at`,
+         from users u left join branches b on b.id = u.branch_id
+        where ($1::uuid is null or u.branch_id = $1::uuid)
+        order by u.created_at`,
+      [scope.branchId],
     );
     return ok({ users: rows });
   } catch (err) {
@@ -32,12 +38,18 @@ export async function POST(req: Request) {
     const password = typeof body.password === "string" ? body.password : "";
     if (!email || !name || !role || password.length < 10) return fail(400, "missing_fields");
     // Any role that exists is assignable: the three built-ins and whatever he has created since.
-    const known = await q<{ key: string }>(`select key from roles where voided_at is null and key = $1`, [role]);
+    const known = await q<{ key: string; locked: boolean }>(`select key, locked from roles where voided_at is null and key = $1`, [role]);
     if (!known.length) return fail(400, "bad_role");
+    assertRoleAssignable(user, role, known[0].locked);
+    // A manager adds staff to his own branch and nowhere else, whatever branch the form sends.
+    const scope = staffScope(user);
+    const asked = str(body.branch_id, 64);
+    if (!scope.all && asked && asked !== scope.branchId) return fail(403, "branch_forbidden");
+    const branchId = scope.all ? asked : scope.branchId;
     const id = randomUUID();
     await q(
       `insert into users (id, email, name, password_hash, role, branch_id) values ($1,$2,$3,$4,$5,$6)`,
-      [id, email, name, hashPassword(password), role, str(body.branch_id, 64)],
+      [id, email, name, hashPassword(password), role, branchId],
     );
     await audit({ user, action: "user.create", entity: "user", entityId: id, summary: `${email} as ${role}`, ip: clientIp(req) });
     return ok({ ok: true, id });
@@ -54,13 +66,16 @@ export async function PATCH(req: Request) {
     const id = str(body.id, 64);
     if (!id) return fail(400, "missing_id");
     if (id === user.id) return fail(400, "cannot_edit_self");
+    // The account has to sit inside the caller's staff scope before anything on it changes.
+    await assertStaffTarget(user, id);
     const fields: string[] = [];
     const values: unknown[] = [];
     if (typeof body.active === "boolean") { values.push(body.active); fields.push(`active = $${values.length}`); }
     const nextRole = str(body.role, 20);
     if (nextRole) {
-      const known = await q<{ key: string }>(`select key from roles where voided_at is null and key = $1`, [nextRole]);
+      const known = await q<{ key: string; locked: boolean }>(`select key, locked from roles where voided_at is null and key = $1`, [nextRole]);
       if (!known.length) return fail(400, "bad_role");
+      assertRoleAssignable(user, nextRole, known[0].locked);
       values.push(nextRole); fields.push(`role = $${values.length}`);
     }
     if (typeof body.password === "string" && body.password.length >= 10) {

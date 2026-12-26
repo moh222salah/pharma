@@ -134,10 +134,16 @@
     box-shadow: 0 1px 2px rgb(var(--shadow) / .06), 0 8px 24px rgb(var(--shadow) / .05);
     --card-accent: var(--accent);
   }
+  /* The accent is a drawn rule, not a painted edge: it begins and ends inside the card, its ends
+     are round, it is the same 3px on every card, and it sits on a soft bloom of its own colour so
+     it reads as laid on the surface. Its colour is the card's subject, never its position. */
   .card::before {
-    content: ""; position: absolute; z-index: 4; inset-block-start: 0; inset-inline: 0;
-    height: 4px; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(90deg, rgb(var(--card-accent)), rgb(var(--card-accent) / .34));
+    content: ""; position: absolute; z-index: 4;
+    inset-block-start: 0; inset-inline: 14px;
+    height: 3px; border-radius: 999px; pointer-events: none;
+    background: rgb(var(--card-accent));
+    box-shadow: 0 5px 14px -6px rgb(var(--card-accent) / .85);
+    opacity: .95;
   }
   /* A soft bloom of the same colour at the inline-end top corner: light from a corner, not a
      flat fill. It is painted as the card's own background, so it is clipped to the card and can
@@ -241,14 +247,10 @@
   .table td { @apply border-t px-3 py-2.5; border-color: rgb(var(--border) / var(--border-alpha)); }
   .table tbody tr { @apply transition-colors hover:bg-surface-2; }
   /* Rows settle in, but only the first few: a long list must not ripple for a second. */
-  .table tbody tr:nth-child(-n+8) { animation: fade-up .22s cubic-bezier(.22,.61,.36,1) both; }
-  .table tbody tr:nth-child(2) { animation-delay: .02s; }
-  .table tbody tr:nth-child(3) { animation-delay: .04s; }
-  .table tbody tr:nth-child(4) { animation-delay: .06s; }
-  .table tbody tr:nth-child(5) { animation-delay: .08s; }
-  .table tbody tr:nth-child(6) { animation-delay: .1s; }
-  .table tbody tr:nth-child(7) { animation-delay: .12s; }
-  .table tbody tr:nth-child(8) { animation-delay: .14s; }
+  /* A table body settles at once. The staggered fade left the first rows half-drawn and the
+     later ones blank for a fifth of a second - long enough to photograph, and long enough to see
+     on a slow phone, where a table of blank rows reads as missing data. */
+  .table tbody tr { animation: fade-up .16s cubic-bezier(.22,.61,.36,1) both; }
   /* A link inside a row is still a touch target: it keeps a 44px box without widening the row. */
   .table td a, .table td button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
   .nav-link {
@@ -358,9 +360,11 @@
     border: 1px solid rgb(255 255 255 / .12);
     box-shadow: 0 20px 50px rgb(12 35 78 / .35);
     --card-accent: var(--accent); }
-  .hero-dash::before { content: ""; position: absolute; z-index: 3; inset-block-start: 0; inset-inline: 0; height: 4px;
-    border-radius: inherit; pointer-events: none;
-    background: linear-gradient(90deg, rgb(var(--accent)), rgb(var(--accent) / .34)); }
+  /* The same drawn rule the cards carry: inset, round-ended, its own colour. */
+  .hero-dash::before { content: ""; position: absolute; z-index: 3; inset-block-start: 0; inset-inline: 14px;
+    height: 3px; border-radius: 999px; pointer-events: none;
+    background: rgb(var(--accent));
+    box-shadow: 0 5px 14px -6px rgb(var(--accent) / .85); opacity: .95; }
   .hero-dash-light { position: absolute; inset: 0; z-index: -1;
     background: radial-gradient(120% 90% at 8% -25%, rgb(255 255 255 / .30) 0%, rgb(255 255 255 / .06) 38%, transparent 62%); }
   .hero-dash-arc { position: absolute; inset-inline-end: -12%; top: -40%; width: 62%; aspect-ratio: 1; z-index: -1;
@@ -375,6 +379,41 @@
   .hero-dash-fig + .hero-dash-fig { border-inline-start: 1px solid rgb(255 255 255 / .14); padding-inline-start: 1rem; margin-inline-start: 1rem; }
   .hero-dash-fig-value { font-size: 1.15rem; }
   .hero-dash-fig-value { margin-top: .15rem; white-space: nowrap; font-size: clamp(1rem, .9rem + .5vw, 1.35rem); font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  /* The band is a dashboard, not a title bar: who and when, one loud figure, three live counts,
+     and the week that figure is read against. */
+  .hero-dash-inner { position: relative; display: grid; gap: 1rem; }
+  @media (min-width: 1024px) {
+    .hero-dash-inner { grid-template-columns: minmax(0, 1fr) minmax(300px, .8fr); align-items: end; gap: 1.75rem; }
+  }
+  .hero-dash-idrow { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .6rem; }
+  .hero-dash-meta { display: flex; align-items: center; gap: .45rem; font-size: 11.5px; color: rgb(255 255 255 / .72); }
+  .hero-dash-stamp { white-space: nowrap; }
+  .hero-dash-refresh { display: inline-grid; place-items: center; width: 44px; height: 44px;
+    border-radius: 999px; border: 1px solid rgb(255 255 255 / .28); background: rgb(255 255 255 / .08);
+    color: #fff; transition: background .2s, border-color .2s; }
+  .hero-dash-refresh:hover { background: rgb(255 255 255 / .16); border-color: rgb(255 255 255 / .42); }
+  .hero-dash-figure { margin-top: .7rem; }
+  /* The digits read left to right; the line they sit on still starts where the page starts. */
+  .hero-dash-big { font-size: clamp(1.9rem, 1.25rem + 2.2vw, 3rem); font-weight: 800; letter-spacing: -.02em;
+    line-height: 1.06; font-variant-numeric: tabular-nums; text-align: start; }
+  .hero-dash-big > span { display: inline-block; }
+  .hero-dash-delta { margin-top: .4rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem;
+    font-size: 12px; color: rgb(255 255 255 / .8); }
+  .hero-dash-delta b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .hero-dash-sep { display: inline-block; width: 1px; height: 12px; margin-inline: .35rem; background: rgb(255 255 255 / .28); }
+  .hero-dash-chips { margin-top: .85rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+  @media (min-width: 640px) { .hero-dash-chips { display: flex; flex-wrap: wrap; gap: .5rem; } }
+  .hero-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-height: 52px; padding: .35rem .5rem;
+    border-radius: .85rem; background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .16);
+    color: #fff; font-size: 12px; transition: background .2s, border-color .2s, transform .12s; }
+  .hero-chip:hover { background: rgb(255 255 255 / .18); border-color: rgb(255 255 255 / .34); }
+  .hero-chip:active { transform: translateY(1px); }
+  .hero-chip-count { font-size: 17px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .hero-chip-label { color: rgb(255 255 255 / .8); font-size: 11px; line-height: 1.25; text-align: center; white-space: nowrap; }
+  @media (min-width: 640px) { .hero-chip { flex-direction: row; gap: .45rem; min-height: 44px; } .hero-chip-label { font-size: 12px; } }
+  .hero-dash-side { display: flex; flex-direction: column; gap: .8rem; }
+  .hero-dash-week-label { font-size: 10px; font-weight: 600; letter-spacing: .04em; color: rgb(255 255 255 / .62); }
+  .hero-dash-week-max { font-size: 10px; color: rgb(255 255 255 / .62); }
   .hero-dash-action { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; padding-inline: .85rem;
     border-radius: .75rem; background: transparent; border: 1px solid rgb(255 255 255 / .38);
     font-size: 12.5px; font-weight: 600; color: #fff; transition: background .2s, border-color .2s, transform .12s; }
@@ -454,35 +493,31 @@
     .table.table-cards { display: block; min-width: 0; width: 100%; }
     .table-cards thead { display: none; }
     .table-cards tbody, .table-cards tfoot { display: block; }
-    .table-cards tr { display: block; margin: .6rem; padding: .35rem .8rem; border-radius: 1rem; background: rgb(var(--surface));
-      border: 1px solid rgb(var(--border) / var(--border-alpha)); border-inline-start: 4px solid rgb(var(--accent) / .7); @apply shadow-card;
+    .table-cards tr { display: block; margin: .55rem; padding: .3rem .8rem; border-radius: 1rem; background: rgb(var(--surface));
+      border: 1px solid rgb(var(--border) / var(--border-alpha)); border-inline-start: 3px solid rgb(var(--accent) / .8); @apply shadow-card;
       animation: fade-up .3s cubic-bezier(.22,.61,.36,1) both; }
     .table-cards tr[hidden] { display: none; }
     .table.table-cards td { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem;
       position: static; background: transparent; border: 0; padding: .4rem 0; text-align: end; min-width: 0; }
     .table-cards td + td { border-top: 1px dashed rgb(var(--border) / .12); }
     .table-cards td::before { content: attr(data-label); color: rgb(var(--muted)); font-size: .72rem; font-weight: 600; text-align: start; }
+    /* The first cell is the row's identity, not a field: it is the document number, set as a pill,
+       with no label over it and no rule under it. Every other field keeps its name. */
+    .table-cards td:first-child::before { display: none; }
+    .table-cards td:first-child { padding-block: .45rem .2rem; font-size: .92rem; font-weight: 700; color: rgb(var(--accent));
+      letter-spacing: -.01em; }
+    .table-cards td:first-child + td { border-top: 0; }
+    .table-cards td:last-child:empty { display: none; }
     .table-cards td:empty, .table-cards td.hidden { display: none; }
   }
 }
 
-/* One hue per destination. Outside the layer: these class names are built at run time. */
-.hue-pos, .hue-reports { --h: 217; }
-.hue-stock, .hue-sales { --h: 217; }
-.hue-availability { --h: 268; }
-.hue-shifts { --h: 32; }
-/* Without a hue the gradient is invalid and the icon paints white on white, so every icon the
-   nav and the stat cards can name gets one, and .stat-icon carries a default above. */
-.hue-today { --h: 217; }
-.hue-products { --h: 268; }
-.hue-labels { --h: 292; }
-.hue-customers { --h: 190; }
-.hue-returns { --h: 20; }
-.hue-purchases { --h: 24; }
-.hue-transfers { --h: 200; }
-.hue-users { --h: 210; }
-.hue-audit { --h: 340; }
-.hue-integrations { --h: 275; }
+/* One tone per kind of thing, not per destination: selling and money, stock, people and
+   administration. Every screen and every card takes its colour from what it is about, so two cards
+   side by side can only differ for a reason a person can read. */
+.hue-pos, .hue-sales, .hue-returns, .hue-reports, .hue-today, .hue-labels { --h: 217; }   /* selling and money */
+.hue-stock, .hue-products, .hue-availability, .hue-transfers, .hue-purchases { --h: 190; } /* stock */
+.hue-shifts, .hue-customers, .hue-users, .hue-audit, .hue-integrations { --h: 268; }       /* people and admin */
 .hue-print { --h: 250; }
 .hue-more { --h: 220; }
 .hue-plus { --h: 217; }
@@ -962,11 +997,15 @@
 .cat-edit { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; gap: .35rem;
   border-radius: inherit; padding: .55rem; background: rgb(var(--surface)); box-shadow: 0 0 0 1.5px rgb(var(--accent) / .45), 0 18px 30px -22px rgb(15 23 42 / .5);
   animation: pop-in .16s var(--ease, cubic-bezier(.2,.7,.2,1)) both; transform-origin: center; }
-.pos-ready { position: absolute; top: .85rem; inset-inline-start: .85rem; z-index: 2; display: grid; place-items: center;
-  height: 1.75rem; width: 1.75rem; border-radius: 999px; background: rgb(var(--surface) / .92); color: rgb(var(--muted));
-  box-shadow: inset 0 0 0 1px rgb(var(--line)); font-size: 12px; font-weight: 800; transition: color .2s ease, box-shadow .2s ease; }
-.pos-ready:hover { color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .5); }
-.pos-ready.is-on { color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .45); }
+/* The dot stays small on the card's art, but the target is a thumb's: the button is 44px and
+   transparent, the dot is the 28px circle inside it. */
+.pos-ready { position: absolute; top: .45rem; inset-inline-start: .45rem; z-index: 2; display: grid; place-items: center;
+  height: 2.75rem; width: 2.75rem; border-radius: 999px; background: transparent; transition: color .2s ease; }
+.pos-ready > span { display: grid; place-items: center; height: 1.75rem; width: 1.75rem; border-radius: 999px;
+  background: rgb(var(--surface) / .92); color: rgb(var(--muted)); box-shadow: inset 0 0 0 1px rgb(var(--line));
+  font-size: 12px; font-weight: 800; transition: color .2s ease, box-shadow .2s ease; }
+.pos-ready:hover > span { color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .5); }
+.pos-ready.is-on > span { color: rgb(var(--accent)); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .45); }
 
 /* A card whose pack drawing is missing is still a card: the item's own initial sits in the frame
    behind the drawing, so a shelf never shows a blank panel. */
@@ -1064,12 +1103,19 @@
    in Arabic-first type, and the page's own figures as glass chips that rise once on load. The
    motion is transform and opacity only, and it stops entirely for reduced motion. */
 .hero-band { position: relative; overflow: hidden; border-radius: 1.25rem; padding: .95rem 1.05rem;
-  background: linear-gradient(118deg, #0a1c38 0%, #15305a 48%, #1f3f72 100%);
-  color: #fff; box-shadow: 0 26px 50px -34px rgb(10 28 56 / .85), inset 0 1px 0 rgb(255 255 255 / .08); }
+  background:
+    radial-gradient(520px 220px at 100% 0%, rgb(var(--teal) / .26), transparent 70%),
+    radial-gradient(600px 300px at 0% 100%, rgb(var(--accent) / .34), transparent 70%),
+    linear-gradient(135deg, #0c234e, #254384);
+  color: #fff; box-shadow: 0 22px 46px -30px rgb(10 28 56 / .8), inset 0 1px 0 rgb(255 255 255 / .07); }
+/* The band every screen shares carries the same drawn rule as the home band and the cards: inset,
+   round-ended, in the accent. One language from the top of the product down. */
+.hero-band::before { content: ""; position: absolute; z-index: 3; inset-block-start: 0; inset-inline: 14px;
+  height: 3px; border-radius: 999px; pointer-events: none;
+  background: rgb(var(--accent)); box-shadow: 0 5px 14px -6px rgb(var(--accent) / .85); opacity: .95; }
 .hero-band::after { content: ""; position: absolute; inset-inline: 0; top: 0; height: 2px;
   background: linear-gradient(90deg, rgb(var(--accent)) 0%, rgb(20 184 166 / .55) 45%, transparent 85%); }
-.hero-glow { position: absolute; border-radius: 50%; filter: blur(42px); opacity: .42; pointer-events: none;
-  animation: hero-drift 16s ease-in-out infinite; }
+.hero-glow { position: absolute; border-radius: 50%; filter: blur(42px); opacity: .30; pointer-events: none; }
 .hero-glow-a { width: 240px; height: 240px; inset-inline-start: -70px; top: -130px; background: #3b82f6; }
 .hero-glow-b { width: 200px; height: 200px; inset-inline-end: -50px; bottom: -140px; background: #14b8a6; animation-delay: -7s; }
 .hero-grid { position: absolute; inset: 0; pointer-events: none; opacity: .5;
@@ -1728,14 +1774,18 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .pos-hero.pos-stage .pos-rail-tools > div { flex: none; width: auto; min-width: 0; }
   .pos-hero.pos-stage .pos-rail-btn,
   .pos-hero.pos-stage .pos-rail-tools > div > button {
-    min-height: 2.6rem;
-    padding-inline: .22rem;
-    font-size: .6rem;
+    /* 44px is the floor for a thumb, and this rule is the last word on the phone rail: it sits in a
+       narrower media query than the min-h-11 utility on the element, so the height has to be set
+       here or the utility loses. The label steps up with it; the row is a grid, so the button grows
+       without pushing the search field off the line. */
+    min-height: 44px;
+    padding-inline: .3rem;
+    font-size: .68rem;
     gap: .1rem;
     white-space: nowrap;
   }
   .pos-hero.pos-stage .pos-rail-tools > div > button svg { width: .7rem; height: .7rem; }
-  .pos-hero.pos-stage .pos-rail-search .input { min-height: 2.6rem; font-size: .78rem; }
+  .pos-hero.pos-stage .pos-rail-search .input { min-height: 44px; font-size: .78rem; }
   .pos-hero.pos-stage .pos-rail-tools > button { display: none; }
 }
 
@@ -1831,6 +1881,130 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
     opacity: .9;
     pointer-events: none;
   }
+}
+
+/* A seasonal catalogue entry is a proposal, not a broken shelf: it is marked in the same quiet
+   language as a shelf that is merely low, not in the red used for something that cannot sell. */
+.pos-chip-stock.is-season { color: rgb(var(--accent)); background: rgb(var(--accent) / .10); box-shadow: inset 0 0 0 1px rgb(var(--accent) / .22); }
+
+/* The three tones the dashboard draws with, bound to the same tokens the rest of the app uses.
+   A card declares what it is about; nothing picks a colour by its index in a list. */
+.card.tone-sales, .quick.hue-pos { --card-accent: var(--accent); }
+.card.tone-stock, .quick.hue-stock, .quick.hue-availability { --card-accent: var(--teal); }
+.card.tone-ops, .quick.hue-shifts { --card-accent: var(--violet); }
+@media (prefers-reduced-motion: reduce) {
+  .card::before { transition: none; }
+}
+
+/* A chart's caption names what is measured and in what money: a ring of colours with no measure is
+   decoration, and a legend that carries only a share makes the reader divide. */
+.chart-cap { margin-top: .15rem; font-size: 11px; line-height: 1.35; color: rgb(var(--muted)); }
+
+/* The activity block: a tinted header strip that belongs to the list under it, and a state pill on
+   every row, so a voided invoice cannot be mistaken for a settled one at a glance. */
+.activity-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .7rem 1rem; border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: linear-gradient(90deg, rgb(var(--accent) / .10), rgb(var(--accent) / .02));
+  border-bottom: 1px solid rgb(var(--border) / var(--border-alpha)); }
+.activity-head-link { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; padding-inline: .5rem;
+  border-radius: .6rem; font-size: 12px; font-weight: 600; color: rgb(var(--accent)); }
+.activity-head-link:hover { background: rgb(var(--accent) / .08); }
+.invoice-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: .1rem .45rem;
+  font-size: 10px; font-weight: 700; line-height: 1.5; }
+.invoice-pill-paid { background: rgb(var(--success) / .14); color: rgb(var(--success)); }
+.invoice-pill-credit { background: rgb(var(--warn) / .16); color: rgb(var(--warn)); }
+.invoice-pill-void { background: rgb(var(--danger) / .14); color: rgb(var(--danger)); }
+
+/* ── What needs a decision, in one moving line ──────────────────────────────────
+   An icon names the block; the strip beside it carries the live counts. It moves only when there
+   is more than one thing to say, it stops under the pointer or a focused link, and with reduced
+   motion it is a still row you can scroll. */
+.needs-ticker { display: flex; align-items: center; gap: .65rem; min-width: 0; width: 100%; max-width: 100%;
+  border-radius: var(--r-lg); border: 1px solid rgb(var(--border) / var(--border-alpha));
+  background: linear-gradient(90deg, rgb(var(--warn) / .10), rgb(var(--accent) / .05));
+  padding: .5rem .6rem; }
+.needs-ticker-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: 0 0 auto;
+  border-radius: .9rem; background: rgb(var(--warn) / .18); color: rgb(var(--warn));
+  box-shadow: inset 0 0 0 1px rgb(var(--warn) / .22); }
+.needs-ticker-icon.is-calm { background: rgb(var(--success) / .16); color: rgb(var(--success)); box-shadow: inset 0 0 0 1px rgb(var(--success) / .22); }
+.needs-ticker-viewport { min-width: 0; flex: 1; overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.needs-ticker-track { display: flex; align-items: center; gap: .5rem; width: max-content; }
+.needs-ticker-track.is-moving { animation: needs-marquee 26s linear infinite; }
+.needs-ticker:hover .needs-ticker-track, .needs-ticker:focus-within .needs-ticker-track { animation-play-state: paused; }
+@keyframes needs-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+[dir="rtl"] .needs-ticker-track.is-moving { animation-name: needs-marquee-rtl; }
+@keyframes needs-marquee-rtl { from { transform: translateX(0); } to { transform: translateX(50%); } }
+/* Two actions or one: the band is the page's width, so its doors take that width instead of
+   standing at the edge of an empty surface. */
+.needs-ticker-track.is-filling { width: 100%; }
+.needs-ticker-track.is-filling > li { flex: 1 1 0; min-width: 0; }
+.needs-ticker-track.is-filling .needs-pill { width: 100%; }
+.needs-ticker-track.is-filling .needs-pill > svg:last-child { margin-inline-start: auto; }
+.needs-pill { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding-inline: .7rem;
+  border-radius: 999px; border: 1px solid rgb(var(--border) / var(--border-alpha)); background: rgb(var(--surface));
+  font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: border-color .2s, background .2s, transform .12s; }
+.needs-pill:hover { transform: translateY(-1px); }
+.needs-pill-count { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.needs-pill.tone-warn .needs-pill-count { color: rgb(var(--warn)); }
+.needs-pill.tone-danger .needs-pill-count { color: rgb(var(--danger)); }
+.needs-pill.tone-accent .needs-pill-count { color: rgb(var(--accent)); }
+.needs-pill.tone-warn:hover { border-color: rgb(var(--warn) / .5); }
+.needs-pill.tone-danger:hover { border-color: rgb(var(--danger) / .5); }
+.needs-pill.tone-accent:hover { border-color: rgb(var(--accent) / .5); }
+@media (prefers-reduced-motion: reduce) {
+  .needs-ticker-track.is-moving { animation: none; }
+  .needs-ticker-viewport { overflow-x: auto; }
+}
+
+/* A cell the person editing may not touch: it is inert and it says why, so the ceiling is seen
+   before the click rather than refused after it. */
+.perm-ceiling { opacity: .32; cursor: not-allowed; }
+
+/* ── The permission matrix read by the work ───────────────────────────────────
+   The grid answers "what can this person open". This answers "what is this person
+   trusted to do at the counter", one group per piece of the job, each permission
+   carrying its own line in both languages, and the count stated per group so a
+   reader can see at a glance how much of the group the role holds. A permission
+   whose behaviour is still being built is listed, counted and inert. */
+.perm-tabs { display: inline-flex; align-self: flex-start; gap: .25rem; padding: .2rem; border-radius: .7rem; background: rgb(var(--surface-2)); margin-bottom: .6rem; }
+.perm-tab { padding: .3rem .7rem; border-radius: .55rem; font-size: 12px; font-weight: 700; color: rgb(var(--ink) / .7); }
+.perm-tab.is-on { background: rgb(var(--surface)); color: rgb(var(--ink)); box-shadow: 0 1px 2px rgb(var(--ink) / .12); }
+.perm-group { border: 1px solid rgb(var(--line)); border-radius: .8rem; padding: .55rem .65rem; margin-bottom: .5rem; }
+.perm-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding-bottom: .35rem; border-bottom: 1px solid rgb(var(--line)); }
+.perm-group-title { font-size: 12.5px; font-weight: 800; }
+.perm-group-count { font-size: 11px; color: rgb(var(--ink) / .55); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.perm-work-list { display: grid; gap: .15rem; margin-top: .35rem; }
+.perm-work-item { display: flex; align-items: flex-start; gap: .5rem; width: 100%; text-align: start; padding: .3rem .35rem; border-radius: .5rem; }
+.perm-work-item:hover:not(:disabled) { background: rgb(var(--surface-2)); }
+.perm-work-mark { flex: 0 0 auto; width: 1.05rem; height: 1.05rem; margin-top: .1rem; display: grid; place-items: center;
+  border-radius: .3rem; border: 1px solid rgb(var(--line)); font-size: 10px; font-weight: 800; color: rgb(var(--accent-ink)); }
+.perm-work-item.is-on .perm-work-mark { background: rgb(var(--accent)); border-color: rgb(var(--accent)); color: #fff; }
+.perm-work-ar { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+.perm-work-en { display: block; font-size: 11px; color: rgb(var(--ink) / .55); line-height: 1.3; word-spacing: .14em; }
+.perm-work-item.is-pending { opacity: .55; cursor: not-allowed; }
+.perm-pending { flex: 0 0 auto; align-self: center; font-size: 10px; font-weight: 700; padding: .1rem .4rem; border-radius: 999px;
+  background: rgb(var(--surface-2)); color: rgb(var(--ink) / .6); box-shadow: inset 0 0 0 1px rgb(var(--line)); white-space: nowrap; }
+.perm-panel > .perm-scroll { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding-bottom: .5rem; }
+
+/* The action bar sits over the list, so the list ends above it and the bar is solid: a heading
+   reading through the gap between two buttons is a defect, not a style. */
+.perm-panel > .perm-scroll { padding-bottom: 1rem; }
+/* The dialog is a column at every width: the list scrolls inside it and the action bar sits under
+   the list rather than over it. Sticky-over-content was the defect: a group heading read through
+   the gap between the two buttons. */
+@media (min-width: 768px) {
+  .perm-panel { display: flex; flex-direction: column; overflow: hidden; }
+  .perm-panel > .perm-scroll { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+  .perm-foot { position: static; flex: none; margin-top: .5rem; }
+}
+.perm-foot { padding-bottom: .6rem; border-top: 1px solid rgb(var(--surface-2)); box-shadow: 0 -12px 20px -20px rgb(var(--ink) / .55); }
+.perm-group-count { display: inline-flex; align-items: center; gap: .4rem; }
+.perm-count-pending { font-size: 10px; font-weight: 700; padding: .05rem .35rem; border-radius: 999px;
+  background: rgb(var(--surface-2)); color: rgb(var(--ink) / .6); box-shadow: inset 0 0 0 1px rgb(var(--line)); white-space: nowrap; }
+@media (max-width: 767px) {
+  .perm-panel > .perm-scroll { padding-bottom: .5rem; }
+  .perm-foot { box-shadow: none; }
 }
 
 /* ── The cashier hero, 26-12: a navy band inside a turning light ring, floating medical

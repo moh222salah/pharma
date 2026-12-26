@@ -53,12 +53,12 @@ export function verifyPassword(password: string, stored: string): boolean {
 
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
 
-export async function createSession(userId: string, userAgent: string | null) {
+export async function createSession(userId: string, userAgent: string | null, impersonatedBy: string | null = null) {
   const token = randomBytes(32).toString("base64url");
   const expires = new Date(Date.now() + SESSION_HOURS * 3600 * 1000);
   await q(
-    `insert into sessions (token_hash, user_id, expires_at, user_agent) values ($1,$2,$3,$4)`,
-    [sha256(token), userId, expires, userAgent?.slice(0, 300) ?? null],
+    `insert into sessions (token_hash, user_id, expires_at, user_agent, impersonated_by) values ($1,$2,$3,$4,$5)`,
+    [sha256(token), userId, expires, userAgent?.slice(0, 300) ?? null, impersonatedBy],
   );
   const store = await cookies();
   store.set(SESSION_COOKIE, token, {
@@ -70,6 +70,28 @@ export async function createSession(userId: string, userAgent: string | null) {
   });
   return token;
 }
+
+/** The cookie that holds the session of the person who signed in as someone else. */
+export const RETURN_COOKIE = "pharma_return";
+
+/**
+ * Who the current session belongs to, if it is an impersonated one. The row keeps the original
+ * person, so the bar can name him and the exit can put him back exactly where he was.
+ */
+export async function getImpersonation(): Promise<{ actorId: string; actorName: string; actorEmail: string } | null> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const row = await one<{ actor_id: string; actor_name: string; actor_email: string }>(
+    `select a.id as actor_id, a.name as actor_name, a.email as actor_email
+       from sessions s join users a on a.id = s.impersonated_by
+      where s.token_hash = $1 and s.expires_at > now()`,
+    [sha256(token)],
+  );
+  return row ? { actorId: row.actor_id, actorName: row.actor_name, actorEmail: row.actor_email } : null;
+}
+
+export { sha256 as sessionHash };
 
 export async function destroySession() {
   const store = await cookies();

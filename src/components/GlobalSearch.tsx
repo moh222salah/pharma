@@ -241,7 +241,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
             placeholder={t(locale, "header_search_placeholder")}
             aria-label={t(locale, "search_everything")}
             data-testid="global-search"
-            className="h-10 w-full rounded-full border border-line bg-surface ps-11 pe-20 text-[13px] text-ink placeholder:text-muted/80 outline-none transition-shadow focus:border-accent/60 focus:shadow-[0_0_0_3px_rgb(var(--accent)/0.15)]"
+            className="h-11 w-full rounded-full border border-line bg-surface ps-11 pe-20 text-[13px] text-ink placeholder:text-muted/80 outline-none transition-shadow focus:border-accent/60 focus:shadow-[0_0_0_3px_rgb(var(--accent)/0.15)]"
           />
           <span className="pointer-events-none absolute inset-y-0 end-2.5 my-auto hidden h-6 items-center rounded-md border border-line bg-surface-2/60 px-1.5 text-[10.5px] font-medium text-muted sm:flex">Ctrl K</span>
         </div>
@@ -259,7 +259,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
             placeholder={t(locale, "header_search_placeholder")}
             aria-label={t(locale, "search_everything")}
             data-testid="global-search-mobile-input"
-            className="h-10 w-full rounded-[14px] border border-line bg-surface ps-8 pe-2 text-start text-[12.5px] text-ink placeholder:text-muted/80 outline-none transition-shadow focus:border-accent/60 focus:shadow-[0_0_0_3px_rgb(var(--accent)/0.14)]"
+            className="h-11 w-full rounded-[14px] border border-line bg-surface ps-8 pe-2 text-start text-[12.5px] text-ink placeholder:text-muted/80 outline-none transition-shadow focus:border-accent/60 focus:shadow-[0_0_0_3px_rgb(var(--accent)/0.14)]"
           />
         </div>
       </div>

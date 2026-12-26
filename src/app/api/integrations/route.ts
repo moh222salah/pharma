@@ -39,7 +39,9 @@ async function state() {
 export async function GET() {
   try {
     const user = await requireUser();
-    assertCan(user, "products.read");
+    // What the shop sends to the outside world is a settings screen, not a catalogue: reading it
+    // is the integrations permission, and a cashier's till has no business knowing the queue.
+    assertCan(user, "integrations.view");
     return ok(await state());
   } catch (err) {
     return handleError(err);

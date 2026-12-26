@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const b=await chromium.launch();
+const c=await b.newContext({viewport:{width:390,height:844}});
+const p=await c.newPage();
+await p.goto('https://pharma-phi-three.vercel.app/ar/today',{waitUntil:'networkidle',timeout:60000});
+console.log('final', p.url());
+console.log('has login form', await p.locator('input[type=password]').count());
+console.log('title', await p.title());
+const txt = await p.locator('body').innerText();
+console.log('body head', JSON.stringify(txt.slice(0,160)));
+await b.close();

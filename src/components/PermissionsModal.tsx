@@ -4,6 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ACTIONS, SECTIONS, type ActionKey } from "@/lib/permissions";
+import { WORK_GROUPS, PENDING_PERMISSIONS } from "@/lib/workgroups";
+
+/** The catalogue as a reader counts it: every permission, built or still being built. */
+const CATALOGUE = WORK_GROUPS.reduce((n, g) => n + g.perms.length, 0);
 import type { Locale } from "@/lib/types";
 
 export type RoleRow = {
@@ -31,6 +35,8 @@ export function PermissionsModal({
   user,
   label,
   variant = "primary",
+  mine,
+  canDefineRoles = true,
 }: {
   locale: Locale;
   roles: RoleRow[];
@@ -40,6 +46,9 @@ export function PermissionsModal({
   user?: { id: string; name: string; email: string; role: string; perms: string[]; overrides: { perm: string; allowed: boolean }[] };
   label: string;
   variant?: "primary" | "ghost";
+  /** What the person doing the editing holds himself: a cell outside it is not his to give. */
+  mine?: string[];
+  canDefineRoles?: boolean;
 }) {
   const router = useRouter();
   const ar = locale === "ar";
@@ -55,6 +64,8 @@ export function PermissionsModal({
   const [nameAr, setNameAr] = useState(role?.name_ar ?? "");
   const [nameEn, setNameEn] = useState(role?.name_en ?? "");
   const [picked, setPicked] = useState<Set<string>>(new Set(role?.perms ?? []));
+  // Two readings of one catalogue: the work a person is trusted with, and the screens it opens.
+  const [view, setView] = useState<"work" | "screen">("work");
   const [userRole, setUserRole] = useState(user?.role ?? roles[0]?.key ?? "cashier");
   const [overrides, setOverrides] = useState<Map<string, boolean>>(
     new Map((user?.overrides ?? []).map((o) => [o.perm, o.allowed])),
@@ -76,10 +87,14 @@ export function PermissionsModal({
   }, [open]);
 
   const locked = mode === "role-edit" && role?.locked;
+  // The ceiling, drawn before the click rather than refused after it: a permission the person
+  // editing does not hold himself is not his to hand out, so the cell is inert and says why.
+  const outside = (perm: string) => (mine ? !mine.includes(perm) : false);
+  const ceiling = mine ? all.filter((p) => !mine.includes(p)).length : 0;
   const columns = ACTIONS.filter((a) => SECTIONS.some((s) => s.actions[a.key]));
 
   function toggle(perm: string) {
-    if (locked) return;
+    if (locked || PENDING_PERMISSIONS.includes(perm)) return;
     setPicked((prev) => {
       const next = new Set(prev);
       if (next.has(perm)) next.delete(perm); else next.add(perm);
@@ -135,7 +150,7 @@ export function PermissionsModal({
           })
         : await fetch("/api/roles", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key: mode === "role-edit" ? role?.key : undefined, name_ar: nameAr, name_en: nameEn, perms: [...picked] }),
+            body: JSON.stringify({ key: mode === "role-edit" ? role?.key : undefined, name_ar: nameAr, name_en: nameEn, perms: [...picked].filter((x) => !PENDING_PERMISSIONS.includes(x)) }),
           });
       if (res.ok) { setOpen(false); router.refresh(); }
       else setMsg(ar ? "تعذّر الحفظ" : "Could not save");
@@ -167,7 +182,7 @@ export function PermissionsModal({
                 </h2>
                 <p className="mt-0.5 text-[11.5px] text-muted">
                   {mode === "user"
-                    ? (ar ? `${counts} من ${all.length} صلاحية سارية لهذا المستخدم` : `${counts} of ${all.length} permissions in force for this person`)
+                    ? (ar ? `${counts} من ${CATALOGUE} صلاحية في المصفوفة` : `${counts} of ${CATALOGUE} permissions in the catalogue`)
                     : (ar ? `${counts} من ${all.length} صلاحية` : `${counts} of ${all.length} permissions`)}
                 </p>
               </div>
@@ -190,7 +205,9 @@ export function PermissionsModal({
                 <label className="block">
                   <span className="perm-field-label">{ar ? "الدور" : "Role"}</span>
                   <select className="input" value={userRole} onChange={(e) => setUserRole(e.target.value)} aria-label={ar ? "الدور" : "Role"}>
-                    {roles.map((r) => <option key={r.key} value={r.key}>{ar ? r.name_ar : r.name_en}</option>)}
+                    {roles.map((r) => (
+                      <option key={r.key} value={r.key} disabled={r.locked && !canDefineRoles}>{ar ? r.name_ar : r.name_en}</option>
+                    ))}
                   </select>
                 </label>
                 <p className="self-end text-[11px] text-muted">
@@ -199,10 +216,80 @@ export function PermissionsModal({
               </div>
             )}
 
+            {mode === "user" && ceiling > 0 ? (
+              <p className="perm-locked">
+                {ar ? `الخانات الباهتة صلاحيات لا تملكها أنت (${ceiling})، فلا يمكنك منحها أو سحبها.`
+                    : `Greyed cells are permissions you do not hold (${ceiling}), so you cannot grant or withdraw them.`}
+              </p>
+            ) : null}
             {locked ? (
               <p className="perm-locked">{ar ? "دور المالك محفوظ: يملك كل الصلاحيات دائماً ولا يمكن سلبها." : "The owner role is locked: it always holds every permission."}</p>
             ) : null}
 
+            {/* The work reading: what this person may do at the counter, grouped the way the job is
+                grouped, each permission carrying its own one-line meaning in both languages. */}
+            <div className="perm-tabs" role="tablist" aria-label={ar ? "طريقة العرض" : "View"}>
+              <button type="button" role="tab" aria-selected={view === "work"} className={`perm-tab ${view === "work" ? "is-on" : ""}`} onClick={() => setView("work")} data-testid="perm-view-work">
+                {ar ? "حسب العمل" : "By the work"}
+              </button>
+              <button type="button" role="tab" aria-selected={view === "screen"} className={`perm-tab ${view === "screen" ? "is-on" : ""}`} onClick={() => setView("screen")} data-testid="perm-view-screen">
+                {ar ? "حسب الشاشة" : "By the screen"}
+              </button>
+            </div>
+
+            <div className={`perm-scroll ${view === "work" ? "" : "hidden"}`} data-testid="perm-work">
+              {WORK_GROUPS.map((g) => {
+                const built = g.perms.filter((x) => !x.pending).length;
+                const held = g.perms.filter((x) => !x.pending && (mode === "user" ? effective(x.key) : picked.has(x.key))).length;
+                const toBuild = g.perms.length - built;
+                return (
+                  <section key={g.id} className="perm-group">
+                    <header className="perm-group-head">
+                      <h3 className="perm-group-title">{ar ? g.ar : g.en}</h3>
+                      {/* Two statements, not one sentence with a separator in it: the count of what
+                          the role holds, and the count of what is still being built. A middle dot
+                          between two numbers in an Arabic line reads as one number. */}
+                      <span className="perm-group-count" data-testid={`perm-count-${g.id}`}>
+                        {toBuild ? (
+                          <span className="perm-count-pending" data-testid={`perm-pending-${g.id}`}>
+                            {ar ? `${toBuild} قيد البناء` : `${toBuild} to build`}
+                          </span>
+                        ) : null}
+                        <span>{ar ? `${held} من ${built}` : `${held} of ${built}`}</span>
+                      </span>
+                    </header>
+                    <ul className="perm-work-list">
+                      {g.perms.map((x) => {
+                        const on = mode === "user" ? effective(x.key) : picked.has(x.key);
+                        const blocked = Boolean(x.pending) || (mode === "user" && outside(x.key));
+                        return (
+                          <li key={x.key}>
+                            <button
+                              type="button"
+                              disabled={blocked}
+                              aria-pressed={on}
+                              data-testid={`perm-work-item-${x.key}`}
+                              className={`perm-work-item ${on ? "is-on" : ""} ${x.pending ? "is-pending" : ""}`}
+                              onClick={() => (mode === "user" ? cycleOverride(x.key) : toggle(x.key))}
+                              title={x.pending ? (ar ? "الصلاحية متاحة في المصفوفة، والوظيفة التي تحكمها قيد البناء" : "The permission is in the catalogue; the behaviour it governs is being built") : undefined}
+                            >
+                              <span className="perm-work-mark" aria-hidden>{on ? "✓" : ""}</span>
+                              <span className="min-w-0 flex-1">
+                                <span className="perm-work-ar">{ar ? x.ar : x.en}</span>
+                                <span className="perm-work-en">{ar ? x.en : x.ar}</span>
+                              </span>
+                              {x.pending ? <span className="perm-pending">{ar ? "قيد البناء" : "To build"}</span> : null}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+
+            <div className={`perm-scroll ${view === "screen" ? "" : "hidden"}`}>
             {/* Desktop: the matrix. Phone: one card per section, because a six-column table at 390 is a scroll. */}
             <div className="perm-table-wrap hidden md:block">
               <table className="perm-table">
@@ -235,6 +322,17 @@ export function PermissionsModal({
                           if (!perm) return <td key={a.key} className="perm-none">·</td>;
                           if (mode === "user") {
                             const state = overrides.has(perm) ? (overrides.get(perm) ? "grant" : "deny") : "inherit";
+                            if (outside(perm)) {
+                              return (
+                                <td key={a.key}>
+                                  <span className="perm-cell perm-ceiling" role="img"
+                                        title={ar ? "لا تملك هذه الصلاحية، فلا تستطيع منحها" : "You do not hold this permission, so you cannot grant it"}
+                                        aria-label={`${ar ? s.ar : s.en} ${ar ? a.ar : a.en} — ${ar ? "خارج صلاحياتك" : "outside your own permissions"}`}>
+                                    {state === "inherit" ? (roleOn(perm) ? "✓" : "") : state === "grant" ? "+" : "✕"}
+                                  </span>
+                                </td>
+                              );
+                            }
                             return (
                               <td key={a.key}>
                                 <button type="button" className={`perm-cell perm-${state}`} onClick={() => cycleOverride(perm)} aria-label={`${ar ? s.ar : s.en} ${ar ? a.ar : a.en}`}>
@@ -274,6 +372,14 @@ export function PermissionsModal({
                       {perms.map(([action, perm]) => {
                         const on = mode === "user" ? effective(perm) : picked.has(perm);
                         const state = mode === "user" ? (overrides.has(perm) ? (overrides.get(perm) ? "grant" : "deny") : "inherit") : "role";
+                        if (mode === "user" && outside(perm)) {
+                          return (
+                            <span key={perm} className={`perm-chip perm-ceiling ${on ? "perm-chip-on" : ""}`}
+                                  title={ar ? "لا تملك هذه الصلاحية، فلا تستطيع منحها" : "You do not hold this permission, so you cannot grant it"}>
+                              {ACTIONS.find((x) => x.key === action)?.[ar ? "ar" : "en"]}
+                            </span>
+                          );
+                        }
                         return (
                           <button
                             key={perm}
@@ -290,6 +396,8 @@ export function PermissionsModal({
                   </div>
                 );
               })}
+            </div>
+
             </div>
 
             <div className="perm-foot">

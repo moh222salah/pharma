@@ -10,7 +10,7 @@ type Product = { id: string; name_ar: string; sku: string };
 type Purchase = { id: string; number: string; invoice_no: string | null; status: string; created_at: string; supplier: string | null; branch_ar: string; ordered: number; received: number; notes?: string | null };
 
 export function PurchasePanel({
-  locale, suppliers, products, branches, purchases, shortages, defaultBranch, isOwner,
+  locale, suppliers, products, branches, purchases, shortages, defaultBranch, isOwner, canManage = true,
 }: {
   locale: Locale;
   suppliers: Supplier[];
@@ -20,6 +20,8 @@ export function PurchasePanel({
   shortages: { name_ar: string; min_stock: number; stock: number }[];
   defaultBranch: string;
   isOwner: boolean;
+  /** False for a role that may raise a request but not turn one into an order or receive it. */
+  canManage?: boolean;
 }) {
   const router = useRouter();
   const [supplierId, setSupplierId] = useState(suppliers[0]?.id ?? "");
@@ -152,7 +154,7 @@ export function PurchasePanel({
             <button type="button" className="btn-ghost btn-sm min-w-11" onClick={() => setLines([...lines, { product_id: products[0]?.id ?? "", qty_ordered: 1, cost: "" }])}>
               + {t(locale, "add_line")}
             </button>
-            <button className="btn-primary" onClick={createOrder} disabled={busy}>{t(locale, "new_purchase")}</button>
+            <button className="btn-primary" onClick={createOrder} disabled={busy} data-testid="purchase-create">{t(locale, canManage ? "new_purchase" : "request_purchase")}</button>
           </div>
         </div>
         {msg ? <p className="mt-2 text-sm text-accent">{msg}</p> : null}
@@ -230,7 +232,7 @@ export function PurchasePanel({
                   </span>
                 </td>
                 <td className="text-end">
-                  {p.status !== "received" && p.status !== "cancelled" ? (
+                  {canManage && p.status !== "received" && p.status !== "cancelled" ? (
                     <button className="btn-ghost btn-sm min-w-11" onClick={() => openReceive(p.id)}>{t(locale, "receive_now")}</button>
                   ) : null}
                 </td>

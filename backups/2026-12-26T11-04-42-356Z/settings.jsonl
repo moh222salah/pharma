@@ -1,0 +1,7 @@
+{"key":"vat_default","value":0,"updated_at":"2026-12-21T23:06:09.287Z"}
+{"key":"expiry_warn_days","value":90,"updated_at":"2026-12-21T23:06:09.346Z"}
+{"key":"tracking","value":{"mode":"off"},"updated_at":"2026-12-22T12:09:27.812Z"}
+{"key":"einvoice","value":{"mode":"off"},"updated_at":"2026-12-22T12:09:47.479Z"}
+{"key":"main_branch","value":"dd7bab47-779d-4575-9c58-cf0ddd4d1946","updated_at":"2026-12-23T09:47:22.500Z"}
+{"key":"receipt","value":{"footer_ar":"الأسعار بالجنيه المصري","footer_en":"Prices in EGP","header_ar":"","header_en":""},"updated_at":"2026-12-21T23:06:09.403Z"}
+{"key":"invoice","value":{"pharmacy_code":"PH"},"updated_at":"2026-12-26T08:03:59.643Z"}

@@ -4,6 +4,7 @@ import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Empty, Stat } from "@/components/ui";
 import { egp, num } from "@/lib/money";
+import { fmtDate } from "@/lib/dates";
 import { CustomerPanel } from "@/components/CustomerPanel";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +40,13 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
         <Stat label={t(safe, "today_count")} value={num(customers.reduce((n, c) => n + Number(c.invoices), 0), safe)} icon="sales" index={3} />
       </div>
             <ListTools target="customers" placeholder={t(safe, "search_placeholder")} locale={safe} />
-<div className="card hidden overflow-x-auto md:block">
+<section className="card mt-1 hidden overflow-hidden md:block">
+        {/* The block is named once, the way the shelf and the ledger are: who is on it and how many. */}
+        <div className="activity-head">
+          <h2 className="h2">{t(safe, "customers_title")}</h2>
+          <span className="text-xs tabular-nums text-muted">{num(customers.length, safe)}</span>
+        </div>
+        <div className="overflow-x-auto">
         {customers.length ? (
           <table data-table="customers" className="table min-w-[620px]">
             <thead>
@@ -48,6 +55,7 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
                 <th>{t(safe, "customer_phone")}</th>
                 <th className="text-end">{t(safe, "today_count")}</th>
                 <th className="text-end">{t(safe, "balance")}</th>
+                <th>{t(safe, "last_visit")}</th>
                 <th>{t(safe, "action")}</th>
               </tr>
             </thead>
@@ -65,6 +73,7 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
                   <td className={`text-end tabular-nums ${Number(c.balance) > 0 ? "font-semibold text-warn" : "text-muted"}`}>
                     <span data-testid={`balance-${c.id}`}>{egp(Number(c.balance), safe)}</span>
                   </td>
+                  <td className="whitespace-nowrap text-xs text-muted">{c.last_at ? fmtDate(c.last_at) : t(safe, "never")}</td>
                   <td className="text-end"><CustomerPanel locale={safe} customer={{ id: c.id, name: c.name, balance: Number(c.balance) }} /></td>
                 </tr>
               ))}
@@ -73,7 +82,8 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
         ) : (
           <div className="p-6"><Empty text={t(safe, "no_customers")} /></div>
         )}
-      </div>
+        </div>
+      </section>
 
       <div className="space-y-2 md:hidden" data-list="customers">
         {customers.map((c) => (
@@ -92,6 +102,7 @@ export default async function CustomersPage({ params }: { params: Promise<{ loca
                   {egp(Number(c.balance), safe)}
                 </div>
                 <div className="text-[11px] text-muted">{num(c.invoices, safe)} {t(safe, "today_count")}</div>
+                <div className="text-[11px] text-muted">{t(safe, "last_visit")} · {c.last_at ? fmtDate(c.last_at) : t(safe, "never")}</div>
               </div>
             </div>
             <div className="mt-2 flex justify-end">

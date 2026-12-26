@@ -65,7 +65,7 @@ function reasonText(code: string | undefined, key: (k: keyof Dict) => string) {
   return k ? key(k) : key("reason_unknown");
 }
 
-export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale; cashierName: string; branchId: string }) {
+export function PosTerminal({ locale, cashierName, branchId, seesStock = true, canPickBatch = false, canPrescribe = false, canHold = false }: { locale: Locale; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean; canPrescribe?: boolean; canHold?: boolean }) {
   const key = (k: keyof Dict) => t(locale, k);
   // The band's light is driven by where the pointer is, not by a loop. One rAF per frame at most,
   // and only transforms are written, so the shelf underneath never repaints for it.
@@ -124,9 +124,41 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "" });
   const [scan, setScan] = useState("");
   const [rx, setRx] = useState({ no: "", doctor: "" });
+  /* A held invoice is the counter's own memory, not the server's: it is a basket in the middle of a
+     sale, so it lives on the device and survives a reload. Holding used to empty the cart and lose
+     it, which is a clear button wearing the word "hold". */
+  type Held = { id: string; at: number; cart: CartLine[]; rx: { no: string; doctor: string }; customerId: string };
+  const [held, setHeld] = useState<Held[]>([]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("pharma-held");
+      if (raw) setHeld(JSON.parse(raw));
+    } catch {}
+  }, []);
+  const saveHeld = (next: Held[]) => {
+    setHeld(next);
+    try { localStorage.setItem("pharma-held", JSON.stringify(next)); } catch {}
+  };
+  const holdCurrent = () => {
+    if (!cart.length) return;
+    saveHeld([{ id: `${Date.now()}`, at: Date.now(), cart, rx, customerId }, ...held].slice(0, 20));
+    setCart([]);
+    setRx({ no: "", doctor: "" });
+    setCustomerId("");
+  };
+  const resumeHeld = (id: string) => {
+    const entry = held.find((h) => h.id === id);
+    if (!entry) return;
+    setCart(entry.cart);
+    setRx(entry.rx);
+    setCustomerId(entry.customerId);
+    saveHeld(held.filter((h) => h.id !== id));
+  };
   const [tab, setTab] = useState<string>("all");
   const [shown, setShown] = useState(60);
-  const [sort, setSort] = useState<SortKey>("default");
+  // The till opens alphabetically: a cashier looks for a name, not for our idea of a shelf. The
+  // choice is remembered on this device, so a till that was left on "cheapest first" stays that way.
+  const [sort, setSort] = useState<SortKey>("name");
   const [group, setGroup] = useState<string | null>(null);
   const [shiftPanel, setShiftPanel] = useState(false);
   const [menu, setMenu] = useState<"cat" | "group" | "sort" | null>(null);
@@ -135,6 +167,15 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   // long names give way to the short ones rather than the line breaking into a second row.
   const [narrow, setNarrow] = useState(false);
   const sortLabel = (k: SortKey) => key(SORT_LABEL[k] as Parameters<typeof key>[0]);
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem("pharma-sort") as SortKey | null;
+      if (stored && stored in SORT_LABEL) setSort(stored);
+    } catch { /* a till with storage blocked simply opens alphabetical */ }
+  }, []);
+  useEffect(() => {
+    try { window.localStorage.setItem("pharma-sort", sort); } catch { /* nothing to remember */ }
+  }, [sort]);
   const [cartOpen, setCartOpen] = useState(false);
   const [paid, setPaid] = useState("");
   const [discount, setDiscount] = useState("");
@@ -319,8 +360,10 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   const ordered = useMemo(() => {
     const rows = [...filtered];
     if (sort === "name") rows.sort((a, b) => (locale === "ar" ? a.name_ar : a.name_en).localeCompare(locale === "ar" ? b.name_ar : b.name_en, "ar"));
-    if (sort === "price_asc") rows.sort((a, b) => a.price - b.price);
-    if (sort === "price_desc") rows.sort((a, b) => b.price - a.price);
+    // An item with no selling price sorts last on a price sort rather than pretending to be free.
+    const at = (v: number | null) => (v == null ? Number.POSITIVE_INFINITY : v);
+    if (sort === "price_asc") rows.sort((a, b) => at(a.price) - at(b.price));
+    if (sort === "price_desc") rows.sort((a, b) => (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price));
     if (sort === "expiry") rows.sort((a, b) => {
       const ea = Math.min(...a.batches.map((x) => new Date(x.expiry_date).getTime()), Infinity);
       const eb = Math.min(...b.batches.map((x) => new Date(x.expiry_date).getTime()), Infinity);
@@ -446,6 +489,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   function addToCart(product: CatalogProduct, refocusSearch = false) {
     // A basket is never blocked: the shift is enforced at collection, where the payment step
     // opens one in a tap. A shelf that refuses to sell is a broken cashier at the counter.
+    if (product.price == null) { setToast(`${key("price_needs_your_price")} — ${locale === "ar" ? product.name_ar : product.name_en}`); return; }
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter((l) => l.product_id === product.id).reduce((s, l) => s + l.qty, 0);
     if (available - inCart <= 0) { setToast(`${key("out_of_stock")} — ${locale === "ar" ? product.name_ar : product.name_en}`); return; }
@@ -457,7 +501,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
         key: `${product.id}-${batch?.id ?? "none"}`,
         product_id: product.id, batch_id: batch?.id ?? null,
         name_ar: product.name_ar, name_en: product.name_en,
-        qty: 1, unit_price: product.price, tax_rate: product.tax_rate,
+        qty: 1, unit_price: product.price ?? 0, tax_rate: product.tax_rate,
       }];
     });
     if (refocusSearch) {
@@ -719,7 +763,11 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
   }
 
   /* What the eye sees is what Enter takes: items with stock lead, in the chosen order. */
-  const shelf = [...ordered.filter((p) => (stock[p.id] ?? 0) > 0), ...ordered.filter((p) => (stock[p.id] ?? 0) <= 0)];
+  // The owner's shelf order leads, then what is on the shelf, then what is not. A seasonal item he
+  // has not priced or stocked yet still stands where he put it, and its card says why it cannot sell.
+  const pinned = sort === "default" ? ordered.filter((p) => p.sort_order != null) : [];
+  const rest = sort === "default" ? ordered.filter((p) => p.sort_order == null) : ordered;
+  const shelf = [...pinned, ...rest.filter((p) => (stock[p.id] ?? 0) > 0), ...rest.filter((p) => (stock[p.id] ?? 0) <= 0)];
 
   if (!catalog) return <div className="card card-pad muted">{key("loading")}…</div>;
 
@@ -801,7 +849,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               ) : null}
               <RailMenu
                 testid="pos-sort" label={key("sort")} open={menu === "sort"} onOpen={(v) => setMenu(v ? "sort" : null)}
-                text={sortLabel(sort)} shortText={sort === "default" ? key("sort") : undefined} value={sort} onPick={(v) => setSort(v as SortKey)}
+                text={sortLabel(sort)} shortText={key(SORT_LABEL_S[sort] as Parameters<typeof key>[0])} value={sort} onPick={(v) => setSort(v as SortKey)}
                 options={(Object.keys(SORT_LABEL) as SortKey[]).map((k) => ({ id: k, label: sortLabel(k) }))}
               />
           </div>
@@ -809,7 +857,17 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
 
       <div className="grid gap-4 pb-40 lg:items-start lg:pb-24">
         <section className="min-w-0">
-          <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-3 grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          {/* The shelf is named once and counted, the way every other list in the app is: what is on
+              it right now, and how much of it is on screen. */}
+          <div className="mt-3 flex items-baseline justify-between gap-2" data-testid="pos-shelf-head">
+            <h2 className="text-[13px] font-extrabold">
+              {tab === "all" ? key("all_items") : tab === "fav" ? key("favourites") : tab}
+            </h2>
+            <span className="text-[11px] tabular-nums text-muted" dir="ltr" data-testid="pos-shelf-count">
+              {String(Math.min(shown, filtered.length).toLocaleString("en-GB"))} / {String(filtered.length.toLocaleString("en-GB"))}
+            </span>
+          </div>
+          <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-1.5 grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {shelf.slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
@@ -847,8 +905,8 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                           the normal state, and a number on every card was noise. Only a shelf that
                           cannot sell says anything here. */}
                       {left <= 0 ? (
-                        <span data-testid={`pos-stock-${p.sku}`} className="pos-chip-stock is-out">
-                          {p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock")}
+                        <span data-testid={`pos-stock-${p.sku}`} className={p.seasonal_demo ? "pos-chip-stock is-season" : "pos-chip-stock is-out"}>
+                          {p.seasonal_demo ? key("seasonal_item") : p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock")}
                         </span>
                       ) : null}
                       {near && left > 0 ? (
@@ -858,7 +916,7 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                       ) : null}
                     </span>
                     <span className="flex w-full flex-wrap items-center justify-between gap-1">
-                      <span className="pos-price">{egp(p.price, locale)}</span>
+                      <span className="pos-price">{p.price == null ? key("price_needs_your_price") : egp(p.price, locale)}</span>
                       <span className={`pos-add ms-auto ${left <= 0 ? "pos-add-off" : ""}`} aria-hidden>
                         <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                           <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
@@ -1012,15 +1070,34 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
                     const product = catalog?.products.find((p) => p.id === l.product_id);
                     const batches = (product?.batches ?? []).filter((b) => b.qty_on_hand > 0);
                     if (batches.length < 2) return null;
+                    // The picker is a permission, not a convenience: without it the line still sells,
+                    // on the earliest expiry, and says so instead of quietly hiding the control.
+                    if (!canPickBatch) {
+                      const first = [...batches].sort((a, b) => new Date(a.expiry_date).getTime() - new Date(b.expiry_date).getTime())[0];
+                      return (
+                        <p className="mt-2 text-[10.5px] text-muted" data-testid={`pos-batch-denied-${l.product_id}`}>
+                          {key("batch_choice_denied")} · {first.expiry_date ? fmtDate(first.expiry_date) : key("no_expiry")}
+                        </p>
+                      );
+                    }
+                    const today = new Date().toISOString().slice(0, 10);
                     return (
                       <select className="mt-2 block w-full truncate rounded-lg border border-line bg-surface px-2 py-1 text-[11px]"
                               value={l.batch_id ?? ""} aria-label={key("batch")} data-testid={`pos-batch-${l.product_id}`}
                               onChange={(e) => pickBatch(l.key, e.target.value)}>
                         {batches.map((b) => {
                           const days = b.expiry_date ? Math.round((new Date(b.expiry_date).getTime() - Date.now()) / 86400000) : null;
+                          // An expired box is not an option: the server refuses it by name, so the
+                          // till does not offer it in the first place.
+                          const expired = b.expiry_date ? b.expiry_date.slice(0, 10) < today : false;
                           return (
-                            <option key={b.id} value={b.id}>
-                              {b.expiry_date ? `${fmtDate(b.expiry_date)} · ${days} ${key("days_left")}` : key("no_expiry")} · {b.qty_on_hand} {key("stock_left")}
+                            <option key={b.id} value={b.id} disabled={expired}>
+                              {/* The shelf's numbers and its day counts belong to a stock role: the till
+                                  names the batch and that it is sellable, and prints no figure. */}
+                              {expired ? `${key("batch_expired_short")} · ` : ""}
+                              {seesStock
+                                ? <>{b.expiry_date ? `${fmtDate(b.expiry_date)} · ${days} ${key("days_left")}` : key("no_expiry")} · {b.qty_on_hand} {key("stock_left")}</>
+                                : <>{b.expiry_date ? fmtDate(b.expiry_date) : key("no_expiry")} · {key("available")}</>}
                             </option>
                           );
                         })}
@@ -1084,23 +1161,58 @@ export function PosTerminal({ locale, cashierName, branchId }: { locale: Locale;
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <input className="input" value={rx.no} onChange={(e) => setRx({ ...rx, no: e.target.value })}
-                     placeholder={key("prescription_no")} aria-label={key("prescription_no")} data-testid="pos-rx-no" />
-              <input className="input" value={rx.doctor} onChange={(e) => setRx({ ...rx, doctor: e.target.value })}
-                     placeholder={key("doctor_name")} aria-label={key("doctor_name")} data-testid="pos-rx-doctor" />
-            </div>
+            {canPrescribe ? (
+              <div className="grid grid-cols-2 gap-2">
+                <input className="input" value={rx.no} onChange={(e) => setRx({ ...rx, no: e.target.value })}
+                       placeholder={key("prescription_no")} aria-label={key("prescription_no")} data-testid="pos-rx-no" />
+                <input className="input" value={rx.doctor} onChange={(e) => setRx({ ...rx, doctor: e.target.value })}
+                       placeholder={key("doctor_name")} aria-label={key("doctor_name")} data-testid="pos-rx-doctor" />
+              </div>
+            ) : (
+              /* The field is a permission. A role without it reads why the invoice cannot carry a
+                 prescription, instead of finding two inputs that refuse the sale at the end. */
+              <p className="rounded-lg bg-surface-2 px-2.5 py-2 text-[11px] text-muted" data-testid="pos-rx-denied">
+                {key("rx_denied")}
+              </p>
+            )}
 
             {/* Holding or clearing an empty basket is nothing a cashier can use: the pair appears
                 with the first line and disappears with the last. */}
             {cart.length ? (
               <div className="flex items-center justify-between gap-2">
-                <button type="button" className="btn-ghost btn-sm flex-1" onClick={() => setCart([])} data-testid="pos-hold">
-                  {key("hold_cart")}
-                </button>
+                {canHold ? (
+                  <button type="button" className="btn-ghost btn-sm flex-1" onClick={holdCurrent} data-testid="pos-hold">
+                    {key("hold_cart")}
+                  </button>
+                ) : (
+                  <span className="flex-1 rounded-lg bg-surface-2 px-2 py-1.5 text-[10.5px] text-muted" data-testid="pos-hold-denied">
+                    {key("hold_denied")}
+                  </span>
+                )}
                 <button type="button" className="btn-ghost btn-sm flex-1" onClick={() => setCart([])} data-testid="pos-clear-cart-2">
                   {key("clear_cart")}
                 </button>
+              </div>
+            ) : null}
+
+            {/* The parked invoices, oldest last: a counter with a queue needs to see what is waiting. */}
+            {held.length ? (
+              <div className="rounded-lg border border-line bg-surface-2/60 p-1.5" data-testid="pos-held-list">
+                <p className="mb-1 px-1 text-[10.5px] font-bold text-muted">{key("held_invoices")} · {held.length}</p>
+                <ul className="space-y-1">
+                  {held.map((h) => (
+                    <li key={h.id} className="flex items-center justify-between gap-2 rounded-md bg-surface px-2 py-1">
+                      <span className="min-w-0 truncate text-[11px]">
+                        {locale === "ar" ? (h.cart.length === 1 ? "صنف واحد" : `${h.cart.length} أصناف`) : `${h.cart.length} ${h.cart.length === 1 ? "item" : "items"}`}
+                        {" · "}
+                        <span dir="ltr">{new Date(h.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
+                      </span>
+                      <button type="button" className="btn-ghost btn-sm" onClick={() => resumeHeld(h.id)} data-testid={`pos-resume-${h.id}`}>
+                        {key("resume")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ) : null}
 
@@ -1405,7 +1517,7 @@ function RailMenu({ testid, label, text, shortText, value, options, open, onOpen
   return (
     <div className={`min-w-0 sm:relative ${grow ? "flex-1 sm:flex-none" : "shrink-0"}`}>
       <button type="button" onClick={() => onOpen(!open)} data-testid={testid} aria-expanded={open} aria-label={`${label}: ${text}`}
-              className="btn btn-sm pos-rail-btn w-full justify-between gap-1.5 border border-line bg-surface text-ink hover:bg-surface-2 sm:w-auto">
+              className="btn btn-sm pos-rail-btn min-h-11 w-full justify-between gap-1.5 border border-line bg-surface text-ink hover:bg-surface-2 sm:w-auto">
         <span className="min-w-0 flex-1 truncate">
           {shortText ? (<><span className="sm:hidden">{shortText}</span><span className="hidden sm:inline">{text}</span></>) : text}
         </span>

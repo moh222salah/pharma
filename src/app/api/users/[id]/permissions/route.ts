@@ -1,5 +1,6 @@
 import { q } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
+import { assertRoleAssignable, assertStaffTarget, assertWithinOwnPermissions } from "@/lib/staff-scope";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
 import { ALL_PERMISSIONS, LOCKED_ROLE } from "@/lib/permissions";
@@ -16,9 +17,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     assertCan(user, "users.manage");
     const { id } = await params;
     const body = await readJson(req);
+    // His branch's staff only, and never an account above him: the same scope the staff list uses.
+    const scoped = await assertStaffTarget(user, id);
     const target = (await q<{ id: string; email: string; role: string; locked: boolean }>(
       `select u.id, u.email, u.role, coalesce(r.locked, false) as locked
-         from users u left join roles r on r.key = u.role where u.id = $1 and u.voided_at is null`, [id]))[0];
+         from users u left join roles r on r.key = u.role where u.id = $1 and u.voided_at is null`, [scoped.id]))[0];
     if (!target) return fail(404, "user_not_found");
     if (target.locked) return fail(400, "role_locked");
 
@@ -26,11 +29,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const roleRow = await q<{ key: string; locked: boolean }>(`select key, locked from roles where key = $1 and voided_at is null`, [nextRole]);
     if (!roleRow.length) return fail(400, "bad_role");
     if (roleRow[0].locked && nextRole !== target.role) return fail(400, "role_locked");
+    assertRoleAssignable(user, nextRole, roleRow[0].locked);
 
     const overrides = Array.isArray(body.overrides) ? body.overrides : [];
     const clean: { perm: string; allowed: boolean }[] = (overrides as any[])
       .filter((o: any) => o && typeof o.perm === "string" && ALL_PERMISSIONS.includes(o.perm) && typeof o.allowed === "boolean")
       .map((o: any) => ({ perm: o.perm as string, allowed: o.allowed as boolean }));
+    // Nobody hands out a permission he does not hold himself.
+    assertWithinOwnPermissions(user, clean.filter((o) => o.allowed).map((o) => o.perm));
 
     await q(`update users set role = $2 where id = $1`, [id, nextRole]);
     await q(`delete from user_permissions where user_id = $1`, [id]);

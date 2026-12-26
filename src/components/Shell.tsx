@@ -9,6 +9,7 @@ import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
 import { SyncBadge } from "./SyncBadge";
 import { SyncEngine } from "./SyncEngine";
+import { ImpersonationBar } from "./ImpersonationBar";
 import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "./ThemeToggle";
 import { GlobalSearch } from "./GlobalSearch";
@@ -32,6 +33,8 @@ const NAV: NavItem[] = [
   { href: "availability", key: "nav_availability", icon: "availability", group: "nav_group_stock" },
   { href: "stock/movements", key: "nav_movements", icon: "transfers", group: "nav_group_stock" },
   { href: "stock/expiry", key: "nav_expiry", icon: "shifts", group: "nav_group_stock" },
+  { href: "controlled", key: "nav_controlled", icon: "shifts", group: "nav_group_stock" },
+  { href: "reports/stock", key: "nav_reports_stock", icon: "stock", group: "nav_group_stock" },
   { href: "transfers", key: "nav_transfers", icon: "transfers", group: "nav_group_stock" },
   { href: "purchases", key: "nav_purchases", icon: "purchases", group: "nav_group_stock" },
   { href: "labels", key: "nav_labels", icon: "labels", group: "nav_group_stock" },
@@ -57,9 +60,12 @@ export function Shell({
   user,
   branchLabel,
   branchCode,
+  actingAs,
   children,
 }: {
   locale: Locale;
+  /** Set while someone is signed in as this user: who he really is. */
+  actingAs?: { actorName: string } | null;
   user: { name: string; role: string; email: string; perms?: string[]; role_name_ar?: string | null; role_name_en?: string | null };
   branchLabel: string;
   branchCode?: string | null;
@@ -158,6 +164,12 @@ export function Shell({
   return (
     <div className="min-h-screen md:grid md:grid-cols-[max-content_minmax(0,1fr)]">
       <SyncEngine />
+      {/* The bar sits above the shell, on every screen, for as long as the session is someone else's. */}
+      {actingAs ? (
+        <div className="md:col-span-2">
+          <ImpersonationBar locale={locale} asName={user.name} asEmail={user.email} actorName={actingAs.actorName} />
+        </div>
+      ) : null}
       <aside className={`side hidden p-3 md:sticky md:top-0 md:flex md:h-screen md:flex-col ${rail ? "side-rail" : ""}`}>
         <div className="side-head flex items-center justify-between gap-2">
           <Brand locale={locale} compact onBranches={() => setBranches(true)} />
@@ -235,7 +247,7 @@ export function Shell({
           {/* The product mark, not a sentence: the Latin brand with the branch's stored code after
               it. Tapping the group opens the branch picker, the same window the old name opened. */}
           <button type="button" onClick={() => setBranches(true)} data-testid="header-brand" dir="ltr"
-                  className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-0.5 py-1 active:scale-95">
+                  className="press-soft flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 active:scale-95">
             <span className="text-[12px] font-extrabold leading-none tracking-tight text-ink">Pharma</span>
             {branchCode ? (
               <span dir="ltr" className="rounded-md bg-accent/10 px-1 py-0.5 text-[10.5px] font-extrabold leading-none tabular-nums text-accent ring-1 ring-accent/20">{branchCode}</span>

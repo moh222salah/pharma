@@ -528,3 +528,475 @@ What was built:
 Proof of atomicity: 25 simultaneous requests to the numbering endpoint against the live database
 returned 25 distinct numbers, 001 to 025, no duplicates and no gaps, and every one was handed back
 so the day started clean.
+
+## The shelf order is a field, and Arabic sorts like Arabic
+
+Order: two real medicines from the catalogue must lead the till grid, and the ordering must be
+something the owner can change himself, not a hard-coded list. Also: the default order was sorting
+Arabic by code point, which is not an order a pharmacist reads.
+
+What was built:
+- `products.sort_order` (integer, nullable). A product with a number leads the grid, lowest first;
+  everything else follows in name order. It is editable on the catalogue card's edit panel
+  («ترتيب الشبكة»), so the owner changes the order himself with no code change.
+- The default order is `sort_order asc nulls last, name_ar collate "ar-x-icu"`. The ICU Arabic
+  collation groups أ إ ا with the alef and orders by the next letter, so the grid now reads
+  اب..., ات..., then the rest, instead of code-point order that put «أنجيوفوكس» before «ابيدرا».
+- Pinned items lead the shelf even with no stock, so a seasonal catalogue can be shown at the front
+  without pretending it is on the shelf; the card still says it has no stock and no price.
+
+## A seasonal catalogue that says where it came from, and never invents a price
+
+Order: add winter/January items that are actually sold in Egypt, ahead of the two cards he pointed
+at, with real names and pack sizes from public listings, and never present a market price as his.
+
+What was built:
+- 18 items across cold/flu/cough/throat/nasal, vitamins and immunity, and devices (thermometer,
+  oximeter, blood pressure), each stored with `source_url` (the Chefaa category page it was read on),
+  `market_price` and `market_price_seen_on`, and flagged `seasonal_demo` so it can be told apart
+  from his own products.
+- No selling price and no stock are set. The card says «يحتاج سعرك» instead of a price and
+  «موسمي» instead of a red out-of-stock badge, and tapping it explains instead of adding a
+  zero-price line. A market price is not his price, so it never appears as one.
+- They lead the grid through `products.sort_order` (negative numbers), the same editable field he
+  can change on the catalogue card, so nothing about the order is hard-coded.
+- CONTENT_NEEDS lists exactly what he must supply: his prices, his stock, which items he carries,
+  and his pack sizes where they differ.
+
+## The till opens alphabetically, and remembers what each till was left on
+
+Order: the cashier screen should sort items alphabetically, automatically and dynamically, and a new
+product should slot into its place by itself.
+
+What was built:
+- The default order is now alphabetical, not the shelf pins: `sort` starts at `name`, which sorts by
+  the Arabic name with the browser's own Arabic collation, so a product added tomorrow lands in its
+  letter without anything being re-run.
+- «الترتيب الافتراضي» is still in the menu and still means the owner's `sort_order` pins; it is a
+  choice, not the default. The winter catalogue and the two pinned medicines lead only when he picks it.
+- The pins no longer hoist under an alphabetical list, so an alphabetical grid is alphabetical all
+  the way down; the in-stock-first split still applies, with each half in alphabetical order.
+- The choice is remembered per device in localStorage (`pharma-sort`), so a till left on «الأقل سعراً»
+  opens that way next time and a fresh till opens alphabetical.
+
+## The card accent is a drawn rule with a meaning, not a stripe
+
+Order: the thin line above each home card read as random; it had to become a deliberate design.
+
+What was built:
+- The rule is 3px, inset 14px from each side so it begins and ends inside the card, with round ends,
+  a soft bloom of its own colour under it, and the same geometry on every card. It is painted at the
+  top edge and cannot float over the corner or end raggedly.
+- Colour is meaning, not position: three tones bound to the tokens the app already uses - selling and
+  money (`--accent` blue), stock (`--teal`), people and administration (`--violet`). Every dashboard
+  card declares its tone by what it is about (`tone-sales`, `tone-stock`, `tone-ops`), and the screen
+  hues were collapsed from eleven arbitrary hues (two of them orange) to those same three families,
+  so an icon and a card for the same subject can never disagree.
+- Reduced motion: no animation is added; the rule is static, and the existing reduced-motion rules
+  still cover the cards' own transitions.
+
+## Permissions wired to his two answers
+
+He settled the two open questions: a branch manager has his own branch's powers, and the stock
+figures and expiry belong to the branch manager and the owner. What that turned into in the code:
+
+- **Own records.** A cashier reads the invoice he rang. `/api/sales/[id]` now checks the permission
+  and then the owner of the row (`own_records_only`), and the sales screen and the home screen filter
+  their rows and their figures to his own (`ownRecordsOnly`). A manager and above read the branch.
+- **Staff scope.** A new `staffScope` answers one question for both the users screen and the users
+  API: owner and admin reach every branch, a manager reaches his own branch's staff only, everyone
+  else reaches nobody. A manager cannot hand out a role that outranks his own, cannot touch an
+  account above him, and cannot grant a permission he does not hold himself.
+- **A role is shop-wide.** Defining a role is the owner's and the system admin's, not a branch
+  manager's, and the screen no longer draws the "new role" button for him.
+- **Stock figures.** `stock.view` guards the shelf API, `availability.view` guards the per-branch
+  availability API, the products list returns `null` quantities to a role without `stock.view`, and
+  the bell only counts stock and expiry for a role that may see them. The home screen drops the
+  stock-health, low-stock and expiry cards for those roles, and the quick row only draws doors the
+  person can actually open.
+- **The till.** It still receives the shelf it sells from - a sale cannot be rung without it - but a
+  role without `stock.view` is never shown a quantity or a day count in the batch picker; it names
+  the batch and says it is sellable. This is the one place where the rule is applied to what is
+  printed rather than to what is fetched, and it is recorded in the matrix.
+- **Migration 030** applies the two rulings to the roles that exist today: the cashier loses
+  `stock.view` and `availability.view`, the manager gains `users.view` and `users.manage` and loses
+  the shop-wide integrations screen.
+
+## Signing in as a user
+
+He asked for a door on each user card that enters the system as that person. Impersonation is a
+loaded gun, so the rules are in the server, not in the button:
+
+- **Who.** The owner and the system admin, and only them. An admin can never enter the owner's
+  account; nobody enters a locked role. The target has to be an account the caller could already
+  see and change (the same staff scope the staff screen uses), and it has to be active - a disabled
+  account is refused with its own reason rather than a silent failure.
+- **How.** No password is asked for and none is revealed: a session row is created for the target
+  user with `impersonated_by` set to the caller, so the session carries that person's identity,
+  branch and permissions and nothing more. Every screen, every refusal in the matrix applies
+  unchanged, because it is simply that user's session.
+- **The way back.** The caller's own session token is kept in its own httpOnly cookie, and the
+  return action deletes the impersonated session and puts the original back. Returning restores the
+  session; it does not sign him out.
+- **The bar.** While the session belongs to someone else, a bar sits above the shell on every
+  screen: who he is acting as, the address, who he really is, and one action back. It cannot be
+  dismissed.
+- **The record.** Both ends are audited against the person who did it - `user.impersonate.start`
+  and `user.impersonate.end` - with both names in the summary, and they show in سجل الحركات.
+- **No nesting.** While already impersonating, entering another account is refused; he returns first.
+
+## Slice 1 of the interface rebuild: the band
+
+The home screen's hero became a dashboard band rather than a title bar with numbers beside it:
+
+- **Who and when.** The branch and the day sit in an eyebrow pill above the title, and the band says
+  when it was last read with a clock and a round refresh control that re-reads the screen from the
+  server. A figure without its time is a figure you cannot trust.
+- **One loud figure.** The day's takings are set at display size and start where the page starts, with
+  the digits isolated so they read left to right inside an Arabic line. The comparison line under it
+  carries the same-hours-against-yesterday reading and the invoice count, so the number is never read
+  alone.
+- **Three live counts, each a door.** Invoices today, returns today and open shifts are chips that
+  open the screen that owns each one. Every count comes from the same rows those screens list, is
+  scoped to the cashier's own records when his role is own-records, and a chip is only drawn for a
+  screen the person may open.
+- **The week behind it.** The seven-day sparkline stays, now in the band's side column with its own
+  maximum printed, because the day's figure means nothing without the week it sits in.
+- The band's top rule is the same drawn rule the cards carry: inset, round-ended, its own colour.
+
+## Slice 2 of the interface rebuild: the charts say what they measure
+
+- Every chart card carries a caption under its title that names the measure and the money:
+  «قيمة المبيعات في كل ساعة · ج.م», «قيمة المبيعات لكل طريقة دفع · ج.م», «قيمة المبيعات يومًا بيوم ·
+  ج.م», «حصة كل قسم من قيمة الأسبوع · ج.م», «قيمة المبيعات لكل صنف · ج.م», «عدد الأصناف في كل حالة».
+  A ring of colours with no measure is decoration.
+- Every bar carries its own reading: a compact value under the hour (1.2k, 63k) and under each day of
+  the week, so the chart is measured without a tap. The exact figure stays on the tap.
+- The donut legend now carries three things per row - the name, the amount and the share - and its
+  rows are 44px, so the legend is the chart's table rather than a key to it.
+
+## Slice 3a: the money cards carry four layers
+
+Each money card now holds: its label and share chip, the figure, the comparison against the same hour
+yesterday, and its own seven-day line.
+
+- **The comparison is honest about its baseline.** A percentage is printed only when yesterday is at
+  least a thousand pounds and today is within twice it; otherwise the difference is named in pounds.
+  The first pass printed «+4344%» against a 1,300-pound baseline, which is a bug on screen, not a
+  result. The rule lives in `deltaFor` on the home page.
+- **The line is the card's own series**, seven days of that method's payments from the same rows the
+  card prints, with a quiet day drawn as a real zero.
+- The share bar was removed: it repeated the percentage chip. The sparkline takes its place.
+
+## Slice 3b: the latest operations block
+
+- The invoices list became a named block: a tinted header strip that carries «أحدث العمليات» and one
+  «الكل» link to the ledger, with the list inside its own padding. The strip belongs to the list.
+- Every row prints its state as a pill - «مدفوعة», «آجل», «ملغاة» - so a voided invoice cannot be
+  read as a settled one at a glance. The state comes from the sale's own status and the payment
+  methods on the row, never from a guess.
+- The filter chips and the search box stack on a phone instead of sharing a line: side by side the
+  chips ran past the card's edge and the last one was clipped to a stub.
+- The tap-target floor: the home screen had 17 targets under 44px at 390 and 16 at 1440 before this
+  slice. After it, the same measurement reads 1 and 0.
+
+## The home screen's second shape, on his order
+
+- **The four shortcut cards are gone** (cashier, stock, availability, shifts). They were doors to
+  screens the dock already carries, and they took the place of the thing the screen exists for.
+- **What needs a decision is one line that moves.** An icon names the block, and beside it a strip
+  carries each live count as a door - the shelf's short items, what is out, what is near expiry, the
+  shifts still open. It moves only when there is more than one thing to say, it stops under the
+  pointer and on focus, and with reduced motion it is a still row you can scroll. Counts that are
+  zero are not carried at all, and the counts a role may not see are never built into the list.
+- **Four charts in one row on a laptop**, in his order: the last seven days, sales by category,
+  today's best items, the shelf's state. Two by two on a tablet, stacked on a phone. The hours chart
+  and the payment split keep their own row under it.
+- **The ledger takes the page's width.** «أحدث العمليات» is now full width above the two stock lists
+  instead of sharing a column with them.
+
+### Three defects he caught on the 1440 frame, and what they were
+
+- **The strip was stranded in a full-width row.** It is now as wide as what it carries and sits at
+  the row's start - the icon at the right edge in Arabic, the strip flowing left, the empty space at
+  the end of the row. Measured: right edge 1215px on a 1440 page, which is the content column's own
+  edge.
+- **The four chart cards ended at four different heights inside their boxes.** The row now sizes to
+  one height (599px for all four, measured), and each body fills what it was given: the week's line
+  grows into the space, the two donuts centre in theirs, the best-items list spreads across its own.
+  The second label in that card's header is gone - the caption under the title already names the
+  measure - and a product name now owns a whole line, so it wraps instead of being cut to «…».
+- **The hours chart took two thirds of the page for two bars.** The row is now two equal halves, and
+  the plot is only as wide as the hours it carries (a bar's width plus its gutter), centred under its
+  axis. A two-hour day no longer draws an empty field.
+
+## Quick actions, and the best items as a section
+
+His second pass on the home screen, in his words: «إجراءات سريعة» instead of «محتاج تدخلك», across
+the page's full width; «أفضل الأصناف اليوم» a section across the page instead of a quarter of a row;
+the payment-method card gone; the four charts one row of آخر 7 أيام · حسب التصنيف · بالساعة · حالة
+المخزون; the four money cards one row.
+
+- The block is named «إجراءات سريعة» / "Quick actions", with its hint at the other end of the header,
+  and the band under it takes the page's width. When it carries one or two actions they fill that
+  width as doors rather than standing at the edge of an empty surface; with more than two the band
+  moves again, stops under the pointer, and is a still scrollable row under reduced motion.
+- The best items of the day left the chart row: a full-width section, one ranked tile per item -
+  its place, the share it took, its name in full, its bar, how many and how much. Five tiles across a
+  laptop, two on a phone.
+- The payment-method card is deleted. Its figures are already on the money cards above it, where
+  each method prints its own amount, comparison and week; a second donut of the same three numbers
+  was a repeat, not a second view.
+- The hours chart took its place in the four-chart row, and the four money cards stay in one row.
+
+## The permission editor's ceiling is drawn, not refused
+
+A person editing permissions sees, before the click, what he may not hand out: a cell for a
+permission he does not hold himself is inert, faint, and carries its reason on hover and to a screen
+reader. The dialog says it in one line - how many permissions are outside his own - so the ceiling is
+a fact on the screen rather than a refusal after the save. The role picker refuses the owner role to
+anyone who may not hand it out, and the server still refuses every one of these on its own: the
+ceiling is drawn because a refusal that arrives after the click is a bad answer, not because the
+server trusts the screen.
+
+## The sales screen reads like the home ledger
+
+One list component for both screens: the invoice rows a person learned to read on the home screen are
+the same rows here - serial, branch and time, the amount, and the pill that says whether the invoice
+is settled, on account or voided. The block carries the same named strip, the period is four 44px
+tabs, and the shown total sits under the list. The phone keeps the state pill: it used to be a table
+column that vanished under `sm`, so a voided invoice read like a paid one on a phone.
+
+## The stock screen: a named shelf, and a cost that is missing is not a zero
+
+The shelf block is named once, the way the ledger and the sales list are, with the count of rows it
+is showing; the phone's «التفاصيل» is a 44px row and the three expiry filters are 44px tabs.
+The header used to print «0.00 ج.م» of stock value over 362,604 units, because the opening stock was
+counted without a cost. A counted shelf whose cost has not arrived is unpriced, not worthless: the
+header says «غير مسقّرة» now, the same way the branch cards already did.
+
+## Two things the stock frame showed, and one correction
+
+- **The blank band in the table was the row stagger, not missing data.** Rows 1-8 animated in with
+  `both` fill and delays up to 0.14s, so for a fifth of a second the first rows were half-drawn and
+  the later ones blank. A table body now settles in one 0.16s fade with no per-row delay: measured
+  opacity 1 on the first ten rows in both themes.
+- **The expiry column was telling the truth.** All 3,666 batches are opening stock with no expiry on
+  file, so the badge held a date that did not exist and drew as an empty coloured dot. It now reads
+  «بدون تاريخ انتهاء». The missing expiry is his data to supply, not a rendering fault.
+- **A correction to my own report:** the cost is not NULL, it is 0 on every batch. The header's
+  «غير مسقّرة» still stands (0 is not a cost), and the row's cost cell now prints «—» rather than
+  «0.00 ج.م», which read as a price.
+- The catalogue's ready toggle was a 28px dot on 623 cards; the dot stays 28px and the button around
+  it is 44px, so the art is unchanged and the target is a thumb's.
+
+## Two zeros on a branch card, and a share that has nothing to divide
+
+A branch card's headline slot holds the branch's stock value, and two different zeros were both
+falling through to a printed currency figure:
+
+- **A branch holding units whose cost has not arrived** is unpriced: the card says «غير مسعّرة», as
+  the header does. Unchanged.
+- **A branch holding nothing** (مدينتي, التجمع الخامس: الكمية 0) has nothing to value, so it says
+  «لا يوجد رصيد» with the reason on hover. It used to print «0.00 ج.م», which read as a price of
+  zero for a shelf that was never counted. Only a branch with a real cost prints money now.
+
+The percentage badge and share bar went with it. When the cost is missing, every card divided by a
+total of zero and all nine read 0% while seven of them held 60,500 units each. A share of an
+unpriced shelf is not a fact, so a card carries a share only when the figure behind it is real; the
+«كل الفروع» total keeps its full bar because a total is 100% of itself.
+
+## The till's phone rail: 44px set where the last rule lives
+
+The two rail chips measured 41.6px on a phone. The `min-h-11` utility on the element was not the
+rule that won: a `@media (max-width: 767px)` block for `.pos-hero.pos-stage` sets
+`min-height: 2.6rem` on the same buttons, and a media query later in the sheet beats a utility
+class. Adding another class on top would have lost the same way. The height is 44px in that block
+now, the label steps from 9.6px to 10.88px with it, and the search field beside them — 41.6px by the
+same rule — is 44px too. The rail is a grid, so the row grows without pushing the field off the line.
+
+## The header's search field was the last thing under 44px
+
+Every earlier 44px sweep counted links, buttons and summaries, so the app's own search field slipped
+through at 40px on both widths — the one control a thumb reaches for first. Both the desktop field
+and the phone's are 44px now, and the sweep counts inputs as well.
+
+## The pharmacist role: 25 of 41, read by the work
+
+The role is built from what a pharmacist does at the counter, not from the menu: selling, the
+prescription, the batch and its expiry, controlled items, returns, stock across branches, purchase
+requests, patients, and his own shift and reports. It holds 19 permissions the app enforces and six
+this order requires that the app does not have yet — prescriptions, holding an invoice mid-sale,
+picking the batch, dispensing a controlled item, reading the controlled register, and raising a
+purchase request.
+
+Those six are in the catalogue with `pending: true`, counted in every group («2 قيد البناء»), shown
+inert in both readings of the matrix, and refused by the server: `ALL_PERMISSIONS` does not contain
+them, so a role cannot hold a cell whose behaviour does not exist. A granted cell that does nothing
+is the thing the matrix rule forbids.
+
+The editor now has two readings of one catalogue: **حسب العمل** — the nine groups of the job, each
+permission with its own line in Arabic and English and the count stated per group — and **حسب الشاشة**
+— the existing screen × action grid, unchanged. The work reading is the default, because it is the
+one a pharmacist or an inspector can read.
+
+The role was upgraded in place on production (13 → 19 permissions, same `pharmacist` key, the
+صيدلي تجريبي assignment untouched, an audit row recording the change) rather than a second pharmacist
+role being created: two roles with the same job and different counts is a confusion nobody needs.
+
+## Two defects in my own frame, before it went out
+
+- **The action bar sat over the list.** The dialog scrolled as one block with a sticky footer, so the
+  heading of the next group read through the gap between «إلغاء» and «حفظ». The dialog is a column at
+  every width now: the list scrolls inside it, the bar sits under the list on a solid surface, and the
+  last group can be read to its final line.
+- **The group count mixed two numbers into one sentence.** «1 من 1 · 1 قيد البناء» reads as "1 of 1 is
+  under construction" while the row below it is granted. The count and the pending chip are two
+  statements now, in every group that has unbuilt permissions, never joined by a separator.
+
+## pos.batch: the refusal lives on the server
+
+The permission is real now. Three rules, all enforced in `POST /api/sales` rather than on the screen:
+
+- A line that names a batch from a role without `pos.batch` is refused with `403 batch_choice_forbidden`.
+  The sale still goes through on FEFO; the cashier simply cannot steer which box leaves the counter.
+- A named batch that has expired is refused by name — `409 batch_expired:<batch_no>` — instead of being
+  silently swapped for another batch, which is what the code did before. A cashier holding an
+  out-of-date box has to see that it is out of date.
+- A batch that does not exist at this branch for this product is `409 batch_not_found`, not a silent
+  fallback.
+
+Proved on `pharma_qa` with four calls to the live route: owner + expired batch → 409
+`batch_expired:QA-EXPIRED-1`; cashier + named batch → 403 `batch_choice_forbidden`; cashier on FEFO →
+200; owner + valid batch → 200. The test batch was created in the QA copy and deleted after the run.
+The till no longer offers an expired batch in the picker, and a role without the permission reads
+«اختيار التشغيلة مش من صلاحيتك — الصرف بالأقرب انتهاءً» on the line instead of losing the control
+without a word.
+
+## prescriptions.write: the invoice carries a prescription only from a role allowed to record one
+
+The two fields existed on the till for everyone and were sent with every sale; nothing decided who
+could put a prescription number on an invoice. The rule is on the server now: a sale carrying
+`prescription_no` or `doctor_name` from a role without `prescriptions.write` is refused with
+`403 prescription_forbidden`, and a role without the permission reads on the cart panel
+«تسجيل الوصفة مش من صلاحيتك — الفاتورة تخرج بدون رقم وصفة ولا طبيب» instead of two inputs that
+fail the sale at the end.
+
+Proved on `pharma_qa` against the live route: cashier + prescription → 403; cashier without → 200;
+owner + prescription → 200 and the row saved with `prescription_no` and `doctor_name` on it. On the
+screen: the cashier's cart panel shows the denied line and neither input; the owner's shows both.
+
+## sales.hold: a held invoice is parked, not emptied
+
+The «تعليق السلة» button emptied the cart — a clear button wearing the word hold. A held invoice is
+the counter's own memory of a basket in the middle of a sale, so it lives on the device: up to twenty
+parked baskets with their prescription and customer, a list showing each one's item count and the
+time it was parked, and «استكمال» to bring it back. The permission is real: without `sales.hold` the
+button is replaced by «تعليق الفواتير مش من صلاحيتك».
+
+Measured on the local build against pharma_qa: owner, cart 1 → hold → cart 0 and the list reads
+«فواتير معلّقة · 1 · صنف واحد · 13:38» with `pharma-held` written (379 bytes) → resume → cart 1 and the
+list empty. Cashier: no hold button, the denied line in its place, cart untouched.
+
+## purchases.request: a requester raises a draft, a manager turns it into an order
+
+The status is decided by the permission, on the server, never by the body: a role with
+`purchases.manage` creates an `ordered` purchase, a role with only `purchases.request` creates a
+`draft`, and receiving is still `purchases.manage`. Reading the list is `purchases.view`; the panel
+hides the receive action and labels the create button «طلب شراء» for a requester.
+
+The request is stored as `draft` rather than a new `requested` state because the table's CHECK
+constraint allows only draft, ordered, partial, received and cancelled. Adding `requested` is a schema
+change on production and waits for authorisation; the UI reads «طلب شراء (مسودة)» for that state so the
+screen tells the truth about what is stored.
+
+Proved on `pharma_qa` against the live route: pharmacist → 200 with the row at `draft`; owner → 200 with
+the row at `ordered`; pharmacist attempting to receive → 403. Test rows deleted afterwards.
+
+## Controlled and narcotic items: a flag, a register, and one setting
+
+- `products.controlled` is `none | controlled | narcotic`, default `none`, so every existing row stays
+  an ordinary item until someone marks it.
+- `controlled_register` holds one row per dispense: branch, product, batch, sale and sale line, quantity,
+  schedule, who dispensed, when, patient, prescriber and prescription number.
+- `settings.controlled_requires_approval` is `{"on": false}`. With it off the pharmacist dispenses and
+  the register is the control; with it on the dispense is refused with
+  `409 controlled_needs_approval:<item>` until a second hand releases it.
+
+The rule is on the server: a line whose product is controlled needs `controlled.dispense`, refused with
+`403 controlled_forbidden:<item>` by name, and the register row is written inside the same transaction
+as the sale line, so a dispense cannot exist without its record.
+
+Proved on `pharma_qa`: pharmacist dispense with the flag off → 200 and a register row (narcotic, qty 2,
+patient «مريض تجربة», prescription RX-CTRL-77); cashier → 403 `controlled_forbidden:بيديكال 100مل شراب`;
+flag on → 409 `controlled_needs_approval`; the register page reads for a role holding
+`controlled.register` and redirects a cashier to the home screen; the nav shows the register to the
+pharmacist and not to the cashier. Test product reset to `none` and the test shift closed afterwards.
+
+## The customers screen on the same system as the shelf and the ledger
+
+The list is a named block with its count, like the shelf and the sales ledger, and it gained the one
+column it was already fetching and never showing: **آخر زيارة**, the customer's last invoice, with
+«لم يزر بعد» for someone on the list who has never bought. A pharmacy's customer list is a list of
+people to bring back, so the last visit belongs beside the balance. The phone card carries the same
+line. Measured at 390, 1440 light and 1440 dark: 0 horizontal overflow, 0 targets under 44px, 0 console
+errors. The frames were taken on `pharma_qa` with six sample customers, marked `QA` in their notes so
+the screen shows its own «تجريبي» badge, and deleted afterwards.
+
+## The reports split: stock without money, money without stock
+
+There was one reports permission, and it opened the money report — so the storekeeper could not be
+given any report without also seeing the shop's takings. There are two now:
+
+- `reports.stock` opens **تقرير المخزون** (`/ar/reports/stock`): units on hand, batches, near-expiry,
+  expired, the items under their minimum, and the batches inside the 90-day window. No money figure
+  anywhere on it.
+- `reports.branch` keeps the money report exactly as it was: sales by branch, payments, top items,
+  receivables.
+
+Proved on `pharma_qa`: the storekeeper opens the stock report (units 61,098, batches 611) and is
+redirected to the home screen from the money report; the nav shows the stock report to the storekeeper
+and not to a cashier; the owner opens both.
+
+## The stock report says which shelf it is counting, and cannot print money
+
+Two numbers on two screens with different scopes is how a real disagreement starts, so the stock
+report's header now names its scope — the branch name, or «كل الفروع» for the owner looking at all of
+them — above its four figures.
+
+It also counts the same thing the stock screen counts: active products, non-test branches. The figures
+reconcile — all branches 362,597 units across 3,630 batches; the storekeeper's own branch 60,498 across
+605; the 3,666 batches in the table include 36 belonging to 11 inactive products (3,566 units) which
+neither screen counts, because an inactive product is not stock you can sell.
+
+The money split is enforced by the permission (`reports.stock` opens this page, `reports.branch` opens
+the money report) and kept honest by a check that fails the build if a currency string ever appears on
+this page for a storekeeper: `scripts/qa/stock-report-no-money.mjs`. That is the piece that protects
+the split if someone later adds a cost column to a batch row.
+
+## The production domain moved by itself once. It cannot now.
+
+On 26 Dec the Vercel project had `autoAssignCustomDomains: true`, which means every deployment Vercel
+built with `target: production` took `pharma-phi-three.vercel.app` on its own. `gitProviderOptions`
+already had `createDeployments: disabled`, so pushes were assumed to be inert; the domain assignment is
+a separate switch and it was on. Two pushes therefore promoted themselves: the link served a build that
+selects `products.controlled` for about seven minutes before the column existed in his database, which
+would have failed every sale attempted in that window. None was attempted — production had no open
+shift and no sale in the 90 minutes around it.
+
+The switch is now **off**, so a build no longer takes the domain by itself: the alias moves only when
+someone moves it. If anyone ever turns `autoAssignCustomDomains` back on, this is what it cost.
+
+The alias is verified by reading `GET /v4/aliases/pharma-phi-three.vercel.app` and comparing the
+deployment id, not by health returning 200 — a green health check on the wrong build is how a stale
+link hides. The two routes that exist only after `7dbd98e` (`/ar/reports/stock`, `/ar/controlled`)
+return 404 on it, which is a second, page-level proof of which build is serving.
+
+## The till's shelf is named and counted
+
+The shelf is a named block like every other list in the app: the current category or «كل الأصناف», and
+the count on screen against the count on the shelf («60 / 623»), in Latin digits and isolated LTR. The
+rest of the till work in this batch is the permission layer: the batch picker, the prescription fields
+and the hold button each have a denied line for a role that lacks them, and the parked invoices list
+sits under the cart. Measured at 390, 1440 light and 1440 dark: 0 overflow, 0 targets under 44px, 0
+console errors.

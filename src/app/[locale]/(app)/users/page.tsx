@@ -1,12 +1,14 @@
 import { q } from "@/lib/db";
 import { ListTools } from "@/components/ListTools";
 import { requirePage } from "@/lib/guard";
+import { can } from "@/lib/rbac";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat } from "@/components/ui";
 import { UserForm } from "@/components/UserForm";
 import { num } from "@/lib/money";
 import { ALL_PERMISSIONS, SECTIONS, ACTIONS, type ActionKey } from "@/lib/permissions";
 import { PermissionsModal, type RoleRow } from "@/components/PermissionsModal";
+import { ImpersonateButton } from "@/components/ImpersonateButton";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +35,11 @@ function PermissionList({ perms, locale }: { perms: string[]; locale: Locale }) 
 export default async function UsersPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
-  await requirePage(safe, "users.view");
+  const user = await requirePage(safe, "users.view");
+  // A branch manager sees his own branch's staff and only his branch; the list is filtered here
+  // and refused on the server, so the screen and the rule can never disagree.
+  const seesEveryBranch = user.role === "owner" || user.role === "admin";
+  const ownBranch = seesEveryBranch ? null : user.branch_id;
 
   const users = await q<any>(
     `select u.id, u.email, u.name, u.role, u.active, u.demo, b.name_ar as branch_ar,
@@ -41,9 +47,14 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
        from users u
        left join branches b on b.id = u.branch_id
        left join roles r on r.key = u.role
-      where u.voided_at is null order by u.created_at`,
+      where u.voided_at is null and ($1::uuid is null or u.branch_id = $1::uuid)
+      order by u.created_at`,
+    [ownBranch],
   );
-  const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active and not is_test order by code`);
+  const branches = await q<{ id: string; name_ar: string }>(
+    `select id, name_ar from branches where active and not is_test and ($1::uuid is null or id = $1::uuid) order by code`,
+    [ownBranch],
+  );
 
   const roleRows = await q<RoleRow>(
     `select key, name_ar, name_en, is_system, locked from roles where voided_at is null order by locked desc, is_system desc, name_ar`,
@@ -56,6 +67,18 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
     perms: r.locked ? ALL_PERMISSIONS : rolePerms.filter((p) => p.role_key === r.key).map((p) => p.perm),
   }));
 
+  // Who may be entered as: the owner and the system admin, never themselves, never a disabled
+  // account, and never the owner as far as an admin is concerned. The server refuses each of these
+  // on its own; the button simply is not drawn where it would be refused.
+  const canEnterAs = (u: any) =>
+    (user.role === "owner" || user.role === "admin") &&
+    u.id !== user.id &&
+    Boolean(u.active) &&
+    !(u.role === "owner" && user.role !== "owner");
+
+  // A manager hands out roles that do not outrank his own; the owner hands out every role.
+  const assignableRoles = seesEveryBranch ? roles : roles.filter((r) => !r.locked && r.key !== "admin");
+
   // What each person actually holds: their role's set, plus their own grants, minus their own denials.
   const heldBy = (u: any) => {
     const base = new Set(u.role_locked ? ALL_PERMISSIONS : roles.find((r) => r.key === u.role)?.perms ?? []);
@@ -64,6 +87,11 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
     }
     return [...base];
   };
+
+  // What the person doing the editing holds himself. The editor draws that ceiling before the
+  // click: a permission he does not have is not a switch he can flip and be refused on.
+  const mine = ALL_PERMISSIONS.filter((p) => can(user, p));
+  const canDefineRoles = user.role === "owner" || user.role === "admin";
 
   const live = users.filter((u) => u.active);
   const roleCount = new Set(users.map((u) => u.role)).size;
@@ -74,8 +102,10 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
         title={t(safe, "users_title")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <PermissionsModal locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="role-new" label={`+ ${t(safe, "new_role")}`} variant="ghost" />
-            <UserForm locale={safe} branches={branches} roles={roles.map((r) => ({ key: r.key, name: safe === "ar" ? r.name_ar : r.name_en }))} />
+            {/* A role is a shop-wide definition: the button that creates one is drawn for the two
+                roles that may define it, and the server refuses it for anyone else. */}
+            {seesEveryBranch && <PermissionsModal locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="role-new" mine={mine} canDefineRoles={canDefineRoles} label={`+ ${t(safe, "new_role")}`} variant="ghost" />}
+            <UserForm locale={safe} branches={branches} roles={assignableRoles.map((r) => ({ key: r.key, name: safe === "ar" ? r.name_ar : r.name_en }))} />
           </div>
         }
       />
@@ -114,11 +144,14 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
                   <td className="text-muted">{u.branch_ar ?? "—"}</td>
                   <td>{u.active ? <span className="badge-ok">{t(safe, "active")}</span> : <span className="badge-bad">{t(safe, "inactive")}</span>}</td>
                   <td className="text-end">
-                    <PermissionsModal
-                      locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user"
-                      user={{ id: u.id, name: u.name, email: u.email, role: u.role, perms, overrides: overrides.filter((o) => o.user_id === u.id) }}
-                      label={t(safe, "edit_permissions")} variant="ghost"
-                    />
+                    <div className="flex items-center justify-end gap-1.5">
+                      {canEnterAs(u) ? <ImpersonateButton locale={safe} userId={u.id} name={u.name} /> : null}
+                      <PermissionsModal
+                        locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user" mine={mine} canDefineRoles={canDefineRoles}
+                        user={{ id: u.id, name: u.name, email: u.email, role: u.role, perms, overrides: overrides.filter((o) => o.user_id === u.id) }}
+                        label={t(safe, "edit_permissions")} variant="ghost"
+                      />
+                    </div>
                   </td>
                 </tr>
               );
@@ -153,9 +186,10 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
                 </summary>
                 <PermissionList perms={perms} locale={safe} />
               </details>
-              <div className="mt-2">
+              <div className={`mt-2 grid gap-2 ${canEnterAs(u) ? "grid-cols-2" : "grid-cols-1"}`}>
+                {canEnterAs(u) ? <ImpersonateButton locale={safe} userId={u.id} name={u.name} wide /> : null}
                 <PermissionsModal
-                  locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user"
+                  locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user" mine={mine} canDefineRoles={canDefineRoles}
                   user={{ id: u.id, name: u.name, email: u.email, role: u.role, perms, overrides: overrides.filter((o) => o.user_id === u.id) }}
                   label={t(safe, "edit_permissions")} variant="ghost"
                 />

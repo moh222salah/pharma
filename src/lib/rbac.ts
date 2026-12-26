@@ -27,6 +27,21 @@ export function assertCan(user: SessionUser, permission: Permission) {
   if (!can(user, permission)) throw new HttpError(403, "forbidden");
 }
 
+/**
+ * A seller's own records. A cashier (and a pharmacist, who sells the same way) reads the invoices
+ * he rang, not a colleague's, even on his own branch; the branch's manager and above read the branch.
+ */
+const OWN_RECORDS_ROLES = ["cashier", "pharmacist"];
+
+export function ownRecordsOnly(user: SessionUser): boolean {
+  return user.role !== LOCKED_ROLE && OWN_RECORDS_ROLES.includes(user.role);
+}
+
+/** Refuse a record that is not the caller's own when his role only ever reads its own records. */
+export function assertOwnRecord(user: SessionUser, ownerId: string | null | undefined) {
+  if (ownRecordsOnly(user) && ownerId !== user.id) throw new HttpError(403, "own_records_only");
+}
+
 /** Branch scope: owner may act on any branch, everyone else only their own. */
 export function assertBranch(user: SessionUser, branchId: string) {
   if (user.role === LOCKED_ROLE) return;

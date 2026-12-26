@@ -6,14 +6,17 @@ import { useState } from "react";
 export function ShareBars({ rows }: { rows: { label: string; value: number; text: string }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
-    <ul className="space-y-3 text-sm">
+    /* The name owns a line of its own: at a quarter of the page a name and its figures on one
+       line either truncate the name or collide with the label above. The figures sit beside the
+       bar, which is the thing they measure. */
+    <ul className="flex h-full flex-col justify-between gap-3 text-sm">
       {rows.map((r, i) => (
-        <li key={i}>
-          <div className="mb-1 flex justify-between gap-3">
-            <span className="min-w-0 truncate">{r.label}</span>
-            <span className="shrink-0 tabular-nums text-muted">{r.text}</span>
+        <li key={i} className="min-w-0">
+          <p className="mb-1 text-[13px] leading-snug">{r.label}</p>
+          <div className="flex items-center gap-2">
+            <div className="bar-track flex-1"><span className="bar-fill" style={{ width: `${(Math.max(0, r.value) / max) * 100}%`, animationDelay: `${i * 0.05}s` }} /></div>
+            <span className="shrink-0 text-[11px] tabular-nums text-muted">{r.text}</span>
           </div>
-          <div className="bar-track"><span className="bar-fill" style={{ width: `${(Math.max(0, r.value) / max) * 100}%`, animationDelay: `${i * 0.05}s` }} /></div>
         </li>
       ))}
     </ul>
@@ -65,14 +68,16 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel, emptyLab
       {/* A bar without a scale is a shape, not a reading. The axis names the top of the plot and
           the half-way line, and the bars are drawn against it, so one hour of trade is measured
           rather than guessed at from a slab that fills the panel. */}
-      <div className="flex gap-1.5" dir="ltr">
+      <div className="flex justify-center gap-1.5" dir="ltr">
         <div className="relative h-36 w-9 shrink-0 sm:h-44" aria-hidden>
           {[niceMax, niceMax / 2, 0].map((v) => (
             <span key={v} className="absolute end-0 -translate-y-1/2 text-[10px] tabular-nums leading-none text-muted"
                   style={{ top: `${(1 - v / niceMax) * 100}%` }}>{axisFmt(v)}</span>
           ))}
         </div>
-        <div className="min-w-0 flex-1">
+        {/* The plot is as wide as the hours it carries: a two-hour day drawn across a third of
+            the page is an empty rectangle with two slivers in it. */}
+        <div className="min-w-0 flex-1" style={{ maxWidth: rows.length * 56 + 16 }}>
           <div className="relative flex h-36 items-stretch justify-center gap-1 border-b border-line sm:h-44 sm:gap-2">
             {/* Grid lines at the axis heights, quiet: the eye reads the bar against the tick. */}
             {[0, 0.5, 1].map((g) => (
@@ -111,6 +116,16 @@ export function HourColumns({ rows, peakLabel, peakText, invoicesLabel, emptyLab
             {rows.map((r) => (
               <span key={r.hour} style={{ maxWidth: 44 }}
                     className={`min-w-0 flex-1 basis-0 text-center text-[10px] tabular-nums ${picked === r.hour ? "font-semibold text-ink" : "text-muted"}`}>{r.hour}</span>
+            ))}
+          </div>
+          {/* The reading under each bar: the hour's own value, compact, so the chart is measured
+              without a tap. The axis still names the top of the plot. */}
+          <div className="mt-0.5 flex justify-center gap-1 sm:gap-2" dir="ltr">
+            {rows.map((r) => (
+              <span key={r.hour} style={{ maxWidth: 44 }}
+                    className={`min-w-0 flex-1 basis-0 text-center text-[9px] tabular-nums ${r.value > 0 ? "text-muted" : "text-muted/40"}`}>
+                {r.value > 0 ? axisFmt(r.value) : "—"}
+              </span>
             ))}
           </div>
         </div>
@@ -158,12 +173,12 @@ export function TrendChart({ rows }: { rows: { key: string; value: number; label
   const chosen = rows[picked] ?? rows[rows.length - 1];
   if (!chosen) return null;
   return (
-    <div dir="ltr">
+    <div dir="ltr" className="flex h-full flex-col">
       <div className="mb-2 flex items-baseline gap-2" aria-live="polite">
         <span className="text-xl font-bold tabular-nums">{chosen.amountText}</span>
         <span className="text-xs text-muted">{chosen.label}</span>
       </div>
-      <div className="relative h-40">
+      <div className="relative min-h-40 flex-1">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-accent" aria-hidden>
           <defs>
             <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
@@ -188,6 +203,13 @@ export function TrendChart({ rows }: { rows: { key: string; value: number; label
           <span key={r.key} className={`flex-1 text-center text-[10px] ${picked === i ? "font-semibold text-ink" : "text-muted"}`}>{r.label}</span>
         ))}
       </div>
+      <div className="flex pt-0.5" dir="ltr">
+        {rows.map((r, i) => (
+          <span key={r.key} className={`flex-1 text-center text-[9px] tabular-nums ${picked === i ? "text-ink" : "text-muted"}`}>
+            {r.value > 0 ? axisFmt(r.value) : "—"}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -205,7 +227,7 @@ export function Donut({ rows, totalLabel, totalText }: {
   let start = 0;
   const chosen = picked === null ? null : rows[picked];
   return (
-    <div className="flex flex-wrap items-center justify-center gap-4">
+    <div className="flex h-full flex-wrap items-center justify-center gap-4">
       <div className="relative h-44 w-44 shrink-0">
         <svg viewBox="0 0 42 42" className="donut h-full w-full -rotate-90">
           <circle cx="21" cy="21" r="15.915" fill="none" stroke="rgb(var(--border) / .1)" strokeWidth="5" />
@@ -229,10 +251,11 @@ export function Donut({ rows, totalLabel, totalText }: {
         {rows.map((r, i) => (
           <li key={i}>
             <button type="button" onClick={() => setPicked(picked === i ? null : i)} aria-pressed={picked === i}
-                    className={`press-soft flex min-h-[36px] w-full items-center gap-2 rounded-lg px-2 text-start ${picked === i ? "bg-surface-2" : ""}`}>
+                    className={`press-soft flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2 text-start ${picked === i ? "bg-surface-2" : ""}`}>
               <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SLICE[(r.color ?? i) % SLICE.length] }} />
               <span className="min-w-0 flex-1 leading-tight">{r.label}</span>
-              <span className="shrink-0 text-xs tabular-nums text-muted">{sum > 0 ? Math.round((Math.max(0, r.value) / sum) * 100) : 0}%</span>
+              <span className="shrink-0 text-xs tabular-nums text-ink">{r.text}</span>
+              <span className="w-9 shrink-0 text-end text-xs tabular-nums text-muted">{sum > 0 ? Math.round((Math.max(0, r.value) / sum) * 100) : 0}%</span>
             </button>
           </li>
         ))}

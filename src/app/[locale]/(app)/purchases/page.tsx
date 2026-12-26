@@ -1,4 +1,5 @@
 import { q } from "@/lib/db";
+import { can } from "@/lib/rbac";
 import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat } from "@/components/ui";
@@ -57,6 +58,7 @@ export default async function PurchasesPage({ params }: { params: Promise<{ loca
         shortages={shortages}
         defaultBranch={user.branch_id ?? user.active_branch_id ?? branches[0]?.id ?? ""}
         isOwner={user.role === "owner"}
+        canManage={can(user, "purchases.manage")}
       />
     </>
   );

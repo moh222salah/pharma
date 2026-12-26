@@ -1,0 +1,24 @@
+import { chromium } from 'playwright';
+import fs from 'fs';
+const token=fs.readFileSync('/tmp/tok-qa','utf8').trim();
+const b=await chromium.launch();
+const c=await b.newContext({viewport:{width:1440,height:900},storageState:{cookies:[{name:'pharma_session',value:token,domain:'localhost',path:'/',httpOnly:true,sameSite:'Lax'}],origins:[]}});
+const p=await c.newPage();
+await p.goto('http://localhost:3100/ar/users',{waitUntil:'networkidle',timeout:60000});
+await p.waitForTimeout(700);
+await p.locator('tr', {hasText:'pharmacist@pharma.local'}).first().locator('[data-testid^="edit-perms-"]').first().click();
+await p.waitForTimeout(400);
+console.log(JSON.stringify(await p.evaluate(()=>{
+  const e=document.querySelector('.perm-work-en');
+  const cs=getComputedStyle(e);
+  const out={};
+  for (const k of ['fontFamily','fontSize','letterSpacing','wordSpacing','fontFeatureSettings','fontVariant','textAlign','textJustify','whiteSpace','direction','unicodeBidi','textRendering','fontStretch','transform','zoom','textWrap','hyphens']) out[k]=cs[k];
+  const w0=e.getBoundingClientRect().width;
+  const span=document.createElement('span'); span.textContent='Opens the home screen'; span.style.font=cs.font;
+  document.body.appendChild(span); const w1=span.getBoundingClientRect().width;
+  span.style.fontFamily='system-ui'; const w2=span.getBoundingClientRect().width;
+  span.remove();
+  out.widths={el:w0, manrope:w1, system:w2};
+  return out;
+}),null,1));
+await b.close();

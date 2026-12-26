@@ -139,7 +139,9 @@ export default async function ReportsPage({
 
 
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      {/* The children of a grid are allowed to be narrower than their content: without this a
+          long supplier name pushes the card past the phone's edge and the page scrolls sideways. */}
+      <div className="mt-4 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <section className="card card-pad">
           <h2 className="h2 mb-2">{t(safe, "by_payment")}</h2>
           {byPayment.length ? (

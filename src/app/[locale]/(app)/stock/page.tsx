@@ -63,7 +63,16 @@ export default async function StockPage({
         title={t(safe, "stock_title")}
         metrics={[
           { label: t(safe, "units"), value: num(totals.reduce((n: number, r: any) => n + Number(r.units ?? 0), 0), safe) },
-          { label: t(safe, "branch_stock_value"), value: egp(totals.reduce((n: number, r: any) => n + Number(r.stock_value ?? 0), 0), safe) },
+          /* A counted shelf whose cost has not arrived is unpriced, not worthless. The header
+             said «0.00 ج.م» over 362,604 units, which reads as a shop worth nothing. */
+          {
+            label: t(safe, "branch_stock_value"),
+            value:
+              Number(totals.reduce((n: number, r: any) => n + Number(r.stock_value ?? 0), 0)) === 0 &&
+              Number(totals.reduce((n: number, r: any) => n + Number(r.units ?? 0), 0)) > 0
+                ? t(safe, "stock_unpriced")
+                : egp(totals.reduce((n: number, r: any) => n + Number(r.stock_value ?? 0), 0), safe),
+          },
           { label: t(safe, "near_expiry"), value: num(totals.reduce((n: number, r: any) => n + Number(r.near_expiry ?? 0), 0), safe) },
         ]}
         actions={
@@ -108,21 +117,30 @@ export default async function StockPage({
         /* A counted shelf whose cost has not arrived is unpriced, not worthless: 61,600 units at
            0.00 ج.م would read as an empty shop. The quantity is real, so the card says what it
            knows and names what it is waiting for. */
+        /* Two different zeros, and neither is a price. A branch holding units whose cost has not
+           arrived is unpriced; a branch holding nothing has nothing to value and says so. Only a
+           branch with a real cost prints a currency figure. */
         const valueNode = (value: string | number, units: string | number) =>
-          Number(value) === 0 && Number(units) > 0
-            ? <span className="text-sm text-muted" title={t(safe, "stock_unpriced_hint")}>{t(safe, "stock_unpriced")}</span>
-            : <MoneyValue amount={String(value)} locale={safe} />;
+          Number(units) === 0
+            ? <span className="text-sm text-muted" title={t(safe, "stock_empty_branch_hint")}>{t(safe, "stock_empty_branch")}</span>
+            : Number(value) === 0
+              ? <span className="text-sm text-muted" title={t(safe, "stock_unpriced_hint")}>{t(safe, "stock_unpriced")}</span>
+              : <MoneyValue amount={String(value)} locale={safe} />;
         return (
           <div className="grid gap-3 sm:grid-cols-3">
             {totals.map((b, i) => {
               const shown = money ? Number(b.stock_value) : Number(b.units);
+              /* A share of an unpriced shelf is not a fact: every card would read 0% while holding
+                 60,500 units. The card carries a share only when the figure behind it is real. */
+              const priced = !money || shown > 0;
               return (
                 <BranchCard
                   key={b.id}
                   index={i}
                   title={b.name_ar}
                   value={money ? valueNode(b.stock_value, b.units) : num(b.units, safe)}
-                  share={shown / biggest}
+                  share={priced ? shown / biggest : 0}
+                  showShare={priced}
                   metrics={[
                     { label: t(safe, "quantity"), value: num(b.units, safe) },
                     {
@@ -155,14 +173,21 @@ export default async function StockPage({
         {([[null, "all_items"], ["near", "near_expiry"], ["expired", "branch_expired"]] as const).map(([value, label]) => (
           <Link key={label} scroll={false} aria-current={expiry === value ? "page" : undefined}
                 href={`/${safe}/stock${value || focusName ? `?${new URLSearchParams({ ...(focusName ? { q: focusName } : {}), ...(value ? { f: value } : {}) })}` : ""}`}
-                className={`btn btn-sm min-h-[40px] border ${expiry === value ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink"}`}>
+                className={`btn btn-sm min-h-11 border ${expiry === value ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink"}`}>
             {t(safe, label)}
           </Link>
         ))}
       </nav>
       {/* A new filter brings a new set of rows, so the list tools start over with them. */}
       <ListTools key={expiry ?? "all"} target="stock" placeholder={t(safe, "search_placeholder")} locale={safe} />
-<div className="card mt-4 hidden overflow-x-auto md:block">
+<section className="card mt-4 overflow-hidden">
+      {/* The block is named once, the way the ledger and the sales list are: the shelf and the
+          count of rows it is showing. */}
+      <div className="activity-head">
+        <h2 className="h2">{t(safe, "stock_title")}</h2>
+        <span className="text-xs tabular-nums text-muted">{num(batches.length, safe)}</span>
+      </div>
+      <div className="hidden overflow-x-auto md:block">
         {batches.length ? (
           <table data-table="stock" className="table min-w-[720px]">
             <thead>
@@ -186,14 +211,16 @@ export default async function StockPage({
                   </td>
                   <td className="font-mono text-xs">{b.batch_no}</td>
                   <td>
-                    <span className={Number(b.days_left) < 30 ? "badge-bad" : Number(b.days_left) <= 90 ? "badge-warn" : "badge-muted"}>
-                      {fmtDate(b.expiry_date)}
+                    {/* A batch with no expiry on file says so: an empty coloured dot reads as a
+                        date the reader failed to see. */}
+                    <span className={!b.expiry_date ? "badge-muted" : Number(b.days_left) < 30 ? "badge-bad" : Number(b.days_left) <= 90 ? "badge-warn" : "badge-muted"}>
+                      {b.expiry_date ? fmtDate(b.expiry_date) : t(safe, "no_expiry")}
                     </span>
                   </td>
                   <td className="text-muted">{b.branch_ar}</td>
                   <td className="text-end tabular-nums">{b.qty_on_hand}</td>
                   <td className="text-end tabular-nums text-muted">
-                    {can(user, "reports.branch") && b.cost ? egp(b.cost, safe) : "—"}
+                    {can(user, "reports.branch") && Number(b.cost) > 0 ? egp(b.cost, safe) : "—"}
                   </td>
                 </tr>
               ))}
@@ -203,7 +230,7 @@ export default async function StockPage({
       </div>
 
       {/* On a phone the row leads with the item, the quantity and the price. */}
-      <div className="mt-3 space-y-2 md:hidden" data-list="stock">
+      <div className="space-y-2 p-3 md:hidden" data-list="stock">
         {batches.map((b) => (
           <div key={b.id} data-row className="card press-soft p-3">
             <div className="flex items-start justify-between gap-3">
@@ -220,17 +247,18 @@ export default async function StockPage({
               </div>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <span className={Number(b.days_left) < 30 ? "badge-bad" : Number(b.days_left) <= 90 ? "badge-warn" : "badge-muted"}>
-                {fmtDate(b.expiry_date)}
+              <span className={!b.expiry_date ? "badge-muted" : Number(b.days_left) < 30 ? "badge-bad" : Number(b.days_left) <= 90 ? "badge-warn" : "badge-muted"}>
+                {b.expiry_date ? fmtDate(b.expiry_date) : t(safe, "no_expiry")}
               </span>
               <details className="text-[11px] text-muted">
-                <summary className="cursor-pointer">{t(safe, "details_full")}</summary>
+                <summary className="press-soft flex min-h-11 cursor-pointer items-center">{t(safe, "details_full")}</summary>
                 <div className="mt-1 font-mono">{b.sku} · {b.batch_no}</div>
               </details>
             </div>
           </div>
         ))}
       </div>
+      </section>
     </>
   );
 }
