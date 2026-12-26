@@ -68,7 +68,7 @@ function reasonText(code: string | undefined, key: (k: keyof Dict) => string) {
   return k ? key(k) : key("reason_unknown");
 }
 
-export function PosTerminal({ locale, cashierName, branchId, seesStock = true, canPickBatch = false, canPrescribe = false, canOpenShift = false, canHold = false }: { locale: Locale; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean; canPrescribe?: boolean; canHold?: boolean; canOpenShift?: boolean }) {
+export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStock = true, canPickBatch = false, canPrescribe = false, canOpenShift = false, canHold = false }: { locale: Locale; shopLabel: string; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean; canPrescribe?: boolean; canHold?: boolean; canOpenShift?: boolean }) {
   const key = (k: keyof Dict) => t(locale, k);
   // The band's light is driven by where the pointer is, not by a loop. One rAF per frame at most,
   // and only transforms are written, so the shelf underneath never repaints for it.
@@ -839,6 +839,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
               {/* His order: the branch name alone on its line with the shift key beside it, and the
                   shift's own line where the date and the clock used to sit - one thing per line, so
                   nothing on this band can collide with anything else. */}
+              <span className="phx-shop" data-testid="pos-shop-name">{shopLabel}</span>
               <div className="phx-statusrow">
               <span className="phx-status">
                 <span aria-hidden className={`phx-dot${shift ? " is-open" : ""}`} />
@@ -1581,7 +1582,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
           aria-expanded={cartOpen}
           aria-label={key("cart")}
           data-testid="pos-float-cart"
-          className={`dock-cart ${cartOpen ? "is-open" : ""}`}
+          className={`dock-cart cart-pill ${cartOpen ? "is-open" : ""}`}
         >
           <span className="dock-cart-glyph">
             <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1592,7 +1593,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
           </span>
           <span className="dock-cart-total" data-testid="pos-float-total">{egp(totals.total, locale)}</span>
         </button>,
-        document.getElementById("dock-cart-slot") ?? document.body,
+        document.body,
       ) : null}
 
       {toast ? (
@@ -1677,7 +1678,8 @@ function Line({ label, value }: { label: string; value: string }) {
 /** The drawer's own window: the person confirms the record the system holds — their name, their
     role, their branch and the time the shift will be stamped with — not a copy they typed. */
 function ShiftSheet({ locale, name, branch, shift, openingCash, setOpeningCash, counted, setCounted, busy, onOpen, onCloseShift, onClose }: {
-  locale: Locale; name: string; branch: string;
+  locale: Locale;
+  name: string; branch: string;
   shift: { id: string; opened_at?: string; opening_cash?: number; local?: boolean } | null;
   counted: string; setCounted: (v: string) => void; onCloseShift: () => void;
   openingCash: string; setOpeningCash: (v: string) => void; busy: boolean;

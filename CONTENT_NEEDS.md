@@ -116,3 +116,11 @@ Both panels are printed on the same carton and both are stored, each labelled wi
 - English Supplement Facts panel, per 5 ml: calcium 150 mg, vitamin D3 140 IU, magnesium 75 mg, zinc 1.5 mg, copper 0.125 mg.
 Calcium (100 vs 150 mg) and vitamin D3 (160 vs 140 IU) disagree. No side was chosen. The manufacturer needs to say
 which panel is right before either figure is used on a label, a report or a shelf card.
+
+## The shop's own name and WhatsApp number (needed for the header and the bottom bar)
+- The pharmacy's name is not stored anywhere yet: settings holds no shop record with a name, and the receipt
+  header lines are empty. The header shows the branch's real name in that slot until he gives the name.
+  Stored where it will be read: settings key `shop`, `{ "name_ar": ..., "name_en": ... }`.
+- The pharmacy's WhatsApp number is not stored either. The tile sits in the bar on every screen and says the
+  number has to be added; it opens no chat and no number was invented. Stored as `shop.whatsapp`, local or
+  international digits.

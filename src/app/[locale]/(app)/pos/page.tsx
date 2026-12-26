@@ -5,6 +5,8 @@ import { one } from "@/lib/db";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PosTerminal } from "@/components/PosTerminal";
 import { RegisterSW } from "@/components/RegisterSW";
+import { shopSettings } from "@/lib/shop-settings-server";
+import { shopName } from "@/lib/shop-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -18,13 +20,17 @@ export default async function PosPage({ params }: { params: Promise<{ locale: st
     branchId = row?.id ?? null;
   }
   if (!branchId) redirect(`/${safe}/today`);
+  // The pharmacy's own name for the band, and the branch only when no name is stored yet.
+  const branchRow = await one<{ name_ar: string; name_en: string }>(`select name_ar, name_en from branches where id = $1`, [branchId]);
+  const branchLabel = (safe === "ar" ? branchRow?.name_ar : branchRow?.name_en) || branchRow?.name_ar || branchRow?.name_en || "—";
+  const shopLabel = shopName((await shopSettings()).shop, safe, branchLabel);
 
   return (
     <>
       <RegisterSW />
       {/* The cashier hero band is this page's title: a second heading above it printed
           «الكاشير» twice and cost the shelf a third of a phone screen. */}
-      <PosTerminal locale={safe} cashierName={user.name} branchId={branchId} seesStock={can(user, "stock.view")} canPickBatch={can(user, "pos.batch")} canPrescribe={can(user, "prescriptions.write")} canHold={can(user, "sales.hold")} canOpenShift={user.role === "cashier" || user.role === "pharmacist"} />
+      <PosTerminal locale={safe} shopLabel={shopLabel} cashierName={user.name} branchId={branchId} seesStock={can(user, "stock.view")} canPickBatch={can(user, "pos.batch")} canPrescribe={can(user, "prescriptions.write")} canHold={can(user, "sales.hold")} canOpenShift={user.role === "cashier" || user.role === "pharmacist"} />
     </>
   );
 }

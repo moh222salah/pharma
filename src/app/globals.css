@@ -2693,3 +2693,22 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 .scan-ctl:active { transform: scale(.97); }
 .scan-ctl.is-on { background: #22d3ee2e; border-color: #22d3ee80; color: #cffafe; }
 .scan-ctl:disabled { opacity: .4; }
+
+/* The pharmacy's own name on the till band, above the branch and the shift line: the shop first,
+   the screen second. One line, ellipsised rather than wrapped, so the band never grows. */
+.phx-shop { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 15px; font-weight: 800; letter-spacing: -.01em; color: #fff; }
+@media (max-width: 400px) { .phx-shop { font-size: 14px; } }
+
+/* The cart leaves the bar and becomes a floating pill at the bottom start edge, on the till only.
+   Above the dock on a phone, above the page corner on a laptop, and the page's own bottom padding
+   keeps the last row of cards clear of it. */
+.dock-cart.cart-pill {
+  position: fixed; left: .75rem; right: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 5.6rem);
+  z-index: 45; flex-direction: row; gap: .45rem; height: 46px; padding: 0 .9rem; border-radius: 999px;
+}
+.dock-cart.cart-pill .dock-cart-count { position: static; min-width: 20px; height: 20px; font-size: 11px; }
+.dock-cart.cart-pill .dock-cart-total { margin-top: 0; font-size: 12.5px; }
+@media (min-width: 768px) {
+  .dock-cart.cart-pill { left: 1.25rem; right: auto; bottom: 1.25rem; height: 48px; }
+}

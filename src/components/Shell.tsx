@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { TableCards } from "./TableCards";
 import { usePathname, useRouter } from "next/navigation";
+import { shopName, whatsappHref, type ShopIdentity } from "@/lib/shop-settings";
 import { useEffect, useRef, useState } from "react";
 import { t, type Dict } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -71,6 +72,8 @@ export function Shell({
   user,
   branchLabel,
   branchCode,
+  shop,
+  shopFallback,
   actingAs,
   children,
 }: {
@@ -79,6 +82,9 @@ export function Shell({
   actingAs?: { actorName: string } | null;
   user: { name: string; role: string; email: string; perms?: string[]; role_name_ar?: string | null; role_name_en?: string | null };
   branchLabel: string;
+  shop: ShopIdentity;
+  /** A real branch of the shop, shown while the pharmacy has not stored its own name. */
+  shopFallback: string;
   branchCode?: string | null;
   children: React.ReactNode;
 }) {
@@ -215,6 +221,7 @@ export function Shell({
           <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
             {other === "ar" ? "العربية" : "English"}
           </Link>
+          <WhatsAppButton locale={locale} shop={shop} branchLabel={branchLabel} />
           <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")}>
             <Icon name="signout" />
           </button>
@@ -235,9 +242,9 @@ export function Shell({
             <button type="button" onClick={() => setBranches(true)} data-testid="header-brand-desktop" dir="ltr"
                     className="press-soft flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 py-1 hover:bg-surface-2">
               <BrandMark />
-              {branchCode ? (
-                <span className="brand-branch">{branchCode}</span>
-              ) : null}
+              <span className="max-w-[220px] truncate text-[13.5px] font-bold text-ink" data-testid="header-shop-name">
+                {shopName(shop, locale, shopFallback)}
+              </span>
             </button>
           </div>
           <div className="w-full"><GlobalSearch locale={locale} /></div>
@@ -247,9 +254,6 @@ export function Shell({
             <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
               <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
             </Link>
-            <button onClick={signOut} className="btn-ghost btn-sm ms-1 grid h-11 w-11 place-items-center rounded-full bg-accent-soft text-accent" aria-label={t(locale, "sign_out")} data-testid="header-signout">
-              <Icon name="signout" />
-            </button>
             <button
               type="button"
               onClick={toggleRail}
@@ -279,21 +283,21 @@ export function Shell({
             <button type="button" onClick={() => setBranches(true)} data-testid="header-brand" dir="ltr"
                     className="press-soft flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 active:scale-95">
               <BrandMark />
+              <span className="max-w-[38vw] truncate text-[12.5px] font-bold text-ink sm:max-w-[220px]" data-testid="header-shop-name">
+                {shopName(shop, locale, shopFallback)}
+              </span>
             </button>
           ) : (
             <div data-testid="header-brand" dir="ltr"
                  className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-1">
               <BrandMark />
+              <span className="max-w-[38vw] truncate text-[12.5px] font-bold text-ink" data-testid="header-shop-name">
+                {shopName(shop, locale, shopFallback)}
+              </span>
             </div>
           )}
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
-          <button onClick={signOut} aria-label={t(locale, "sign_out")} data-testid="header-signout"
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform active:scale-95">
-            <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-accent/10 text-accent ring-1 ring-accent/20">
-              <Icon name="signout" className="h-[15px] w-[15px]" />
-            </span>
-          </button>
           <button className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
@@ -344,9 +348,9 @@ export function Shell({
                 </Link>
               );
             })}
-            {/* The cashier fills this with the cart. Every other screen leaves it empty, so the dock
-                lays out five slots there and six on the cashier. */}
-            <div id="dock-cart-slot" className="contents" />
+            {/* The shop's own WhatsApp line, in the slot the cart used to take: it is here on every
+                screen, and it never disappears because a number has not been filled in yet. */}
+            <WhatsAppTile locale={locale} shop={shop} branchLabel={branchLabel} />
           </div>
           </div>
         ) : null}
@@ -380,5 +384,75 @@ function Brand({ locale, compact = false, onBranches }: { locale: Locale; compac
       </button>
       {name}
     </div>
+  );
+}
+
+/** The shop's WhatsApp line as a bar tile. It is here whether or not a number is stored: with a
+    number it opens that chat on the pharmacy's own line, without one it says so and points at the
+    place the number is entered. It is never hidden and it never invents a number. */
+function WhatsAppGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.5L3.5 20.5l1.4-4.6A8.4 8.4 0 1 1 20.5 11.6Z" />
+      <path d="M9 9.2c0 2.7 2.4 5.1 5.1 5.1l.9-1.3-1.8-.9-.7.7a4 4 0 0 1-1.9-1.9l.7-.7-.9-1.8-1.4.8Z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function whatsappMessage(locale: Locale, branchLabel: string) {
+  return locale === "ar"
+    ? `مرحبًا، بخصوص ${branchLabel}: أريد الاستفسار عن صنف.`
+    : `Hello, about ${branchLabel}: I would like to ask about an item.`;
+}
+
+function WhatsAppTile({ locale, shop, branchLabel }: { locale: Locale; shop: ShopIdentity; branchLabel: string }) {
+  const href = whatsappHref(shop.whatsapp, whatsappMessage(locale, branchLabel));
+  const [note, setNote] = useState(false);
+  if (href) {
+    return (
+      <a className="dock-item" href={href} target="_blank" rel="noopener noreferrer" data-testid="dock-whatsapp">
+        <WhatsAppGlyph />
+        <span>{t(locale, "whatsapp")}</span>
+      </a>
+    );
+  }
+  return (
+    <>
+      <button type="button" className="dock-item" onClick={() => setNote(true)} data-testid="dock-whatsapp">
+        <WhatsAppGlyph />
+        <span>{t(locale, "whatsapp")}</span>
+      </button>
+      {note ? (
+        <div className="fixed inset-0 z-[80] grid place-items-end bg-ink/40 p-4 sm:place-items-center" role="dialog" aria-modal="true"
+             data-testid="whatsapp-missing" onClick={(e) => { if (e.target === e.currentTarget) setNote(false); }}>
+          <div className="w-full max-w-sm rounded-2xl bg-surface p-4 shadow-pop">
+            <p className="text-sm leading-relaxed text-ink">{t(locale, "whatsapp_need_number")}</p>
+            <div className="mt-3 flex gap-2">
+              <Link href={`/${locale}/settings`} className="btn-primary h-11 flex-1 text-center leading-[44px]">{t(locale, "nav_settings")}</Link>
+              <button type="button" className="btn-ghost h-11 px-4" onClick={() => setNote(false)}>{t(locale, "close")}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** The same tile in the laptop's side foot, so the shop's line is reachable at every width. */
+function WhatsAppButton({ locale, shop, branchLabel }: { locale: Locale; shop: ShopIdentity; branchLabel: string }) {
+  const href = whatsappHref(shop.whatsapp, whatsappMessage(locale, branchLabel));
+  if (href) {
+    return (
+      <a className="btn-ghost btn-sm min-w-11" href={href} target="_blank" rel="noopener noreferrer"
+         aria-label={t(locale, "whatsapp_open")} title={t(locale, "whatsapp")} data-testid="side-whatsapp">
+        <WhatsAppGlyph />
+      </a>
+    );
+  }
+  return (
+    <Link className="btn-ghost btn-sm min-w-11" href={`/${locale}/settings`}
+          aria-label={t(locale, "whatsapp_need_number")} title={t(locale, "whatsapp_need_number")} data-testid="side-whatsapp">
+      <WhatsAppGlyph />
+    </Link>
   );
 }

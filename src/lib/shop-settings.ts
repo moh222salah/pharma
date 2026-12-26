@@ -8,7 +8,7 @@ export type ReceiptSettings = {
   show_address: boolean; show_phone: boolean;
 };
 export type CashierLanding = "today" | "pos";
-export type ShopSettings = { receipt: ReceiptSettings; cashierLanding: CashierLanding };
+export type ShopSettings = { receipt: ReceiptSettings; cashierLanding: CashierLanding; shop: ShopIdentity };
 
 export const RECEIPT_DEFAULT: ReceiptSettings = {
   header_ar: "", header_en: "", footer_ar: "", footer_en: "",
@@ -60,4 +60,33 @@ export function landingPathFor(user: { role: string }, landing: CashierLanding):
   if (landing !== "pos") return "today";
   if (user.role === "owner" || user.role === "manager") return "today";
   return "pos";
+}
+
+/** The pharmacy itself: the name that belongs on the header and the number a customer writes to.
+    Both are the owner's, so neither is assumed here - an empty value stays empty and the screens
+    say what is missing instead of showing a placeholder that reads like a real name. */
+export type ShopIdentity = { name_ar: string; name_en: string; whatsapp: string };
+
+export const SHOP_DEFAULT: ShopIdentity = { name_ar: "", name_en: "", whatsapp: "" };
+
+export function shopIdentity(raw: unknown): ShopIdentity {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  return { name_ar: text(r.name_ar), name_en: text(r.name_en), whatsapp: text(r.whatsapp) };
+}
+
+/** The name a screen shows: the pharmacy's own when it is stored, the branch otherwise, and the
+    caller decides what to do when both are empty. */
+export function shopName(shop: ShopIdentity, locale: "ar" | "en", fallback: string): string {
+  const own = locale === "ar" ? (shop.name_ar || shop.name_en) : (shop.name_en || shop.name_ar);
+  return own || fallback;
+}
+
+/** An Egyptian number is written locally with a leading zero and dialled with 20 in front of it.
+    Anything else is passed as the digits it is, so a stored international number is never mangled. */
+export function whatsappHref(number: string, message: string): string | null {
+  const digits = (number || "").replace(/\D/g, "");
+  if (digits.length < 8) return null;
+  const intl = digits.startsWith("0") ? `20${digits.slice(1)}` : digits;
+  return `https://wa.me/${intl}?text=${encodeURIComponent(message)}`;
 }
