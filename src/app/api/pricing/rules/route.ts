@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req:Request) {
  try {
   const user=await requireUser();assertCan(user,"prices.write");
-  const url=new URL(req.url),branchId=url.searchParams.get("branch_id")||user.branch_id;
+  const url=new URL(req.url),branchId=url.searchParams.get("branch_id")||user.active_branch_id||user.branch_id;
   if(!branchId)return ok({rule:null,reason:"branch_required"});
   assertBranch(user,branchId);
   const rows=await q("select * from branch_pricing_rules where branch_id=$1",[branchId]);
