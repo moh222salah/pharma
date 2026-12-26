@@ -246,10 +246,16 @@ export function PermissionsModal({
                   <section key={g.id} className="perm-group">
                     <header className="perm-group-head">
                       <h3 className="perm-group-title">{ar ? g.ar : g.en}</h3>
+                      {/* Two statements, not one sentence with a separator in it: the count of what
+                          the role holds, and the count of what is still being built. A middle dot
+                          between two numbers in an Arabic line reads as one number. */}
                       <span className="perm-group-count" data-testid={`perm-count-${g.id}`}>
-                        {ar
-                          ? `${held} من ${built}${toBuild ? ` · ${toBuild} قيد البناء` : ""}`
-                          : `${held} of ${built}${toBuild ? ` · ${toBuild} to build` : ""}`}
+                        {toBuild ? (
+                          <span className="perm-count-pending" data-testid={`perm-pending-${g.id}`}>
+                            {ar ? `${toBuild} قيد البناء` : `${toBuild} to build`}
+                          </span>
+                        ) : null}
+                        <span>{ar ? `${held} من ${built}` : `${held} of ${built}`}</span>
                       </span>
                     </header>
                     <ul className="perm-work-list">

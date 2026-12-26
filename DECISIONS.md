@@ -843,3 +843,13 @@ one a pharmacist or an inspector can read.
 The role was upgraded in place on production (13 → 19 permissions, same `pharmacist` key, the
 صيدلي تجريبي assignment untouched, an audit row recording the change) rather than a second pharmacist
 role being created: two roles with the same job and different counts is a confusion nobody needs.
+
+## Two defects in my own frame, before it went out
+
+- **The action bar sat over the list.** The dialog scrolled as one block with a sticky footer, so the
+  heading of the next group read through the gap between «إلغاء» and «حفظ». The dialog is a column at
+  every width now: the list scrolls inside it, the bar sits under the list on a solid surface, and the
+  last group can be read to its final line.
+- **The group count mixed two numbers into one sentence.** «1 من 1 · 1 قيد البناء» reads as "1 of 1 is
+  under construction" while the row below it is granted. The count and the pending chip are two
+  statements now, in every group that has unbuilt permissions, never joined by a separator.
