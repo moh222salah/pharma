@@ -1915,7 +1915,7 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
    An icon names the block; the strip beside it carries the live counts. It moves only when there
    is more than one thing to say, it stops under the pointer or a focused link, and with reduced
    motion it is a still row you can scroll. */
-.needs-ticker { display: flex; align-items: center; gap: .65rem; min-width: 0; width: fit-content; max-width: 100%;
+.needs-ticker { display: flex; align-items: center; gap: .65rem; min-width: 0; width: 100%; max-width: 100%;
   border-radius: var(--r-lg); border: 1px solid rgb(var(--border) / var(--border-alpha));
   background: linear-gradient(90deg, rgb(var(--warn) / .10), rgb(var(--accent) / .05));
   padding: .5rem .6rem; }
@@ -1931,6 +1931,12 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 @keyframes needs-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 [dir="rtl"] .needs-ticker-track.is-moving { animation-name: needs-marquee-rtl; }
 @keyframes needs-marquee-rtl { from { transform: translateX(0); } to { transform: translateX(50%); } }
+/* Two actions or one: the band is the page's width, so its doors take that width instead of
+   standing at the edge of an empty surface. */
+.needs-ticker-track.is-filling { width: 100%; }
+.needs-ticker-track.is-filling > li { flex: 1 1 0; min-width: 0; }
+.needs-ticker-track.is-filling .needs-pill { width: 100%; }
+.needs-ticker-track.is-filling .needs-pill > svg:last-child { margin-inline-start: auto; }
 .needs-pill { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding-inline: .7rem;
   border-radius: 999px; border: 1px solid rgb(var(--border) / var(--border-alpha)); background: rgb(var(--surface));
   font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: border-color .2s, background .2s, transform .12s; }

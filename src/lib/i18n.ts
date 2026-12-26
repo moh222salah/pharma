@@ -372,6 +372,7 @@ const ar = {
   // stock
   stock_title: "المخزون والتشغيلات",
   needs_me_now: "ما يحتاج تدخّلك",
+  quick_actions: "إجراءات سريعة",
   needs_me_now_hint: "أرقام من صفوف حقيقية",
   needs_low_stock: "أصناف تحت الحد",
   needs_out_of_stock: "أصناف نافدة",
@@ -988,6 +989,7 @@ const en: typeof ar = {
   seasonal_item: "Seasonal",
   stock_title: "Stock and batches",
   needs_me_now: "What needs you",
+  quick_actions: "Quick actions",
   needs_me_now_hint: "counted from real rows",
   needs_low_stock: "Below the limit",
   needs_out_of_stock: "Out of stock",

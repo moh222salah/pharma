@@ -33,7 +33,7 @@ export function NeedsTicker({ locale, items, calm }: { locale: Locale; items: Ti
         </svg>
       </span>
       <div className="needs-ticker-viewport">
-        <ul className={`needs-ticker-track ${items.length > 2 ? "is-moving" : ""}`}>
+        <ul className={`needs-ticker-track ${items.length > 2 ? "is-moving" : "is-filling"}`}>
           {doubled.map((it, i) => (
             <li key={`${it.key}-${i}`} aria-hidden={i >= items.length}>
               <Link href={it.href} className={`needs-pill tone-${it.tone}`} tabIndex={i >= items.length ? -1 : undefined}>

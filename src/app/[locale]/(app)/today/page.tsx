@@ -11,7 +11,7 @@ import { PageHeader, Stat, Empty, MoneyValue, MoneyStat } from "@/components/ui"
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { egp } from "@/lib/money";
 import { Icon } from "@/components/Icon";
-import { Donut, HourColumns, ShareBars, TrendChart } from "@/components/charts";
+import { Donut, HourColumns, TrendChart } from "@/components/charts";
 import { InvoiceList, NeedsDoors, ShowMore, type SaleRow } from "@/components/HomeInteractive";
 
 export const dynamic = "force-dynamic";
@@ -490,9 +490,13 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           shareLabel={`${t(safe, "today_count")} · ${todayCount}`} />
       </div>
 
-      {/* What needs a decision: an icon names the block, and the strip beside it carries the live
-          counts as doors that move past the eye. Still for reduced motion, still on hover. */}
-      <section data-reveal className="mb-4">
+      {/* Quick actions: named, then a band that takes the page's width and carries each live
+          count as a door that moves past the eye. Still for reduced motion, still on hover. */}
+      <section data-reveal className="mt-4">
+        <div className="mb-2 flex items-baseline justify-between gap-2">
+          <h2 className="h2">{t(safe, "quick_actions")}</h2>
+          <span className="text-xs text-muted">{t(safe, "needs_me_now_hint")}</span>
+        </div>
         <NeedsTicker
           locale={safe}
           calm={t(safe, "needs_calm")}
@@ -504,10 +508,8 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           ].filter((i) => i.count > 0)}
         />
       </section>
-      {/* One row on a laptop, in his order: the week, the category split, today's best items,
-          the shelf. On a phone and a tablet they stack two by two. */}
+      {/* One row on a laptop, in his order: the week, the category split, the hours, the shelf. */}
       <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
-
         <section data-reveal data-reveal-delay="180" className="card card-pad flex flex-col tone-sales">
           <div className="mb-1 flex items-baseline justify-between gap-2">
             <h2 className="h2">{t(safe, "last_7_days")}</h2>
@@ -526,17 +528,24 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
           {categoryRows.length ? (
             <div className="flex min-h-0 flex-1 items-center"><Donut totalLabel={t(safe, "week_total")} totalText={egp(categoryRows.reduce((n, r) => n + r.value, 0), safe)} rows={categoryRows} /></div>
           ) : <Empty text={t(safe, "empty_checked")} />}
-        </section>        <section data-reveal data-reveal-delay="120" className="card card-pad flex flex-col tone-stock">
+        </section>        <section data-reveal data-reveal-delay="120" className="card card-pad flex flex-col tone-sales">
           <div className="mb-1 flex items-baseline justify-between gap-2">
-            <h2 className="h2">{t(safe, "top_items")}</h2>
+            <h2 className="h2">{t(safe, "sales_by_hour")}</h2>
+            {/* The bars and the day's sales are two views of one sum; they are printed side by
+                side so a reader can see that they agree instead of trusting that they do. */}
+            <span className="text-xs text-muted">
+              {t(safe, "hours_sum")} · <span className="tabular-nums">{egp(hours.reduce((n, h) => n + h.value, 0), safe)}</span>
+            </span>
           </div>
-          <p className="chart-cap mb-3">{t(safe, "cap_items")}</p>
-          {topItems.length ? (
-            <div className="flex min-h-0 flex-1 flex-col"><ShareBars rows={topItems.map((r) => ({
-              label: r.name,
-              value: Number(r.rev),
-              text: `${todayTotal > 0 ? Math.round((Number(r.rev) / todayTotal) * 100) : 0}% · ${r.qty} × · ${egp(r.rev, safe)}`,
-            }))} /></div>
+          <p className="chart-cap mb-3">{t(safe, "cap_hours")}</p>
+          {hourly.length ? (
+            <div className="flex min-h-0 flex-1 items-center"><HourColumns
+              rows={hours}
+              peakLabel={t(safe, "peak_hour")}
+              invoicesLabel={t(safe, "invoices_plural")}
+              emptyLabel={t(safe, "hours_empty")}
+              peakText={`${hours.reduce((a, b) => (b.value > a.value ? b : a), hours[0]).hour}:00 · ${egp(hours.reduce((a, b) => (b.value > a.value ? b : a), hours[0]).value, safe)}`}
+            /></div>
           ) : <Empty text={t(safe, "empty_checked")} />}
         </section>        {seesStock && <section data-reveal data-reveal-delay="300" className="card card-pad flex flex-col tone-stock">
           <h2 className="h2 mb-1">{t(safe, "stock_health")}</h2>
@@ -550,48 +559,39 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
               { label: t(safe, "health_out"), value: health?.out ?? 0, text: String(health?.out ?? 0), color: 3 },
             ]}
           /></div>
-        </section>}      </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-        <section data-reveal data-reveal-delay="0" className="card card-pad tone-sales">
-          <div className="mb-1 flex items-baseline justify-between gap-2">
-            <h2 className="h2">{t(safe, "sales_by_hour")}</h2>
-            {/* The bars and the day's sales are two views of one sum; they are printed side by
-                side so a reader can see that they agree instead of trusting that they do. */}
-            <span className="text-xs text-muted">
-              {t(safe, "hours_sum")} · <span className="tabular-nums">{egp(hours.reduce((n, h) => n + h.value, 0), safe)}</span>
-            </span>
-          </div>
-          <p className="chart-cap mb-3">{t(safe, "cap_hours")}</p>
-          {hourly.length ? (
-            <HourColumns
-              rows={hours}
-              peakLabel={t(safe, "peak_hour")}
-              invoicesLabel={t(safe, "invoices_plural")}
-              emptyLabel={t(safe, "hours_empty")}
-              peakText={`${hours.reduce((a, b) => (b.value > a.value ? b : a), hours[0]).hour}:00 · ${egp(hours.reduce((a, b) => (b.value > a.value ? b : a), hours[0]).value, safe)}`}
-            />
-          ) : <Empty text={t(safe, "empty_checked")} />}
-        </section>
-        <section data-reveal data-reveal-delay="60" className="card card-pad tone-sales">
-          <h2 className="h2 mb-1">{t(safe, "by_payment")}</h2>
-          <p className="chart-cap mb-3">{t(safe, "cap_methods")}</p>
-          <Donut
-            totalLabel={t(safe, "today_sales")}
-            totalText={egp(todayTotal, safe)}
-            rows={[
-              { label: t(safe, "today_cash"), value: Number(totals?.cash ?? 0), text: egp(totals?.cash ?? 0, safe) },
-              { label: t(safe, "today_card"), value: Number(totals?.card ?? 0), text: egp(totals?.card ?? 0, safe) },
-              { label: t(safe, "other_methods"), value: other, text: egp(other, safe) },
-            ]}
-          />
-        </section>
+        </section>}
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-      </div>
-
-      <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-      </div>
+      {/* The best items of the day are a section across the page, not a quarter of a row: one
+          tile per item, ranked, with the share it took and what it took. */}
+      <section data-reveal data-reveal-delay="200" className="card card-pad mt-4 tone-stock">
+        <div className="mb-1 flex items-baseline justify-between gap-2">
+          <h2 className="h2">{t(safe, "top_items")}</h2>
+          <span className="text-xs text-muted">{t(safe, "cap_items")}</span>
+        </div>
+        {topItems.length ? (
+          <ol className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            {topItems.map((r, i) => {
+              const share = todayTotal > 0 ? Math.round((Number(r.rev) / todayTotal) * 100) : 0;
+              const widest = Math.max(1, ...topItems.map((x) => Number(x.rev)));
+              return (
+                <li key={`${r.name}-${i}`} className="rounded-2xl border border-line/60 bg-surface-2/50 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="grid h-6 w-6 place-items-center rounded-full bg-accent/15 text-[11px] font-bold text-accent tabular-nums">{i + 1}</span>
+                    <span className="text-xs font-semibold text-muted tabular-nums">{share}%</span>
+                  </div>
+                  <p className="mt-2 min-h-[3.4rem] text-[13px] font-semibold leading-snug">{r.name}</p>
+                  <div className="bar-track mt-2"><span className="bar-fill" style={{ width: `${(Number(r.rev) / widest) * 100}%`, animationDelay: `${i * 0.05}s` }} /></div>
+                  <div className="mt-1.5 flex items-baseline justify-between gap-2 text-[11px] text-muted">
+                    <span className="tabular-nums">{r.qty} ×</span>
+                    <span className="tabular-nums">{egp(r.rev, safe)}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        ) : <Empty text={t(safe, "empty_checked")} />}
+      </section>
 
       {/* The ledger is the width of the page: it is the thing the screen is read for. */}
       <div className="mt-4">

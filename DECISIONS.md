@@ -729,3 +729,22 @@ yesterday, and its own seven-day line.
 - **The hours chart took two thirds of the page for two bars.** The row is now two equal halves, and
   the plot is only as wide as the hours it carries (a bar's width plus its gutter), centred under its
   axis. A two-hour day no longer draws an empty field.
+
+## Quick actions, and the best items as a section
+
+His second pass on the home screen, in his words: «إجراءات سريعة» instead of «محتاج تدخلك», across
+the page's full width; «أفضل الأصناف اليوم» a section across the page instead of a quarter of a row;
+the payment-method card gone; the four charts one row of آخر 7 أيام · حسب التصنيف · بالساعة · حالة
+المخزون; the four money cards one row.
+
+- The block is named «إجراءات سريعة» / "Quick actions", with its hint at the other end of the header,
+  and the band under it takes the page's width. When it carries one or two actions they fill that
+  width as doors rather than standing at the edge of an empty surface; with more than two the band
+  moves again, stops under the pointer, and is a still scrollable row under reduced motion.
+- The best items of the day left the chart row: a full-width section, one ranked tile per item -
+  its place, the share it took, its name in full, its bar, how many and how much. Five tiles across a
+  laptop, two on a phone.
+- The payment-method card is deleted. Its figures are already on the money cards above it, where
+  each method prints its own amount, comparison and week; a second donut of the same three numbers
+  was a repeat, not a second view.
+- The hours chart took its place in the four-chart row, and the four money cards stay in one row.
