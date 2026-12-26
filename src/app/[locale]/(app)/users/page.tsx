@@ -180,8 +180,8 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
                 </summary>
                 <PermissionList perms={perms} locale={safe} />
               </details>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                {canEnterAs(u) ? <ImpersonateButton locale={safe} userId={u.id} name={u.name} /> : null}
+              <div className={`mt-2 grid gap-2 ${canEnterAs(u) ? "grid-cols-2" : "grid-cols-1"}`}>
+                {canEnterAs(u) ? <ImpersonateButton locale={safe} userId={u.id} name={u.name} wide /> : null}
                 <PermissionsModal
                   locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="user"
                   user={{ id: u.id, name: u.name, email: u.email, role: u.role, perms, overrides: overrides.filter((o) => o.user_id === u.id) }}
