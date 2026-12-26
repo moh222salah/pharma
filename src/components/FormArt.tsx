@@ -19,7 +19,9 @@ const HUE: Record<Form, number> = { capsule: 262, tablet: 199, bottle: 28, inhal
 
 const ART: Record<Form, React.ReactNode> = {
   capsule: <g transform="rotate(-40 24 24)"><rect x="8" y="17" width="32" height="14" rx="7" fill="#fff" /><path d="M24 17h9a7 7 0 010 14h-9z" fill="currentColor" /><path d="M13 21h8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity=".35" /></g>,
-  tablet: <><circle cx="19" cy="20" r="11" fill="#fff" /><path d="M12 27l14-14" stroke="currentColor" strokeWidth="2" opacity=".45" /><circle cx="30" cy="30" r="9" fill="currentColor" /><path d="M24.500 30h11" stroke="#fff" strokeWidth="2" opacity=".7" /></>,
+  /* One scored tablet, drawn in one tone. The old drawing was two circles and a minus sign, which
+     at tile size read as a missing image rather than as a tablet. */
+  tablet: <g transform="rotate(-18 24 24)"><circle cx="24" cy="24" r="13.5" fill="#fff" /><path d="M12 20.5c6 2.4 17 2.4 23.4 0" stroke="currentColor" strokeWidth="2" opacity=".28" fill="none" /><path d="M11.4 24h25.2" stroke="currentColor" strokeWidth="2" opacity=".55" strokeLinecap="round" /></g>,
   bottle: <><rect x="18" y="6" width="12" height="7" rx="2" fill="currentColor" /><path d="M17 13h14l3 6v20a3 3 0 01-3 3H17a3 3 0 01-3-3V19z" fill="#fff" /><rect x="14" y="23" width="20" height="12" fill="currentColor" opacity=".85" /><path d="M19 27h10M19 31h6" stroke="#fff" strokeWidth="2" strokeLinecap="round" /></>,
   inhaler: <><rect x="19" y="6" width="11" height="16" rx="3" fill="#fff" /><path d="M16 18h16v14h7v9H24a8 8 0 01-8-8z" fill="currentColor" /><rect x="39" y="32" width="3" height="9" rx="1.500" fill="#fff" /></>,
   syringe: <g transform="rotate(45 24 24)"><rect x="19" y="11" width="10" height="24" rx="2" fill="#fff" /><rect x="19" y="23" width="10" height="12" fill="currentColor" opacity=".7" /><path d="M24 35v9M24 11V4M18 4h12M16 12h16" stroke="currentColor" strokeWidth="2.500" strokeLinecap="round" /></g>,

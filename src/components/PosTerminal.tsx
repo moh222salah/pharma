@@ -833,21 +833,14 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
             <span aria-hidden className="phx-tile"><i /></span>
             <h1 className="phx-title"><span data-text={key("nav_pos")}>{key("nav_pos")}</span></h1>
             <div className="phx-info">
+              {/* His order: the branch name alone on its line with the shift key beside it, and the
+                  shift's own line where the date and the clock used to sit - one thing per line, so
+                  nothing on this band can collide with anything else. */}
               <div className="phx-statusrow">
               <span className="phx-status">
                 <span aria-hidden className={`phx-dot${shift ? " is-open" : ""}`} />
                 <span className="phx-status-text">
                   {locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
-                  <span className="phx-shift">
-                  <span aria-hidden> · </span>
-                  {shift ? (
-                    <>
-                      {key("shift_now_since")}{" "}
-                      {/* Isolated so an Arabic line reads 1:08 AM and never AM 1:08. */}
-                      <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{shift.opened_at ? fmtClock12(shift.opened_at) : ""}</span>
-                    </>
-                  ) : key("no_shift")}
-                  </span>
                 </span>
               </span>
               {/* His order: the drawer's key sits beside the branch, small, and only the counter
@@ -858,13 +851,25 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                         aria-label={shift ? key("shift_is_open") : key("open_shift")}
                         title={shift ? key("shift_is_open") : key("open_shift")}
                         className={`phx-shiftkey ${shift ? "is-open" : ""}`}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M3 8h18v11H3z" /><path d="M3 8l2-4h14l2 4" /><path d="M9 12h6" />
+                  {/* A drawer with a handle and a keyhole: the till's own door, not a box. */}
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <rect x="3.2" y="6.4" width="17.6" height="11.2" rx="2.2" />
+                    <path d="M3.2 10.6h17.6" />
+                    <path d="M9.6 13.9h4.8" />
+                    <circle cx="12" cy="13.9" r="0.9" fill="currentColor" stroke="none" />
                   </svg>
                 </button>
               ) : null}
               </div>
-              <HeroClock locale={locale} />
+              <span className="phx-shiftline" data-testid="pos-shift-line">
+                {shift ? (
+                  <>
+                    {key("shift_now_since")}{" "}
+                    {/* Isolated so an Arabic line reads 1:08 AM and never AM 1:08. */}
+                    <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{shift.opened_at ? fmtClock12(shift.opened_at) : ""}</span>
+                  </>
+                ) : key("no_shift")}
+              </span>
             </div>
           </div>
 
@@ -891,7 +896,13 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
               {/* The glyph is a control now: it opens the camera, the camera reads the barcode, and
                   the code goes through the same path a wedge scanner uses. */}
               <button type="button" className="phx-scan" onClick={() => setScanning(true)}
-                      aria-label={key("scan_title")} data-testid="pos-scan-open"><i /></button>
+                      aria-label={key("scan_title")} data-testid="pos-scan-open">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M4 8.5V6.6A2.6 2.6 0 0 1 6.6 4h1.9" /><path d="M15.5 4h1.9A2.6 2.6 0 0 1 20 6.6v1.9" />
+                  <path d="M20 15.5v1.9A2.6 2.6 0 0 1 17.4 20h-1.9" /><path d="M8.5 20H6.6A2.6 2.6 0 0 1 4 17.4v-1.9" />
+                  <path d="M4.6 12h14.8" />
+                </svg>
+              </button>
             </div>
 
               <RailMenu

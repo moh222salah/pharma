@@ -82,7 +82,7 @@ export function ConnectionDot({ locale }: { locale: Locale }) {
       {open ? (
         <>
           <div className="fixed inset-0 z-30" aria-hidden onClick={() => setOpen(false)} />
-          <div className="pop-in absolute inset-inline-end-0 top-full z-40 mt-1 w-64 rounded-2xl border border-line bg-surface p-3 shadow-pop" role="dialog" aria-label={t(locale, "conn_details")} data-testid="connection-panel">
+          <div className="pop-in absolute end-0 top-full z-40 mt-1 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line bg-surface p-3 shadow-pop" role="dialog" aria-label={t(locale, "conn_details")} data-testid="connection-panel">
             <div className="flex items-center gap-2">
               <span aria-hidden className={`conn-dot ${online ? "is-on" : "is-off"}`} />
               <span className="text-sm font-semibold">{label}</span>

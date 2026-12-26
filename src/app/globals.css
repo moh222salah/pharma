@@ -1048,7 +1048,7 @@
    of the dock's top edge so the eye finds it first. 58 tall against the dock's 54, and it never
    reaches a card. */
 .dock-cart { position: relative; align-self: end; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 0; height: 58px; margin-bottom: -5px; padding: 0 2px; border-radius: .85rem;
+  justify-content: center; gap: 0; height: 52px; margin-bottom: 0; padding: 0 2px; border-radius: .85rem;
   background: rgb(var(--accent)); color: rgb(var(--accent-ink));
   box-shadow: 0 10px 20px -12px rgb(var(--accent) / .95), inset 0 0 0 1px rgb(255 255 255 / .16);
   transition: transform .18s ease, box-shadow .18s ease; }
@@ -2060,7 +2060,7 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .phx-m3 { inset-inline-end: 27%; height: 58px; opacity: .85; }
 .phx-m4 { inset-inline-end: 66%; top: 34px; width: 42px; height: 42px; }
 
-.phx-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; min-width: 0; }
+.phx-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; min-width: 0; flex-wrap: nowrap; }
 .phx-tile { flex: none; width: 62px; height: 62px; border-radius: 20px; display: grid; place-items: center;
   background: #ffffff12; border: 1px solid #ffffff2e; perspective: 200px; }
 .phx-tile i { width: 19px; height: 44px; border-radius: 20px; background: linear-gradient(#fff 50%, #2dd4bf 50%);
@@ -2070,7 +2070,10 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   background: linear-gradient(100deg, #fff 35%, #7dd3fc 45%, #5eead4 55%, #fff 65%) 0 0 / 300% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; animation: phx-shine 4s linear infinite; }
 .phx-statusrow { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
-.phx-info { margin-inline-start: auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.phx-info { margin-inline-start: auto; min-width: 0; max-width: 46%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+/* The shift's own line, in the slot the date and the clock used to share. One line, one fact. */
+.phx-shiftline { max-width: 100%; font-size: 12.5px; font-weight: 700; color: #c3d5f7;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phx-status { display: flex; align-items: center; gap: 9px; max-width: 100%; min-width: 0; font-size: 13px; font-weight: 700; color: #c3d5f7; }
 .phx-status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .phx-dot { flex: none; position: relative; width: 9px; height: 9px; border-radius: 9px; background: #8a9bc0; }
@@ -2091,11 +2094,15 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .phx-search input[data-lang="en"]::placeholder { color: #2453c0; }
 .phx-clear { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #62739a; }
 .phx-clear:hover { background: #e9f0ff; }
-.phx-scan { flex: none; position: relative; width: 58px; height: 44px; border-radius: 12px; overflow: hidden; background: #0d2458; }
-.phx-scan i { position: absolute; inset: 11px;
-  background: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 4px, #fff 4px 5px, transparent 5px 9px); }
-.phx-scan::after { content: ""; position: absolute; inset-inline: 5px; height: 2px; top: 7px; background: #fb7185;
-  box-shadow: 0 0 9px 2px #fb7185; animation: phx-laser 1.5s ease-in-out infinite alternate; }
+/* The scan control: a glass key the same family as the rail beside it, with a scanner's four
+   corners and its beam. It used to be a striped block with a red line, which read as a broken
+   image rather than a camera. */
+.phx-scan { flex: none; position: relative; display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 13px; color: #dbeafe; background: linear-gradient(#ffffff24, #ffffff0d);
+  border: 1px solid #ffffff33; transition: background .2s ease, box-shadow .25s ease, transform .2s ease; }
+.phx-scan svg { width: 19px; height: 19px; }
+.phx-scan:hover { background: linear-gradient(#ffffff33, #ffffff14); box-shadow: 0 0 0 2px #2dd4bf66, 0 12px 22px -14px #2dd4bf; }
+.phx-scan:active { transform: scale(.95); }
 
 .phx-row .pos-rail-btn { position: relative; overflow: hidden; min-height: 56px; min-width: 176px; padding-inline: 16px; border-radius: 17px;
   font-size: 14px; font-weight: 700; white-space: nowrap; color: #fff; border: 1px solid #ffffff33;
@@ -2333,6 +2340,9 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .drawer-panel .mb-3 { margin-bottom: .4rem; }
   .drawer-panel .side-foot { margin-top: .5rem; padding-top: .5rem; }
   .drawer-panel .side-foot .btn-sm { min-height: 44px; }
+  /* The refused-sales line sat under the drawer's action row and lost half its height. */
+  .drawer-panel .side-foot { padding-bottom: .35rem; }
+  .drawer-panel [data-testid="refused-badge"] { min-height: 40px; }
 }
 
 /* Phone hero, his order 26-12 19:56: shorter, so the whole design and the first row of the shelf
@@ -2432,7 +2442,7 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
    wide layout do not move. Rule held throughout: the visible shape comes down, the finger does not
    - every control keeps a 44px box and pays for the smaller look with padding, never with a
    smaller hit area. */
-@media (max-width: 767px) {
+@media (max-width: 900px) {
   /* 1. The header: less air above and below, the same 44px controls, slightly smaller glyphs. */
   header.app-header.app-header-x { padding-block: 3px; gap: 3px; }
   header.app-header-x .brand-word { font-size: 17px; }
@@ -2461,7 +2471,7 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .pos-card .pos-art .form-art { height: 2.6rem; width: 2.6rem; }
   .pos-card .pos-art svg { height: 2.3rem; width: 2.3rem; }
   .pos-card .pos-art-mono { font-size: 1.5rem; }
-  .pos-card .line-clamp-2 { font-size: 12.5px; line-height: 1.25; }
+  .pos-card .line-clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 12.5px; line-height: 1.25; }
   .pos-card .mt-1.block { min-height: 30px; }
   .pos-type, .pos-code-inline { font-size: 9px; }
   .pos-price { font-size: .92rem; }
@@ -2469,8 +2479,9 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .pos-card .pos-add { height: 1.75rem; width: 1.75rem; }
   .pos-card .pos-add::after { content: ""; position: absolute; inset: -7px; border-radius: 999px; }
 
-  /* 4. The dock sits on the bottom edge: no dead strip under it, and the home indicator's own
-     space is the only thing below it, so its content is never clipped. */
+}
+/* The dock is the phone's: its edge-to-edge seat and the space it needs belong to that width only. */
+@media (max-width: 767px) {
   .bottom-lane { padding: 0 .4rem env(safe-area-inset-bottom, 0px); }
   .bottom-lane .dock { border-radius: .9rem .9rem 0 0; border-bottom: 0; }
   .dock { grid-auto-rows: 2.5rem; }
@@ -2535,4 +2546,21 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
      and the chart range chips. Their shape stays, their finger grows. */
   [data-testid="act-as-back"] { min-height: 44px; }
   [data-testid^="range-"] { min-height: 44px; }
+}
+
+/* Laptop, his order 26-12 22:14: the hero read as crowded. The band is calmer and shorter, the
+   title and the tile come down a step, and the middle marks keep their place with more room
+   between them. Nothing is removed; the space between things is what changed. */
+@media (min-width: 768px) {
+  .phx { padding: 16px 20px 18px; }
+  .phx-tile { width: 50px; height: 50px; border-radius: 16px; }
+  .phx-tile i { width: 16px; height: 36px; }
+  .phx-title { font-size: 27px; }
+  .phx-info { max-width: 42%; gap: 5px; }
+  .phx-status { font-size: 12px; }
+  .phx-shiftline { font-size: 12px; }
+  .phx-row { margin-top: 10px; }
+  .phx-search { min-height: 46px; }
+  .phx-scan { width: 44px; height: 44px; }
+  .phx-m { opacity: .9; }
 }
