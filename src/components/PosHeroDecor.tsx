@@ -8,20 +8,28 @@ const WORDS = [
   "ابحث باسم الدواء...", "Search by name...", "باراسيتامول 500 مجم", "Augmentin 1g", "امسح الباركود",
   "Scan barcode", "فيتامين سي فوّار", "Omega 3 Capsules", "شراب للكحة", "Vitamin D3 Drops",
 ];
+// On a phone the field is half a hero wide, and a long phrase was caught mid-word there. The
+// animation is the effect he wants; the phrase is what has to fit. Same typing, shorter lines.
+const WORDS_SHORT = [
+  "ابحث بالاسم", "Search...", "باراسيتامول", "Augmentin", "امسح الباركود", "Scan barcode",
+];
 
 /** Types into the input's placeholder directly, so the till never re-renders for it. */
-export function TypingPlaceholder({ target, locale }: { target: RefObject<HTMLInputElement | null>; locale: Locale }) {
+export function TypingPlaceholder({ target, locale, short = false }: {
+  target: RefObject<HTMLInputElement | null>; locale: Locale; short?: boolean;
+}) {
+  const words = short ? WORDS_SHORT : WORDS;
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let i = locale === "ar" ? 0 : 1, n = 0, step = 1;
     let timer: ReturnType<typeof setTimeout>;
     const type = () => {
-      const word = WORDS[i];
+      const word = words[i];
       let wait = 70;
       n += step;
       if (step < 0) wait = 26;
       if (n >= word.length) { step = -1; wait = 1400; }
-      else if (n <= 0) { step = 1; i = (i + 1) % WORDS.length; wait = 220; }
+      else if (n <= 0) { step = 1; i = (i + 1) % words.length; wait = 220; }
       const el = target.current;
       if (el) {
         // Isolated, so an English line keeps its dots at its own end on an Arabic page.
@@ -32,7 +40,7 @@ export function TypingPlaceholder({ target, locale }: { target: RefObject<HTMLIn
     };
     timer = setTimeout(type, 900);
     return () => clearTimeout(timer);
-  }, [target, locale]);
+  }, [target, locale, short]);
   return null;
 }
 

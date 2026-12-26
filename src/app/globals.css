@@ -2283,10 +2283,22 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   header.app-header-x [data-testid="header-brand"] { min-height: 44px; }
   header.app-header-x input[data-testid="global-search-mobile-input"] { height: 44px; font-size: 13px; border-radius: 12px; }
 
-  .phx-search { min-height: 52px; border-radius: 14px; padding-inline: 11px 8px; gap: 7px; }
-  .phx-search input { height: 44px; font-size: 13px; }
+  .phx-search { min-height: 52px; border-radius: 14px; padding-inline: 9px 3px; gap: 5px; }
+  .phx-search input { height: 44px; font-size: 12.5px; }
   .phx-search-ico { width: 17px; height: 17px; }
-  .phx-scan { display: none; }
+  /* The barcode glyph is back, and the room comes from the two filter chips sizing to their own
+     words («الكل», «الاسم») instead of taking a third each. */
+  .phx-scan { display: block; width: 44px; height: 44px; border-radius: 11px; }
+  .phx-scan i { inset: 13px 9px; }
   .phx-clear { width: 34px; height: 34px; }
   .phx-row .pos-rail-btn { min-height: 44px; }
+  .phx .phx-row, .phx[data-groups="1"] .phx-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+
+  /* His 19:43 order: the floating marks come back and read in the middle, between «الكاشير» on
+     one side and the branch on the edge. They are decoration, so they keep their own sizes and
+     never enter the tap order. */
+  .phx-m { display: block; width: 26px; height: 26px; top: 18px; opacity: .95; }
+  .phx-m0 { inset-inline-end: 54%; }
+  .phx-m1 { inset-inline-end: 43%; top: 24px; width: 24px; height: 24px; }
+  .phx-m2, .phx-m3, .phx-m4 { display: none; }
 }

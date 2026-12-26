@@ -824,9 +824,9 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && shelf[0]) addToCart(shelf[0], true); if (e.key === "Escape") setQuery(""); }}
               />
-              {/* On a phone the field is half a hero wide: the animated hint was caught mid-word
-                  there, so the phone shows the short placeholder and holds it still. */}
-              {narrow ? null : <TypingPlaceholder target={searchRef} locale={locale} />}
+              {/* The animated hint runs on a phone too; only its phrases are shorter, because the
+                  field there is half a hero wide and a long line was caught mid-word. */}
+              <TypingPlaceholder target={searchRef} locale={locale} short={narrow} />
               {query ? (
                 <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label={key("clear_cart")}
                         data-testid="pos-search-clear" className="phx-clear">
