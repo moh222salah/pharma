@@ -853,3 +853,22 @@ role being created: two roles with the same job and different counts is a confus
 - **The group count mixed two numbers into one sentence.** «1 من 1 · 1 قيد البناء» reads as "1 of 1 is
   under construction" while the row below it is granted. The count and the pending chip are two
   statements now, in every group that has unbuilt permissions, never joined by a separator.
+
+## pos.batch: the refusal lives on the server
+
+The permission is real now. Three rules, all enforced in `POST /api/sales` rather than on the screen:
+
+- A line that names a batch from a role without `pos.batch` is refused with `403 batch_choice_forbidden`.
+  The sale still goes through on FEFO; the cashier simply cannot steer which box leaves the counter.
+- A named batch that has expired is refused by name — `409 batch_expired:<batch_no>` — instead of being
+  silently swapped for another batch, which is what the code did before. A cashier holding an
+  out-of-date box has to see that it is out of date.
+- A batch that does not exist at this branch for this product is `409 batch_not_found`, not a silent
+  fallback.
+
+Proved on `pharma_qa` with four calls to the live route: owner + expired batch → 409
+`batch_expired:QA-EXPIRED-1`; cashier + named batch → 403 `batch_choice_forbidden`; cashier on FEFO →
+200; owner + valid batch → 200. The test batch was created in the QA copy and deleted after the run.
+The till no longer offers an expired batch in the picker, and a role without the permission reads
+«اختيار التشغيلة مش من صلاحيتك — الصرف بالأقرب انتهاءً» on the line instead of losing the control
+without a word.

@@ -41,7 +41,7 @@ export const WORK_GROUPS: WorkGroup[] = [
     ar: "التشغيلة والصلاحية عند الصرف",
     en: "Batch and expiry at the counter",
     perms: [
-      { key: "pos.batch", ar: "يختار التشغيلة عند الصرف، والأقدم انتهاءً أولاً، والمهتلكة مرفوضة", en: "Picks the batch at the counter, earliest expiry first; an expired batch is refused", pending: true },
+      { key: "pos.batch", ar: "يختار التشغيلة عند الصرف؛ والأقدم انتهاءً أولاً، والمهتلكة يرفضها الخادم", en: "Picks the batch at the counter; earliest expiry first, and the server refuses an expired batch" },
       { key: "expiry.view", ar: "يشوف اللي قرب ينتهي في فرعه", en: "Sees what is near expiry in their branch" },
     ],
   },

@@ -64,7 +64,7 @@ function reasonText(code: string | undefined, key: (k: keyof Dict) => string) {
   return k ? key(k) : key("reason_unknown");
 }
 
-export function PosTerminal({ locale, cashierName, branchId, seesStock = true }: { locale: Locale; cashierName: string; branchId: string; seesStock?: boolean }) {
+export function PosTerminal({ locale, cashierName, branchId, seesStock = true, canPickBatch = false }: { locale: Locale; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean }) {
   const key = (k: keyof Dict) => t(locale, k);
   // The band's light is driven by where the pointer is, not by a loop. One rAF per frame at most,
   // and only transforms are written, so the shelf underneath never repaints for it.
@@ -1038,16 +1038,31 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true }:
                     const product = catalog?.products.find((p) => p.id === l.product_id);
                     const batches = (product?.batches ?? []).filter((b) => b.qty_on_hand > 0);
                     if (batches.length < 2) return null;
+                    // The picker is a permission, not a convenience: without it the line still sells,
+                    // on the earliest expiry, and says so instead of quietly hiding the control.
+                    if (!canPickBatch) {
+                      const first = [...batches].sort((a, b) => new Date(a.expiry_date).getTime() - new Date(b.expiry_date).getTime())[0];
+                      return (
+                        <p className="mt-2 text-[10.5px] text-muted" data-testid={`pos-batch-denied-${l.product_id}`}>
+                          {key("batch_choice_denied")} · {first.expiry_date ? fmtDate(first.expiry_date) : key("no_expiry")}
+                        </p>
+                      );
+                    }
+                    const today = new Date().toISOString().slice(0, 10);
                     return (
                       <select className="mt-2 block w-full truncate rounded-lg border border-line bg-surface px-2 py-1 text-[11px]"
                               value={l.batch_id ?? ""} aria-label={key("batch")} data-testid={`pos-batch-${l.product_id}`}
                               onChange={(e) => pickBatch(l.key, e.target.value)}>
                         {batches.map((b) => {
                           const days = b.expiry_date ? Math.round((new Date(b.expiry_date).getTime() - Date.now()) / 86400000) : null;
+                          // An expired box is not an option: the server refuses it by name, so the
+                          // till does not offer it in the first place.
+                          const expired = b.expiry_date ? b.expiry_date.slice(0, 10) < today : false;
                           return (
-                            <option key={b.id} value={b.id}>
+                            <option key={b.id} value={b.id} disabled={expired}>
                               {/* The shelf's numbers and its day counts belong to a stock role: the till
                                   names the batch and that it is sellable, and prints no figure. */}
+                              {expired ? `${key("batch_expired_short")} · ` : ""}
                               {seesStock
                                 ? <>{b.expiry_date ? `${fmtDate(b.expiry_date)} · ${days} ${key("days_left")}` : key("no_expiry")} · {b.qty_on_hand} {key("stock_left")}</>
                                 : <>{b.expiry_date ? fmtDate(b.expiry_date) : key("no_expiry")} · {key("available")}</>}

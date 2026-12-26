@@ -4,8 +4,9 @@ Built from what a pharmacist does at the counter, grouped by that work rather th
 app happens to have. Every cell below names a permission the app enforces; a permission that does
 not exist yet is listed under **to build** and is not granted until it does.
 
-The role holds **25 of 41** permissions: 19 that exist today and 6 that this order requires and the
-app does not yet have.
+The role holds **25 of 41** permissions: 20 the app enforces today and 5 this order requires that the
+app does not have yet. `pos.batch` was the sixth and is built: the server refuses an expired batch by
+name and refuses a named batch from a role that does not hold it.
 
 ## 1. البيع على الكاشير · Selling at the counter — 4
 
@@ -34,8 +35,10 @@ is no parked-invoice state at all. Both permissions need their enforcement befor
 | `pos.batch` | يختار التشغيلة عند الصرف، والأقدم انتهاءً أولاً، والمهتلكة مرفوضة | Picks the batch at the counter, earliest expiry first, and an expired batch is refused |
 | `expiry.view` | يشوف اللي قرب ينتهي في فرعه | Sees what is near expiry in his branch |
 
-**to build:** the till draws stock without offering a batch, so `pos.batch` has nothing to gate yet.
-FEFO and the expiry refusal belong on the server rule, not on the screen alone.
+**built:** the server refuses an expired batch by name (`409 batch_expired`) instead of quietly
+swapping in another box, and refuses any named batch from a role without `pos.batch`
+(`403 batch_choice_forbidden`) while FEFO still sells. The till offers no expired batch and, for a
+role without the permission, says so on the line instead of hiding the control.
 
 ## 4. الأدوية المراقبة والمخدرة · Controlled and narcotic items — 2
 

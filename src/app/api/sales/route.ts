@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
+import { assertBranch, assertCan, can, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { appendPoints, loyaltySettings, pointsEarned, redeemableValue } from "@/lib/loyalty";
 import { enqueueInvoice } from "@/lib/integrations";
@@ -205,16 +205,21 @@ export async function POST(req: Request) {
         const requestedBatch = str(l.batch_id, 64);
         let allocations: { batch_id: string | null; qty: number }[] = [];
         if (requestedBatch) {
+          // Naming the batch is a permission, and the server is where it is decided: a role without
+          // it sells on FEFO and cannot steer the box that leaves the counter.
+          if (!can(user, "pos.batch")) throw new HttpError(403, "batch_choice_forbidden");
           const { rows: b } = await c.query(
-            `select id, qty_on_hand, expiry_date from batches where id = $1 and branch_id = $2 and product_id = $3`,
+            `select id, qty_on_hand, expiry_date, batch_no from batches where id = $1 and branch_id = $2 and product_id = $3`,
             [requestedBatch, branchId, l.product_id],
           );
           const batch = b[0];
-          // A batch with no expiry never expires: only a date in the past does.
-          const expired = batch ? (batch.expiry_date ? new Date(batch.expiry_date) < new Date(new Date().toISOString().slice(0, 10)) : false) : true;
-          if (!batch || expired) {
-            allocations = await fefoAllocate(c, branchId, l.product_id, qty);
-          } else {
+          if (!batch) throw new HttpError(409, "batch_not_found");
+          // A batch with no expiry never expires: only a date in the past does. An expired batch is
+          // refused by name, not silently swapped for another one: the cashier has to see that the
+          // box in their hand is out of date.
+          const expired = batch.expiry_date ? new Date(batch.expiry_date) < new Date(new Date().toISOString().slice(0, 10)) : false;
+          if (expired) throw new HttpError(409, `batch_expired:${batch.batch_no ?? ""}`);
+          {
             const take = Math.min(qty, Math.max(0, Number(batch.qty_on_hand)));
             allocations = [{ batch_id: requestedBatch, qty: take }];
             const rest = qty - take;
