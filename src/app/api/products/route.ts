@@ -98,13 +98,15 @@ export async function PATCH(req: Request) {
       assertCan(user, "products.write");
       const status = str(body.catalogue_status, 20);
       if (!["verified", "rejected"].includes(status ?? "")) return fail(400, "invalid_catalogue_status");
-      values.push(status); fields.push(`catalogue_status = $${values.length}`);
-      if (status === "rejected") { values.push(false); fields.push(`active = $${values.length}`); }
-      if (status === "verified" && body.active === true) { values.push(true); fields.push(`active = $${values.length}`); }
+      values.push(status); fields.push(`catalogue_status = ${values.length}`);
+      if (status === "rejected") {
+        if (body.active === true) return fail(400, "rejected_product_cannot_be_activated");
+        values.push(false); fields.push(`active = ${values.length}`);
+      }
     }
-    if (typeof body.active === "boolean") {
+    if (typeof body.active === "boolean" && body.catalogue_status !== "rejected") {
       assertCan(user, "products.write");
-      values.push(body.active); fields.push(`active = $${values.length}`);
+      values.push(body.active); fields.push(`active = ${values.length}`);
     }
     if (typeof body.favourite === "boolean") {
       // The cashier's star: whoever sells may keep the quick shelf.
