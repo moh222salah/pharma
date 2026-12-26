@@ -2116,7 +2116,7 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .phx-scan-line { animation: scan-travel 2.6s cubic-bezier(.45,0,.55,1) infinite; }
   .phx-search:focus-within .phx-scan { box-shadow: inset 0 1px 0 #ffffff26, 0 0 0 2px #2dd4bf4d, 0 10px 22px -14px #2dd4bf; }
 }
-@keyframes scan-travel { 0%,100% { transform: translateY(0); opacity: .95; } 50% { transform: translateY(-9px); opacity: .7; } }
+@keyframes scan-travel { 0%,100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-5px); opacity: .78; } }
 .phx-scan:hover { background: linear-gradient(#ffffff33, #ffffff14); box-shadow: 0 0 0 2px #2dd4bf66, 0 12px 22px -14px #2dd4bf; }
 .phx-scan:active { transform: scale(.95); }
 
@@ -2639,9 +2639,14 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
    stays honest. */
 .phx .phx-scan { width: 44px; height: 44px; background: transparent; border: 0; box-shadow: none; }
 .phx .phx-scan::before { content: ""; position: absolute; inset: 3px; border-radius: 11px;
-  background: linear-gradient(180deg, #ffffff26, #ffffff0e); border: 1px solid #ffffff33;
-  box-shadow: inset 0 1px 0 #ffffff26; }
-.phx .phx-scan svg, .phx .phx-scan-line { position: relative; z-index: 1; }
+  background: linear-gradient(180deg, #12294a, #0d1f38); border: 1px solid #ffffff1f;
+  box-shadow: inset 0 1px 0 #ffffff14, 0 6px 14px -12px #000000cc; }
+.phx .phx-scan svg.phx-scan-bars { position: relative; z-index: 1; width: 23px; height: 23px; margin-top: -6px; }
+/* The crimson bar sits low in the tile with its glow bleeding around it, and it is the thing that
+   travels: it moves inside the tile's own height, so it never slides under an edge. */
+.phx .phx-scan-line { position: absolute; z-index: 1; inset-inline: 5px; bottom: 10px; height: 3.5px;
+  border-radius: 1px; background: linear-gradient(90deg, #e11d48, #fb7185 50%, #e11d48);
+  box-shadow: 0 0 8px #f43f5ec9, 0 0 18px #f43f5e59, 0 1px 0 #ff9db0 inset; }
 .phx .phx-scan:hover { background: transparent; box-shadow: none; }
 .phx .phx-scan:hover::before { background: linear-gradient(180deg, #ffffff33, #ffffff14); }
 @media (max-width: 640px) {

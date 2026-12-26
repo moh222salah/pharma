@@ -898,8 +898,22 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
               ) : null}
               <button type="button" className="phx-scan" onClick={() => setScanning(true)}
                       aria-label={key("scan_title")} data-testid="pos-scan-open">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
-                  <path d="M4.5 5.5v13M7.6 5.5v13M10.7 5.5v13M13.8 5.5v13M16.9 5.5v13M20 5.5v13" />
+                {/* Four bars, thick and thin, brightest at the top and fading down, sitting in the
+                    upper part of the tile with the crimson line below them - his tile, sampled. */}
+                <svg viewBox="0 0 24 24" aria-hidden className="phx-scan-bars">
+                  <defs>
+                    <linearGradient id="phxBar" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#ffffff" />
+                      <stop offset="55%" stopColor="#ffffff" stopOpacity="0.82" />
+                      <stop offset="100%" stopColor="#ffffff" stopOpacity="0.28" />
+                    </linearGradient>
+                  </defs>
+                  <g fill="url(#phxBar)">
+                    <rect x="4.4" y="3.4" width="2.9" height="13.4" rx="0.5" />
+                    <rect x="8.8" y="3.4" width="1.4" height="13.4" rx="0.4" />
+                    <rect x="11.8" y="3.4" width="2.9" height="13.4" rx="0.5" />
+                    <rect x="16.2" y="3.4" width="1.4" height="13.4" rx="0.4" />
+                  </g>
                 </svg>
                 <span className="phx-scan-line" aria-hidden />
               </button>
