@@ -4,6 +4,7 @@ import { q, one } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { can, ownRecordsOnly } from "@/lib/rbac";
 import { viewPerm } from "@/lib/permissions";
+import { RefreshButton } from "@/components/RefreshButton";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader, Stat, Empty, MoneyValue, MoneyStat } from "@/components/ui";
 import { ScrollReveal } from "@/components/ScrollReveal";
@@ -135,6 +136,17 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
     [branchId, ownId],
   );
+  // Returns today, from the same rows the returns screen lists: the band's second count.
+  const returnsToday = Number((await one<{ c: number }>(
+    `select count(*)::int as c from returns r
+      where r.voided_at is null
+        and (r.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+        and ($1::uuid is null or r.branch_id = $1::uuid)
+        and ($2::uuid is null or r.user_id = $2::uuid)`,
+    [branchId, ownId],
+  ))?.c ?? 0);
+  const updatedClock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date());
+
   const yesterday = Number((earlyDay ? yest?.total : yest?.same_hours) ?? 0);
   const yesterdayLabel = earlyDay ? t(safe, "yesterday_full") : t(safe, "vs_yesterday");
   const branchName = branchId
@@ -244,6 +256,9 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     [branchId],
   );
 
+  // The band's third count, from the same rows the shifts screen lists.
+  const openShifts = Number(needs?.open_shifts ?? 0);
+
   // The rows behind each counter, so the count opens into the things it counts.
   const outRows = await q<{ name_ar: string }>(
     `select p.name_${safe} as name_ar from products p
@@ -315,76 +330,91 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       <section className="hero-dash mb-4" data-hero="dashboard">
         <span aria-hidden className="hero-dash-light" />
         <span aria-hidden className="hero-dash-arc" />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
-            <h1 className="hero-dash-title">{t(safe, "today_title")}</h1>
-            <p className="hero-dash-sub">
-              {new Intl.DateTimeFormat(safe === "ar" ? "ar-EG-u-nu-latn" : "en-GB",
-                { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Cairo" }).format(new Date())}
-            </p>
-          </div>
-          <div className="hero-dash-cluster hidden sm:flex">
-            <div className="hero-dash-fig">
-              <div className="hero-dash-fig-label">{t(safe, "today_sales")}</div>
-              <div className="hero-dash-fig-value" dir="ltr">{egp(todayTotal, safe)}</div>
-            </div>
-            <div className="hero-dash-fig">
-              <div className="hero-dash-fig-label">{compareLabel}</div>
-              <div className="hero-dash-fig-value" dir="ltr">
-                {comparison}
+        <div className="hero-dash-inner">
+          <div className="hero-dash-lead">
+            {/* Who and when, so the figure under it has a frame rather than a page title above it. */}
+            <div className="hero-dash-idrow">
+              <div className="min-w-0">
+                <span className="hero-dash-eyebrow">
+                  {`${scopeLabel} · ${new Intl.DateTimeFormat(safe === "ar" ? "ar-EG-u-nu-latn" : "en-GB",
+                    { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Cairo" }).format(new Date())}`}
+                </span>
+                <h1 className="hero-dash-title">{t(safe, "today_title")}</h1>
+              </div>
+              <div className="hero-dash-meta">
+                <span className="hero-dash-stamp">{t(safe, "updated_at")} <span dir="ltr" className="tabular-nums">{updatedClock}</span></span>
+                <RefreshButton label={t(safe, "refresh_now")} />
               </div>
             </div>
-            <div className="hero-dash-fig">
-              <div className="hero-dash-fig-label">{t(safe, "invoices_plural")}</div>
-              <div className="hero-dash-fig-value" dir="ltr">{todayCount}</div>
+
+            {/* The day's takings: the one loud figure on the screen. */}
+            <div className="hero-dash-figure">
+              <div className="hero-dash-fig-label">{t(safe, "today_sales")}</div>
+              <div className="hero-dash-big"><span dir="ltr">{egp(todayTotal, safe)}</span></div>
+              <div className="hero-dash-delta">
+                <span>{compareLabel}</span>
+                <b dir="ltr">{comparison}</b>
+                <span aria-hidden className="hero-dash-sep" />
+                <span>{t(safe, "invoices_plural")}</span>
+                <b dir="ltr">{todayCount}</b>
+              </div>
+            </div>
+
+            {/* Three live counts, each one a door to the screen that owns it. */}
+            <div className="hero-dash-chips">
+              {can(user, viewPerm("sales")) ? (
+                <Link href={`/${safe}/sales`} className="hero-chip">
+                  <span className="hero-chip-count" dir="ltr">{todayCount}</span>
+                  <span className="hero-chip-label">{t(safe, "invoices_plural")}</span>
+                </Link>
+              ) : null}
+              {can(user, viewPerm("returns")) ? (
+                <Link href={`/${safe}/returns`} className="hero-chip">
+                  <span className="hero-chip-count" dir="ltr">{returnsToday}</span>
+                  <span className="hero-chip-label">{t(safe, "returns_today")}</span>
+                </Link>
+              ) : null}
+              {can(user, viewPerm("shifts")) ? (
+                <Link href={`/${safe}/shifts`} className="hero-chip">
+                  <span className="hero-chip-count" dir="ltr">{openShifts}</span>
+                  <span className="hero-chip-label">{t(safe, "open_shifts_short")}</span>
+                </Link>
+              ) : null}
             </div>
           </div>
-          {/* On a phone the figures stay one group: the primary number, then its delta and the
-              invoice count on one line under it, each with the label it needs to be read. */}
-          <div className="flex flex-col items-start sm:hidden">
-            <div className="hero-dash-fig-label">{t(safe, "today_sales")}</div>
-            <div className="hero-dash-fig-value" dir="ltr">{egp(todayTotal, safe)}</div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
-              <span className="hero-dash-fig-label">{compareLabel}</span>
-              <span className="font-semibold tabular-nums" dir="ltr">{comparison}</span>
-              <span aria-hidden className="mx-1 h-3 w-px bg-white/25" />
-              <span className="hero-dash-fig-label">{t(safe, "invoices_plural")}</span>
-              <span className="font-semibold tabular-nums" dir="ltr">{todayCount}</span>
-            </div>
-          </div>
-          <div className="order-last w-full sm:order-none sm:mt-4">
+
+          <div className="hero-dash-side">
             {/* The shape of the last seven days, so the day's figure is read against the week
                 rather than against nothing. Real rows only; a flat line is a real flat week. */}
-            <div className="mb-1 flex items-baseline justify-between gap-2">
-              <span className="text-[10px] font-medium tracking-wide text-white/55">{t(safe, "last_7_days")}</span>
-              <span className="text-[10px] text-white/55 tabular-nums" dir="ltr">
-                {egp(Math.max(...weekRows.map((r) => r.value)), safe)}
-              </span>
-            </div>
-            <div className="relative" dir="ltr">
-              <svg viewBox="0 0 100 34" preserveAspectRatio="none" className="h-14 w-full" aria-hidden data-hero-spark>
-                <defs>
-                  <linearGradient id="hero-week-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="rgb(255 255 255)" stopOpacity=".30" />
-                    <stop offset="100%" stopColor="rgb(255 255 255)" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                {/* the baseline, so a flat week still reads as a week */}
-                <line x1="0" y1="31" x2="100" y2="31" stroke="rgb(255 255 255 / .22)" strokeWidth=".6" vectorEffect="non-scaling-stroke" />
-                <path d={`${spark} L${((weekRows.length - 0.5) / weekRows.length) * 100} 31 L${(0.5 / weekRows.length) * 100} 31 Z`} fill="url(#hero-week-fill)" />
-                <path d={spark} fill="none" stroke="rgb(255 255 255 / .85)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" className="trend-line" />
-                <circle cx={((weekRows.length - 0.5) / weekRows.length) * 100} cy={30 - (weekRows[weekRows.length - 1].value / weekMax) * 26} r="1.6"
-                        fill="#fff" stroke="rgb(12 35 78 / .5)" strokeWidth=".6" vectorEffect="non-scaling-stroke" />
-              </svg>
-              <div className="mt-0.5 flex justify-between text-[10px] text-white/75">
-                {weekRows.map((r) => <span key={r.key}>{r.label}</span>)}
+            <div>
+              <div className="mb-1 flex items-baseline justify-between gap-2">
+                <span className="hero-dash-week-label">{t(safe, "last_7_days")}</span>
+                <span className="hero-dash-week-max" dir="ltr">{egp(Math.max(...weekRows.map((r) => r.value)), safe)}</span>
+              </div>
+              <div className="relative" dir="ltr">
+                <svg viewBox="0 0 100 34" preserveAspectRatio="none" className="h-14 w-full" aria-hidden data-hero-spark>
+                  <defs>
+                    <linearGradient id="hero-week-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="rgb(255 255 255)" stopOpacity=".30" />
+                      <stop offset="100%" stopColor="rgb(255 255 255)" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <line x1="0" y1="31" x2="100" y2="31" stroke="rgb(255 255 255 / .22)" strokeWidth=".6" vectorEffect="non-scaling-stroke" />
+                  <path d={`${spark} L${((weekRows.length - 0.5) / weekRows.length) * 100} 31 L${(0.5 / weekRows.length) * 100} 31 Z`} fill="url(#hero-week-fill)" />
+                  <path d={spark} fill="none" stroke="rgb(255 255 255 / .85)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" className="trend-line" />
+                  <circle cx={((weekRows.length - 0.5) / weekRows.length) * 100} cy={30 - (weekRows[weekRows.length - 1].value / weekMax) * 26} r="1.6"
+                          fill="#fff" stroke="rgb(12 35 78 / .5)" strokeWidth=".6" vectorEffect="non-scaling-stroke" />
+                </svg>
+                <div className="mt-0.5 flex justify-between text-[10px] text-white/75">
+                  {weekRows.map((r) => <span key={r.key}>{r.label}</span>)}
+                </div>
               </div>
             </div>
+            <Link href={`/${safe}/sales`} className="hero-dash-action w-fit">
+              {t(safe, "nav_sales")}
+              <svg viewBox="0 0 24 24" className="h-4 w-4 ltr:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
+            </Link>
           </div>
-          <Link href={`/${safe}/sales`} className="hero-dash-action w-fit self-start sm:self-auto">
-            {t(safe, "nav_sales")}
-            <svg viewBox="0 0 24 24" className="h-4 w-4 ltr:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
-          </Link>
         </div>
       </section>
       {/* The row is as wide as the doors the person actually has: two shortcuts fill the line

@@ -644,3 +644,22 @@ loaded gun, so the rules are in the server, not in the button:
 - **The record.** Both ends are audited against the person who did it - `user.impersonate.start`
   and `user.impersonate.end` - with both names in the summary, and they show in سجل الحركات.
 - **No nesting.** While already impersonating, entering another account is refused; he returns first.
+
+## Slice 1 of the interface rebuild: the band
+
+The home screen's hero became a dashboard band rather than a title bar with numbers beside it:
+
+- **Who and when.** The branch and the day sit in an eyebrow pill above the title, and the band says
+  when it was last read with a clock and a round refresh control that re-reads the screen from the
+  server. A figure without its time is a figure you cannot trust.
+- **One loud figure.** The day's takings are set at display size and start where the page starts, with
+  the digits isolated so they read left to right inside an Arabic line. The comparison line under it
+  carries the same-hours-against-yesterday reading and the invoice count, so the number is never read
+  alone.
+- **Three live counts, each a door.** Invoices today, returns today and open shifts are chips that
+  open the screen that owns each one. Every count comes from the same rows those screens list, is
+  scoped to the cashier's own records when his role is own-records, and a chip is only drawn for a
+  screen the person may open.
+- **The week behind it.** The seven-day sparkline stays, now in the band's side column with its own
+  maximum printed, because the day's figure means nothing without the week it sits in.
+- The band's top rule is the same drawn rule the cards carry: inset, round-ended, its own colour.

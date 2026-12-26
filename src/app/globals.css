@@ -364,9 +364,11 @@
     border: 1px solid rgb(255 255 255 / .12);
     box-shadow: 0 20px 50px rgb(12 35 78 / .35);
     --card-accent: var(--accent); }
-  .hero-dash::before { content: ""; position: absolute; z-index: 3; inset-block-start: 0; inset-inline: 0; height: 4px;
-    border-radius: inherit; pointer-events: none;
-    background: linear-gradient(90deg, rgb(var(--accent)), rgb(var(--accent) / .34)); }
+  /* The same drawn rule the cards carry: inset, round-ended, its own colour. */
+  .hero-dash::before { content: ""; position: absolute; z-index: 3; inset-block-start: 0; inset-inline: 14px;
+    height: 3px; border-radius: 999px; pointer-events: none;
+    background: rgb(var(--accent));
+    box-shadow: 0 5px 14px -6px rgb(var(--accent) / .85); opacity: .95; }
   .hero-dash-light { position: absolute; inset: 0; z-index: -1;
     background: radial-gradient(120% 90% at 8% -25%, rgb(255 255 255 / .30) 0%, rgb(255 255 255 / .06) 38%, transparent 62%); }
   .hero-dash-arc { position: absolute; inset-inline-end: -12%; top: -40%; width: 62%; aspect-ratio: 1; z-index: -1;
@@ -381,6 +383,41 @@
   .hero-dash-fig + .hero-dash-fig { border-inline-start: 1px solid rgb(255 255 255 / .14); padding-inline-start: 1rem; margin-inline-start: 1rem; }
   .hero-dash-fig-value { font-size: 1.15rem; }
   .hero-dash-fig-value { margin-top: .15rem; white-space: nowrap; font-size: clamp(1rem, .9rem + .5vw, 1.35rem); font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  /* The band is a dashboard, not a title bar: who and when, one loud figure, three live counts,
+     and the week that figure is read against. */
+  .hero-dash-inner { position: relative; display: grid; gap: 1rem; }
+  @media (min-width: 1024px) {
+    .hero-dash-inner { grid-template-columns: minmax(0, 1fr) minmax(300px, .8fr); align-items: end; gap: 1.75rem; }
+  }
+  .hero-dash-idrow { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .6rem; }
+  .hero-dash-meta { display: flex; align-items: center; gap: .45rem; font-size: 11.5px; color: rgb(255 255 255 / .72); }
+  .hero-dash-stamp { white-space: nowrap; }
+  .hero-dash-refresh { display: inline-grid; place-items: center; width: 44px; height: 44px;
+    border-radius: 999px; border: 1px solid rgb(255 255 255 / .28); background: rgb(255 255 255 / .08);
+    color: #fff; transition: background .2s, border-color .2s; }
+  .hero-dash-refresh:hover { background: rgb(255 255 255 / .16); border-color: rgb(255 255 255 / .42); }
+  .hero-dash-figure { margin-top: .7rem; }
+  /* The digits read left to right; the line they sit on still starts where the page starts. */
+  .hero-dash-big { font-size: clamp(1.9rem, 1.25rem + 2.2vw, 3rem); font-weight: 800; letter-spacing: -.02em;
+    line-height: 1.06; font-variant-numeric: tabular-nums; text-align: start; }
+  .hero-dash-big > span { display: inline-block; }
+  .hero-dash-delta { margin-top: .4rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem;
+    font-size: 12px; color: rgb(255 255 255 / .8); }
+  .hero-dash-delta b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .hero-dash-sep { display: inline-block; width: 1px; height: 12px; margin-inline: .35rem; background: rgb(255 255 255 / .28); }
+  .hero-dash-chips { margin-top: .85rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+  @media (min-width: 640px) { .hero-dash-chips { display: flex; flex-wrap: wrap; gap: .5rem; } }
+  .hero-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-height: 52px; padding: .35rem .5rem;
+    border-radius: .85rem; background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .16);
+    color: #fff; font-size: 12px; transition: background .2s, border-color .2s, transform .12s; }
+  .hero-chip:hover { background: rgb(255 255 255 / .18); border-color: rgb(255 255 255 / .34); }
+  .hero-chip:active { transform: translateY(1px); }
+  .hero-chip-count { font-size: 17px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .hero-chip-label { color: rgb(255 255 255 / .8); font-size: 11px; line-height: 1.25; text-align: center; white-space: nowrap; }
+  @media (min-width: 640px) { .hero-chip { flex-direction: row; gap: .45rem; min-height: 44px; } .hero-chip-label { font-size: 12px; } }
+  .hero-dash-side { display: flex; flex-direction: column; gap: .8rem; }
+  .hero-dash-week-label { font-size: 10px; font-weight: 600; letter-spacing: .04em; color: rgb(255 255 255 / .62); }
+  .hero-dash-week-max { font-size: 10px; color: rgb(255 255 255 / .62); }
   .hero-dash-action { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; padding-inline: .85rem;
     border-radius: .75rem; background: transparent; border: 1px solid rgb(255 255 255 / .38);
     font-size: 12.5px; font-weight: 600; color: #fff; transition: background .2s, border-color .2s, transform .12s; }
