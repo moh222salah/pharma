@@ -252,13 +252,16 @@ export function Shell({
         <header className="app-header app-header-x sticky top-0 z-30 flex items-center gap-0 border-b border-line bg-surface/85 px-1 py-[3px] backdrop-blur-xl md:hidden">
           {/* The product mark, not a sentence: the Latin brand with the branch's stored code after
               it. Tapping the group opens the branch picker, the same window the old name opened. */}
-          <button type="button" onClick={() => setBranches(true)} data-testid="header-brand" dir="ltr"
-                  className="press-soft flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 active:scale-95">
+          {/* His order, 26-12 evening: a phone shows one branch and nothing offers another. The mark
+              names the branch the till is on; it no longer opens the picker under 768. Desktop keeps
+              its picker — a phone is one cashier at one counter, a desk is someone comparing. */}
+          <div data-testid="header-brand" dir="ltr"
+               className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-1">
             <BrandMark />
             {branchCode ? (
               <span dir="ltr" className="brand-branch">{branchCode}</span>
             ) : null}
-          </button>
+          </div>
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
           <button onClick={signOut} aria-label={t(locale, "sign_out")} data-testid="header-signout"
@@ -277,7 +280,7 @@ export function Shell({
             <div className="side drawer-panel flex flex-col" role="dialog" aria-modal="true">
               <div className="mb-3 flex shrink-0 items-center justify-between">
                 <div className="min-w-0">
-                  <Brand locale={locale} compact onBranches={() => { setOpen(false); setBranches(true); }} />
+                  <Brand locale={locale} compact />
                   <div className="truncate px-1 text-[11px] font-medium text-muted" data-testid="drawer-branch">{branchLabel} · {user.name}</div>
                 </div>
                 <button className="btn-ghost btn-sm min-w-11" onClick={() => setOpen(false)} aria-label={t(locale, "close")}>
