@@ -2246,3 +2246,26 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .app-header-x [data-testid="header-bell"] > span.rounded-full:not([data-testid]), .app-header-x [data-testid="header-signout"] > span { width: 36px; height: 36px; }
   .app-header-x [data-testid="header-signout"], .app-header-x [data-testid="header-signout"]:hover { background: none; box-shadow: none; width: 40px; }
 }
+
+/* Phone, 26-12 evening: the hero runs edge to edge with only the till's name and the branch,
+   the search takes half its row, and the header reads name, search, status, sign out, menu. */
+@media (max-width: 767px) {
+  .phx { margin-inline: -1rem; border-radius: 0; box-shadow: 0 18px 30px -22px #0a1a45; }
+  .phx-field, .phx-fx { border-radius: 0; inset: 2px 0; }
+  .phx-m, .phx-shift, .phx-status .phx-dot { display: none; }
+  .phx-title { font-size: 21px; }
+  .phx-status { font-size: 12px; }
+  .phx .phx-row, .phx[data-groups="1"] .phx-row { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .phx[data-groups="1"] .phx-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .phx .phx-row .pos-rail-btn { width: 100%; max-width: none; padding-inline: 4px; }
+  .phx-search { padding-inline: 8px 4px; gap: 4px; }
+  .phx-search input { font-size: 11.5px; padding: 0; }
+  .phx-scan { width: 26px; height: 28px; }
+  .phx-scan i { inset: 7px 5px; }
+
+  header.app-header.app-header-x { padding-inline: 8px; gap: 4px; }
+  .app-header-x [data-testid="header-brand"] { margin: 0; padding-inline: 2px; }
+  .app-header-x input[data-testid="global-search-mobile-input"] { height: 38px; font-size: 12.5px; padding-inline-start: 2.25rem; }
+  .app-header-x [data-testid="header-signout"] { width: 38px; }
+  .app-header-x [data-testid="header-menu"] { width: 36px; height: 36px; border-radius: 999px; background: #ffffff14; border: 1px solid #ffffff2e; }
+}

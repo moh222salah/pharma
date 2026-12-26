@@ -252,9 +252,6 @@ export function Shell({
         {/* One row at every width, in his order: the shop's name (which opens the side menu), the
             search taking the free space, the live connection, the bell and sign out. */}
         <header className="app-header app-header-x sticky top-0 z-30 flex items-center gap-0 border-b border-line bg-surface/85 px-1 py-[3px] backdrop-blur-xl md:hidden">
-          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
-            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-          </button>
           {/* The product mark, not a sentence: the Latin brand with the branch's stored code after
               it. Tapping the group opens the branch picker, the same window the old name opened. */}
           <button type="button" onClick={() => setBranches(true)} data-testid="header-brand" dir="ltr"
@@ -266,12 +263,14 @@ export function Shell({
           </button>
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
-          <NotificationBell locale={locale} compact />
           <button onClick={signOut} aria-label={t(locale, "sign_out")} data-testid="header-signout"
                   className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform active:scale-95">
             <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-accent/10 text-accent ring-1 ring-accent/20">
               <Icon name="signout" className="h-[15px] w-[15px]" />
             </span>
+          </button>
+          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
+            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
         </header>
         {open ? (

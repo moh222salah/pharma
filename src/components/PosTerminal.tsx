@@ -797,6 +797,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                 <span aria-hidden className={`phx-dot${shift ? " is-open" : ""}`} />
                 <span className="phx-status-text">
                   {locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
+                  <span className="phx-shift">
                   <span aria-hidden> · </span>
                   {shift ? (
                     <>
@@ -805,6 +806,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                       <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{shift.opened_at ? fmtClock12(shift.opened_at) : ""}</span>
                     </>
                   ) : key("no_shift")}
+                  </span>
                 </span>
               </span>
               <HeroClock locale={locale} />
