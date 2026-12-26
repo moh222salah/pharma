@@ -283,7 +283,7 @@ export function Shell({
             <button type="button" onClick={() => setBranches(true)} data-testid="header-brand" dir="ltr"
                     className="press-soft flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 active:scale-95">
               <BrandMark />
-              <span className="max-w-[38vw] truncate text-[12.5px] font-bold text-ink sm:max-w-[220px]" data-testid="header-shop-name">
+              <span className="inline-block max-w-[38vw] truncate align-middle text-[12.5px] font-bold text-ink sm:max-w-[220px]" data-testid="header-shop-name">
                 {shopName(shop, locale, shopFallback)}
               </span>
             </button>
@@ -291,7 +291,7 @@ export function Shell({
             <div data-testid="header-brand" dir="ltr"
                  className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-1">
               <BrandMark />
-              <span className="max-w-[38vw] truncate text-[12.5px] font-bold text-ink" data-testid="header-shop-name">
+              <span className="inline-block max-w-[38vw] truncate align-middle text-[12.5px] font-bold text-ink" data-testid="header-shop-name">
                 {shopName(shop, locale, shopFallback)}
               </span>
             </div>
