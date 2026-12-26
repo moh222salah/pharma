@@ -2317,3 +2317,33 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .drawer-panel .side-foot { margin-top: .5rem; padding-top: .5rem; }
   .drawer-panel .side-foot .btn-sm { min-height: 44px; }
 }
+
+/* Phone hero, his order 26-12 19:56: shorter, so the whole design and the first row of the shelf
+   read on one screen; and more motion in the middle, added rather than swapped, with nothing
+   touching the title, the branch or the search row. */
+@media (max-width: 767px) {
+  .phx { padding: 9px 10px 10px; }
+  .phx-title { font-size: 20px; }
+  .phx-row { margin-top: 6px; }
+  .phx-search { min-height: 46px; }
+  .phx-search input { height: 44px; }
+  .phx-row .pos-rail-btn { min-height: 44px; }
+  /* the third mark joins the two, smaller and lower, so the band stays clear of the title */
+  .phx-m4 { display: block; width: 17px; height: 17px; inset-inline-end: 39%; top: 26px; opacity: .85; }
+}
+/* A slow halo behind the title mark, and a light that crosses the hero once in a while: both are
+   decoration on their own layer, so neither can push a control or cover a word. */
+.phx-tile { animation: phx-halo 5.5s ease-in-out infinite; }
+@keyframes phx-halo {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(94 234 212 / 0); }
+  50% { box-shadow: 0 0 0 6px rgb(94 234 212 / .12), 0 0 22px 2px rgb(56 189 248 / .28); }
+}
+.phx::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden;
+  background: linear-gradient(100deg, transparent 42%, rgb(255 255 255 / .10) 50%, transparent 58%);
+  background-size: 260% 100%; animation: phx-cross 7.5s ease-in-out infinite;
+}
+@keyframes phx-cross {
+  0%, 62% { background-position: 140% 0; }
+  92%, 100% { background-position: -40% 0; }
+}
