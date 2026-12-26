@@ -758,3 +758,11 @@ a fact on the screen rather than a refusal after the save. The role picker refus
 anyone who may not hand it out, and the server still refuses every one of these on its own: the
 ceiling is drawn because a refusal that arrives after the click is a bad answer, not because the
 server trusts the screen.
+
+## The sales screen reads like the home ledger
+
+One list component for both screens: the invoice rows a person learned to read on the home screen are
+the same rows here - serial, branch and time, the amount, and the pill that says whether the invoice
+is settled, on account or voided. The block carries the same named strip, the period is four 44px
+tabs, and the shown total sits under the list. The phone keeps the state pill: it used to be a table
+column that vanished under `sm`, so a voided invoice read like a paid one on a phone.

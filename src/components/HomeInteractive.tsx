@@ -129,7 +129,7 @@ export function NeedsDoors({
                   >
                     <span className="min-w-0">
                       <span className="block truncate">{r.label}</span>
-                      {r.sub ? <span className="block truncate text-[11px] text-muted">{r.sub}</span> : null}
+                      {r.sub ? <span className="block text-[11px] leading-tight text-muted">{r.sub}</span> : null}
                     </span>
                     {r.meta ? (
                       <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted" dir="ltr">
@@ -283,9 +283,9 @@ export function InvoiceList({ locale, rows, initial = 12 }: { locale: Locale; ro
                   <span className="block font-mono text-sm text-accent" dir="ltr">
                     #{s.serial}
                   </span>
-                  <span className="block truncate text-[11px] text-muted">
+                  <span className="block text-[11px] leading-tight text-muted">
                     {s.branch} · <span dir="ltr">{s.time}</span>
-                    {s.offline ? <span className="ms-1 text-warn">· {t(locale, "offline_sale")}</span> : null}
+                    {s.offline ? <span className="ms-1 whitespace-nowrap text-warn">· {t(locale, "offline_sale")}</span> : null}
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">

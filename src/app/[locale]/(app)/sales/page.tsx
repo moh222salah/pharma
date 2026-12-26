@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ListTools } from "@/components/ListTools";
+import { InvoiceList, type SaleRow } from "@/components/HomeInteractive";
 import { fmtDateTime } from "@/lib/dates";
 import { q } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
@@ -27,7 +27,8 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
   const ownOnly = ownRecordsOnly(user) ? user.id : null;
   const sales = await q(
     `select s.id, s.receipt_no, s.serial_no, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar,
-            (select count(*)::int from sale_lines sl where sl.sale_id = s.id) as lines
+            (select count(*)::int from sale_lines sl where sl.sale_id = s.id) as lines,
+            (select string_agg(distinct sp.method, '+') from sale_payments sp where sp.sale_id = s.id) as methods
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
@@ -60,6 +61,18 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
     )
   )[0];
   const listed = sales.reduce((sum: number, s: any) => sum + Number(s.total), 0);
+  // The same rows the home screen reads, in the same shape: one list component for both screens, so
+  // a person who learned to read the ledger on the home screen reads this one without relearning.
+  const rows: SaleRow[] = sales.map((s: any) => ({
+    id: s.id,
+    serial: s.receipt_no ?? s.serial_no ?? "—",
+    time: fmtDateTime(s.created_at),
+    branch: s.branch_ar,
+    totalText: egp(s.total, safe),
+    offline: Boolean(s.created_offline),
+    method: s.methods === "cash" ? "cash" : s.methods === "card" ? "card" : "other",
+    state: s.status === "void" ? "void" : (s.methods ?? "").includes("credit") ? "credit" : "paid",
+  }));
 
   return (
     <>
@@ -72,65 +85,36 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
         ]}
       />
 
-      {/* The hero owns the day's money; the cards that repeated it are gone. */}
-      <div className="card overflow-hidden">
-        {/* One block: the period, the filter and the rows it is filtering. */}
-        <div className="border-b border-line p-3">
-          <div className="mb-2 flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t(safe, "period")}>
+      {/* One block: the period, the filter and the rows it is filtering, under a strip that names
+          the block the way the home screen's ledger does. */}
+      <section className="card overflow-hidden">
+        <div className="activity-head">
+          <h2 className="h2">{t(safe, "sales_title")}</h2>
+          <span className="text-xs text-muted tabular-nums">{num(sales.length, safe)}</span>
+        </div>
+        <div className="p-3 sm:p-4">
+          <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist" aria-label={t(safe, "period")}>
             {([["today", "period_today"], ["7", "last_7_days"], ["30", "last_30_days"], ["all", "all_time"]] as const).map(([id, key]) => (
               <Link
                 key={id} href={`/${safe}/sales?period=${id}`} role="tab" aria-selected={period === id}
                 data-testid={`period-${id}`}
-                className={`btn btn-sm border ${period === id ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
+                className={`btn btn-sm min-h-11 border ${period === id ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink hover:bg-surface-2"}`}
               >
                 {t(safe, key)}
               </Link>
             ))}
           </div>
-          <ListTools target="sales" placeholder={t(safe, "search_placeholder")} locale={safe} />
+          {rows.length ? (
+            <>
+              <InvoiceList locale={safe} rows={rows} initial={20} />
+              <p className="mt-3 flex items-baseline justify-between gap-2 border-t border-line pt-2 text-xs text-muted">
+                <span>{t(safe, "shown_total")}</span>
+                <span className="font-semibold text-ink tabular-nums" data-testid="sales-listed-total">{egp(listed, safe)}</span>
+              </p>
+            </>
+          ) : <div className="p-3"><Empty text={t(safe, "empty_checked")} /></div>}
         </div>
-        {sales.length ? (
-          <table data-table="sales" className="table">
-            <thead>
-              <tr>
-                <th>{t(safe, "invoice")}</th>
-                <th className="hidden sm:table-cell">{t(safe, "time")}</th>
-                <th>{t(safe, "branch")}</th>
-                <th className="hidden sm:table-cell">{t(safe, "cashier")}</th>
-                <th className="hidden sm:table-cell">{t(safe, "qty")}</th>
-                <th className="hidden sm:table-cell">{t(safe, "status")}</th>
-                <th className="text-end">{t(safe, "total")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sales.map((s: any) => (
-                <tr key={s.id} data-row>
-                  <td><Link className="font-mono text-xs text-accent" href={`/${safe}/receipt/${s.id}`} dir="ltr">{s.receipt_no ?? `#${s.serial_no ?? "—"}`}</Link></td>
-                  <td className="hidden whitespace-nowrap text-xs text-muted sm:table-cell">{fmtDateTime(s.created_at)}</td>
-                  <td className="whitespace-nowrap">{s.branch_ar}</td>
-                  <td className="hidden text-muted sm:table-cell">{s.cashier}</td>
-                  <td className="hidden tabular-nums sm:table-cell">{s.lines}</td>
-                  <td className="hidden sm:table-cell">
-                    <span className={s.status === "completed" ? "badge-ok" : s.status === "void" ? "badge-bad" : "badge-warn"}>
-                      {t(safe, `status_${s.status}` as any)}
-                    </span>
-                    {s.created_offline ? <span className="badge-muted ms-1">{t(safe, "offline_sale")}</span> : null}
-                  </td>
-                  <td className="text-end tabular-nums">{egp(s.total, safe)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={6} className="text-xs text-muted">
-                  {t(safe, "shown_total")} · {num(sales.length, safe)} {t(safe, "today_count")}
-                </td>
-                <td className="text-end font-semibold tabular-nums" data-testid="sales-listed-total">{egp(listed, safe)}</td>
-              </tr>
-            </tfoot>
-          </table>
-        ) : <div className="p-6"><Empty text={t(safe, "empty_checked")} /></div>}
-      </div>
+      </section>
     </>
   );
 }

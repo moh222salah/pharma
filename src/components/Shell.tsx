@@ -245,7 +245,7 @@ export function Shell({
           {/* The product mark, not a sentence: the Latin brand with the branch's stored code after
               it. Tapping the group opens the branch picker, the same window the old name opened. */}
           <button type="button" onClick={() => setBranches(true)} data-testid="header-brand" dir="ltr"
-                  className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-0.5 py-1 active:scale-95">
+                  className="press-soft flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 active:scale-95">
             <span className="text-[12px] font-extrabold leading-none tracking-tight text-ink">Pharma</span>
             {branchCode ? (
               <span dir="ltr" className="rounded-md bg-accent/10 px-1 py-0.5 text-[10.5px] font-extrabold leading-none tabular-nums text-accent ring-1 ring-accent/20">{branchCode}</span>
