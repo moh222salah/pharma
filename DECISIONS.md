@@ -957,3 +957,19 @@ given any report without also seeing the shop's takings. There are two now:
 Proved on `pharma_qa`: the storekeeper opens the stock report (units 61,098, batches 611) and is
 redirected to the home screen from the money report; the nav shows the stock report to the storekeeper
 and not to a cashier; the owner opens both.
+
+## The stock report says which shelf it is counting, and cannot print money
+
+Two numbers on two screens with different scopes is how a real disagreement starts, so the stock
+report's header now names its scope — the branch name, or «كل الفروع» for the owner looking at all of
+them — above its four figures.
+
+It also counts the same thing the stock screen counts: active products, non-test branches. The figures
+reconcile — all branches 362,597 units across 3,630 batches; the storekeeper's own branch 60,498 across
+605; the 3,666 batches in the table include 36 belonging to 11 inactive products (3,566 units) which
+neither screen counts, because an inactive product is not stock you can sell.
+
+The money split is enforced by the permission (`reports.stock` opens this page, `reports.branch` opens
+the money report) and kept honest by a check that fails the build if a currency string ever appears on
+this page for a storekeeper: `scripts/qa/stock-report-no-money.mjs`. That is the piece that protects
+the split if someone later adds a cost column to a batch row.

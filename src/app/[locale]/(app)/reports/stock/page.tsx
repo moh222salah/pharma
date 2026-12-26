@@ -19,6 +19,12 @@ export default async function StockReportPage({ params }: { params: Promise<{ lo
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "reports.stock");
   const branchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id;
+  /* A number with no scope next to a number with a different scope is how a real disagreement
+     starts, so the page says which shelf it is counting. */
+  const [branchRow] = branchId
+    ? await q<{ name_ar: string }>(`select name_ar from branches where id = $1`, [branchId])
+    : [];
+  const scope = branchRow?.name_ar ?? t(safe, "all_branches");
 
   const [totals] = await q<any>(
     `select coalesce(sum(b.qty_on_hand),0)::int as units,
@@ -28,7 +34,9 @@ export default async function StockReportPage({ params }: { params: Promise<{ lo
             count(*) filter (where b.expiry_date is not null
               and b.expiry_date >= (now() at time zone 'Africa/Cairo')::date
               and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90)::int as near
-       from batches b join branches br on br.id = b.branch_id and not br.is_test
+       from batches b
+       join products p on p.id = b.product_id and p.active
+       join branches br on br.id = b.branch_id and not br.is_test
       where b.qty_on_hand > 0 and ($1::uuid is null or b.branch_id = $1::uuid)`,
     [branchId],
   );
@@ -48,7 +56,8 @@ export default async function StockReportPage({ params }: { params: Promise<{ lo
   const near = await q<any>(
     `select p.name_${safe} as name_ar, p.sku, b.batch_no, b.qty_on_hand, b.expiry_date,
             (b.expiry_date - (now() at time zone 'Africa/Cairo')::date) as days_left
-       from batches b join products p on p.id = b.product_id join branches br on br.id = b.branch_id and not br.is_test
+       from batches b join products p on p.id = b.product_id and p.active
+       join branches br on br.id = b.branch_id and not br.is_test
       where b.qty_on_hand > 0 and b.expiry_date is not null
         and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90
         and ($1::uuid is null or b.branch_id = $1::uuid)
@@ -58,7 +67,7 @@ export default async function StockReportPage({ params }: { params: Promise<{ lo
 
   return (
     <>
-      <PageHeader title={t(safe, "stock_report_title")} subtitle={t(safe, "stock_report_sub")} />
+      <PageHeader title={t(safe, "stock_report_title")} subtitle={`${scope} · ${t(safe, "stock_report_sub")}`} />
       <div className="mb-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <Stat label={t(safe, "units_on_hand")} value={num(totals?.units ?? 0, safe)} icon="stock" index={0} />
         <Stat label={t(safe, "batches_count")} value={num(totals?.batches ?? 0, safe)} icon="stock" index={1} />
