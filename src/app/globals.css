@@ -1881,3 +1881,18 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 /* A chart's caption names what is measured and in what money: a ring of colours with no measure is
    decoration, and a legend that carries only a share makes the reader divide. */
 .chart-cap { margin-top: .15rem; font-size: 11px; line-height: 1.35; color: rgb(var(--muted)); }
+
+/* The activity block: a tinted header strip that belongs to the list under it, and a state pill on
+   every row, so a voided invoice cannot be mistaken for a settled one at a glance. */
+.activity-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .7rem 1rem; border-radius: var(--r-lg) var(--r-lg) 0 0;
+  background: linear-gradient(90deg, rgb(var(--accent) / .10), rgb(var(--accent) / .02));
+  border-bottom: 1px solid rgb(var(--border) / var(--border-alpha)); }
+.activity-head-link { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; padding-inline: .5rem;
+  border-radius: .6rem; font-size: 12px; font-weight: 600; color: rgb(var(--accent)); }
+.activity-head-link:hover { background: rgb(var(--accent) / .08); }
+.invoice-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: .1rem .45rem;
+  font-size: 10px; font-weight: 700; line-height: 1.5; }
+.invoice-pill-paid { background: rgb(var(--success) / .14); color: rgb(var(--success)); }
+.invoice-pill-credit { background: rgb(var(--warn) / .16); color: rgb(var(--warn)); }
+.invoice-pill-void { background: rgb(var(--danger) / .14); color: rgb(var(--danger)); }

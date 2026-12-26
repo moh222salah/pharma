@@ -687,3 +687,15 @@ yesterday, and its own seven-day line.
 - **The line is the card's own series**, seven days of that method's payments from the same rows the
   card prints, with a quiet day drawn as a real zero.
 - The share bar was removed: it repeated the percentage chip. The sparkline takes its place.
+
+## Slice 3b: the latest operations block
+
+- The invoices list became a named block: a tinted header strip that carries «أحدث العمليات» and one
+  «الكل» link to the ledger, with the list inside its own padding. The strip belongs to the list.
+- Every row prints its state as a pill - «مدفوعة», «آجل», «ملغاة» - so a voided invoice cannot be
+  read as a settled one at a glance. The state comes from the sale's own status and the payment
+  methods on the row, never from a guess.
+- The filter chips and the search box stack on a phone instead of sharing a line: side by side the
+  chips ran past the card's edge and the last one was clipped to a stub.
+- The tap-target floor: the home screen had 17 targets under 44px at 390 and 16 at 1440 before this
+  slice. After it, the same measurement reads 1 and 0.

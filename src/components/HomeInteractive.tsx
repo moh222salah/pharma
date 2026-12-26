@@ -157,6 +157,8 @@ export type SaleRow = {
   totalText: string;
   offline: boolean;
   method: "cash" | "card" | "other";
+  /** How the invoice stands: settled, on account, or voided. */
+  state?: "paid" | "credit" | "void";
 };
 
 const LATIN = "٠١٢٣٤٥٦٧٨٩";
@@ -195,7 +197,9 @@ export function InvoiceList({ locale, rows, initial = 12 }: { locale: Locale; ro
 
   return (
     <>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+      {/* On a phone the search takes its own line and the chips take the next: side by side the
+          chips were pushed past the card's edge and the last one was clipped to a stub. */}
+      <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="relative min-w-0 flex-1">
           <input
             type="search"
@@ -225,7 +229,7 @@ export function InvoiceList({ locale, rows, initial = 12 }: { locale: Locale; ro
             </button>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t(locale, "by_payment")}>
+        <div className="flex flex-wrap items-center gap-1 overflow-x-auto pb-0.5" role="group" aria-label={t(locale, "by_payment")}>
           {chips.map(([key, labelKey]) => (
             <button
               key={key}
@@ -235,7 +239,7 @@ export function InvoiceList({ locale, rows, initial = 12 }: { locale: Locale; ro
                 setMethod(key);
                 setLimit(initial);
               }}
-              className={`press-soft min-h-[32px] rounded-full border px-2.5 text-[11px] font-semibold transition-colors ${
+              className={`press-soft min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-3 text-[11px] font-semibold transition-colors ${
                 method === key ? "border-accent/50 bg-accent/10 text-accent" : "border-line text-muted hover:bg-surface-2 hover:text-fg"
               }`}
               data-invoice-chip={key}
@@ -258,7 +262,7 @@ export function InvoiceList({ locale, rows, initial = 12 }: { locale: Locale; ro
               setMethod("all");
               setLimit(initial);
             }}
-            className="press-soft inline-flex min-h-[28px] items-center gap-1 rounded-lg px-1.5 font-semibold text-accent hover:bg-surface-2"
+            className="press-soft inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 font-semibold text-accent hover:bg-surface-2"
           >
             {t(locale, "clear_filter")}
           </button>
@@ -284,7 +288,12 @@ export function InvoiceList({ locale, rows, initial = 12 }: { locale: Locale; ro
                     {s.offline ? <span className="ms-1 text-warn">· {t(locale, "offline_sale")}</span> : null}
                   </span>
                 </span>
-                <span className="shrink-0 tabular-nums text-sm">{s.totalText}</span>
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="tabular-nums text-sm">{s.totalText}</span>
+                  <span className={`invoice-pill ${s.state === "void" ? "invoice-pill-void" : s.state === "credit" ? "invoice-pill-credit" : "invoice-pill-paid"}`}>
+                    {t(locale, s.state === "void" ? "invoice_void" : s.state === "credit" ? "invoice_credit" : "invoice_paid")}
+                  </span>
+                </span>
               </Link>
             </li>
           ))}

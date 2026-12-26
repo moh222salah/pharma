@@ -78,7 +78,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const other = Math.max(0, Number(totals?.total ?? 0) - Number(totals?.cash ?? 0) - Number(totals?.card ?? 0));
 
   const recent = await q(
-    `select s.id, s.receipt_no, s.serial_no, s.total::text, s.created_at, s.created_offline, b.name_${safe} as branch_ar,
+    `select s.id, s.receipt_no, s.serial_no, s.total::text, s.created_at, s.created_offline, s.status, b.name_${safe} as branch_ar,
             (select string_agg(distinct sp.method, '+') from sale_payments sp where sp.sale_id = s.id) as methods
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
       where ($1::uuid is null or s.branch_id = $1::uuid)
@@ -96,6 +96,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
     totalText: egp(s.total, safe),
     offline: Boolean(s.created_offline),
     method: s.methods === "cash" ? "cash" : s.methods === "card" ? "card" : "other",
+    state: s.status === "void" ? "void" : (s.methods ?? "").includes("credit") ? "credit" : "paid",
   }));
 
   const nearExpiry = await q(
@@ -606,11 +607,21 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-        <section data-reveal data-reveal-delay="360" className="card card-pad">
-          <h2 className="h2 mb-3">{t(safe, "recent_sales")}</h2>
-          {recentRows.length ? (
-            <InvoiceList locale={safe} rows={recentRows} initial={12} />
-          ) : <Empty text={t(safe, "empty_checked")} />}
+        <section data-reveal data-reveal-delay="360" className="card overflow-hidden">
+          {/* The strip belongs to the list under it: the block is named once, and the way to the
+              whole ledger is where the list ends rather than buried under it. */}
+          <div className="activity-head">
+            <h2 className="h2">{t(safe, "latest_operations")}</h2>
+            <Link href={`/${safe}/sales`} className="activity-head-link">
+              {t(safe, "see_all")}
+              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 ltr:rotate-180" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg>
+            </Link>
+          </div>
+          <div className="p-3 sm:p-4">
+            {recentRows.length ? (
+              <InvoiceList locale={safe} rows={recentRows} initial={12} />
+            ) : <Empty text={t(safe, "empty_checked")} />}
+          </div>
         </section>
 
         <div className="space-y-4">
@@ -625,7 +636,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
                   {/* The row opens the shelf on that item: a list of names that does nothing when
                       it is tapped is a dead end, and this is the screen where the pharmacist acts. */}
                   <Link href={`/${safe}/stock?q=${encodeURIComponent(r.name_ar)}`}
-                        className="press-soft flex flex-col gap-0.5 py-1.5 transition-colors hover:text-accent sm:min-h-[44px] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                        className="press-soft flex min-h-[44px] flex-col justify-center gap-0.5 py-1.5 transition-colors hover:text-accent sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                     <span className="min-w-0 truncate">{r.name_ar} <span className="text-xs text-muted">· {r.batch_no}</span></span>
                     <span className={`shrink-0 whitespace-nowrap text-xs tabular-nums ${Number(r.days_left) < 30 ? "text-danger" : "text-warn"}`}>
                       <span dir="ltr" className="tabular-nums">{fmtDate(r.expiry_date)} · {r.qty_on_hand}</span>
