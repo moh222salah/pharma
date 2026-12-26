@@ -4,12 +4,12 @@ Built from what a pharmacist does at the counter, grouped by that work rather th
 app happens to have. Every cell below names a permission the app enforces; a permission that does
 not exist yet is listed under **to build** and is not granted until it does.
 
-The role holds **25 of 41** permissions: 23 the app enforces today and 2 this order requires that the
-app does not have yet. Built: `pos.batch` (the server refuses an expired batch by name and refuses a
-named batch from a role that does not hold it), `prescriptions.write` (a prescription on the invoice is
-refused by the server for a role that cannot record one), `sales.hold` (a held invoice is parked on the
-device and resumed, not emptied) and `purchases.request` (a requester creates a draft, only a manager
-orders or receives). Still to build: the controlled flag, the register and its setting.
+The role holds **25 of 41** permissions and all 25 are enforced by the app. `pos.batch` refuses an
+expired batch by name and a named batch from a role without it; `prescriptions.write` refuses a
+prescription from a role that cannot record one; `sales.hold` parks an invoice and resumes it;
+`purchases.request` lets a requester create a draft while only a manager orders or receives; and
+`controlled.dispense` / `controlled.register` write and read the controlled register, with
+`controlled_requires_approval` deciding whether a dispense waits for a second hand.
 
 ## 1. البيع على الكاشير · Selling at the counter — 4
 
@@ -51,9 +51,10 @@ role without the permission, says so on the line instead of hiding the control.
 | `controlled.dispense` | يصرف صنفاً مراقباً أو مخدراً، وكل صرف يتسجل في سجل المراقبة | Dispenses a controlled or narcotic item, and every dispense writes to the controlled register |
 | `controlled.register` | يقرأ سجل المراقبة لفرعه | Reads the controlled register for his branch |
 
-**to build:** there is no controlled flag on a product and no register table. The setting
-`controlled_requires_approval` (default off) decides whether a dispense needs a second hand before it
-stands; with it off the pharmacist dispenses and the register is the control.
+**built:** `products.controlled` (`none | controlled | narcotic`), the `controlled_register` table, and
+`settings.controlled_requires_approval` (off). A controlled line without the permission is refused by
+name (`403 controlled_forbidden:<item>`); with the setting on it waits (`409 controlled_needs_approval`).
+The register screen reads the dispenses for the reader's branch and the nav shows it to that role only.
 
 ## 5. المرتجعات والاستبدال · Returns and exchanges — 2
 
