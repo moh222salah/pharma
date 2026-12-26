@@ -61,13 +61,14 @@ const REASON_KEY: Record<string, string> = {
   missing_client_id: "reason_missing_client_id",
   seq_taken: "reason_seq_taken",
   no_open_shift: "reason_no_open_shift",
+  shift_not_open: "reason_shift_not_open",
 };
 function reasonText(code: string | undefined, key: (k: keyof Dict) => string) {
   const k = (code ? REASON_KEY[code] : undefined) as keyof Dict | undefined;
   return k ? key(k) : key("reason_unknown");
 }
 
-export function PosTerminal({ locale, cashierName, branchId, seesStock = true, canPickBatch = false, canPrescribe = false, canHold = false }: { locale: Locale; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean; canPrescribe?: boolean; canHold?: boolean }) {
+export function PosTerminal({ locale, cashierName, branchId, seesStock = true, canPickBatch = false, canPrescribe = false, canOpenShift = false, canHold = false }: { locale: Locale; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean; canPrescribe?: boolean; canHold?: boolean; canOpenShift?: boolean }) {
   const key = (k: keyof Dict) => t(locale, k);
   // The band's light is driven by where the pointer is, not by a loop. One rAF per frame at most,
   // and only transforms are written, so the shelf underneath never repaints for it.
@@ -115,7 +116,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
   const [cart, setCart] = useState<CartLine[]>([]);
   const [stock, setStock] = useState<Record<string, number>>({});
   const [shift, setShift] = useState<{ id: string; opened_at?: string; opening_cash?: number; local?: boolean } | null>(null);
-  const [openingCash, setOpeningCash] = useState("0");
+  const [openingCash, setOpeningCash] = useState("");
   const [method, setMethod] = useState<"cash" | "card" | "wallet" | "credit">("cash");
   const [customerId, setCustomerId] = useState("");
   const [cust, setCust] = useState<{ id: string; name: string; phone: string | null; points: number; last_purchase: string | null; outstanding: number } | null>(null);
@@ -169,6 +170,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
   // long names give way to the short ones rather than the line breaking into a second row.
   const [narrow, setNarrow] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [shiftSheet, setShiftSheet] = useState(false);
   const sortLabel = (k: SortKey) => key(SORT_LABEL[k] as Parameters<typeof key>[0]);
   useEffect(() => {
     try {
@@ -795,6 +797,7 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
             <span aria-hidden className="phx-tile"><i /></span>
             <h1 className="phx-title"><span data-text={key("nav_pos")}>{key("nav_pos")}</span></h1>
             <div className="phx-info">
+              <div className="phx-statusrow">
               <span className="phx-status">
                 <span aria-hidden className={`phx-dot${shift ? " is-open" : ""}`} />
                 <span className="phx-status-text">
@@ -811,6 +814,20 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
                   </span>
                 </span>
               </span>
+              {/* His order: the drawer's key sits beside the branch, small, and only the counter
+                  roles see it. The sale is refused without a shift at the server; this is the way
+                  through, not the rule itself. */}
+              {canOpenShift ? (
+                <button type="button" onClick={() => setShiftSheet(true)} data-testid="pos-shift-open"
+                        aria-label={shift ? key("shift_is_open") : key("open_shift")}
+                        title={shift ? key("shift_is_open") : key("open_shift")}
+                        className={`phx-shiftkey ${shift ? "is-open" : ""}`}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M3 8h18v11H3z" /><path d="M3 8l2-4h14l2 4" /><path d="M9 12h6" />
+                  </svg>
+                </button>
+              ) : null}
+              </div>
               <HeroClock locale={locale} />
             </div>
           </div>
@@ -867,6 +884,20 @@ export function PosTerminal({ locale, cashierName, branchId, seesStock = true, c
               />
           </div>
         </div>
+
+        {shiftSheet ? (
+          <ShiftSheet
+            locale={locale}
+            name={cashierName}
+            branch={locale === "ar" ? catalog.branch_name_ar : (catalog.branch_name_en || catalog.branch_name_ar)}
+            shift={shift}
+            openingCash={openingCash}
+            setOpeningCash={setOpeningCash}
+            busy={busy}
+            onOpen={async () => { await openShift(); setShiftSheet(false); }}
+            onClose={() => setShiftSheet(false)}
+          />
+        ) : null}
 
         {/* The camera sheet sits above the page, outside the hero and outside the receipt, and it
             stops its stream the moment it closes. */}
@@ -1563,5 +1594,71 @@ function Line({ label, value }: { label: string; value: string }) {
       <span className="text-muted">{label}</span>
       <span className="tabular-nums">{value}</span>
     </div>
+  );
+}
+
+
+/** The drawer's own window: the person confirms the record the system holds — their name, their
+    role, their branch and the time the shift will be stamped with — not a copy they typed. */
+function ShiftSheet({ locale, name, branch, shift, openingCash, setOpeningCash, busy, onOpen, onClose }: {
+  locale: Locale; name: string; branch: string;
+  shift: { id: string; opened_at?: string; opening_cash?: number; local?: boolean } | null;
+  openingCash: string; setOpeningCash: (v: string) => void; busy: boolean;
+  onOpen: () => void | Promise<void>; onClose: () => void;
+}) {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const opened = shift?.opened_at ? fmtClock12(shift.opened_at) : null;
+  return (
+    <>
+      <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm" onClick={onClose} aria-hidden />
+      <div role="dialog" aria-modal="true" aria-label={t(locale, "open_shift")} data-testid="shift-sheet"
+           className="pop-in fixed inset-x-3 bottom-3 z-[61] mx-auto max-w-md rounded-3xl border border-line bg-surface p-4 shadow-pop sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:w-[24rem] sm:-translate-y-1/2">
+        <div className="mb-3 flex items-start justify-between gap-2">
+          <div>
+            <h2 className="h2">{shift ? t(locale, "shift_is_open") : t(locale, "open_shift")}</h2>
+            <p className="text-xs text-muted">{t(locale, "shift_sheet_hint")}</p>
+          </div>
+          <button type="button" onClick={onClose} data-testid="shift-sheet-close" aria-label={t(locale, "close")}
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+
+        {/* The record, as the system holds it. */}
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 rounded-2xl bg-surface-2 p-3 text-sm">
+          <dt className="text-muted">{t(locale, "actor")}</dt><dd className="font-semibold">{name}</dd>
+          <dt className="text-muted">{t(locale, "branch")}</dt><dd>{branch}</dd>
+          <dt className="text-muted">{shift ? t(locale, "opened_at") : t(locale, "opening_time")}</dt>
+          <dd className="tabular-nums" dir="ltr">{shift ? opened : now ? fmtClock12(now.toISOString()) : "—"}</dd>
+          {shift?.local ? <><dt className="text-muted">—</dt><dd className="text-[11px] text-muted">{t(locale, "sale_saved_offline")}</dd></> : null}
+        </dl>
+
+        {shift ? (
+          <p className="mt-3 text-xs text-muted">{t(locale, "shift_close_hint")}</p>
+        ) : (
+          <div className="mt-3">
+            <label className="block text-xs font-medium text-muted" htmlFor="shift-float">{t(locale, "opening_cash")}</label>
+            <input id="shift-float" className="input mt-1 w-full tabular-nums" inputMode="decimal" dir="ltr"
+                   placeholder="0.00" value={openingCash}
+                   onChange={(e) => setOpeningCash(e.target.value)} data-testid="shift-sheet-float" />
+            <button type="button" onClick={onOpen} disabled={busy} data-testid="shift-sheet-open"
+                    className="btn-primary mt-3 w-full">{t(locale, "open_shift")}</button>
+          </div>
+        )}
+        <a href={`/${locale}/shifts`} className="mt-2 block text-center text-xs text-accent underline-offset-2 hover:underline">
+          {t(locale, "nav_shifts")}
+        </a>
+      </div>
+    </>
   );
 }

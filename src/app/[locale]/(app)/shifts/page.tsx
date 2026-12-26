@@ -19,9 +19,21 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
       where s.user_id = $1 and s.status = 'open' and s.voided_at is null`,
     [user.id],
   );
+  // The log a manager reads: every shift with its own takings, joined from the sales that carry
+  // its id, so the drawer and the till are the same story. A shift with no sales shows its zero
+  // honestly; an open shift shows as open rather than as a closed drawer with nothing in it.
+  // Arabic counts a drawer's invoices the way it counts anything: one, two, a few, then many.
+  const invoiceLabel = (n: number) => {
+    if (n === 1) return `1 ${t(safe, "invoice_one")}`;
+    if (n === 2) return t(safe, "invoice_two");
+    if (n <= 10) return `${n} ${t(safe, "invoices_plural")}`;
+    return `${n} ${t(safe, "invoice_one")}`;
+  };
   const history = await q<any>(
     `select s.id, s.opening_cash::text, s.counted_cash::text, s.expected_cash::text, s.variance::text,
-            s.opened_at, s.closed_at, s.status, u.name as user_name, b.name_ar as branch_ar
+            s.opened_at, s.closed_at, s.status, u.name as user_name, b.name_ar as branch_ar,
+            coalesce((select sum(sa.total) from sales sa where sa.shift_id = s.id and sa.status <> 'void'), 0)::text as sales_total,
+            (select count(*)::int from sales sa where sa.shift_id = s.id and sa.status <> 'void') as sales_count
        from shifts s join users u on u.id = s.user_id join branches b on b.id = s.branch_id and not b.is_test
       where ($1::uuid is null or s.branch_id = $1::uuid) and s.voided_at is null
       order by s.opened_at desc limit 30`,
@@ -72,7 +84,8 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
           <table data-table="shifts" className="table min-w-[720px]">
             <thead>
               <tr>
-                <th>{t(safe, "when")}</th><th>{t(safe, "actor")}</th><th>{t(safe, "branch")}</th>
+                <th>{t(safe, "when")}</th><th>{t(safe, "closed_at")}</th><th>{t(safe, "actor")}</th><th>{t(safe, "branch")}</th>
+                <th className="text-end">{t(safe, "shift_sales")}</th>
                 <th className="text-end">{t(safe, "opening_cash")}</th><th className="text-end">{t(safe, "expected_cash")}</th>
                 <th className="text-end">{t(safe, "counted_cash")}</th><th className="text-end">{t(safe, "variance")}</th>
                 <th>{t(safe, "status")}</th>
@@ -82,8 +95,19 @@ export default async function ShiftsPage({ params }: { params: Promise<{ locale:
               {history.map((s) => (
                 <tr key={s.id} data-row>
                   <td className="whitespace-nowrap text-xs text-muted">{fmtDateTime(s.opened_at)}</td>
+                  <td className="whitespace-nowrap text-xs text-muted">{s.closed_at ? fmtDateTime(s.closed_at) : "—"}</td>
                   <td>{s.user_name}</td>
                   <td className="text-muted">{s.branch_ar}</td>
+                  <td className="text-end tabular-nums">
+                    {Number(s.sales_count ?? 0) > 0 ? (
+                      <>
+                        <span className="block">{egp(s.sales_total ?? 0, safe)}</span>
+                        <span className="block text-[10px] text-muted">{invoiceLabel(Number(s.sales_count))}</span>
+                      </>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
+                  </td>
                   <td className="text-end tabular-nums">{egp(s.opening_cash, safe)}</td>
                   <td className="text-end tabular-nums">{s.expected_cash ? egp(s.expected_cash, safe) : "—"}</td>
                   <td className="text-end tabular-nums">{s.counted_cash ? egp(s.counted_cash, safe) : "—"}</td>

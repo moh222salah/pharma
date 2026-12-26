@@ -46,9 +46,11 @@ export function receiptContact(
 }
 
 export function landingFrom(raw: unknown): CashierLanding {
-  if (raw === "pos") return "pos";
-  if (raw && typeof raw === "object" && (raw as Record<string, unknown>).mode === "pos") return "pos";
-  return "today";
+  // The shop's order: a cashier or a pharmacist lands on the till. Until the owner says otherwise
+  // that is the default, and the switch on the settings screen is how it is changed.
+  if (raw === "today") return "today";
+  if (raw && typeof raw === "object" && (raw as Record<string, unknown>).mode === "today") return "today";
+  return "pos";
 }
 
 /** Where a person lands after signing in. The switch is the owner's answer to "should a cashier

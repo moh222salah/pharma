@@ -124,8 +124,25 @@ export async function POST(req: Request) {
           }
         }
       }
-      const { rows: shiftRows } = await c.query(`select id from shifts where id = $1`, [shiftId]);
-      if (!shiftRows.length) {
+      const { rows: shiftRows } = await c.query(
+        `select id, user_id, status, voided_at from shifts where id = $1`,
+        [shiftId],
+      );
+      if (shiftRows.length) {
+        // The shift on the receipt has to be this cashier's, still open, and never voided. A closed
+        // or someone else's drawer cannot carry a new sale even if its id is presented.
+        const sh = shiftRows[0] as { user_id: string; status: string; voided_at: string | null };
+        if (sh.user_id !== user.id || sh.status !== "open" || sh.voided_at) {
+          throw new HttpError(409, "shift_not_open");
+        }
+      } else {
+        // A shift opened on the device while offline arrives with the first sale. It is created
+        // only when this cashier has no other drawer open, so one person never runs two shifts.
+        const { rows: openRows } = await c.query(
+          `select id from shifts where user_id = $1 and status = 'open' and voided_at is null limit 1`,
+          [user.id],
+        );
+        if (openRows.length) throw new HttpError(409, "shift_not_open");
         await c.query(
           `insert into shifts (id, branch_id, user_id, opening_cash, opened_at)
            values ($1,$2,$3,$4, coalesce($5::timestamptz, now()))
