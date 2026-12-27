@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Alexandria, Manrope } from "next/font/google";
 import "../globals.css";
 import { dir, isLocale, type Locale } from "@/lib/i18n";
+import { shopSettings } from "@/lib/shop-settings-server";
+import { themeCss } from "@/lib/theme";
 
 const arabic = Alexandria({
   subsets: ["arabic", "latin"],
@@ -43,6 +45,9 @@ export default async function LocaleLayout({
 }) {
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
+  // The shop's chosen colour is published as the stylesheet's own tokens, before paint, on every
+  // route - so a button, a chip and the till band all retint from one stored value.
+  const accent = themeCss((await shopSettings()).theme);
   return (
     <html lang={safe} dir={dir(safe)} className={`${arabic.variable} ${latin.variable}`}>
       <head>
@@ -54,6 +59,7 @@ export default async function LocaleLayout({
               "try{var t=localStorage.getItem('pharma-theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');else document.documentElement.removeAttribute('data-theme');}catch(e){}",
           }}
         />
+        {accent ? <style id="pharma-accent" dangerouslySetInnerHTML={{ __html: accent }} /> : null}
       </head>
       <body>{children}</body>
     </html>

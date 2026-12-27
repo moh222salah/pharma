@@ -3,6 +3,7 @@ import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader } from "@/components/ui";
 import { ShopSettingsPanel, type BranchRow } from "@/components/ShopSettingsPanel";
+import { IdentityPanel } from "@/components/IdentityPanel";
 import { printablePhone } from "@/lib/shop-settings";
 import { shopSettings } from "@/lib/shop-settings-server";
 
@@ -23,6 +24,9 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
   return (
     <>
       <PageHeader title={t(safe, "settings_title")} subtitle={t(safe, "settings_sub")} />
+      <div className="mb-4">
+        <IdentityPanel locale={safe} initialShop={shop.shop} initialAccent={shop.theme.accent} />
+      </div>
       <ShopSettingsPanel
         locale={safe}
         initialReceipt={shop.receipt}

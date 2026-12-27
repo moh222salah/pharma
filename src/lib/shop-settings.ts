@@ -8,7 +8,7 @@ export type ReceiptSettings = {
   show_address: boolean; show_phone: boolean;
 };
 export type CashierLanding = "today" | "pos";
-export type ShopSettings = { receipt: ReceiptSettings; cashierLanding: CashierLanding; shop: ShopIdentity };
+export type ShopSettings = { receipt: ReceiptSettings; cashierLanding: CashierLanding; shop: ShopIdentity; theme: import("./theme").Theme };
 
 export const RECEIPT_DEFAULT: ReceiptSettings = {
   header_ar: "", header_en: "", footer_ar: "", footer_en: "",
@@ -65,14 +65,15 @@ export function landingPathFor(user: { role: string }, landing: CashierLanding):
 /** The pharmacy itself: the name that belongs on the header and the number a customer writes to.
     Both are the owner's, so neither is assumed here - an empty value stays empty and the screens
     say what is missing instead of showing a placeholder that reads like a real name. */
-export type ShopIdentity = { name_ar: string; name_en: string; whatsapp: string };
+export type ShopIdentity = { name_ar: string; name_en: string; whatsapp: string; currency: string };
 
-export const SHOP_DEFAULT: ShopIdentity = { name_ar: "", name_en: "", whatsapp: "" };
+export const SHOP_DEFAULT: ShopIdentity = { name_ar: "", name_en: "", whatsapp: "", currency: "EGP" };
 
 export function shopIdentity(raw: unknown): ShopIdentity {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-  return { name_ar: text(r.name_ar), name_en: text(r.name_en), whatsapp: text(r.whatsapp) };
+  const currency = text(r.currency).toUpperCase();
+  return { name_ar: text(r.name_ar), name_en: text(r.name_en), whatsapp: text(r.whatsapp), currency: /^[A-Z]{3}$/.test(currency) ? currency : "EGP" };
 }
 
 /** The name a screen shows: the pharmacy's own when it is stored, the branch otherwise, and the

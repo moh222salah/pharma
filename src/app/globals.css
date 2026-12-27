@@ -2317,11 +2317,12 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
    -1), and at 390 it took a third of the field's width, so on the phone the field keeps that width
    for the words instead. */
 @media (max-width: 767px) {
-  header.app-header-x [data-testid="header-menu"],
   header.app-header-x [data-testid="header-signout"],
   header.app-header-x [data-testid="connection-dot"] { width: 44px; min-width: 44px; height: 44px; }
+  /* His order of 27-12: the menu button steps up - a bigger glyph and a bigger target. */
+  header.app-header-x [data-testid="header-menu"] { width: 48px; min-width: 48px; height: 48px; }
   header.app-header-x [data-testid="header-brand"] { min-height: 44px; }
-  header.app-header-x input[data-testid="global-search-mobile-input"] { height: 44px; font-size: 13px; border-radius: 12px; }
+  header.app-header-x input[data-testid="global-search-mobile-input"] { height: 34px; font-size: 12.5px; border-radius: 11px; }
 
   .phx-search { min-height: 52px; border-radius: 14px; padding-inline: 9px 3px; gap: 5px; }
   .phx-search input { height: 44px; font-size: 12.5px; }
@@ -2464,9 +2465,10 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   header.app-header-x .brand-word { font-size: 17px; }
   header.app-header-x .brand-pill { width: 14px; height: 14px; }
   header.app-header-x svg { width: 17px; height: 17px; }
-  header.app-header-x [data-testid="header-menu"],
   header.app-header-x [data-testid="header-signout"],
   header.app-header-x [data-testid="connection-dot"] { width: 44px; min-width: 44px; height: 44px; }
+  /* His order of 27-12: the menu button steps up - a bigger glyph and a bigger target. */
+  header.app-header-x [data-testid="header-menu"] { width: 48px; min-width: 48px; height: 48px; }
   .app-header-x input[data-testid="global-search-mobile-input"] { height: 44px; font-size: 12px; }
 
   /* 2. The hero: shorter band, same identity - mark, title, branch, shift control, search. */
@@ -2520,9 +2522,10 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   header.app-header-x .brand-word { font-size: 17px; }
   header.app-header-x .brand-pill { width: 14px; height: 14px; }
   header.app-header-x svg { width: 17px; height: 17px; }
-  header.app-header-x [data-testid="header-menu"],
   header.app-header-x [data-testid="header-signout"],
   header.app-header-x [data-testid="connection-dot"] { width: 44px; min-width: 44px; height: 44px; }
+  /* His order of 27-12: the menu button steps up - a bigger glyph and a bigger target. */
+  header.app-header-x [data-testid="header-menu"] { width: 48px; min-width: 48px; height: 48px; }
   .app-header-x input[data-testid="global-search-mobile-input"] { height: 44px; font-size: 12px; }
 
   /* 2. The hero: shorter band, same identity - mark, title, branch, shift control, search. */
@@ -2719,7 +2722,7 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 /* The header, his order of 27-12: a slimmer bar, a hamburger with nothing drawn round it, and a
    connection light that behaves like a light rather than a badge. The field is 38 tall inside a
    44 tap area, so the bar loses height without losing a finger's worth of target. */
-.app-header-x { padding-block: 2px; }
+.app-header-x { padding-block: 0; }
 @media (max-width: 767px) {
   header.app-header-x { padding-inline: 10px 6px; gap: 6px; }
   .app-header-x [data-testid="header-shop-name-phone"] { padding-inline: 2px 8px; }
@@ -2783,4 +2786,75 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 }
 @media (prefers-reduced-motion: reduce) {
   .phx-shop::after, .brand-word::after { animation: none; opacity: 0; }
+}
+
+/* The phone's wordmark, back as a mark and a word rather than a bare line of text: its own margin
+   from the edge, the branch badge beside it, and a slow sheen that travels the word. */
+.phone-mark { display: inline-flex; align-items: center; gap: .35rem; margin-inline-start: .35rem; padding-inline-end: .25rem; }
+.phone-mark .brand-word { font-size: 17px; }
+/* The menu's edge: a chevron that opens what is shut and shuts what is open. It sits inside the
+   menu's own header row, so it never covers the links and never floats over the page. */
+.side-chevron { color: rgb(var(--muted)); background: rgb(var(--surface-2)); }
+.side-chevron:hover { color: rgb(var(--ink)); }
+
+/* The hero, his order of 27-12: the branch line is gone at every width, so the band drops the height
+   that line was taking, and then enough that the shelf starts higher on a phone. The field, the scan
+   tile and the two chips become one family: a lit edge, a light that travels inside, and a focus
+   state that reads as the field waking up rather than a border changing colour. */
+.phx-status { display: none; }
+.phx { padding: 10px; }
+.phx-row { margin-top: 6px; }
+.phx-search {
+  height: 48px; position: relative; overflow: hidden;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(#ffffff, #ffffff) padding-box,
+    linear-gradient(100deg, #38bdf8, #2dd4bf 45%, #38bdf8) border-box;
+  box-shadow: 0 10px 26px -18px #0ea5e9;
+  transition: box-shadow .35s ease, transform .35s ease;
+}
+.phx-search::after {
+  content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 38%;
+  background: linear-gradient(100deg, transparent, #38bdf82e 45%, transparent);
+  transform: translateX(-140%); pointer-events: none; border-radius: inherit;
+  animation: field-sheen 5.6s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+.phx-search:focus-within { box-shadow: 0 0 0 4px #38bdf866, 0 16px 34px -14px #0ea5e9; transform: translateY(-1px); }
+.phx-search:focus-within::after { animation-duration: 2.6s; }
+@keyframes field-sheen {
+  0%   { transform: translateX(-140%); }
+  55%  { transform: translateX(320%); }
+  100% { transform: translateX(320%); }
+}
+/* The scan tile belongs to the field now: the same lit edge and the same travelling light, with the
+   crimson line still doing the scanner's work inside it. */
+.phx-scan {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(180deg, #ffffff1f, #ffffff0a) padding-box,
+    linear-gradient(150deg, #38bdf8, #2dd4bf) border-box;
+  box-shadow: 0 8px 18px -14px #2dd4bf, inset 0 1px 0 #ffffff24;
+}
+.phx-scan::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(120deg, transparent 30%, #ffffff33 50%, transparent 70%);
+  transform: translateX(-140%); pointer-events: none;
+  animation: field-sheen 4.2s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+/* The two chips join the family: same radius language, same lit edge, a hover that lifts them. */
+.phx-row .pos-rail-btn {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(180deg, #ffffff1f, #ffffff0a) padding-box,
+    linear-gradient(150deg, #ffffff59, #2dd4bf59) border-box;
+}
+@media (prefers-reduced-motion: reduce) {
+  .phx-search::after, .phx-scan::after { animation: none; opacity: 0; }
+  .phx-search:focus-within { transform: none; }
+}
+@media (max-width: 767px) {
+  .phx { padding: 9px; }
+  .phx-search { height: 44px; }
+  .phx-search input { font-size: 13px; }
+  .phx-row { margin-top: 5px; }
 }

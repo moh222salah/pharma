@@ -163,13 +163,15 @@ export function Shell({
     router.push(`/${locale}/login`);
   }
 
+  const settingsItem = items.find((i) => i.href === "settings");
+  const navItems = items.filter((i) => i.href !== "settings");
   const nav = (
     <nav className="space-y-4">
-      {GROUPS.filter((group) => items.some((i) => i.group === group)).map((group) => (
+      {GROUPS.filter((group) => navItems.some((i) => i.group === group)).map((group) => (
         <div key={group}>
           <div className="side-group">{t(locale, group)}</div>
           <div className="space-y-0.5">
-            {items.filter((i) => i.group === group).map((item) => {
+            {navItems.filter((i) => i.group === group).map((item) => {
               const href = `/${locale}/${item.href}`;
               const active = pathname === href || pathname.startsWith(href + "/");
               return (
@@ -191,6 +193,28 @@ export function Shell({
           </div>
         </div>
       ))}
+      {/* The shop's settings come last, after the whole administration group: the last thing in the
+          menu is where the shop itself is configured, and under it the account card. */}
+      {settingsItem ? (
+        <div>
+          <div className="side-group">{t(locale, settingsItem.group)}</div>
+          <div className="space-y-0.5">
+            {(() => {
+              const href = `/${locale}/${settingsItem.href}`;
+              const active = pathname === href || pathname.startsWith(href + "/");
+              return (
+                <Link href={href} onClick={() => setOpen(false)} data-group={settingsItem.group}
+                      data-tip={t(locale, settingsItem.key)} title={t(locale, settingsItem.key)}
+                      className={`nav-link press-soft ${active ? "nav-link-active" : ""}`}
+                      aria-current={active ? "page" : undefined} data-testid="nav-settings">
+                  <span className="nav-icon"><Icon name={settingsItem.icon} className="h-[18px] w-[18px]" /></span>
+                  <span className="nav-label">{t(locale, settingsItem.key)}</span>
+                </Link>
+              );
+            })()}
+          </div>
+        </div>
+      ) : null}
     </nav>
   );
 
@@ -211,22 +235,21 @@ export function Shell({
       <aside className={`side hidden p-3 md:sticky md:top-0 md:flex md:h-screen md:flex-col ${rail ? "side-rail" : ""}`}>
         <div className="side-head flex items-center justify-between gap-2">
           <Brand locale={locale} compact onBranches={() => setBranches(true)} />
+          <button type="button" onClick={toggleRail} aria-expanded={!rail} data-testid="rail-toggle"
+                  aria-label={t(locale, rail ? "menu_expand" : "menu_collapse")}
+                  title={t(locale, rail ? "menu_expand" : "menu_collapse")}
+                  className="side-chevron press-soft grid h-9 w-9 shrink-0 place-items-center rounded-full">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={rail ? "M9 6l6 6-6 6" : "M15 6l-6 6 6 6"} />
+            </svg>
+          </button>
         </div>
         <div className="side-scroll mt-5 min-h-0 flex-1 overflow-y-auto">{nav}</div>
-        {/* w-0 min-w-full: long names wrap inside the column and never widen it past the menu. */}
-        <button type="button" onClick={() => setBranches(true)} className="side-card mt-3 w-0 min-w-full text-start">
-          <div className="truncate font-semibold">{branchLabel}</div>
-          <div className="mt-0.5 truncate">{user.name}</div>
-          <div className="truncate">{locale === "ar" ? user.role_name_ar ?? user.role : user.role_name_en ?? user.role}</div>
-        </button>
-        <div className="side-foot mt-3 flex w-0 min-w-full items-center gap-2">
-          <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm flex-1">
-            {other === "ar" ? "العربية" : "English"}
-          </Link>
-          <WhatsAppButton locale={locale} shop={shop} branchLabel={branchLabel} />
-          <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")}>
-            <Icon name="signout" />
-          </button>
+        {/* The account card closes the menu: who is signed in, in what role, at which branch, and a
+            small menu for the two things that used to be printed again as icons at the foot. */}
+        <div className="side-foot mt-3 w-0 min-w-full" data-testid="account-card">
+          <AccountCard locale={locale} name={user.name} role={locale === "ar" ? user.role_name_ar ?? user.role : user.role_name_en ?? user.role}
+                       branch={branchLabel} other={other} pathname={pathname} onSignOut={signOut} onBranches={() => setBranches(true)} />
         </div>
       </aside>
 
@@ -258,16 +281,11 @@ export function Shell({
             <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
               <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
             </Link>
-            <button
-              type="button"
-              onClick={toggleRail}
-              aria-expanded={!rail}
-              aria-label={t(locale, rail ? "menu_expand" : "menu_collapse")}
-              title={t(locale, rail ? "menu_expand" : "menu_collapse")}
-              data-testid="rail-toggle"
-              className="btn-ghost btn-sm grid h-11 w-11 shrink-0 place-items-center rounded-full"
-            >
-              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            {/* His order of 27-12: the laptop bar carries no hamburger at all, and the sign-out sits
+                in the slot the hamburger used to hold. */}
+            <button onClick={signOut} className="btn-ghost btn-sm grid h-11 w-11 shrink-0 place-items-center rounded-full"
+                    aria-label={t(locale, "sign_out")} data-testid="header-signout">
+              <Icon name="signout" />
             </button>
           </div>
         </header>
@@ -295,19 +313,18 @@ export function Shell({
             <div data-testid="header-brand" dir="ltr"
                  className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-1">
               <BrandMark />
-              <span className="inline-block max-w-[38vw] truncate align-middle text-[12.5px] font-bold text-ink" data-testid="header-shop-name">
-                {shopName(shop, locale, shopFallback)}
-              </span>
             </div>
           )}
-          {/* The shop's name on the phone, one truncated line at the bar's start edge, so the
-              question «where is the pharmacy's name» has an answer on the screen he was holding. */}
-          <span className="hidden max-w-[4.8rem] shrink-0 truncate text-[12px] font-bold text-ink min-[360px]:inline-block"
-                data-testid="header-shop-name-phone">{shopName(shop, locale, shopFallback)}</span>
+          {/* His order of 27-12: the name comes back as the wordmark it was - mark, word, badge -
+              with its own margin from the edge, and the search keeps the room it needs. */}
+          <span className="phone-mark shrink-0" data-testid="header-shop-name-phone" dir="ltr">
+            <BrandMark />
+            {branchCode ? <span className="brand-branch">{branchCode}</span> : null}
+          </span>
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />
-          <button className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
-            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          <button className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
+            <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
         </header>
         <SyncBadge locale={locale} refusedOnly />
@@ -320,25 +337,20 @@ export function Shell({
                   <Brand locale={locale} compact onBranches={canSwitchBranches ? () => { setOpen(false); setBranches(true); } : undefined} />
                   <div className="truncate px-1 text-[11px] font-medium text-muted" data-testid="drawer-branch">{branchLabel} · {user.name}</div>
                 </div>
-                <button className="btn-ghost btn-sm min-w-11" onClick={() => setOpen(false)} aria-label={t(locale, "close")}>
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                <button className="side-chevron press-soft grid h-11 w-11 place-items-center rounded-full" onClick={() => setOpen(false)}
+                        aria-label={t(locale, "close")} data-testid="drawer-chevron">
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M9 6l6 6-6 6" />
+                  </svg>
                 </button>
               </div>
               {/* The destinations scroll; the account block sits on the floor of the sheet,
                   where a thumb reaches it without hunting through a long list. */}
               <div className="scroll-y min-h-0 flex-1 overflow-y-auto">{nav}</div>
-              <div className="mt-3 shrink-0 space-y-2 border-t border-line pt-3">
-                <div className="flex items-center justify-between gap-2">
-                  <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"}>
-                    <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
-                  </Link>
-                  <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
-
-                  <button onClick={signOut} className="btn-ghost btn-sm min-w-11" aria-label={t(locale, "sign_out")}>
-                    <Icon name="signout" />
-                  </button>
-                </div>
-                <div className="flex w-0 min-w-full justify-center"><SyncBadge locale={locale} /></div>
+              <div className="mt-3 shrink-0 border-t border-line pt-3">
+                <AccountCard locale={locale} name={user.name} role={locale === "ar" ? user.role_name_ar ?? user.role : user.role_name_en ?? user.role}
+                             branch={branchLabel} other={other} pathname={pathname} onSignOut={signOut} onBranches={() => setBranches(true)} />
+                <div className="mt-2 flex w-0 min-w-full justify-center"><SyncBadge locale={locale} /></div>
               </div>
             </div>
           </div>
@@ -463,5 +475,40 @@ function WhatsAppButton({ locale, shop, branchLabel }: { locale: Locale; shop: S
           aria-label={t(locale, "whatsapp_need_number")} title={t(locale, "whatsapp_need_number")} data-testid="side-whatsapp">
       <WhatsAppGlyph />
     </Link>
+  );
+}
+
+/** The signed-in person, as a card rather than two loose icons: name, role, branch, and a small
+    menu holding the two actions that used to be printed again at the foot of the menu (the other
+    language, and signing out). Nothing is lost and nothing appears twice. */
+function AccountCard({ locale, name, role, branch, other, pathname, onSignOut, onBranches }: {
+  locale: Locale; name: string; role: string; branch: string; other: string; pathname: string;
+  onSignOut: () => void; onBranches: () => void;
+}) {
+  const [menu, setMenu] = useState(false);
+  return (
+    <div className="relative">
+      <div className="side-card flex w-0 min-w-full items-start gap-2 text-start" data-testid="account-card-body">
+        <button type="button" onClick={onBranches} className="min-w-0 flex-1 text-start" aria-label={t(locale, "branches_title")}>
+          <div className="truncate text-[13px] font-bold text-ink">{name}</div>
+          <div className="mt-0.5 truncate text-[11px] text-muted">{role}</div>
+          <div className="truncate text-[11px] text-muted">{branch}</div>
+        </button>
+        <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-label={locale === "ar" ? "خيارات الحساب" : "Account options"}
+                data-testid="account-menu" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
+        </button>
+      </div>
+      {menu ? (
+        <div className="absolute inset-x-0 bottom-full z-30 mb-1 rounded-xl border border-line bg-surface p-1 shadow-pop" role="menu" data-testid="account-menu-panel">
+          <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="flex min-h-11 items-center rounded-lg px-3 text-[12.5px] font-semibold hover:bg-surface-2">
+            {other === "ar" ? "العربية" : "English"}
+          </Link>
+          <button type="button" onClick={onSignOut} className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-[12.5px] font-semibold text-danger hover:bg-surface-2" data-testid="account-signout">
+            <Icon name="signout" className="h-4 w-4" />{t(locale, "sign_out")}
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }

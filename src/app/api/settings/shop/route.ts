@@ -2,7 +2,8 @@ import { q } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
-import { landingFrom, printablePhone, receiptSettings } from "@/lib/shop-settings";
+import { landingFrom, printablePhone, receiptSettings, shopIdentity } from "@/lib/shop-settings";
+import { themeFrom } from "@/lib/theme";
 import { shopSettings } from "@/lib/shop-settings-server";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +82,49 @@ export async function POST(req: Request) {
       );
       await audit({ user, action: "settings.cashier_landing", entity: "settings", entityId: "cashier_landing", summary: mode, ip: clientIp(req) });
       return ok({ ok: true, cashier_landing: mode });
+    }
+
+    if (action === "identity") {
+      const incoming = body.shop ?? {};
+      const next = shopIdentity({
+        name_ar: str(incoming.name_ar, 80) ?? "",
+        name_en: str(incoming.name_en, 80) ?? "",
+        whatsapp: str(incoming.whatsapp, 40) ?? "",
+        currency: str(incoming.currency, 3) ?? "EGP",
+      });
+      const before = await q<{ value: unknown }>(`select value from settings where key = 'shop'`);
+      const previous = shopIdentity(before[0]?.value);
+      await q(
+        `insert into settings (key, value) values ('shop', $1::jsonb)
+         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+        [JSON.stringify(next)],
+      );
+      const changed: string[] = [];
+      if (previous.name_ar !== next.name_ar || previous.name_en !== next.name_en) changed.push("name");
+      if (previous.whatsapp !== next.whatsapp) changed.push("whatsapp");
+      if (previous.currency !== next.currency) changed.push("currency");
+      await audit({
+        user, action: "settings.identity", entity: "settings", entityId: "shop",
+        summary: changed.length ? changed.join(" · ") : "no change", ip: clientIp(req),
+      });
+      return ok({ ok: true, shop: next });
+    }
+
+    if (action === "theme") {
+      const incoming = body.theme ?? {};
+      const next = themeFrom({ accent: str(incoming.accent, 7) ?? "" });
+      const before = await q<{ value: unknown }>(`select value from settings where key = 'theme'`);
+      const previous = themeFrom(before[0]?.value);
+      await q(
+        `insert into settings (key, value) values ('theme', $1::jsonb)
+         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+        [JSON.stringify(next)],
+      );
+      await audit({
+        user, action: "settings.theme", entity: "settings", entityId: "theme",
+        summary: previous.accent === next.accent ? "no change" : `${previous.accent} → ${next.accent}`, ip: clientIp(req),
+      });
+      return ok({ ok: true, theme: next });
     }
 
     return fail(400, "unknown_action");

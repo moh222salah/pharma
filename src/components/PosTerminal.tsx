@@ -851,12 +851,10 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
               {branchName && shopLabel.trim() === branchName.trim() ? null : (
                 <span className="phx-shop" data-testid="pos-shop-name">{shopLabel}</span>
               )}
+              {/* His order of 27-12: the branch leaves the hero at every width - the bar carries it on
+                  the phone and the shop's name carries it on the laptop. What stays is the shift. */}
               <div className="phx-statusrow">
-              <span className="phx-status">
-                <span aria-hidden className={`phx-dot${shift ? " is-open" : ""}`} />
-                <span className="phx-status-text">{branchName}</span>
-              </span>
-              {/* His order: the drawer's key sits beside the branch, small, and only the counter
+              {/* The drawer's key, small, and only the counter
                   roles see it. The sale is refused without a shift at the server; this is the way
                   through, not the rule itself. */}
               {canOpenShift ? (

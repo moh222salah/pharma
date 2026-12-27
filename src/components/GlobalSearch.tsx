@@ -248,7 +248,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
         </div>
         {/* On a phone the header carries the box itself, not a magnifier: the same field, the same
             instant results, and the sheet under it lists what matched as the words are typed. */}
-        <div className="relative flex min-h-11 w-full items-center md:hidden" dir={locale === "ar" ? "rtl" : "ltr"}
+        <div className="relative flex min-h-10 w-full items-center md:hidden" dir={locale === "ar" ? "rtl" : "ltr"}
              onClick={(e) => { if (e.target === e.currentTarget) inputMobileRef.current?.focus(); }}>
           <span className="pointer-events-none absolute inset-y-0 start-1 my-auto grid h-[24px] w-[24px] place-items-center rounded-full bg-accent/10 text-accent">
             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg>
@@ -262,7 +262,7 @@ export function GlobalSearch({ locale }: { locale: Locale }) {
             aria-label={t(locale, "search_everything")}
             ref={inputMobileRef}
             data-testid="global-search-mobile-input"
-            className="h-[38px] w-full rounded-[12px] border border-line bg-surface ps-8 pe-2 text-start text-[12.5px] text-ink placeholder:text-muted/80 outline-none transition-shadow focus:border-accent/60 focus:shadow-[0_0_0_3px_rgb(var(--accent)/0.14)]"
+            className="h-[34px] w-full rounded-[11px] border border-line bg-surface ps-8 pe-2 text-start text-[12.5px] text-ink placeholder:text-muted/80 outline-none transition-shadow focus:border-accent/60 focus:shadow-[0_0_0_3px_rgb(var(--accent)/0.14)]"
           />
         </div>
       </div>
