@@ -128,12 +128,14 @@ export async function retryOp(clientId: string): Promise<"ok" | "no_shift"> {
   if (sale) {
     const move: Partial<PendingSale> = {};
     if (sale.last_error === "batch_choice_forbidden") move.lines = withoutBatches(sale);
-    if (/shift/.test(sale.last_error ?? "")) {
-      const res = await fetch("/api/shifts", { cache: "no-store" }).catch(() => null);
-      const current = res?.ok ? (await res.json()).current : null;
-      if (!current || current.branch_id !== sale.branch_id) return "no_shift";
-      move.shift_id = current.id;
-    }
+    // A sale parked for any reason still has to sit in a drawer that is open now: the shift it was
+    // rung in may have closed while it waited. This asks for the current shift every time, not only
+    // when the last error mentioned one, so a person's single tap is enough to put it back on the
+    // books. With no open shift it stays parked and the screen says why.
+    const res = await fetch("/api/shifts", { cache: "no-store" }).catch(() => null);
+    const current = res?.ok ? (await res.json()).current : null;
+    if (!current || current.branch_id !== sale.branch_id) return "no_shift";
+    move.shift_id = current.id;
     // A refused op gets a new identity; one still waiting keeps its own, so it cannot run twice.
     const identity = sale.status === "needs_attention" ? { op_id: crypto.randomUUID(), seq: await nextSeq() } : {};
     await d.put("outbox", { ...sale, ...move, ...fresh, ...identity });
