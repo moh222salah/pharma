@@ -476,7 +476,7 @@ function TawasulFab({ locale, hidden }: { locale: Locale; hidden: boolean }) {
     <Link href={`/${locale}/tawasul`} data-testid="dock-tawasul"
           className={`tw-fab no-print${hidden || overlay ? " tw-fab-hidden" : ""}`}
           aria-label={t(locale, "nav_tawasul")} title={t(locale, "nav_tawasul")}>
-      <IphoneMark size={34} />
+      <IphoneMark size={44} />
     </Link>
   );
 }
