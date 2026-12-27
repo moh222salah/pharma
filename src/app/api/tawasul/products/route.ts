@@ -9,7 +9,7 @@ export async function GET(req: Request) {
     const term = new URL(req.url).searchParams.get("q")?.trim().slice(0, 80) ?? "";
     if (term.length < 2) return ok({ products: [] });
     const products = await q(
-      `select p.id,p.sku,p.barcode,p.name_ar,p.name_en,p.category,
+      `select p.id,p.sku,p.barcode,p.name_ar,p.name_en,p.category,p.form,p.unit,
               coalesce(pp.price,0)::text as price,
               coalesce(sum(b.qty_on_hand) filter(where b.expiry_date >= current_date),0)::int as stock
          from products p
