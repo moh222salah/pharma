@@ -1607,7 +1607,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
           aria-label={key("cart")}
           aria-expanded={cartOpen}
           data-testid="pos-cart-bar"
-          style={{ insetInlineStart: railW }}
+          style={{ insetInlineStart: railW, width: `calc(100vw - ${railW}px)` }}
           className={`pos-cart-bar ${payOpen ? "is-hidden" : ""}`}
         >
           <span className="pos-cart-bar-lead">
