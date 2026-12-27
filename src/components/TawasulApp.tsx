@@ -129,7 +129,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: "ar" | "en"; meId
     setBusy(true);
     try {
       const label = ar ? product.name_ar : product.name_en;
-      const r = await fetch("/api/tawasul/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ conversation_id: activeId, message_type: "product", product_id: product.id, body: label }) });
+      const r = await fetch("/api/tawasul/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ conversation_id: activeId, message_type: "product", product_id: product.id, branch_id: product.branch_id ?? undefined, body: label }) });
       if (!r.ok) throw new Error("share_failed");
       setShowProducts(false); setProductQuery(""); await refreshMessages();
     } catch { setError(ar ? "تعذّرت مشاركة الصنف." : "Could not share the product."); }
