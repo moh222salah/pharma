@@ -4034,34 +4034,40 @@ html[data-theme="light"] .phx-field {
 html[data-theme="light"] .phx { box-shadow: 0 1px 2px rgb(15 23 42 / .04); }
 .phx-ecg { display: none !important; }
 
-.phx-motif { position: absolute; pointer-events: none; color: #1c3459; opacity: .34; }
-.phx-motif svg { display: block; width: 100%; height: 100%; }
-.phx-motif1 {
-  inset-inline: -4%; top: 18%; height: 64%;
-  animation: phx-motif-drift 26s ease-in-out infinite alternate;
+
+/* ── His order of 23:26, the last word on this hero.
+   1. The background motif is gone at every width: no helix, no waveform, no watermark behind the
+      band's content. It had no room that did not touch the title or the keys, and at low opacity it
+      read as a smudge rather than as line work.
+   2. The effect on the phone is the frame itself. A short bright segment - a pulse head with a
+      sharper blip ahead of it - travels the band's perimeter on a 13s loop, on the existing 2px blue
+      line, so it needs no empty space inside the band, never comes near the title, and never hangs
+      outside the rounded edge. The band's own blue sweep keeps its slower turn underneath.
+   3. From 1024 up the six navy marks stay exactly as they were, in front of the same frame.
+   4. Night lifts the pulse to the light blue. */
+.phx-ring::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1;
+  translate: -50% -50%; pointer-events: none;
+  background: conic-gradient(from 0deg,
+    transparent 0 92%,
+    #4c8df600 92%,
+    #4c8df6 93.2%,
+    #ffffff 94%,
+    #8fc2ff 94.8%,
+    #4c8df600 96% 100%);
+  filter: drop-shadow(0 0 4px #ffffffd9) drop-shadow(0 0 9px #4c8df699);
+  animation: phx-spin 11s linear infinite;
 }
-.phx-motif2 {
-  inset-inline-end: 8%; top: -6%; width: 96px; height: 112%;
-  animation: phx-motif-sway 32s ease-in-out infinite alternate;
-}
-@media (max-width: 1023px) {
-  .phx-motif1 { opacity: .3; inset-inline: -6%; top: 16%; height: 70%; }
-  .phx-motif2 { opacity: .42; inset-inline-end: 61%; top: 2%; width: 26px; height: 96%; }
-}
-@media (min-width: 1024px) {
-  .phx-motif1 { opacity: .2; }
-  .phx-motif2 { opacity: .2; inset-inline-end: 6%; width: 110px; }
-}
-html[data-theme="dark"] .phx-motif { color: #8fc2ff; opacity: .34; }
-@media (min-width: 1024px) { html[data-theme="dark"] .phx-motif { opacity: .24; } }
-@keyframes phx-motif-drift {
-  from { transform: translate3d(-14px, 0, 0) scale(1.01); }
-  to { transform: translate3d(14px, -6px, 0) scale(1.04); }
-}
-@keyframes phx-motif-sway {
-  from { transform: translate3d(0, -6px, 0) rotate(-1.5deg); }
-  to { transform: translate3d(-8px, 8px, 0) rotate(1.5deg); }
+html[data-theme="dark"] .phx-ring::after {
+  background: conic-gradient(from 0deg,
+    transparent 0 92%,
+    #8fc2ff00 92%,
+    #8fc2ff 93.2%,
+    #ffffff 94%,
+    #d8ebff 94.8%,
+    #8fc2ff00 96% 100%);
+  filter: drop-shadow(0 0 5px #ffffffd9) drop-shadow(0 0 10px #8fc2ffaa);
 }
 @media (prefers-reduced-motion: reduce) {
-  .phx-motif { animation: none !important; }
+  .phx-ring::after { animation: none !important; }
 }

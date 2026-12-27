@@ -98,33 +98,9 @@ export function HeroDecor() {
         <i className="phx-aur phx-aur2" />
         <i className="phx-beam" />
         <i className="phx-spot" />
-        {/* His word of 23:16: the layer at phone width cannot stand beside the text without reading
-            as punctuation, so it goes behind it. One waveform and one helix, drawn large in navy at
-            low opacity as the band's own surface, drifting slowly, clipped inside the rounded band
-            and never on top of anything: no trace outside the frame, nothing beside the title. */}
-        <i className="phx-motif phx-motif1" aria-hidden>
-          <svg viewBox="0 0 900 200" preserveAspectRatio="none">
-            <path d="M-20 120h180l18-34 22 74 20-40h150l22-52 20 96 18-44h170l20-30 22 62 18-32h220" fill="none" stroke="currentColor" strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </i>
-        <i className="phx-motif phx-motif2" aria-hidden>
-          <svg viewBox="0 0 120 260" preserveAspectRatio="xMidYMid meet">
-            <g fill="none" stroke="currentColor" strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinecap="round">
-              <path d="M30 14c44 34 44 198 0 232" />
-              <path d="M90 14c-44 34-44 198 0 232" />
-              <path d="M38 52h44M32 98h56M32 162h56M38 208h44" />
-            </g>
-          </svg>
-        </i>
-        {/* A phone has no wide run for the row: two small filled marks sit in the two gaps it does
-            have - beside the date chip and beside the title - and the pulse runs along the foot. */}
-        <i className="phx-mini phx-mini1" aria-hidden>
-          <svg viewBox="0 0 24 24"><path d="M9.4 3h5.2v6.4H21v5.2h-6.4V21H9.4v-6.4H3V9.4h6.4z" fill="currentColor" /></svg>
-        </i>
-        <i className="phx-mini phx-mini2" aria-hidden>
-          <svg viewBox="0 0 24 24"><rect x="2" y="8.4" width="20" height="7.2" rx="3.6" fill="currentColor" /></svg>
-        </i>
-
+        {/* His word of 23:26: nothing sits inside the band. The medical effect is the frame itself -
+            a travelling pulse on the 2px blue line (globals.css, .phx-ring::after), so it needs no
+            empty space and can never touch the title. The six marks return from 1024 up. */}
       </span>
     </>
   );
