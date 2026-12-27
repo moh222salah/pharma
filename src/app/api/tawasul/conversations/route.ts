@@ -77,7 +77,7 @@ export async function POST(req: Request) {
       const created = await client.query(
         `insert into chat_conversations(kind,title,created_by)
          values('group',$1,$2) returning id`,
-        [str(body.title, 80) ?? "مجموعة جديدة", me.id],
+        [str(body.title, 80) ?? "Pharma Team", me.id],
       );
       const id = created.rows[0].id;
       await client.query(
