@@ -9,6 +9,7 @@ const ar = {
   app_tag: "نظام كاشير ومخزون متعدد الفروع",
   // nav
   nav_group_sell: "البيع",
+  nav_group_team: "التواصل",
   nav_group_stock: "المخزون",
   nav_group_admin: "الإدارة",
   nav_today: "الرئيسية",
