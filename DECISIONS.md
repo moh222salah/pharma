@@ -1213,3 +1213,17 @@ landed against the title. It is now one rhythm: monochrome, one size, one opacit
 positioned in the free span between the chip and the title rather than across the whole band - four
 marks at 1440 (30px, 107px pitch, 206px clear on each side), one mark at 768 (26px, 40px clear on
 each side) because two would crowd the title, and none on a phone where any watermark reads cheap.
+
+## 27-12 · The frame is a dark drawn line, and the marks are alive
+He rejected the pale hairline twice: the edge was not defined on his phone, and the effects were dead
+("حيوي وحي"). The frame is now the hero's own navy - a 1px line in the chip's tone, a light line just
+inside it, and a shadow deep enough that the band sits on the page as a panel - and night keeps its
+own treatment, a light hairline on the dark band with a deeper shadow under it.
+The marks moved from a static row to a live layer: one duotone in the blue-teal family, drifting on a
+19-26s cycle, breathing between 55% and 100% of their opacity, and parallaxing on the pointer through
+the translate the base rule already carried, so nothing new moves layout. Everything is transform and
+opacity only, and prefers-reduced-motion gets the same marks, still and fully visible.
+At 390 there is no free width for a mark: with a shift open the chip and the title leave 20px between
+them, so an icon there would sit on the title. The phone gets light instead - two soft blue and teal
+glows in the band's corners that drift and breathe under the surface - and one mark that is fully
+covered by the chip when the shift is open and shows in the gap when it is not.

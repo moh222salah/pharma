@@ -3517,32 +3517,97 @@ html[data-theme="light"] .phx .phx-scan-bars rect:nth-child(4) { fill: #3a5a86; 
    3. The line art was five shapes at five sizes and opacities, scattered. In day mode it is one
       layer: one size, one opacity, one baseline, equal steps along the band's empty middle, and it
       is dropped where the band has no room for it rather than shrunk. */
+/* His order of 17:58: the edge is a dark drawn line, not a pale hairline, and the marks are alive
+   rather than a static row. The frame is the hero's own navy so it belongs to the ink it holds: a
+   1px line in the chip's own tone, a light line inside it, and a shadow deep enough that the band
+   sits on the page as a panel. Night keeps its own treatment: a light hairline on the dark band and
+   a deeper shadow under it. */
 html[data-theme="light"] .phx {
-  border: 1px solid #cbd9ec;
-  box-shadow: 0 22px 44px -28px #0a1a4547, 0 3px 10px -6px #0a1a451f, 0 1px 0 #ffffff inset;
+  border: 1px solid #2b4a74;
+  box-shadow:
+    0 0 0 1px #ffffff inset,
+    0 26px 46px -26px #0c234e5c,
+    0 8px 18px -12px #0c234e2e;
 }
+html[data-theme="dark"] .phx {
+  border: 1px solid #ffffff26;
+  box-shadow:
+    0 0 0 1px #ffffff0f inset,
+    0 28px 54px -26px #000000b3,
+    0 8px 20px -14px #00000080;
+}
+/* The marks: one family, one size, one baseline, equal steps in the empty middle of the band, soft
+   blue and teal at a low opacity, drifting on a long cycle and breathing under it. They parallax on
+   the pointer through the translate the base rule already carries, so nothing new moves layout. */
 html[data-theme="light"] .phx-m {
-  display: block; width: 26px; height: 26px; top: 16px; opacity: .2;
+  display: block; width: 26px; height: 26px; top: 15px; --o: .62;
+  animation: phx-breath 11s ease-in-out infinite alternate;
 }
 html[data-theme="light"] .phx-m svg {
-  filter: grayscale(1) brightness(.45) drop-shadow(0 6px 10px #0c234e14);
-  animation: none;
+  filter: grayscale(1) brightness(.72) sepia(1) saturate(3.4) hue-rotate(158deg)
+          drop-shadow(0 8px 12px #2b4a7426);
+  animation: phx-drift var(--lt, 20s) ease-in-out infinite;
 }
-html[data-theme="light"] .phx-m1 { inset-inline-end: 55%; }
-html[data-theme="light"] .phx-m2 { display: none; }
+html[data-theme="light"] .phx-m1 { inset-inline-end: 51.5%; --lt: 19s; animation-delay: -2s; }
+html[data-theme="light"] .phx-m2 { inset-inline-end: 59.5%; --lt: 23s; animation-delay: -6s; }
 html[data-theme="light"] .phx-m3 { display: none; }
 html[data-theme="light"] .phx-m4 { display: none; }
+@keyframes phx-drift {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(2.5deg); }
+}
+@keyframes phx-breath {
+  from { opacity: calc(var(--o, .46) * .55); }
+  to { opacity: var(--o, .46); }
+}
 @media (min-width: 1024px) {
   html[data-theme="light"] .phx-m { width: 30px; height: 30px; top: 12px; }
   html[data-theme="light"] .phx-m1 { inset-inline-end: 38.5%; }
-  html[data-theme="light"] .phx-m2 { display: block; inset-inline-end: 47.5%; }
-  html[data-theme="light"] .phx-m3 { display: block; inset-inline-end: 56.5%; }
-  html[data-theme="light"] .phx-m4 { display: block; inset-inline-end: 65.5%; }
+  html[data-theme="light"] .phx-m2 { inset-inline-end: 47.5%; }
+  html[data-theme="light"] .phx-m3 { display: block; inset-inline-end: 56.5%; --lt: 21s; animation-delay: -9s; }
+  html[data-theme="light"] .phx-m4 { display: block; inset-inline-end: 65.5%; --lt: 26s; animation-delay: -13s; }
 }
 @media (max-width: 767px) {
   html[data-theme="light"] .phx {
-    margin-inline: -0.5rem; border-radius: 16px; border-color: #d3dff0;
-    box-shadow: 0 16px 28px -22px #0a1a454d, 0 1px 0 #ffffff inset;
+    margin-inline: -0.5rem; border-radius: 16px;
+    box-shadow: 0 0 0 1px #ffffff inset, 0 18px 30px -22px #0c234e59, 0 5px 12px -9px #0c234e33;
   }
-  html[data-theme="light"] .phx-m { display: none; }
+  html[data-theme="light"] .phx-m { display: block; width: 24px; height: 24px; top: 16px; --o: .58; }
+  html[data-theme="light"] .phx-m1 { inset-inline-end: 40.5%; }
+  html[data-theme="light"] .phx-m2 { display: none; }
+  html[data-theme="light"] .phx-m3, html[data-theme="light"] .phx-m4 { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phx-m svg { animation: none !important; }
+  html[data-theme="light"] .phx-m { animation: none !important; opacity: var(--o, .46); }
+}
+
+/* The phone has no free width for a mark: with a shift open the chip and the title leave 20px between
+   them at 390, so an icon there would sit on the title. The effects at that width are light instead:
+   two soft blue and teal glows in the band's corners, drifting and breathing under the surface, so
+   the band is alive without one mark landing on the ink. */
+html[data-theme="light"] .phx-aur {
+  position: absolute; width: 240px; height: 240px; border-radius: 50%; pointer-events: none;
+  will-change: transform, opacity;
+}
+html[data-theme="light"] .phx-aur1 {
+  inset-inline-start: -70px; top: -130px;
+  background: radial-gradient(circle at 50% 50%, #7dd3fc7a, #7dd3fc1c 55%, transparent 70%);
+  animation: phx-aur1 24s ease-in-out infinite alternate;
+}
+html[data-theme="light"] .phx-aur2 {
+  inset-inline-end: -80px; bottom: -140px;
+  background: radial-gradient(circle at 50% 50%, #2dd4bf6b, #2dd4bf18 55%, transparent 70%);
+  animation: phx-aur2 30s ease-in-out infinite alternate;
+}
+@keyframes phx-aur1 {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: .5; }
+  to { transform: translate3d(20px, 12px, 0) scale(1.14); opacity: .92; }
+}
+@keyframes phx-aur2 {
+  from { transform: translate3d(0, 0, 0) scale(1.06); opacity: .42; }
+  to { transform: translate3d(-18px, -14px, 0) scale(1.22); opacity: .8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="light"] .phx-aur { animation: none !important; opacity: .6; }
 }
