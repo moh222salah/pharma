@@ -3871,3 +3871,34 @@ html[data-theme="dark"] .phx-ecg { opacity: .62; }
 @media (prefers-reduced-motion: reduce) { .phx-med { animation: none !important; } }
 
 @media (min-width: 1024px) { .phx-med { display: block; } }
+
+/* ── His order of 22:52, two things.
+   1. The hero sits on the cashier page's own background, sampled from the running app: the body of
+      the cashier route computes to rgb(244, 245, 250) - #F4F5FA, the --bg token - so the band paints
+      that same value and stops being a separate white surface. Only the blue frame and the shadow
+      hold it apart from the page now.
+   2. Dark medical line work fills the band's empty run: deep navy, low opacity, slow. At a phone
+      width the band has no empty run, so the pulse trace along its foot is the whole layer; from
+      1024 up, a flask and a cross join it in the clear space between the marks and the title. */
+html[data-theme="light"] .phx-field {
+  background: rgb(var(--bg));
+  box-shadow: inset 0 0 0 1px #ffffff;
+}
+html[data-theme="light"] .phx-ecg { color: #1c3459; opacity: .5; }
+html[data-theme="light"] .phx-med { color: #1c3459; opacity: .2; }
+html[data-theme="light"] .phx-med2 { color: #1c3459; opacity: .18; }
+.phx-med2 { display: none; }
+@media (min-width: 1024px) {
+  .phx-med2 {
+    display: block; position: absolute; top: 18px; width: 28px; height: 28px;
+    inset-inline-end: 79%; pointer-events: none;
+    animation: phx-med-drift 22s ease-in-out infinite alternate;
+  }
+  .phx-med2 svg { display: block; width: 100%; height: 100%; }
+  html[data-theme="dark"] .phx-med2 { color: #8fc2ff; opacity: .26; }
+}
+@keyframes phx-med-drift {
+  from { transform: translate3d(0, 0, 0) scale(.96); opacity: .14; }
+  to { transform: translate3d(-6px, 5px, 0) scale(1.05); opacity: .24; }
+}
+@media (prefers-reduced-motion: reduce) { .phx-med2 { animation: none !important; } }

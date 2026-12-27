@@ -87,6 +87,12 @@ export function HeroDecor() {
         </i>
         {/* A medical cross, not another helix: the marks already carry a DNA glyph, so a second
             one read as a repeat. It sits in the empty run beside the title where a desk has room. */}
+        {/* Dark medical line work in the empty run beside the title: a flask and a cross, deep navy
+            at a low opacity, a desk only. At phone widths the band has no empty run, so the pulse
+            trace along the foot is the whole layer there. */}
+        <i className="phx-med2" aria-hidden>
+          <svg viewBox="0 0 32 32"><g fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M12 4h8M13 4v8l-5 9a3 3 0 002.6 4.5h10.8A3 3 0 0024 21l-5-9V4" /><path d="M10.5 19h11" /></g></svg>
+        </i>
         <i className="phx-med" aria-hidden>
           <svg viewBox="0 0 32 32"><path d="M13 4h6v9h9v6h-9v9h-6v-9H4v-6h9z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" /></svg>
         </i>
