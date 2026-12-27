@@ -78,14 +78,11 @@ export function HeroDecor() {
             decides the ink and every shape carries the same weight: on the page background they are
             deep navy, at night they lift to the same light blue as the rest of the hero. */}
         <b className="phx-m phx-m1" style={float(-1.8, "7s")}><svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><rect x="17" y="5" width="14" height="6" rx="2" fill="currentColor" stroke="none" /><path d="M14 11h20l3 6v24a3 3 0 01-3 3H14a3 3 0 01-3-3V17z" /><path d="M12 23h24" /><path d="M17 29h14M17 34h9" strokeWidth="2" /></g></svg></b>
-        <b className="phx-m phx-m2" style={float(-2.6, "8s")}><svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 6v12a10 10 0 0020 0V6M22 28v5a9 9 0 0018 0v-4" /><circle cx="40" cy="24" r="5" /><path d="M9 6h6M29 6h6" /></g></svg></b>
+        <b className="phx-m phx-m2" style={float(-2.6, "8s")}><svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinecap="round"><path d="M12 6v12a10 10 0 0020 0V6M22 28v5a9 9 0 0018 0v-4" /><circle cx="40" cy="24" r="5" /><path d="M9 6h6M29 6h6" /></g></svg></b>
         <b className="phx-m phx-m3" style={float(-1.4, "9s")}><svg viewBox="0 0 48 48"><g fill="none" strokeLinecap="round" strokeWidth="2.4"><path d="M14 3c0 12 20 12 20 22S14 33 14 45" stroke="currentColor" /><path d="M34 3c0 12-20 12-20 22s20 8 20 20" stroke="currentColor" strokeOpacity=".6" /><path d="M18 10h12M19 19h10M19 31h10M18 39h12" stroke="currentColor" strokeOpacity=".55" /></g></svg></b>
         <b className="phx-m phx-m4" style={float(2.8, "8.5s")}><svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round"><path d="M8 22h32c0 11-7 18-16 18S8 33 8 22z" fill="currentColor" fillOpacity=".12" /><path d="M18 44h12M28 20L40 6" strokeLinecap="round" strokeWidth="3.4" /></g></svg></b>
         {/* A pulse trace along the band's foot: a still rule plus one bright dash travelling it, so
             the trace is there to see at 1x on a phone and still moves. */}
-        <i className="phx-ecg" aria-hidden>
-          <svg viewBox="0 0 1200 24" preserveAspectRatio="none"><path className="phx-ecg-base" d="M0 12h150l16-10 12 20 14-10h150l18-11 12 22 12-11h180l16-9 12 18 12-9h260l16-10 12 20 12-10h300" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /><path d="M0 12h150l16-10 12 20 14-10h150l18-11 12 22 12-11h180l16-9 12 18 12-9h260l16-10 12 20 12-10h300" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </i>
         {/* A medical cross, not another helix: the marks already carry a DNA glyph, so a second
             one read as a repeat. It sits in the empty run beside the title where a desk has room. */}
         {/* Dark medical line work in the empty run beside the title: a flask and a cross, deep navy
@@ -101,6 +98,24 @@ export function HeroDecor() {
         <i className="phx-aur phx-aur2" />
         <i className="phx-beam" />
         <i className="phx-spot" />
+        {/* His word of 23:16: the layer at phone width cannot stand beside the text without reading
+            as punctuation, so it goes behind it. One waveform and one helix, drawn large in navy at
+            low opacity as the band's own surface, drifting slowly, clipped inside the rounded band
+            and never on top of anything: no trace outside the frame, nothing beside the title. */}
+        <i className="phx-motif phx-motif1" aria-hidden>
+          <svg viewBox="0 0 900 200" preserveAspectRatio="none">
+            <path d="M-20 120h180l18-34 22 74 20-40h150l22-52 20 96 18-44h170l20-30 22 62 18-32h220" fill="none" stroke="currentColor" strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </i>
+        <i className="phx-motif phx-motif2" aria-hidden>
+          <svg viewBox="0 0 120 260" preserveAspectRatio="xMidYMid meet">
+            <g fill="none" stroke="currentColor" strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinecap="round">
+              <path d="M30 14c44 34 44 198 0 232" />
+              <path d="M90 14c-44 34-44 198 0 232" />
+              <path d="M38 52h44M32 98h56M32 162h56M38 208h44" />
+            </g>
+          </svg>
+        </i>
         {/* A phone has no wide run for the row: two small filled marks sit in the two gaps it does
             have - beside the date chip and beside the title - and the pulse runs along the foot. */}
         <i className="phx-mini phx-mini1" aria-hidden>

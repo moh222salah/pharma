@@ -4013,3 +4013,55 @@ html[data-theme="dark"] .phx-ecg { color: #8fc2ff; opacity: 1; }
 @media (max-width: 1023px) {
   html[data-theme] .phx-mini { display: none !important; }
 }
+
+/* ── His order of 23:16, three things.
+   1. THE BAND IS THE ITEM CARD. Sampled from the cashier screen: the product card is
+      background rgb(var(--surface)) = #FFFFFF on the #F4F5FA page, border-radius 1.25rem (20px),
+      box-shadow 0 1px 2px rgb(15 23 42 / .04), border 1px rgb(var(--border)) = #DCE4F2. The band
+      now carries the same surface, the same radius and the same shadow, so it reads as a card
+      sitting on the page rather than a hole cut in it. The blue frame line stays.
+   2. THE FOOT TRACE IS GONE. The pulse that ran along the band's foot read as a scratch hanging
+      under the hero. It is removed from the markup, not moved.
+   3. THE MEDICAL LAYER GOES BEHIND THE CONTENT. A waveform and a helix, drawn large in navy at low
+      opacity as the band's own surface, drifting slowly, clipped inside the rounded band. Nothing
+      stands beside the title, so nothing can read as punctuation, and the phone gets its limited
+      layer without a glyph anywhere near the words. The six marks stay on their even pitch from
+      1024 up, in front of the same motif. */
+html[data-theme="light"] .phx-field {
+  background: rgb(var(--surface));
+  box-shadow: inset 0 0 0 1px rgb(var(--border));
+}
+html[data-theme="light"] .phx { box-shadow: 0 1px 2px rgb(15 23 42 / .04); }
+.phx-ecg { display: none !important; }
+
+.phx-motif { position: absolute; pointer-events: none; color: #1c3459; opacity: .34; }
+.phx-motif svg { display: block; width: 100%; height: 100%; }
+.phx-motif1 {
+  inset-inline: -4%; top: 18%; height: 64%;
+  animation: phx-motif-drift 26s ease-in-out infinite alternate;
+}
+.phx-motif2 {
+  inset-inline-end: 8%; top: -6%; width: 96px; height: 112%;
+  animation: phx-motif-sway 32s ease-in-out infinite alternate;
+}
+@media (max-width: 1023px) {
+  .phx-motif1 { opacity: .3; inset-inline: -6%; top: 16%; height: 70%; }
+  .phx-motif2 { opacity: .42; inset-inline-end: 61%; top: 2%; width: 26px; height: 96%; }
+}
+@media (min-width: 1024px) {
+  .phx-motif1 { opacity: .2; }
+  .phx-motif2 { opacity: .2; inset-inline-end: 6%; width: 110px; }
+}
+html[data-theme="dark"] .phx-motif { color: #8fc2ff; opacity: .34; }
+@media (min-width: 1024px) { html[data-theme="dark"] .phx-motif { opacity: .24; } }
+@keyframes phx-motif-drift {
+  from { transform: translate3d(-14px, 0, 0) scale(1.01); }
+  to { transform: translate3d(14px, -6px, 0) scale(1.04); }
+}
+@keyframes phx-motif-sway {
+  from { transform: translate3d(0, -6px, 0) rotate(-1.5deg); }
+  to { transform: translate3d(-8px, 8px, 0) rotate(1.5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phx-motif { animation: none !important; }
+}
