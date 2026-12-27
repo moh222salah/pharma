@@ -9,6 +9,7 @@ import { t, type Dict } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
 import { Icon } from "./Icon";
 import { SyncBadge } from "./SyncBadge";
+import { BuildWatcher } from "./BuildWatcher";
 import { SyncEngine } from "./SyncEngine";
 import { ImpersonationBar } from "./ImpersonationBar";
 import { ThemeToggle } from "./ThemeToggle";
@@ -200,6 +201,7 @@ export function Shell({
   return (
     <div className="min-h-screen md:grid md:grid-cols-[max-content_minmax(0,1fr)]">
       <SyncEngine />
+      <BuildWatcher locale={locale} />
       {/* The bar sits above the shell, on every screen, for as long as the session is someone else's. */}
       {actingAs ? (
         <div className="md:col-span-2">
@@ -242,9 +244,11 @@ export function Shell({
             <button type="button" onClick={() => setBranches(true)} data-testid="header-brand-desktop" dir="ltr"
                     className="press-soft flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 py-1 hover:bg-surface-2">
               <BrandMark />
-              <span className="max-w-[220px] truncate text-[13.5px] font-bold text-ink" data-testid="header-shop-name">
-                {shopName(shop, locale, shopFallback)}
-              </span>
+              {shopName(shop, locale, shopFallback).trim().toLowerCase() === "pharma" ? null : (
+                <span className="max-w-[220px] truncate text-[13.5px] font-bold text-ink" data-testid="header-shop-name">
+                  {shopName(shop, locale, shopFallback)}
+                </span>
+              )}
             </button>
           </div>
           <div className="w-full"><GlobalSearch locale={locale} /></div>
@@ -298,7 +302,7 @@ export function Shell({
           )}
           {/* The shop's name on the phone, one truncated line at the bar's start edge, so the
               question «where is the pharmacy's name» has an answer on the screen he was holding. */}
-          <span className="hidden max-w-[5.6rem] shrink-0 truncate text-[12px] font-bold text-ink min-[360px]:inline-block"
+          <span className="hidden max-w-[4.8rem] shrink-0 truncate text-[12px] font-bold text-ink min-[360px]:inline-block"
                 data-testid="header-shop-name-phone">{shopName(shop, locale, shopFallback)}</span>
           <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
           <ConnectionDot locale={locale} />

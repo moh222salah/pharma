@@ -79,7 +79,7 @@ export function ConnectionDot({ locale }: { locale: Locale }) {
         data-online={online ? "1" : "0"}
         className={`conn-pill press-soft ${online ? "is-on" : "is-off"}`}
       >
-        <span aria-hidden className={`conn-dot ${online ? "is-on" : "is-off"} ${checked && online ? "is-live" : ""}`} />
+        <span aria-hidden className={`conn-dot ${online ? "is-on" : "is-off"} ${checked && online ? "is-live" : ""} ${busy ? "is-syncing" : ""}`} />
         <span className="hidden text-[11px] font-semibold sm:inline">{checked ? label : "…"}</span>
         {pending ? <span className="conn-pending" aria-hidden>{pending}</span> : null}
       </button>

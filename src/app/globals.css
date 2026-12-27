@@ -2704,11 +2704,83 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
    Above the dock on a phone, above the page corner on a laptop, and the page's own bottom padding
    keeps the last row of cards clear of it. */
 .dock-cart.cart-pill {
-  position: fixed; left: .75rem; right: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 5.6rem);
-  z-index: 45; flex-direction: row; gap: .45rem; height: 46px; padding: 0 .9rem; border-radius: 999px;
+  position: fixed; left: .5rem; right: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 4.6rem);
+  z-index: 45; flex-direction: row; gap: .35rem; height: 40px; padding: 0 .7rem; border-radius: 999px;
+  background: rgb(var(--accent)); /* solid: nothing behind it may read through the pill */
+  box-shadow: 0 8px 18px -10px rgb(var(--accent) / .9), inset 0 0 0 1px rgb(255 255 255 / .18);
 }
-.dock-cart.cart-pill .dock-cart-count { position: static; min-width: 20px; height: 20px; font-size: 11px; }
-.dock-cart.cart-pill .dock-cart-total { margin-top: 0; font-size: 12.5px; }
+.dock-cart.cart-pill .dock-cart-count { position: static; min-width: 18px; height: 18px; font-size: 10.5px; }
+.dock-cart.cart-pill .dock-cart-total { margin-top: 0; font-size: 11.5px; }
+.dock-cart.cart-pill svg { width: 17px; height: 17px; }
 @media (min-width: 768px) {
-  .dock-cart.cart-pill { left: 1.25rem; right: auto; bottom: 1.25rem; height: 48px; }
+  .dock-cart.cart-pill { left: 1.25rem; right: auto; bottom: 1.25rem; height: 44px; }
+}
+
+/* The header, his order of 27-12: a slimmer bar, a hamburger with nothing drawn round it, and a
+   connection light that behaves like a light rather than a badge. The field is 38 tall inside a
+   44 tap area, so the bar loses height without losing a finger's worth of target. */
+.app-header-x { padding-block: 2px; }
+@media (max-width: 767px) {
+  header.app-header-x { padding-inline: 10px 6px; gap: 6px; }
+  .app-header-x [data-testid="header-shop-name-phone"] { padding-inline: 2px 8px; }
+}
+.app-header-x [data-testid="header-menu"] {
+  width: 44px; height: 44px; border-radius: 0; background: none; border: 0; box-shadow: none;
+}
+.app-header-x [data-testid="header-menu"]:hover { background: none; }
+.app-header-x .conn-pill { background: none; border-color: transparent; box-shadow: none; }
+.app-header-x .conn-pill:hover { background: none; box-shadow: none; }
+
+/* The light: a green core with rings that leave it, breathing at rest and quickening while the till
+   is talking to the server. Transform and opacity only, so nothing around it is laid out again;
+   no blur, no shadow - the rings are thin borders. */
+.conn-dot.is-live { isolation: isolate; }
+.conn-dot.is-live::before,
+.conn-dot.is-live::after {
+  content: ""; position: absolute; inset: 0; border-radius: 999px;
+  border: 1px solid rgb(5 150 105 / .55); transform: scale(1); opacity: 0;
+  animation: conn-ring 3.2s cubic-bezier(.2, .6, .2, 1) infinite;
+  will-change: transform, opacity;
+}
+.conn-dot.is-live::after { animation-delay: 1.6s; }
+.conn-dot.is-live.is-syncing::before,
+.conn-dot.is-live.is-syncing::after { animation-duration: 1.1s; border-color: rgb(5 150 105 / .8); }
+.conn-dot.is-off::before,
+.conn-dot.is-off::after { content: ""; position: absolute; inset: 0; border-radius: 999px;
+  border: 1px solid rgb(var(--danger) / .55); animation: conn-ring 2.4s ease-out infinite; }
+@keyframes conn-ring {
+  0%   { transform: scale(1);   opacity: .85; }
+  70%  { transform: scale(3.4); opacity: 0; }
+  100% { transform: scale(3.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .conn-dot.is-live::before, .conn-dot.is-live::after,
+  .conn-dot.is-off::before, .conn-dot.is-off::after { animation: none; opacity: 0; }
+}
+
+/* Laptop only, his order of 27-12: the branch leaves the band, the shop's name stays, and the shift
+   line stays under it. The phone is untouched - the branch there is the thing a cashier needs to
+   know he is looking at the right shop. */
+@media (min-width: 768px) {
+  .phx-status { display: none; }
+  .phx-statusrow { min-height: 0; }
+}
+/* The wordmark, alive but quiet: a band of light crosses the name on a long loop. It is an overlay
+   that translates inside the word's own box, so nothing is laid out again and nothing repaints the
+   bar around it. Reduced motion leaves a still word. */
+.phx-shop, .brand-word { position: relative; overflow: hidden; }
+.phx-shop::after, .brand-word::after {
+  content: ""; position: absolute; inset-block: -30%; inset-inline-start: 0; width: 45%;
+  background: linear-gradient(100deg, transparent 0%, rgb(255 255 255 / .55) 50%, transparent 100%);
+  transform: translateX(-140%); opacity: 0; pointer-events: none;
+  animation: mark-sheen 7.5s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+@keyframes mark-sheen {
+  0%   { transform: translateX(-140%); opacity: 0; }
+  12%  { opacity: .9; }
+  38%  { transform: translateX(260%); opacity: 0; }
+  100% { transform: translateX(260%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phx-shop::after, .brand-word::after { animation: none; opacity: 0; }
 }

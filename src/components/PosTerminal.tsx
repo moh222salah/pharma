@@ -828,7 +828,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
             the screen instead of a third. It sticks to the top of the shelf and compacts on scroll
             without changing its height, so nothing jumps under the cashier's finger. */}
         <div
-          className="phx min-w-0"
+          className="phx min-w-0 pb-16"
           data-pos-hero
           data-compact={compact ? "1" : undefined}
           data-groups={groups.length > 1 ? "1" : undefined}
