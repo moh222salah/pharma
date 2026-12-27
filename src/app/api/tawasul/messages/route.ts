@@ -70,11 +70,11 @@ export async function POST(req: Request) {
                 coalesce(sum(b.qty_on_hand) filter(where b.expiry_date >= current_date),0)::int as stock
            from products p
            left join product_prices pp on pp.product_id=p.id
-             and pp.branch_id=coalesce((select branch_id from users where id=$1), (select branch_id from branches where active and not is_test order by code limit 1))
+             and pp.branch_id=coalesce($1::uuid, (select branch_id from branches where active and not is_test order by code limit 1))
            left join batches b on b.product_id=p.id and b.branch_id=pp.branch_id
           where p.id=$2 and p.active
           group by p.id,pp.price`,
-        [me.id, body.product_id],
+        [me.active_branch_id ?? me.branch_id, body.product_id],
       );
       if (!product) return fail(404, "product_not_found");
       productId = product.id;
