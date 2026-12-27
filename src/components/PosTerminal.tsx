@@ -894,34 +894,25 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                   it twice put a second wordmark under the first, over a pane that covered half of it. */}
               {/* His order of 27-12: the branch leaves the hero at every width - the bar carries it on
                   the phone and the shop's name carries it on the laptop. What stays is the shift. */}
-              <div className="phx-statusrow">
-              {/* The drawer's key, small, and only the counter
-                  roles see it. The sale is refused without a shift at the server; this is the way
-                  through, not the rule itself. */}
-              {canOpenShift ? (
-                <button type="button" onClick={() => setShiftSheet(true)} data-testid="pos-shift-open"
-                        aria-label={shift ? key("shift_is_open") : key("open_shift")}
-                        title={shift ? key("shift_is_open") : key("open_shift")}
-                        className={`phx-shiftkey ${shift ? "is-open" : ""}`}>
-                  {/* A drawer with a handle and a keyhole: the till's own door, not a box. */}
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <rect x="3.2" y="6.4" width="17.6" height="11.2" rx="2.2" />
-                    <path d="M3.2 10.6h17.6" />
-                    <path d="M9.6 13.9h4.8" />
-                    <circle cx="12" cy="13.9" r="0.9" fill="currentColor" stroke="none" />
-                  </svg>
-                </button>
-              ) : null}
-              </div>
-              <span className="phx-shiftline" data-testid="pos-shift-line">
-                {shift ? (
-                  <>
-                    {key("shift_now_since")}{" "}
-                    {/* Isolated so an Arabic line reads 1:08 AM and never AM 1:08. */}
-                    <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{shift.opened_at ? fmtClock12(shift.opened_at) : ""}</span>
-                  </>
-                ) : key("no_shift")}
-              </span>
+              {/* His order of 04:07: the shift is a status element of the hero, not a caption. One
+                  glass chip in the shelf controls' own family - a dot, the state in two words, and
+                  the time quieter beneath it - and it opens the drawer only where a drawer is that
+                  person's to open. The dot is the system's own warning hue (violet), never amber. */}
+              <button type="button" onClick={() => setShiftSheet(true)} data-testid="pos-shift-chip"
+                      aria-label={shift ? key("shift_is_open") : key("open_shift")}
+                      title={shift ? key("shift_is_open") : key("open_shift")}
+                      className={`phx-statuschip ${shift ? "is-open" : "is-off"}`}>
+                <span aria-hidden className="phx-statuschip-dot" />
+                <span className="phx-statuschip-text">
+                  <b data-testid="pos-shift-line">{shift ? key("shift_open_state") : key("no_shift")}</b>
+                  {shift ? (
+                    <span>{key("shift_now_since")}{" "}
+                      {/* Isolated so an Arabic line reads 2:44 ص and never ص 2:44. */}
+                      <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{shift.opened_at ? fmtClock12(shift.opened_at) : ""}</span>
+                    </span>
+                  ) : null}
+                </span>
+              </button>
             </div>
           </div>
 
