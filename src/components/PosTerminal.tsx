@@ -928,7 +928,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                       <span>{clock.date}</span>
                       <span aria-hidden className="phx-now-sep">·</span>
                       {/* Isolated so an Arabic line reads 4:40 ص and never ص 4:40. */}
-                      <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{clock.time}</span>
+                      <span key={clock.time} dir="ltr" style={{ unicodeBidi: "isolate" }}>{clock.time}</span>
                     </span>
                   ) : null}
                 </span>

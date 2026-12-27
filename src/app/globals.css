@@ -3194,11 +3194,12 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
   .tw-new, .tw-send, .tw-primary { transition: none; }
 }
 
-/* ── The two shelf controls read as glass ────────────────────────────────────────────────
-   His order of 03:26: «كل الأصناف» and the sort control sit on the hero as a pane of glass, not
-   a flat teal fill — a translucent surface, a real blur behind it, one hairline, and a soft inner
-   highlight along the top edge, with the label and the chevron crisp on top. Same shape at both
-   widths and in both modes, and quiet enough that it never competes with the search beside it. */
+/* ── The two shelf controls are ink on the hero ─────────────────────────────────────────
+   His order of 05:15 supersedes the glass pane of 03:26: «كل الأصناف» and the sort control carry
+   no surface, no hairline and no blur - they are white ink on the band, the same white as the
+   words beside them, so they read as part of the hero instead of controls dropped onto it. The
+   band's own motion answers a hand: a hairline of light that draws itself under the control on
+   hover or focus, a press that gives a little, a breath under a finger on touch. */
 .pos-hero .pos-rail-btn[data-testid="pos-category-select"],
 .pos-hero .pos-rail-btn[data-testid="pos-sort"],
 .pos-hero .pos-rail-btn[data-testid="pos-group-filter"],
@@ -3206,48 +3207,48 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 .phx .pos-rail-btn[data-testid="pos-sort"],
 .phx .pos-rail-btn[data-testid="pos-group-filter"] {
   position: relative;
-  border: 1px solid rgb(255 255 255 / .40);
+  border: 0;
   border-radius: .9rem;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / .42) 0%, rgb(255 255 255 / .18) 55%, rgb(255 255 255 / .12) 100%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  backdrop-filter: blur(16px) saturate(150%);
-  color: rgb(var(--ink));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / .55),
-    inset 0 -1px 0 rgb(255 255 255 / .10),
-    0 10px 22px -18px rgb(6 20 44 / .85);
-  text-shadow: 0 1px 0 rgb(255 255 255 / .35);
+  background: transparent;
+  color: #fff;
+  box-shadow: none;
+  text-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .pos-hero .pos-rail-btn[data-testid="pos-category-select"]:hover,
 .pos-hero .pos-rail-btn[data-testid="pos-sort"]:hover,
 .pos-hero .pos-rail-btn[data-testid="pos-group-filter"]:hover,
 .phx .pos-rail-btn[data-testid="pos-category-select"]:hover,
 .phx .pos-rail-btn[data-testid="pos-sort"]:hover,
-.phx .pos-rail-btn[data-testid="pos-group-filter"]:hover {
-  transform: translateY(-1px);
-  border-color: rgb(255 255 255 / .62);
-  background: linear-gradient(180deg, rgb(255 255 255 / .52) 0%, rgb(255 255 255 / .24) 60%, rgb(255 255 255 / .16) 100%);
+.phx .pos-rail-btn[data-testid="pos-group-filter"]:hover,
+.pos-hero .pos-rail-btn[data-testid="pos-category-select"][aria-expanded="true"],
+.pos-hero .pos-rail-btn[data-testid="pos-sort"][aria-expanded="true"],
+.phx .pos-rail-btn[data-testid="pos-category-select"][aria-expanded="true"],
+.phx .pos-rail-btn[data-testid="pos-sort"][aria-expanded="true"] {
+  transform: none; border: 0; background: transparent; color: #fff; box-shadow: none;
 }
 .pos-hero .pos-rail-btn[data-testid="pos-category-select"]:active,
 .pos-hero .pos-rail-btn[data-testid="pos-sort"]:active,
 .pos-hero .pos-rail-btn[data-testid="pos-group-filter"]:active,
 .phx .pos-rail-btn[data-testid="pos-category-select"]:active,
 .phx .pos-rail-btn[data-testid="pos-sort"]:active,
-.phx .pos-rail-btn[data-testid="pos-group-filter"]:active { transform: translateY(0) scale(.985); }
+.phx .pos-rail-btn[data-testid="pos-group-filter"]:active { transform: scale(.97); }
 .pos-hero .pos-rail-btn[data-testid="pos-category-select"] .pos-rail-ico,
 .pos-hero .pos-rail-btn[data-testid="pos-sort"] .pos-rail-ico,
-.pos-hero .pos-rail-btn[data-testid="pos-group-filter"] .pos-rail-ico { opacity: .78; }
+.pos-hero .pos-rail-btn[data-testid="pos-group-filter"] .pos-rail-ico { opacity: .85; }
 [data-theme="dark"] .pos-hero .pos-rail-btn[data-testid="pos-category-select"],
 [data-theme="dark"] .pos-hero .pos-rail-btn[data-testid="pos-sort"],
-[data-theme="dark"] .pos-hero .pos-rail-btn[data-testid="pos-group-filter"] {
-  border-color: rgb(255 255 255 / .22);
-  background: linear-gradient(180deg, rgb(255 255 255 / .18) 0%, rgb(255 255 255 / .08) 60%, rgb(255 255 255 / .05) 100%);
-  color: rgb(var(--ink));
-  text-shadow: none;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / .28),
-    0 10px 22px -18px rgb(0 0 0 / .9);
+[data-theme="dark"] .pos-hero .pos-rail-btn[data-testid="pos-group-filter"],
+[data-theme="dark"] .phx .pos-rail-btn[data-testid="pos-category-select"],
+[data-theme="dark"] .phx .pos-rail-btn[data-testid="pos-sort"],
+[data-theme="dark"] .phx .pos-rail-btn[data-testid="pos-group-filter"] {
+  border: 0; background: transparent; color: #fff; text-shadow: none; box-shadow: none;
+}
+@media (hover: none) {
+  .phx .pos-rail-btn[data-testid="pos-category-select"]:active,
+  .phx .pos-rail-btn[data-testid="pos-sort"]:active {
+    background: radial-gradient(120% 130% at 50% 55%, #ffffff2b, transparent 72%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .pos-hero .pos-rail-btn[data-testid="pos-category-select"]:hover,
@@ -3266,7 +3267,11 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
    58px box is a sliver about 22px wide. The device is what is seen, so the device is what is sized:
    88px tall and 44 wide on the phone, 96 on the laptop, with a hit area that is never smaller than
    the drawing and never under 56px. */
-.tw-fab { position: fixed; left: .9rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 57px);
+/* His order of 05:18: the entry is anchored to the page's bottom corner on the language's own
+   side - English on the right, Arabic on the left - never to a seat inside the sidebar. That is
+   exactly what the inline-end edge means, so it is written as the inline-end edge and the
+   language's direction places it. */
+.tw-fab { position: fixed; inset-inline-end: 1.25rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 57px);
   z-index: 40; display: grid; place-items: center; width: 56px; height: 88px; border-radius: 20px;
   background: transparent; color: rgb(var(--ink));
   transition: transform .18s cubic-bezier(.2,.7,.3,1), opacity .16s ease; }
@@ -3285,5 +3290,36 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 .tw-fab:hover { transform: translateY(-2px); }
 .tw-fab:active { transform: scale(.96); }
 .tw-fab-hidden { opacity: 0; transform: scale(.9); pointer-events: none; }
-@media (min-width: 768px) { .tw-fab { left: 1.35rem; bottom: 72px; width: 60px; height: 96px; } .tw-fab svg { height: 96px; filter: drop-shadow(0 10px 16px rgb(6 20 44 / .34)) drop-shadow(0 1px 2px rgb(6 20 44 / .22)); } }
+@media (min-width: 768px) { .tw-fab { inset-inline-end: 1.35rem; bottom: 72px; width: 60px; height: 96px; } .tw-fab svg { height: 96px; filter: drop-shadow(0 10px 16px rgb(6 20 44 / .34)) drop-shadow(0 1px 2px rgb(6 20 44 / .22)); } }
 @media (prefers-reduced-motion: reduce) { .tw-fab, .tw-fab:hover { transition: none; transform: none; } .tw-fab svg { animation: none; } }
+
+/* His order of 05:15: the chip and the two rail controls carry no pane, no glass and no hairline -
+   they are ink on the hero, the same white as the band's own words, and the motion is the band's:
+   a hairline of light that draws itself under the control on hover or focus, a press that gives a
+   little, and a radial breath under a finger on touch. Nothing here is a disc or a second language. */
+.phx .phx-statuschip, .phx .pos-rail-btn { position: relative; background: transparent; border: 0;
+  box-shadow: none; color: #fff; padding-inline: 7px; border-radius: 10px;
+  transition: color .18s ease, transform .18s cubic-bezier(.2,.7,.3,1); }
+.phx .phx-statuschip { padding: 4px 7px; }
+.phx .phx-statuschip:hover, .phx .pos-rail-btn:hover,
+.phx .phx-statuschip:focus-visible, .phx .pos-rail-btn:focus-visible { background: transparent; border: 0; transform: none; color: #fff; }
+.phx .phx-statuschip::after, .phx .pos-rail-btn::after { content: ""; position: absolute; inset-inline: 12%; bottom: 1px; height: 2px;
+  border-radius: 2px; background: linear-gradient(90deg, transparent, #fff 30%, #fff 70%, transparent);
+  transform: scaleX(0); opacity: 0; transform-origin: center;
+  transition: transform .34s cubic-bezier(.2,.7,.3,1), opacity .22s ease; }
+.phx .phx-statuschip:hover::after, .phx .phx-statuschip:focus-visible::after,
+.phx .pos-rail-btn:hover::after, .phx .pos-rail-btn:focus-visible::after,
+.phx .pos-rail-btn[aria-expanded="true"]::after { transform: scaleX(1); opacity: .95; }
+.phx .phx-statuschip:active, .phx .pos-rail-btn:active { transform: scale(.97); }
+.phx .pos-rail-btn .pos-rail-ico { transition: transform .28s cubic-bezier(.2,.7,.3,1); }
+.phx .pos-rail-btn:hover .pos-rail-ico { transform: translateY(1px); }
+@media (hover: none) {
+  .phx .phx-statuschip:active, .phx .pos-rail-btn:active {
+    background: radial-gradient(120% 130% at 50% 55%, #ffffff2b, transparent 72%); }
+}
+@keyframes phx-tick { from { opacity: .4; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+.phx-now > span:last-child { animation: phx-tick .6s cubic-bezier(.2,.7,.3,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .phx .phx-statuschip, .phx .pos-rail-btn, .phx .phx-statuschip::after, .phx .pos-rail-btn::after,
+  .phx .pos-rail-btn .pos-rail-ico, .phx-now > span:last-child { transition: none; animation: none; transform: none; }
+}
