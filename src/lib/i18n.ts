@@ -591,6 +591,7 @@ const en: typeof ar = {
   app: "Pharma",
   app_tag: "Multi-branch pharmacy POS and stock",
   nav_group_sell: "Selling",
+  nav_group_team: "Team",
   nav_group_stock: "Stock",
   nav_group_admin: "Management",
   nav_today: "Home",
