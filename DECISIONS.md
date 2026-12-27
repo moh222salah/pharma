@@ -1173,3 +1173,15 @@ read the products, the branch prices and the batches once, lock the batches once
 decide FEFO in memory, and write the shelf, the allocations and the movements in three statements.
 Measured after: 45 statements and 3.7 seconds for the same basket, with the database ending in
 exactly the same rows - proved by running the same basket through both builds and diffing the result.
+
+## 27-12 · Money is not offered before it can be taken
+The payment window showed the four method tiles and the quick amounts even with no shift open, when
+the confirm refuses the sale outright. With the shift warning and its float field above them, the
+body had 151-167px to hold tiles, chips and the tendered field in a 540px sheet, so something had to
+be cut - and the field, the last thing a cashier touches before taking money, was what got cut.
+Decision: with no shift open the window shows the float field, its open-shift button and the
+tendered field; the method tiles and the quick amounts are held back and arrive with a short
+collapse-and-fade transition the moment the shift opens, with the field's scroll-into-view watching
+the shift so it stays whole as they arrive. The sheet keeps the 60% size it was given, and the
+reason the controls are absent is on screen in the warning row. The common case - a shift open - is
+untouched: 283px of body, nothing scrolled, the same four tiles in one row.
