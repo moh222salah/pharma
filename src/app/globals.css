@@ -2127,8 +2127,11 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .phx-m4 { inset-inline-end: 66%; top: 34px; width: 42px; height: 42px; }
 
 .phx-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; min-width: 0; flex-wrap: nowrap; }
+/* His order of 04:37: this tile and the barcode tile are the hero's own pane, not a second frame
+   sitting on it - the same glass, the same hairline, the same corner as everything else in the row. */
 .phx-tile { flex: none; width: 62px; height: 62px; border-radius: 20px; display: grid; place-items: center;
-  background: #ffffff12; border: 1px solid #ffffff2e; perspective: 200px; }
+  background: linear-gradient(180deg, #ffffff1f, #ffffff0a); border: 1px solid #ffffff26;
+  box-shadow: inset 0 1px 0 #ffffff1a; perspective: 200px; }
 .phx-tile i { width: 19px; height: 44px; border-radius: 20px; background: linear-gradient(#fff 50%, #2dd4bf 50%);
   box-shadow: inset -5px 0 8px #0005, inset 3px 0 5px #fff8, 0 0 18px #2dd4bf99;
   animation: phx-tumble 4s cubic-bezier(.6,0,.4,1) infinite; }
@@ -2154,13 +2157,19 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .phx-statuschip-dot { flex: none; width: 8px; height: 8px; border-radius: 999px; background: rgb(var(--success));
   box-shadow: 0 0 0 3px rgb(var(--success) / .22); }
 .phx-statuschip.is-off .phx-statuschip-dot { background: rgb(var(--warn)); box-shadow: 0 0 0 3px rgb(var(--warn) / .22); }
-.phx-statuschip-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.phx-statuschip-text { display: flex; flex-direction: row; align-items: baseline; gap: 6px; min-width: 0; }
+.phx-now { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.phx-now > span:first-child { font-size: 10.5px; font-weight: 700; opacity: .72; }
+.phx-now > span:last-child { font-size: 13px; font-weight: 800; letter-spacing: .2px; font-variant-numeric: tabular-nums; }
+.phx-now-sep { opacity: .45; }
 .phx-statuschip-text b { font-size: 12.5px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
 .phx-statuschip-text span { font-size: 10.5px; font-weight: 600; opacity: .78; white-space: nowrap; }
 [data-theme="dark"] .phx-statuschip { border-color: rgb(255 255 255 / .18);
   background: linear-gradient(180deg, rgb(255 255 255 / .14) 0%, rgb(255 255 255 / .05) 100%);
   color: #eaf1ff; box-shadow: inset 0 1px 0 rgb(255 255 255 / .22); }
-@media (max-width: 400px) { .phx-statuschip { padding: 5px 9px 5px 8px; gap: 7px; } .phx-statuschip-text b { font-size: 11.5px; } }
+@media (max-width: 400px) { .phx-statuschip { padding: 4px 8px 4px 7px; gap: 6px; } .phx-statuschip-text { gap: 5px; }
+  .phx-statuschip-text b { font-size: 11px; } .phx-now > span:first-child { font-size: 10px; }
+  .phx-now > span:last-child { font-size: 12px; } .phx-now { gap: 4px; } }
 
 /* His order of 03:42: the line reads whole at 390 in both languages. It was one nowrap line in a
    column that could not hold it, so the ellipsis ate the start of the Arabic sentence and the end
@@ -2175,9 +2184,6 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .phx-dot { flex: none; position: relative; width: 9px; height: 9px; border-radius: 9px; background: #8a9bc0; }
 .phx-dot.is-open { background: #34d399; }
 .phx-dot.is-open::after { content: ""; position: absolute; inset: 0; border-radius: 9px; border: 2px solid #34d399; animation: phx-ping 1.6s ease-out infinite; }
-.phx-clock { display: flex; align-items: baseline; gap: 10px; color: #9fc3f5; }
-.phx-clock small { font-size: 11px; font-weight: 700; }
-.phx-clock b { font-size: 22px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
 
 .phx-row { position: relative; z-index: 2; display: flex; align-items: center; gap: 11px; margin-top: 20px; }
 .phx-search { flex: 1 1 0%; min-width: 0; height: 56px; display: flex; align-items: center; gap: 10px; padding-inline: 14px 7px;
@@ -2242,7 +2248,6 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   .phx-tile i { width: 11px; height: 25px; }
   .phx-title { font-size: 19px; }
   .phx-status { font-size: 10px; gap: 6px; }
-  .phx-clock { display: none; }
   .phx-m { width: 24px; height: 24px; top: 16px; }
   .phx-m0 { inset-inline-end: 60%; }
   .phx-m1 { inset-inline-end: 50%; top: 18px; }
@@ -2734,9 +2739,11 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 /* 44px of finger; the tile itself is drawn 3px inside it, so the picture is inset and the target
    stays honest. */
 .phx .phx-scan { width: 44px; height: 44px; background: transparent; border: 0; box-shadow: none; }
+/* His order of 04:37: the barcode tile and the hero's own tile take the hero's surface, not a frame
+   of their own - one pane, one hairline, the same glass the row is made of. */
 .phx .phx-scan::before { content: ""; position: absolute; inset: 3px; border-radius: 11px;
-  background: linear-gradient(180deg, #12294a, #0d1f38); border: 1px solid #ffffff1f;
-  box-shadow: inset 0 1px 0 #ffffff14, 0 6px 14px -12px #000000cc; }
+  background: linear-gradient(180deg, #ffffff1f, #ffffff0a); border: 1px solid #ffffff26;
+  box-shadow: inset 0 1px 0 #ffffff1a; }
 .phx .phx-scan svg.phx-scan-bars { position: relative; z-index: 1; width: 23px; height: 23px; margin-top: -6px; }
 /* The crimson bar sits low in the tile with its glow bleeding around it, and it is the thing that
    travels: it moves inside the tile's own height, so it never slides under an edge. */
@@ -3004,29 +3011,30 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 /* His order of 03:20: the three header controls are square tiles with a circular disc inside —
    square outside, circle inside, one family across the search, the language and the menu. The
    search keeps the accent as the primary of the row. */
+/* His order of 04:37: the header tiles carried a halo - a lit box with an inner highlight around
+   every glyph - and he wants the glyphs plain, the way the sidebar's own icons read. The 44px
+   target stays; the box around it is gone, in both headers, and the ink is the header's own. */
 .app-header-x .phone-icon { width: 44px; height: 44px; min-width: 44px; max-width: 44px; padding: 0;
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgb(255 255 255 / .13) 0%, rgb(255 255 255 / .05) 100%);
-  border: 1px solid rgb(255 255 255 / .20); color: #eaf1ff;
-  -webkit-backdrop-filter: blur(10px) saturate(130%); backdrop-filter: blur(10px) saturate(130%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22); }
+  border-radius: 14px; background: transparent; border: 0; color: #eaf1ff; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  transition: color .15s ease, opacity .15s ease; }
+.app-header-x .phone-icon:hover { color: #fff; opacity: .92; }
 /* His order of 04:08: the two tiles take their surface from the hero behind them instead of
    carrying a white disc that read as a sticker dropped on the navy. The disc stays - square tile,
    circle inside, one family - but both are the hero's own glass one step off it, with a hairline
    rim and light ink, so the glyph keeps full contrast in day and night. */
 .phone-disc { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px;
-  background: rgb(255 255 255 / .12); color: #eaf1ff;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(0 0 0 / .18); }
+  background: transparent; color: inherit; box-shadow: none; }
 [data-theme="dark"] .phone-disc { background: rgb(255 255 255 / .10); color: #eaf1ff; }
 .app-header-x .phone-icon .phone-disc svg { stroke: currentColor; }
 .app-header-x .phone-icon.is-primary .phone-disc,
-.app-header-x .phone-icon.is-on .phone-disc { background: rgb(255 255 255 / .20); color: #fff; box-shadow: none; }
+.app-header-x .phone-icon.is-on .phone-disc { background: transparent; color: #fff; box-shadow: none; }
 [data-theme="dark"] .app-header-x .phone-icon.is-primary .phone-disc { background: rgb(255 255 255 / .16); color: #fff; }
 /* The letter and the menu mark sit at the laptop header's weight, in the disc's own ink. */
 .app-header-x .phone-icon .phone-disc span { font-size: 13px; font-weight: 800; line-height: 1; }
-.app-header-x .phone-icon.is-on { background: rgb(var(--accent)); color: rgb(var(--accent-ink)); }
+.app-header-x .phone-icon.is-on { background: transparent; color: #ffffff; }
 .app-header-x .phone-icon svg { width: 20px; height: 20px; }
-.app-header-x .phone-icon.is-primary { background: rgb(var(--accent)); color: rgb(var(--accent-ink)); }
+.app-header-x .phone-icon.is-primary { background: transparent; color: #ffffff; }
 .app-header-x .phone-icon.is-primary.is-on { box-shadow: inset 0 0 0 2px rgb(var(--accent-ink) / .35); }
 /* The menu mark sits level with the other two: same 44 box, same radius, same tint. */
 .app-header-x .phone-icon[data-testid="header-menu"] { width: 44px; height: 44px; min-width: 44px; }
@@ -3258,7 +3266,7 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
    58px box is a sliver about 22px wide. The device is what is seen, so the device is what is sized:
    88px tall and 44 wide on the phone, 96 on the laptop, with a hit area that is never smaller than
    the drawing and never under 56px. */
-.tw-fab { position: fixed; left: .9rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 8.5rem);
+.tw-fab { position: fixed; left: .9rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 57px);
   z-index: 40; display: grid; place-items: center; width: 56px; height: 88px; border-radius: 20px;
   background: transparent; color: rgb(var(--ink));
   transition: transform .18s cubic-bezier(.2,.7,.3,1), opacity .16s ease; }
@@ -3270,10 +3278,12 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
    price row and no add button sits under it. A floating entry passing over content while the list
    scrolls is what every app he uses does; a reserved column was worse than the overlap it solved
    and was reverted on his order of 03:57. */
-.phx-grid { padding-bottom: calc(88px + 24px); }
-@media (min-width: 768px) { .phx-grid { padding-bottom: calc(96px + 24px); } }
+/* The gutter is measured from the bar up: the entry's own height, the gap it keeps above the bar,
+   and 24px of air, so the last row of the shelf can always scroll clear of it. */
+.phx-grid { padding-bottom: calc(88px + 57px + 24px); }
+@media (min-width: 768px) { .phx-grid { padding-bottom: calc(96px + 72px + 24px); } }
 .tw-fab:hover { transform: translateY(-2px); }
 .tw-fab:active { transform: scale(.96); }
 .tw-fab-hidden { opacity: 0; transform: scale(.9); pointer-events: none; }
-@media (min-width: 768px) { .tw-fab { left: 1.35rem; bottom: 5.6rem; width: 60px; height: 96px; } .tw-fab svg { height: 96px; filter: drop-shadow(0 10px 16px rgb(6 20 44 / .34)) drop-shadow(0 1px 2px rgb(6 20 44 / .22)); } }
+@media (min-width: 768px) { .tw-fab { left: 1.35rem; bottom: 72px; width: 60px; height: 96px; } .tw-fab svg { height: 96px; filter: drop-shadow(0 10px 16px rgb(6 20 44 / .34)) drop-shadow(0 1px 2px rgb(6 20 44 / .22)); } }
 @media (prefers-reduced-motion: reduce) { .tw-fab, .tw-fab:hover { transition: none; transform: none; } .tw-fab svg { animation: none; } }

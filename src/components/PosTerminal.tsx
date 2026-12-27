@@ -39,7 +39,7 @@ const SORT_LABEL_S: Record<SortKey, string> = {
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { fmtClock12, fmtDate } from "@/lib/dates";
-import { HeroClock, HeroDecor, TypingPlaceholder } from "@/components/PosHeroDecor";
+import { HeroDecor, TypingPlaceholder } from "@/components/PosHeroDecor";
 import { egp, num, round2 } from "@/lib/money";
 import { fmtTime } from "@/lib/dates";
 import { t, type Dict } from "@/lib/i18n";
@@ -111,6 +111,20 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
     if (el) delete el.dataset.live;
   };
   const [mounted, setMounted] = useState(false);
+  // The band's clock is the device's own time, not the server's: it is set on mount (so the server
+  // and the first paint never disagree) and then follows the minute while the screen stays open.
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setNow(new Date());
+    const tick = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(tick);
+  }, []);
+  const clock = now
+    ? {
+        date: new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "long" }).format(now),
+        time: new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { hour: "numeric", minute: "2-digit", hour12: true }).format(now),
+      }
+    : null;
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   // The branch's own stored name, read once and used by both the band's name slot and its branch line.
   const branchName = catalog
@@ -898,17 +912,23 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                   glass chip in the shelf controls' own family - a dot, the state in two words, and
                   the time quieter beneath it - and it opens the drawer only where a drawer is that
                   person's to open. The dot is the system's own warning hue (violet), never amber. */}
+              {/* His order of 04:37: the band carries today's date and the time of day, live, in one
+                  horizontal line - the bare "no shift" caption is gone. The shift state is still
+                  said, and only when there is a shift to say it about: a green dot and one word
+                  before the clock. The dot is the system's own success hue, never amber. */}
               <button type="button" onClick={() => setShiftSheet(true)} data-testid="pos-shift-chip"
                       aria-label={shift ? key("shift_is_open") : key("open_shift")}
                       title={shift ? key("shift_is_open") : key("open_shift")}
                       className={`phx-statuschip ${shift ? "is-open" : "is-off"}`}>
-                <span aria-hidden className="phx-statuschip-dot" />
+                {shift ? <span aria-hidden className="phx-statuschip-dot" /> : null}
                 <span className="phx-statuschip-text">
-                  <b data-testid="pos-shift-line">{shift ? key("shift_open_state") : key("no_shift")}</b>
-                  {shift ? (
-                    <span>{key("shift_now_since")}{" "}
-                      {/* Isolated so an Arabic line reads 2:44 ص and never ص 2:44. */}
-                      <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{shift.opened_at ? fmtClock12(shift.opened_at) : ""}</span>
+                  {shift ? <b data-testid="pos-shift-line">{key("shift_open_state")}</b> : null}
+                  {clock ? (
+                    <span className="phx-now" data-testid="pos-clock">
+                      <span>{clock.date}</span>
+                      <span aria-hidden className="phx-now-sep">·</span>
+                      {/* Isolated so an Arabic line reads 4:40 ص and never ص 4:40. */}
+                      <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{clock.time}</span>
                     </span>
                   ) : null}
                 </span>
