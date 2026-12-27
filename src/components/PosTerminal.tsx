@@ -974,12 +974,14 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && shelf[0]) addToCart(shelf[0], true); if (e.key === "Escape") setQuery(""); }}
                 />
-                {/* The hint lives in the box and is alive: a slow sheen crosses its own glyphs,
-                    never its box, so the words never move and are never clipped. */}
+                {/* His order of 21:54: the hint is two lines taking turns - search by the item's
+                    name, then scan its barcode - so the box says both things it does. Both lines
+                    are laid over each other in the field's own box, so the words never push the
+                    magnifier or the scan tile, and the field never re-renders for the cycle. */}
                 {!query ? (
                   <span className="phx-hint" aria-hidden data-testid="pos-hint">
-                    <span className="phx-hint-base">{key("scan_title")}</span>
-                    <span className="phx-hint-sheen" aria-hidden>{key("scan_title")}</span>
+                    <span className="phx-hint-line phx-hint-a" data-testid="pos-hint-a">{key("hint_by_name")}</span>
+                    <span className="phx-hint-line phx-hint-b" data-testid="pos-hint-b">{key("hint_by_code")}</span>
                   </span>
                 ) : null}
               </div>

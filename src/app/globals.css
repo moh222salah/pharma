@@ -2103,11 +2103,11 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
   transition: --mx .16s cubic-bezier(.2,.7,.3,1), --my .16s cubic-bezier(.2,.7,.3,1);
 }
 .phx-ring, .phx-field, .phx-fx { position: absolute; border-radius: inherit; pointer-events: none; }
-.phx-ring { inset: 0; overflow: hidden; z-index: -2; }
+.phx-ring { inset: 0; overflow: hidden; z-index: -2; background: #0b1b3f; }
 .phx-ring::before {
   content: ""; position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1; translate: -50% -50%;
-  background: conic-gradient(#0b1b3f 0 40%, #38bdf8 48%, #2dd4bf 52%, #0b1b3f 60% 85%, #8b5cf6 93%, #0b1b3f);
-  animation: phx-spin 5s linear infinite;
+  background: conic-gradient(#0b1b3f 0 34%, #38bdf8 44%, #2dd4bf 52%, #8b5cf6 62%, #f472b6 70%, #0b1b3f 80%);
+  animation: phx-spin 6s linear infinite;
 }
 .phx-field { inset: 2px; border-radius: 24px; z-index: -1;
   background: linear-gradient(125deg, #061330, #0d2458 45%, #0b4a60 80%, #152a66); }
@@ -3610,4 +3610,132 @@ html[data-theme="light"] .phx-aur2 {
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-theme="light"] .phx-aur { animation: none !important; opacity: .6; }
+}
+
+/* ── His order of 21:54, four things on the cashier hero.
+   1. The frame is a coloured line travelling round the band: navy, teal, sky, violet and pink, a
+      full turn in six seconds. The band's own 1px navy border is gone in day mode, so the frame is
+      the 2px ring itself - and the ring keeps a solid navy base underneath, so when the bright
+      segment is on the far side the edge is still a drawn dark line and never looks broken. A soft
+      teal and violet glow sits outside it. Night keeps its own treatment and gets the same travel
+      with the palette lifted for a dark surface.
+   2. The marks stay as they are: one duotone family, drifting, breathing, clear of the ink.
+   3. The hint inside the search field is two lines taking turns - by name, then by barcode - so the
+      box says both things it does. */
+html[data-theme="light"] .phx { border: 0; }
+html[data-theme="light"] .phx-ring {
+  background: #223c63;
+  box-shadow: 0 0 14px -3px #2dd4bf66, 0 0 30px -12px #8b5cf680;
+}
+html[data-theme="light"] .phx-ring::before {
+  background: conic-gradient(from 0deg,
+    #223c63 0 15%,
+    #1d6f8f 24%,
+    #2dd4bf 34%,
+    #38bdf8 42%,
+    #8b5cf6 52%,
+    #ec4899 60%,
+    #223c63 70% 100%);
+}
+html[data-theme="dark"] .phx-ring { background: #0b1b3f; box-shadow: 0 0 16px -4px #38bdf859; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="light"] .phx-ring::before,
+  html[data-theme="dark"] .phx-ring::before { animation: none !important; }
+}
+
+/* The two hints. Both sit in the field's own box, one over the other, so neither the magnifier nor
+   the scan tile is ever pushed: only opacity and a 6px lift move, and the box keeps its height. */
+.phx .phx-hint-line {
+  position: absolute; inset: 0; text-align: start; white-space: nowrap;
+  color: #e8f1ff; opacity: 0;
+}
+html[data-theme="light"] .phx .phx-hint-line { color: #cddbf0; }
+.phx .phx-hint-line.phx-hint-a { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .phx .phx-hint-line { animation: phx-hint-cycle 9s cubic-bezier(.4, 0, .2, 1) infinite; }
+  .phx .phx-hint-line.phx-hint-a { animation-delay: -.45s; }
+  .phx .phx-hint-line.phx-hint-b { animation-delay: 4.05s; }
+}
+@keyframes phx-hint-cycle {
+  0% { opacity: 0; transform: translateY(6px); }
+  5%, 40% { opacity: 1; transform: translateY(0); }
+  46%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phx .phx-hint-line { animation: none !important; }
+  .phx .phx-hint-line.phx-hint-a { opacity: 1; }
+  .phx .phx-hint-line.phx-hint-b { opacity: 0; }
+}
+
+/* ── His order of 21:55, the other two details on the same hero.
+   5. The band is polished white glass, not flat white: a top light, a soft vertical fall and a
+      faint inner shadow at its foot, so it reads as a surface with thickness. It stays quiet - the
+      band is the quietest thing in the hero - and a white band under a coloured frame line is what
+      makes that line read.
+   6. The squares inside it take the item card's own cart-button blue: --accent, #345AAE, with white
+      ink. That is the token the card's add button already uses, sampled from the card itself, so
+      the hero's instruments and the shelf's action are one colour. The scan pane keeps its white
+      bars and its crimson line on that blue, so the key still reads as a scanner. */
+html[data-theme="light"] .phx-field {
+  background:
+    radial-gradient(120% 94% at 50% -28%, #ffffff 0%, #ffffff00 64%),
+    linear-gradient(180deg, #ffffff 0%, #fbfcff 54%, #f4f7fd 100%);
+  box-shadow:
+    inset 0 0 0 1px #ffffff,
+    inset 0 1px 0 #ffffff,
+    inset 0 -22px 36px -28px #c9d8ee;
+}
+html[data-theme="light"] .phx-beam {
+  background: linear-gradient(90deg, transparent, #c9d9ff4d, transparent);
+}
+html[data-theme="light"] .phx-statuschip,
+html[data-theme="light"] .phx-row .pos-rail-btn {
+  color: #ffffff;
+  border-color: #ffffff33;
+  background: linear-gradient(180deg, #4468c4, #345aae);
+  box-shadow: inset 0 1px 0 #ffffff33, 0 10px 20px -16px #345aaebb;
+}
+html[data-theme="light"] .phx-statuschip:hover { border-color: #ffffff59; }
+html[data-theme="light"] .phx-statuschip-text b { color: #ffffff; }
+html[data-theme="light"] .phx-statuschip-text span { color: #e3ebfb; }
+html[data-theme="light"] .phx-now > span:first-child { color: #dbe6fa; }
+html[data-theme="light"] .phx-now > span:last-child { color: #ffffff; }
+html[data-theme="light"] .phx-now-sep { color: #b7c8e8; }
+html[data-theme="light"] .phx-row .pos-rail-btn:hover,
+html[data-theme="light"] .phx-row .pos-rail-btn[aria-expanded="true"] {
+  color: #ffffff;
+  background: linear-gradient(180deg, #5074cf, #3b63bd);
+  box-shadow: 0 0 0 2px #2dd4bf, 0 16px 26px -16px #345aaebb;
+}
+html[data-theme="light"] .phx-scan {
+  color: #ffffff;
+  background: linear-gradient(180deg, #4468c4, #345aae);
+  border: 1px solid #ffffff3d;
+  box-shadow: inset 0 1px 0 #ffffff38, 0 8px 18px -12px #1b3a75;
+}
+html[data-theme="light"] .phx-scan:hover {
+  background: linear-gradient(180deg, #5074cf, #3b63bd);
+  box-shadow: inset 0 1px 0 #ffffff40, 0 0 0 2px #2dd4bf66, 0 12px 22px -14px #2dd4bf;
+}
+html[data-theme="light"] .phx .phx-scan-bars rect { fill: #ffffff; }
+html[data-theme="light"] .phx .phx-scan-bars rect:nth-child(2),
+html[data-theme="light"] .phx .phx-scan-bars rect:nth-child(4) { fill: #ffffffcc; }
+/* The phone's decor layer was inset to the band's full width, which left the ring visible only on
+   its top and bottom edges. The frame is the ring now, so on a phone it takes the same 2px inset
+   the desk uses, with the radius following the band's own corner. */
+@media (max-width: 767px) {
+  html[data-theme="light"] .phx-field,
+  html[data-theme="light"] .phx-fx { inset: 2px; border-radius: 14px; }
+}
+/* The brand tile is a square inside the hero too, and on a white band a white pane disappeared
+   into it. It takes the same cart-button blue as the chip, the pills and the scan key, and the
+   capsule inside keeps its white cap and its teal half so it still reads as a capsule. */
+html[data-theme="light"] .phx-tile {
+  background: linear-gradient(180deg, #4468c4, #345aae);
+  border: 1px solid #ffffff3d;
+  box-shadow: inset 0 1px 0 #ffffff38, 0 8px 18px -14px #1b3a75;
+}
+html[data-theme="light"] .phx-tile i {
+  background: linear-gradient(#ffffff 50%, #14b8a6 50%);
+  box-shadow: inset -4px 0 7px #00000026, inset 3px 0 5px #ffffff66, 0 0 14px #14b8a655;
 }
