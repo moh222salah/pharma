@@ -2138,11 +2138,14 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
 .phx-statusrow { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 .phx-info { margin-inline-start: auto; min-width: 0; max-width: 46%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 /* The shift's own line, in the slot the date and the clock used to share. One line, one fact. */
-/* The line is block-level so its own max-width and ellipsis actually apply: as an inline span it
-   grew past the hero's info column and printed over the decoration in English, where the sentence
-   is longer than the Arabic one. */
-.phx-shiftline { display: block; max-width: 100%; font-size: 12.5px; font-weight: 700; color: #c3d5f7;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* His order of 03:42: the line reads whole at 390 in both languages. It was one nowrap line in a
+   column that could not hold it, so the ellipsis ate the start of the Arabic sentence and the end
+   of the English one. It now wraps to two lines at most and is never cut, and the column it sits in
+   has the room to do it. */
+.phx-shiftline { display: block; max-width: 100%; font-size: 12px; font-weight: 700; color: #c3d5f7;
+  white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+.phx-info { max-width: 58%; }
+@media (max-width: 400px) { .phx-info { max-width: 62%; } .phx-shiftline { font-size: 11.5px; } }
 .phx-status { display: flex; align-items: center; gap: 9px; max-width: 100%; min-width: 0; font-size: 13px; font-weight: 700; color: #c3d5f7; }
 .phx-status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .phx-dot { flex: none; position: relative; width: 9px; height: 9px; border-radius: 9px; background: #8a9bc0; }

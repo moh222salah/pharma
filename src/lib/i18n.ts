@@ -472,7 +472,7 @@ const ar = {
   expected_cash: "المتوقع في الدرج",
   variance: "الفرق",
   shift_open: "وردية مفتوحة",
-  shift_now_since: "وردية الآن منذ",
+  shift_now_since: "الوردية مفتوحة منذ",
   whatsapp: "واتساب",
   whatsapp_need_number: "رقم واتساب الصيدلية غير مسجَّل — أضفه من الإعدادات ليفتح هذا الزر محادثة.",
   whatsapp_open: "افتح محادثة واتساب",

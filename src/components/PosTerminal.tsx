@@ -877,9 +877,9 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
               {/* The name only when it is the shop's own: with no name stored the slot would repeat
                   the branch line word for word, and a band that says the same thing twice reads as
                   a fault. */}
-              {branchName && shopLabel.trim() === branchName.trim() ? null : (
-                <span className="phx-shop" data-testid="pos-shop-name">{shopLabel}</span>
-              )}
+              {/* His order of 03:42: the brand lives in the bar and nowhere else. This band carries
+                  the screen's own title and the shift's state, so the shop's name left it - printing
+                  it twice put a second wordmark under the first, over a pane that covered half of it. */}
               {/* His order of 27-12: the branch leaves the hero at every width - the bar carries it on
                   the phone and the shop's name carries it on the laptop. What stays is the shift. */}
               <div className="phx-statusrow">
