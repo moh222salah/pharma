@@ -11,3 +11,9 @@ out/
 /.vercel
 *.tsbuildinfo
 backups/
+
+# throwaway probe scripts stay out of the root
+/*.cjs
+/*.mjs
+!/postcss.config.mjs
+/readme-preview.html
