@@ -79,16 +79,16 @@ export async function POST(req: Request) {
       );
       if (!allowedBranch) return fail(400, "invalid_branch");
       const product = await one(
-        `select p.id,p.sku,p.name_ar,p.name_en,p.barcode,p.category,p.form,p.unit,pp.branch_id,
+        `select p.id,p.sku,p.name_ar,p.name_en,p.barcode,p.category,p.form,p.unit,$1::uuid as branch_id,
                 coalesce(pp.price,0)::text as price,
                 coalesce(br.name_ar,'—') as branch_name_ar, coalesce(br.name_en,'—') as branch_name_en,
-                coalesce(sum(b.qty_on_hand) filter(where b.expiry_date >= current_date),0)::int as stock
+                coalesce(sum(b.qty_on_hand) filter(where b.expiry_date is null or b.expiry_date >= current_date),0)::int as stock
            from products p
            left join product_prices pp on pp.product_id=p.id and pp.branch_id=$1
            left join batches b on b.product_id=p.id and b.branch_id=$1
            left join branches br on br.id=$1
           where p.id=$2 and p.active
-          group by p.id,pp.branch_id,pp.price,br.name_ar,br.name_en`,
+          group by p.id,pp.price,br.name_ar,br.name_en`,
         [branchId, body.product_id],
       );
       if (!product) return fail(404, "product_not_found");
