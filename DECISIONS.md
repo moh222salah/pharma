@@ -1185,3 +1185,16 @@ collapse-and-fade transition the moment the shift opens, with the field's scroll
 the shift so it stays whole as they arrive. The sheet keeps the 60% size it was given, and the
 reason the controls are absent is on screen in the warning row. The common case - a shift open - is
 untouched: 283px of body, nothing scrolled, the same four tiles in one row.
+
+## 27-12 · The day band is a light surface that holds dark instruments
+Two orders in one hour set this rule. The first made the day hero a light band: a white-to-faint wash,
+one hairline and the watermark, with the title in one ink - no gradient, no shadow, at every width.
+The second said the content inside that band goes dark. So the band is the light element and the
+instruments on it are solid deep navy: the shift chip, the two filter controls and the search field,
+with white ink, a light placeholder, a light magnifier and an inverted focus ring.
+Decision: the two dark shapes never collide - inside the dark field the scan key becomes a light pane,
+and because its bars were painted by a fixed white gradient they are painted navy on that pane, with
+the crimson laser keeping its own line. Every rule is scoped to the light theme, so the night band -
+dark surface, glass chip, ink controls, white bars - is untouched. The chip is a pill in this mode and
+therefore may not shrink below its own words: at 768 the flex row had squeezed it and the time spilled
+onto the light band as white ink.
