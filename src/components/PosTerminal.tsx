@@ -247,6 +247,14 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   const [busy, setBusy] = useState(false);
   const [expense, setExpense] = useState<{ open: boolean; amount: string; reason: string }>({ open: false, amount: "", reason: "" });
   const searchRef = useRef<HTMLInputElement>(null);
+  // The last thing a cashier touches before taking money must never be cut by the footer: when the
+  // window opens, the tendered field is brought fully into view if it straddles the fold.
+  const paidRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!payOpen) return;
+    const t = setTimeout(() => paidRef.current?.scrollIntoView({ block: "nearest" }), 60);
+    return () => clearTimeout(t);
+  }, [payOpen, method]);
   const scanRef = useRef({ buffer: "", last: 0 });
 
   const applyCatalog = useCallback(async (data: Catalog) => {
@@ -1459,7 +1467,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
             <div className="pay-window flex h-full w-full min-w-0 flex-col overflow-hidden">
               {/* The amount due is the anchor of the sheet, on the navy field, the way a cashier
                   reads it across a counter. */}
-              <div className="relative shrink-0 px-5 pb-4 pt-5 text-white"
+              <div className="relative shrink-0 px-5 pb-3 pt-4 text-white sm:pb-4 sm:pt-5"
                    style={{ background: "linear-gradient(135deg, #0c234e, #254384)" }}>
                 <div className="flex items-center justify-between">
                   <span className="text-[12px] text-white/70">{key("amount_due")}</span>
@@ -1469,7 +1477,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                 <div className="mt-1 text-3xl font-bold tracking-tight tabular-nums" dir="ltr">{egp(totals.total, locale)}</div>
                 {/* The sale's own number, read-only: the same one the receipt prints and the
                     barcode carries, whichever way the money arrives. */}
-                <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-white/10 px-2.5 py-1.5">
+                <div className="mt-2 hidden items-center justify-between gap-2 rounded-lg bg-white/10 px-2.5 py-1.5 sm:flex">
                   <span className="text-[11px] text-white/70">{key("sale_ref")}</span>
                   <span data-testid="pos-sale-ref" dir="ltr" className="text-[12.5px] font-bold tabular-nums tracking-wide text-white">{refNo ?? "…"}</span>
                 </div>
@@ -1512,7 +1520,10 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                 ) : null}
 
                 {/* Four methods, each a tile a cashier can hit without reading twice. */}
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={key("payment_method")}>
+                {/* Four across at every width: two rows of tiles cost 86px on a phone, and that is
+                    exactly the room the tendered field and the change need to sit whole above the
+                    confirm bar. Same four buttons, same order, one row. */}
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2" role="radiogroup" aria-label={key("payment_method")}>
                   {([
                     ["cash", "pay_cash", "cash"],
                     ["card", "pay_card", "card"],
@@ -1521,7 +1532,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                   ] as const).map(([m, label, icon]) => (
                     <button key={m} role="radio" aria-checked={method === m} data-testid={`pos-pay-${m}`}
                             onClick={() => setMethod(m as typeof method)}
-                            className={`press flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-[12px] font-medium transition-colors ${
+                            className={`press flex flex-col items-center gap-1 rounded-2xl border px-1 py-2 text-[10.5px] font-medium transition-colors sm:gap-1.5 sm:px-2 sm:py-3 sm:text-[12px] ${
                               method === m ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-muted hover:bg-surface-2"}`}>
                       <Icon name={icon} className="h-5 w-5" />
                       {key(label)}
@@ -1573,26 +1584,25 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
 
                 {method === "cash" ? (
                   <div className="mt-3">
-                    <label className="mb-1 block text-[11px] font-medium text-muted" htmlFor="pos-paid">{key("tendered")}</label>
-                    <input id="pos-paid" className="input h-12 text-end text-lg font-semibold tabular-nums" inputMode="decimal" value={paid}
-                           onChange={(e) => setPaid(e.target.value)}
-                           placeholder={totals.total.toFixed(2)} aria-label={key("tendered")} data-testid="pos-paid" />
-                    {/* The amounts a hand actually reaches for, so the tendered field is one tap. */}
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    {/* The amounts a hand actually reaches for, and they sit above the field so the
+                        field is the last thing in the body: when it scrolls into view, nothing below
+                        it is left cut in half by the fold. */}
+                    <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
                       {[
                         { label: key("exact_amount"), value: totals.total.toFixed(2), id: "exact" },
                         ...[50, 100, 200, 500].map((v) => ({ label: String(v), value: String(v), id: String(v) })),
                       ].map((q) => (
                         <button key={q.id} type="button" onClick={() => setPaid(q.value)} data-testid={`pos-quick-${q.id}`}
-                                className="btn btn-sm border border-line bg-surface px-3 text-[12px] text-ink hover:bg-surface-2">
+                                className="btn btn-sm flex-none justify-center whitespace-nowrap border border-line bg-surface px-2 text-[11px] text-ink hover:bg-surface-2 sm:px-3 sm:text-[12px]">
                           {q.label}
                         </button>
                       ))}
                     </div>
-                    <div className="mt-2 flex items-baseline justify-between rounded-xl bg-surface-2 px-3 py-2">
-                      <span className="text-[11px] text-muted">{key("change_due")}</span>
-                      <span key={totals.change} className="amount-pop text-2xl font-bold tabular-nums" data-testid="pos-change" dir="ltr">{egp(totals.change, locale)}</span>
-                    </div>
+                    <label className="mb-1 mt-2 block text-[11px] font-medium text-muted" htmlFor="pos-paid">{key("tendered")}</label>
+                    <input id="pos-paid" ref={paidRef} style={{ scrollMarginBlock: "14px" }}
+                           className="input h-12 text-end text-lg font-semibold tabular-nums" inputMode="decimal" value={paid}
+                           onChange={(e) => setPaid(e.target.value)}
+                           placeholder={totals.total.toFixed(2)} aria-label={key("tendered")} data-testid="pos-paid" />
                     {Number(paid || 0) > 0 && Number(paid) < totals.total ? (
                       <p className="mt-1 text-[11px] text-warn">{key("tendered_short")}</p>
                     ) : null}
@@ -1628,6 +1638,13 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
               </div>
 
               <div className="shrink-0 border-t border-line p-3">
+              {/* The change is money the cashier reads across the counter, so it lives with the
+                  confirm button and never under the fold: the field above stays whole, the bar
+                  never covers it, and the body has nothing left to scroll at either width. */}
+              <div className="mb-2 flex items-baseline justify-between rounded-xl bg-surface-2 px-3 py-1">
+                <span className="text-[11px] text-muted">{key("change_due")}</span>
+                <span key={totals.change} className="amount-pop text-lg font-bold tabular-nums" data-testid="pos-change" dir="ltr">{egp(totals.change, locale)}</span>
+              </div>
               <button className="btn-primary h-12 w-full justify-between text-base" onClick={completeSale}
                       disabled={!cart.length || busy || !payValid} data-testid="pos-complete">
                 <span>{key("confirm_payment")}</span>
