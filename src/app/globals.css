@@ -3818,3 +3818,11 @@ html[data-theme="dark"] .phx-ecg { color: #8fc2ff; opacity: .5; }
    sideways, sticky headers keep working (clip is not a scroll container), and the dock stays whole. */
 body { overflow-x: clip; }
 .bottom-lane { max-width: 100vw; }
+
+/* The dock's tracks were 1fr, and a 1fr track floors at its content: five labels that never wrap
+   made the row 391 wide, so at 390 the page had a pixel to spare and at 360 it had thirty-one and
+   slid sideways. The tracks may now shrink below their words, and a label that cannot fit ends in
+   an ellipsis instead of pushing the page: every item stays on screen and every item stays tappable. */
+.dock { grid-auto-columns: minmax(0, 1fr); }
+.dock-item { min-width: 0; }
+.dock-item > span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
