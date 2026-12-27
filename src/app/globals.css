@@ -684,10 +684,36 @@
   /* The cashier's cart: on a phone a sheet that comes up from the bottom edge over a
      dimmed shelf, and goes back down the way it came. On a desktop it is a column
      and none of this runs. */
-  /* The cart is a window inside the till, not a takeover of it: the shop keeps reading the shelf
-     and the search behind it, so the backdrop catches the click that closes it and draws nothing. */
-  .cart-backdrop { position: fixed; inset: 0; z-index: 45; background: transparent; }
+  /* The cart is a window inside the till, not a takeover of it: it stands in the middle of the
+     screen, both axes, with the shelf dimmed and blurred behind it. The backdrop catches the
+     click that closes it. */
+  .cart-backdrop { position: fixed; inset: 0; z-index: 55; background: rgb(6 12 24 / .52);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    animation: backdrop-in .22s var(--ease-out) both; }
+  @keyframes backdrop-in { from { opacity: 0 } to { opacity: 1 } }
   .cart-sheet, .pay-window { animation: window-in var(--t-slow) var(--ease-out) both; }
+  /* The cart window: a vertical panel taking 60% of the viewport, centred on both axes, and it
+     opens with a movement of its own rather than appearing. */
+  .cart-window { position: fixed; z-index: 60; left: 50%; top: 50%;
+    width: min(92vw, max(60vw, 21rem)); height: 60vh; max-height: 60vh;
+    transform: translate(-50%, -50%); display: flex; flex-direction: column;
+    overflow: hidden; border-radius: 1.6rem; background: rgb(var(--bg));
+    border: 1px solid rgb(var(--border) / var(--border-alpha));
+    box-shadow: 0 40px 90px -40px rgb(3 8 20 / .75), 0 12px 30px -18px rgb(3 8 20 / .55),
+                0 0 0 1px rgb(var(--accent) / .10), inset 0 1px 0 rgb(255 255 255 / .06);
+    animation: cart-in .34s cubic-bezier(.2, .9, .22, 1) both; }
+  @keyframes cart-in {
+    from { opacity: 0; transform: translate(-50%, calc(-50% + 22px)) scale(.93); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+  .cart-window.is-closing { animation: cart-out .19s cubic-bezier(.4, 0, 1, 1) both; }
+  @keyframes cart-out {
+    from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    to { opacity: 0; transform: translate(-50%, calc(-50% + 12px)) scale(.97); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cart-window, .cart-window.is-closing, .cart-backdrop { animation: none; }
+  }
   /* The payment step is the same window with the till behind it, so the cart's own frame steps
      aside: hidden from the eye, still the ancestor that holds the payment window. */
   .pay-window { visibility: visible; }
@@ -1107,18 +1133,43 @@
 .side-rail .side-head > :first-child { display: none; }
 .side-rail .side-head { justify-content: center; }
 
-/* The laptop's cart: a control in the screen's own corner, at the end of the reading direction,
-   so it is bottom-left in Arabic and bottom-right in English. The shelf reserves its band. */
-.pos-cart-corner { position: fixed; inset-block-end: 1.25rem; inset-inline-end: 1.25rem; z-index: 45;
-  align-items: center; gap: .5rem; height: 3rem; padding-inline: .9rem; border-radius: 999px;
-  background: rgb(var(--accent)); color: rgb(var(--accent-ink)); font-weight: 800;
-  box-shadow: 0 18px 30px -18px rgb(var(--accent) / .9), inset 0 0 0 1px rgb(255 255 255 / .14);
-  transition: transform .18s ease, box-shadow .18s ease; }
-.pos-cart-corner:active { transform: scale(.97); }
-.pos-cart-corner-count { display: grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding-inline: .3rem;
-  border-radius: 999px; background: #fff; color: rgb(var(--accent)); font-size: 11.5px; font-weight: 800; }
-.pos-cart-corner-total { font-size: 13px; font-variant-numeric: tabular-nums; }
-@media (min-width: 768px) { .pos-cart-corner { display: inline-flex; } }
+/* The laptop's cart: one row across the foot of the working area, flush with the screen's bottom
+   edge - no air under it - holding the count, what is owed and the way in. It stops where the side
+   menu starts, so the menu keeps its own foot, and the page reserves its height below the shelf. */
+.pos-cart-bar { position: fixed; inset-block-end: 0; inset-inline-start: 0; z-index: 45;
+  display: none; align-items: center; gap: .85rem; width: auto; height: 3.75rem;
+  padding-inline: 1.25rem; border: 0; border-top: 1px solid rgb(var(--border) / var(--border-alpha));
+  border-start-start-radius: 1rem; background: rgb(var(--surface)); color: rgb(var(--ink));
+  box-shadow: 0 -14px 30px -26px rgb(3 8 20 / .55); text-align: start;
+  transition: background .18s ease, transform .12s ease; }
+.pos-cart-bar:hover { background: rgb(var(--surface-2)); }
+.pos-cart-bar:active { transform: translateY(1px); }
+.pos-cart-bar.is-hidden { display: none !important; }
+.pos-cart-bar-lead { display: flex; align-items: center; gap: .55rem; }
+.pos-cart-bar-glyph { position: relative; display: grid; place-items: center; width: 2.35rem; height: 2.35rem;
+  border-radius: .8rem; background: rgb(var(--accent)); color: rgb(var(--accent-ink)); }
+.pos-cart-bar-count { position: absolute; top: -.3rem; inset-inline-end: -.35rem; display: grid; place-items: center;
+  min-width: 1.15rem; height: 1.15rem; padding-inline: .22rem; border-radius: 999px;
+  background: rgb(var(--ink)); color: #fff; font-size: 10.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pos-cart-bar-label { font-size: 13.5px; font-weight: 800; }
+.pos-cart-bar-total { margin-inline-start: auto; font-size: 17px; font-weight: 800; letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums; }
+.pos-cart-bar-go { display: inline-flex; align-items: center; gap: .35rem; height: 2.6rem; padding-inline: .95rem;
+  border-radius: .8rem; background: rgb(var(--accent)); color: rgb(var(--accent-ink));
+  font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+@media (min-width: 768px) { .pos-cart-bar { display: flex; } }
+
+/* The shop's WhatsApp line, pinned bottom-left with room around it: above the bar on a phone, above
+   the till's cart row on a laptop, so it never sits on a card or a control. */
+.wa-float { position: fixed; left: .9rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 3.95rem);
+  z-index: 44; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px;
+  background: rgb(var(--surface)); color: #1faf57;
+  border: 1px solid rgb(var(--border) / var(--border-alpha));
+  box-shadow: 0 14px 28px -16px rgb(3 8 20 / .6), 0 2px 6px -3px rgb(3 8 20 / .35);
+  transition: transform .18s var(--ease, ease), box-shadow .18s var(--ease, ease); }
+.wa-float:hover { transform: translateY(-2px); box-shadow: 0 18px 32px -16px rgb(3 8 20 / .65); }
+.wa-float:active { transform: scale(.94); }
+@media (min-width: 768px) { .wa-float { left: 1.35rem; bottom: calc(3.75rem + 1rem); } }
 
 /* ── The page hero ─────────────────────────────────────────────────────────────
    One band for every page: a deep navy field, two slow lights behind a hairline grid, the title
@@ -2703,21 +2754,17 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
   font-size: 15px; font-weight: 800; letter-spacing: -.01em; color: #fff; }
 @media (max-width: 400px) { .phx-shop { font-size: 14px; } }
 
-/* The cart leaves the bar and becomes a floating pill at the bottom start edge, on the till only.
-   Above the dock on a phone, above the page corner on a laptop, and the page's own bottom padding
-   keeps the last row of cards clear of it. */
-.dock-cart.cart-pill {
-  position: fixed; left: .5rem; right: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 4.6rem);
-  z-index: 45; flex-direction: row; gap: .35rem; height: 40px; padding: 0 .7rem; border-radius: 999px;
-  background: rgb(var(--accent)); /* solid: nothing behind it may read through the pill */
-  box-shadow: 0 8px 18px -10px rgb(var(--accent) / .9), inset 0 0 0 1px rgb(255 255 255 / .18);
-}
-.dock-cart.cart-pill .dock-cart-count { position: static; min-width: 18px; height: 18px; font-size: 10.5px; }
-.dock-cart.cart-pill .dock-cart-total { margin-top: 0; font-size: 11.5px; }
-.dock-cart.cart-pill svg { width: 17px; height: 17px; }
-@media (min-width: 768px) {
-  .dock-cart.cart-pill { left: 1.25rem; right: auto; bottom: 1.25rem; height: 44px; }
-}
+/* The cart's slot in the phone's bar: the till fills it, and on every other screen it is empty and
+   the grid closes over it so the bar keeps its even tiles. */
+.dock-cart-slot { display: contents; }
+.dock-cart-slot:empty { display: none; }
+.dock-cart-tile { position: relative; }
+.dock-cart-tile .dock-cart-count { position: absolute; top: 2px; inset-inline-end: 2px; display: grid;
+  place-items: center; min-width: 15px; height: 15px; padding-inline: 3px; border-radius: 999px;
+  background: rgb(var(--accent)); color: rgb(var(--accent-ink)); font-size: 9.5px; font-weight: 800;
+  font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px rgb(var(--surface)); }
+.dock-cart-tile.dock-active .dock-cart-count { background: rgb(var(--accent)); }
+.dock-cart-tile.is-hot { color: rgb(var(--accent)); }
 
 /* The header, his order of 27-12: a slimmer bar, a hamburger with nothing drawn round it, and a
    connection light that behaves like a light rather than a badge. The field is 38 tall inside a
@@ -2857,4 +2904,39 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
   .phx-search { height: 44px; }
   .phx-search input { font-size: 13px; }
   .phx-row { margin-top: 5px; }
+}
+
+/* A laptop is wide and short: the whole menu, settings included, has to fit without a scroll, so
+   on a pointer screen the rows give up height as the screen loses it. Nothing is reordered and
+   nothing is dropped - the phone keeps its 44px rows, the laptop gets a pointer-sized row. */
+@media (min-width: 768px) and (max-height: 1120px) {
+  .side-scroll { margin-top: .6rem !important; }
+  .side .nav-link { min-height: 32px; }
+  .side .nav-icon { height: 24px; width: 24px; border-radius: .5rem; }
+  .side .nav-icon svg { height: 15px; width: 15px; }
+  .side .side-group { padding-bottom: 0; font-size: 10.5px; line-height: 1.3; }
+  .side-foot { margin-top: .45rem !important; }
+  .side-card { padding: .55rem .6rem; }
+}
+@media (min-width: 768px) and (max-height: 1000px) {
+  .side .nav-link { min-height: 29px; }
+  .side .nav-icon { height: 22px; width: 22px; }
+  .side .nav-icon svg { height: 14px; width: 14px; }
+}
+@media (min-width: 768px) and (max-height: 920px) {
+  .side-scroll { margin-top: .45rem !important; }
+  .side .nav-link { min-height: 27px; }
+  .side .nav-icon { height: 20px; width: 20px; border-radius: .4rem; }
+  .side .nav-icon svg { height: 13px; width: 13px; }
+  .side .side-group { font-size: 10px; line-height: 1.2; }
+  .side-foot { margin-top: .35rem !important; }
+  .side-card { padding: .5rem .55rem; }
+}
+@media (min-width: 768px) and (max-height: 860px) {
+  .side .nav-link { min-height: 25px; }
+  .side .nav-icon { height: 18px; width: 18px; }
+}
+@media (min-width: 768px) and (max-height: 820px) {
+  .side .nav-link { min-height: 23px; }
+  .side .nav-icon { height: 17px; width: 17px; }
 }

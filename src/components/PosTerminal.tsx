@@ -187,6 +187,25 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
     try { window.localStorage.setItem("pharma-sort", sort); } catch { /* nothing to remember */ }
   }, [sort]);
   const [cartOpen, setCartOpen] = useState(false);
+  // The window closes on a movement, not on a cut: the panel runs its exit for a fifth of a
+  // second and only then leaves the page.
+  const [cartClosing, setCartClosing] = useState(false);
+  // The laptop's cart row stops at the side menu instead of running under it, so it reads the
+  // menu's live width rather than assuming one (the rail folds).
+  const [railW, setRailW] = useState(0);
+  useEffect(() => {
+    const rail = document.querySelector<HTMLElement>("aside.side");
+    if (!rail) return;
+    const read = () => setRailW(Math.round(rail.getBoundingClientRect().width));
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(rail);
+    return () => ro.disconnect();
+  }, []);
+  const closeCart = () => {
+    setCartClosing(true);
+    window.setTimeout(() => { setCartOpen(false); setCartClosing(false); }, 190);
+  };
   const [paid, setPaid] = useState("");
   const [discount, setDiscount] = useState("");
   const [payOpen, setPayOpen] = useState(false);
@@ -275,7 +294,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
     if (!cartOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setCartOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setCartClosing(true); window.setTimeout(() => { setCartOpen(false); setCartClosing(false); }, 190); } };
     window.addEventListener("keydown", onKey);
     const focusTimer = window.setTimeout(() => {
       const first = document.querySelector<HTMLElement>('[data-testid="pos-cart-close"]');
@@ -1074,13 +1093,14 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
           ) : null}
       </section>
 
-      {cartOpen ? <div className="cart-backdrop" onClick={() => setCartOpen(false)} aria-hidden data-testid="pos-cart-backdrop" /> : null}
+      {cartOpen ? <div className="cart-backdrop" onClick={closeCart} aria-hidden data-testid="pos-cart-backdrop" /> : null}
       <aside
         role={cartOpen ? "dialog" : undefined}
         aria-modal={cartOpen ? true : undefined}
         aria-label={key("cart")}
         data-open={cartOpen ? "1" : undefined}
-        className={`${cartOpen ? `cart-sheet fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-50 flex h-[56vh] max-h-[56vh] flex-col overflow-hidden rounded-3xl border border-line bg-bg shadow-pop lg:inset-x-auto lg:bottom-6 lg:end-6 lg:h-[62vh] lg:max-h-[62vh] lg:w-[26rem] lg:max-w-[92vw] lg:bg-surface${payOpen ? " invisible" : ""}` : "hidden"}`}
+        data-testid="pos-cart-window"
+        className={`${cartOpen ? `cart-window${cartClosing ? " is-closing" : ""}${payOpen ? " invisible" : ""}` : "hidden"}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
@@ -1091,7 +1111,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
           </div>
           {cart.length ? <button type="button" onClick={() => setCart([])} data-testid="pos-clear-cart"
                   className="ms-auto rounded-lg px-2 py-1 text-[11.5px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-ink">{key("clear_cart")}</button> : null}
-          <button type="button" onClick={() => setCartOpen(false)} aria-label={key("close")} data-testid="pos-cart-close"
+          <button type="button" onClick={closeCart} aria-label={key("close")} data-testid="pos-cart-close"
                   className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink active:scale-95">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
@@ -1562,35 +1582,49 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
 
       </aside>
 
-      {/* On a laptop the cart leaves the shelf and lives in the screen's own corner: bottom-left
-          in Arabic, bottom-right in English, because the page's direction decides which edge is
-          the end. The shelf reserves the band it sits in, so no card is ever under it. */}
-      <button
-        type="button"
-        onClick={() => setCartOpen(true)}
-        aria-label={key("cart")}
-        data-testid="pos-cart-toggle"
-        className={`pos-cart-corner hidden md:inline-flex ${payOpen ? "hidden" : ""}`}
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
-          <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
-        </svg>
-        <span className="pos-cart-corner-count">{cart.reduce((n, l) => n + l.qty, 0)}</span>
-        <span className="pos-cart-corner-total" dir="ltr">{egp(totals.total, locale)}</span>
-      </button>
-
-      {/* The cart is the dock's own slot on a phone: it is where the thumb already is, and a
-          raised tile inside the dock can never cover a product card. It carries the count and
-          what is owed, and it opens the same basket sheet. */}
+      {/* On a laptop the cart is one row across the foot of the working area, flush with the
+          screen's bottom edge: the count, what is owed, and the way in. The row stops at the side
+          menu instead of running under it, and the shelf keeps its height as bottom padding so no
+          card and no «عرض المزيد» ever sits under it. */}
       {mounted ? createPortal(
         <button
           type="button"
-          onClick={() => setCartOpen((v) => !v)}
+          onClick={() => setCartOpen(true)}
+          aria-label={key("cart")}
+          aria-expanded={cartOpen}
+          data-testid="pos-cart-bar"
+          style={{ insetInlineEnd: railW }}
+          className={`pos-cart-bar ${payOpen ? "is-hidden" : ""}`}
+        >
+          <span className="pos-cart-bar-lead">
+            <span className="pos-cart-bar-glyph">
+              <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
+                <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
+              </svg>
+              <span className="pos-cart-bar-count" data-testid="pos-bar-count">{cart.reduce((n, l) => n + l.qty, 0)}</span>
+            </span>
+            <span className="pos-cart-bar-label">{key("cart")}</span>
+          </span>
+          <span className="pos-cart-bar-total" dir="ltr" data-testid="pos-bar-total">{egp(totals.total, locale)}</span>
+          <span className="pos-cart-bar-go">
+            {key("cart_open_hint")}
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 6l-6 6 6 6" /></svg>
+          </span>
+        </button>,
+        document.body,
+      ) : null}
+
+      {/* On a phone the cart is the dock's own slot - the tile the WhatsApp line used to hold -
+          so nothing floats over the shelf and the count sits where the thumb already is. */}
+      {mounted ? createPortal(
+        <button
+          type="button"
+          onClick={() => (cartOpen ? closeCart() : setCartOpen(true))}
           aria-expanded={cartOpen}
           aria-label={key("cart")}
           data-testid="pos-float-cart"
-          className={`dock-cart cart-pill ${cartOpen ? "is-open" : ""}`}
+          className={`dock-item dock-cart-tile ${cartOpen ? "dock-active" : ""}`}
         >
           <span className="dock-cart-glyph">
             <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1599,9 +1633,9 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
             </svg>
             <span className="dock-cart-count" data-testid="pos-float-count">{cart.reduce((n, l) => n + l.qty, 0)}</span>
           </span>
-          <span className="dock-cart-total" data-testid="pos-float-total">{egp(totals.total, locale)}</span>
+          <span>{key("cart")}</span>
         </button>,
-        document.body,
+        document.getElementById("dock-cart-slot") ?? document.body,
       ) : null}
 
       {toast ? (

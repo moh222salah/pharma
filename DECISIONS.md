@@ -1096,3 +1096,22 @@ when what remains carries a valid check digit; `scanVariants` widens the lookup 
 carton bar still finds its shelf item. A standard-length numeric read whose check digit fails is held with a
 plain Arabic sentence and two ways forward (scan again, or keep the code as read) instead of opening the
 new-item form, because a corrupt barcode saved against stock binds nothing.
+
+## The cart is a centred window, and the phone keeps its width
+The owner ordered the cart panel at 60% of the viewport, centred on both axes. On the laptop that is
+literally 60% of the width (864 of 1440) and 60% of the height. On a 390 phone, 60% of the width is
+234px, which cannot hold a sale line with a name, a quantity and a price, so the phone keeps 60% of the
+height and takes the width it needs: `min(92vw, max(60vw, 21rem))` resolves to 336px there and to 864px
+at 1440. Same panel, same motion, same content at both widths.
+
+## The laptop menu gives up row height, never items
+Settings is the last item and has to be reachable without a scroll, so on a pointer screen the menu rows
+shrink with the screen's height (32px under 1120, 29 under 1000, 27 under 920, 25 under 860, 23 under 820).
+Nothing is reordered, nothing is dropped, and the phone keeps its 44px rows because a thumb needs them.
+Measured: at 1440x900 the menu is 753px of content in a 753px column, settings fully visible.
+
+## The cart row belongs to the working area, not the whole screen
+The laptop cart is one row flush with the bottom edge, but it stops where the side menu starts, so the
+menu keeps its own foot and the account card is never covered. Its inline-end is the menu's measured
+width (the rail folds), not a guessed constant. The page reserves the row's height as bottom padding, so
+the last row of cards and «عرض المزيد» stay clear of it at the end of the scroll.

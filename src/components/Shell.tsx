@@ -344,18 +344,22 @@ export function Shell({
                   </svg>
                 </button>
               </div>
+              {/* The sync state reads in the head, beside the shop's name: it is the menu's own
+                  status, and it must never sit under the account card or be cut by the screen. */}
+              <div className="mb-3 flex shrink-0 items-center justify-between gap-2 px-1" data-testid="drawer-sync">
+                <SyncBadge locale={locale} />
+              </div>
               {/* The destinations scroll; the account block sits on the floor of the sheet,
                   where a thumb reaches it without hunting through a long list. */}
               <div className="scroll-y min-h-0 flex-1 overflow-y-auto">{nav}</div>
               <div className="mt-3 shrink-0 border-t border-line pt-3">
                 <AccountCard locale={locale} name={user.name} role={locale === "ar" ? user.role_name_ar ?? user.role : user.role_name_en ?? user.role}
                              branch={branchLabel} other={other} pathname={pathname} onSignOut={signOut} onBranches={() => setBranches(true)} />
-                <div className="mt-2 flex w-0 min-w-full justify-center"><SyncBadge locale={locale} /></div>
               </div>
             </div>
           </div>
         ) : null}
-        <main className={`flex-1 px-4 py-3 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-40 md:pb-24" : ""}`}><PageTransition>{children}</PageTransition></main>
+        <main className={`flex-1 px-4 py-3 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-40 md:pb-32" : ""}`}><PageTransition>{children}</PageTransition></main>
         {showDock ? (
           <div className="bottom-lane no-print md:hidden">
           <div className="dock">
@@ -369,12 +373,16 @@ export function Shell({
                 </Link>
               );
             })}
-            {/* The shop's own WhatsApp line, in the slot the cart used to take: it is here on every
-                screen, and it never disappears because a number has not been filled in yet. */}
-            <WhatsAppTile locale={locale} shop={shop} branchLabel={branchLabel} />
+            {/* The cart's slot on a phone. The till fills it, because only the till knows what is
+                in the basket; on every other screen it stays empty and the grid closes over it. */}
+            <div id="dock-cart-slot" className="dock-cart-slot" />
           </div>
           </div>
         ) : null}
+        {/* The shop's WhatsApp line, pinned bottom-left above the bar on a phone and above the
+            till's cart row on a laptop, with room around it so it never sits on a card or a
+            control. It is here whether or not a number is stored. */}
+        {showDock ? <WhatsAppFloat locale={locale} shop={shop} branchLabel={branchLabel} /> : null}
         <TableCards />
         <ToastHost />
         {branches && canSwitchBranches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
@@ -426,22 +434,22 @@ function whatsappMessage(locale: Locale, branchLabel: string) {
     : `Hello, about ${branchLabel}: I would like to ask about an item.`;
 }
 
-function WhatsAppTile({ locale, shop, branchLabel }: { locale: Locale; shop: ShopIdentity; branchLabel: string }) {
+function WhatsAppFloat({ locale, shop, branchLabel }: { locale: Locale; shop: ShopIdentity; branchLabel: string }) {
   const href = whatsappHref(shop.whatsapp, whatsappMessage(locale, branchLabel));
   const [note, setNote] = useState(false);
   if (href) {
     return (
-      <a className="dock-item" href={href} target="_blank" rel="noopener noreferrer" data-testid="dock-whatsapp">
+      <a className="wa-float no-print" href={href} target="_blank" rel="noopener noreferrer"
+         aria-label={t(locale, "whatsapp")} title={t(locale, "whatsapp")} data-testid="dock-whatsapp">
         <WhatsAppGlyph />
-        <span>{t(locale, "whatsapp")}</span>
       </a>
     );
   }
   return (
     <>
-      <button type="button" className="dock-item" onClick={() => setNote(true)} data-testid="dock-whatsapp">
+      <button type="button" className="wa-float no-print" onClick={() => setNote(true)}
+              aria-label={t(locale, "whatsapp")} title={t(locale, "whatsapp")} data-testid="dock-whatsapp">
         <WhatsAppGlyph />
-        <span>{t(locale, "whatsapp")}</span>
       </button>
       {note ? (
         <div className="fixed inset-0 z-[80] grid place-items-end bg-ink/40 p-4 sm:place-items-center" role="dialog" aria-modal="true"
