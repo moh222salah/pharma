@@ -10,6 +10,10 @@ import { INVOICE_NO_RE, takeInvoiceNo } from "@/lib/invoice-no";
 
 export const dynamic = "force-dynamic";
 
+/** A big basket is many round trips against a serverless database; give the invocation room to
+ *  finish rather than being cut off halfway through a sale. */
+export const maxDuration = 60;
+
 /** The methods the till's four buttons and the drawer offer. The database check constraint carries
  *  the same list (migration 035); if one ever changes, both change together. */
 const PAYMENT_METHODS = ["cash", "card", "wallet", "credit", "instapay"];

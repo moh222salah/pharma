@@ -18,7 +18,13 @@ const REASONS: Record<string, { ar: string; en: string }> = {
   batch_choice_forbidden: { ar: "الجهاز اختار تشغيلة لا تملك صلاحية اختيارها", en: "The device picked a batch this role may not choose" },
   seq_taken: { ar: "رقم العملية مستخدم بالفعل — إعادة المحاولة تعطيه رقماً جديداً", en: "The operation number is already used — a retry gives it a new one" },
   branch_forbidden: { ar: "هذا الفرع غير متاح لهذا المستخدم", en: "This branch is not open to this user" },
+  price_mismatch: { ar: "سعر صنف تغيّر على السيرفر", en: "A price changed on the server" },
   price_changed: { ar: "سعر صنف تغيّر على السيرفر", en: "A price changed on the server" },
+  batch_not_found: { ar: "التشغيلة المختارة غير موجودة على السيرفر", en: "The chosen batch is not on the server" },
+  batch_expired: { ar: "التشغيلة المختارة منتهية الصلاحية", en: "The chosen batch has expired" },
+  controlled_needs_approval: { ar: "صنف مراقب يحتاج موافقة الصرف", en: "A controlled item needs a dispense approval" },
+  sale_not_found_yet: { ar: "الفاتورة الأصلية لم تصل بعد", en: "The original sale has not arrived yet" },
+  direct_sale_forbidden: { ar: "البيع المباشر للمالك أو الإدارة فقط", en: "A direct sale is for the owner or an admin only" },
   insufficient_stock: { ar: "الرصيد على السيرفر أقل من المطلوب", en: "The server has less stock than the sale needs" },
   product_not_found: { ar: "صنف في الفاتورة غير موجود على السيرفر", en: "An item on the sale is not on the server" },
   network: { ar: "الاتصال انقطع أثناء الإرسال", en: "The connection dropped while sending" },
@@ -27,7 +33,9 @@ const REASONS: Record<string, { ar: string; en: string }> = {
 };
 
 function reason(code: string | undefined, locale: Locale) {
-  const key = (code ?? "").replace(/^exception:/, "");
+  // A refusal can carry its detail after a colon (insufficient_stock:3, batch_expired:<id>); the
+  // sentence is chosen by the code itself.
+  const key = (code ?? "").replace(/^exception:/, "").split(":")[0];
   const hit = REASONS[key];
   if (hit) return hit[locale];
   return locale === "ar" ? "رفضها السيرفر — أعد المحاولة" : "The server refused it — try again";

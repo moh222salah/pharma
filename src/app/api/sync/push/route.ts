@@ -5,6 +5,10 @@ import { audit, clientIp } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
+/** A big basket is many round trips against a serverless database; give the invocation room to
+ *  finish rather than being cut off halfway through a sale. */
+export const maxDuration = 60;
+
 type Op = { op_id: string; seq: number; type: string; occurred_at?: string; payload: any };
 
 const ENDPOINT: Record<string, string> = {
