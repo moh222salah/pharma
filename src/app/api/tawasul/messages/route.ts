@@ -48,7 +48,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const me = await requireUser();
-    const body = await readJson<{ conversation_id?: string; body?: string; message_type?: string; product_id?: string }>(req);
+    const body = await readJson<{ conversation_id?: string; body?: string; message_type?: string; product_id?: string; client_id?: string }>(req);
     const conversationId = str(body.conversation_id, 36);
     const messageBody = str(body.body, 4000) ?? "";
     const type = body.message_type === "product" ? "product" : body.message_type === "announcement" ? "announcement" : "text";
@@ -81,11 +81,18 @@ export async function POST(req: Request) {
       productSnapshot = product;
     }
 
+    // The device names each message, so a resend after a lost answer finds the first one.
+    const clientId = /^[0-9a-f-]{36}$/i.test(body.client_id ?? "") ? body.client_id! : null;
     const message = await tx(async (client) => {
+      if (clientId) {
+        await client.query(`select pg_advisory_xact_lock(hashtext($1))`, [clientId]);
+        const prior = await client.query(`select id, created_at from chat_messages where client_id = $1 and sender_id = $2`, [clientId, me.id]);
+        if (prior.rows[0]) return prior.rows[0];
+      }
       const inserted = await client.query(
-        `insert into chat_messages(conversation_id,sender_id,message_type,body,product_id,product_snapshot)
-         values($1,$2,$3,$4,$5,$6) returning id,created_at`,
-        [conversationId, me.id, type, messageBody, productId, productSnapshot ? JSON.stringify(productSnapshot) : null],
+        `insert into chat_messages(conversation_id,sender_id,message_type,body,product_id,product_snapshot,client_id)
+         values($1,$2,$3,$4,$5,$6,$7) returning id,created_at`,
+        [conversationId, me.id, type, messageBody, productId, productSnapshot ? JSON.stringify(productSnapshot) : null, clientId],
       );
       await client.query(
         `insert into chat_message_receipts(message_id,user_id)

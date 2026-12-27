@@ -92,7 +92,7 @@ test.describe("sync protocol", () => {
       const res = await page.request.post(`${BASE}/api/sync/push`, { data: { device_id: "spec-insta-" + op.seq, ops: [op] } });
       return (await res.json()).results[0];
     };
-    const batch = product.batches.find((b: any) => b.qty_on_hand > 0);
+    const batch = product.batches.filter((b: any) => b.qty_on_hand > 0).sort((x: any, y: any) => x.qty_on_hand - y.qty_on_hand)[0];
     expect(await sell(batch.id, batch.qty_on_hand)).toMatchObject({ status: "applied" });
     expect(await sell(batch.id, 1)).toMatchObject({ status: "applied" });
   });

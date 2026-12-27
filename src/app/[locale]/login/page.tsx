@@ -42,7 +42,7 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
           {/* The brand carries the screen on a phone, where the panel is hidden. */}
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-accent text-accent-ink shadow-sm">
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.5 20.5a5 5 0 01-7-7l10-10a5 5 0 017 7zM8.5 8.5l7 7" /></svg>
             </span>
             <div>
               <div className="text-base font-semibold leading-tight">{brand}</div>

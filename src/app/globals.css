@@ -3323,3 +3323,9 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
   .phx .phx-statuschip, .phx .pos-rail-btn, .phx .phx-statuschip::after, .phx .pos-rail-btn::after,
   .phx .pos-rail-btn .pos-rail-ico, .phx-now > span:last-child { transition: none; animation: none; transform: none; }
 }
+
+/* Instructions and updates stand out from ordinary talk in both modes. */
+.tw-msg-notice { border: 2px solid rgb(217 119 6 / .75); }
+.tw-notice { font-size: 11px; font-weight: 800; margin-bottom: 2px; color: inherit; }
+.tw-attach-on { background: rgb(217 119 6); color: #fff; }
+.tw-app[dir="rtl"] .tw-back svg { transform: scaleX(-1); }

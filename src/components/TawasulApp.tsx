@@ -18,6 +18,8 @@ type Item = {
 };
 type Msg = {
   id: string; sender_id: string; sender_name: string; message_type: string; body: string;
+  /** Which conversation a message still on this device belongs to. */
+  conversation_id?: string;
   created_at: string; product_snapshot: Item | null;
   receipts?: { user_id: string; read_at: string | null }[];
   /** Set only on a message that is still on this device: sending, waiting for a connection, or refused. */
@@ -26,7 +28,7 @@ type Msg = {
 type OutboxItem = { localId: string; conversation_id: string; body: string; message_type: string; product_id?: string; item?: Item; created_at: string };
 
 const OUTBOX_KEY = "pharma-tawasul-outbox-v1";
-const LRI = "\u2066", PDI = "\u2067", NBSP = "\u00a0";
+const LRI = "\u2066", PDI = "\u2069", NBSP = "\u00a0";
 
 /** Money and every number on this screen is written in Latin digits and isolated left-to-right,
  *  so an Arabic sentence never reverses an amount. A price the shop never set is not a zero. */
@@ -62,10 +64,12 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
   const [thread, setThread] = useState(false);
   const [online, setOnline] = useState(true);
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
+  const [urgent, setUrgent] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const lastTs = useRef<string | null>(null);
   const active = conversations.find((c) => c.id === activeId) ?? null;
   const queued = outbox.length;
+  const thisThread = messages.filter((m) => !m.conversation_id || m.conversation_id === activeId);
 
   useEffect(() => { setOnline(typeof navigator === "undefined" ? true : navigator.onLine); }, []);
 
@@ -82,7 +86,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
             .filter((o) => !old.some((m) => m.id === o.localId))
             .map<Msg>((o) => ({
               id: o.localId, sender_id: meId, sender_name: meName, message_type: o.message_type,
-              body: o.body, created_at: o.created_at, product_snapshot: o.item ?? null, local: "queued",
+              body: o.body, created_at: o.created_at, product_snapshot: o.item ?? null, local: "queued", conversation_id: o.conversation_id,
             }));
           return [...local, ...old];
         });
@@ -142,6 +146,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
   }, [loadConversations]);
 
   useEffect(() => {
+    setUrgent(false);
     if (!activeId) { setMessages([]); lastTs.current = null; return; }
     lastTs.current = null;
     void loadThread(activeId, true);
@@ -205,6 +210,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
         body: JSON.stringify({
           conversation_id: payload.conversation_id, body: payload.body,
           message_type: payload.message_type, product_id: payload.product_id,
+          client_id: payload.localId.replace(/^local-/, ""),
         }),
       });
       const data = await r.json().catch(() => ({}));
@@ -242,7 +248,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
     const local: Msg = {
       id: `local-${crypto.randomUUID()}`, sender_id: meId, sender_name: meName,
       message_type: payload.message_type, body: payload.body,
-      created_at: new Date().toISOString(), product_snapshot: payload.item ?? null, local: "sending",
+      created_at: new Date().toISOString(), product_snapshot: payload.item ?? null, local: "sending", conversation_id: payload.conversation_id,
     };
     setMessages((old) => [...old, local]);
     await deliver({ ...payload, localId: local.id, created_at: local.created_at });
@@ -253,7 +259,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
     const body = draft.trim();
     if (!body || !activeId || busy) return;
     setDraft(""); setError(""); setBusy(true);
-    try { await push({ conversation_id: activeId, body, message_type: "text" }); }
+    try { await push({ conversation_id: activeId, body, message_type: urgent ? "announcement" : "text" }); setUrgent(false); }
     finally { setBusy(false); }
   };
 
@@ -358,7 +364,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
             </div>
             <button type="button" className="tw-new" onClick={() => { setNewMode("direct"); setSelected([]); setSearch(""); setError(""); }}
                     aria-label={t(locale, "chat_new")} title={t(locale, "chat_new")}>
-              <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg>
             </button>
           </div>
           <label className="tw-search">
@@ -429,14 +435,15 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                 </div>
               </div>
               <div className="tw-messages" data-testid="tawasul-messages">
-                {messages.map((m, i) => {
+                {thisThread.map((m, i) => {
                   const mine = m.sender_id === meId;
-                  const newDay = i === 0 || cairoDay(messages[i - 1].created_at) !== cairoDay(m.created_at);
+                  const newDay = i === 0 || cairoDay(thisThread[i - 1].created_at) !== cairoDay(m.created_at);
                   const read = m.receipts?.some((r) => r.read_at);
                   return (
                     <div key={m.id} className="tw-msg-wrap">
                       {newDay ? <div className="tw-day">{dayLabel(m.created_at)}</div> : null}
-                      <div className={mine ? "tw-msg tw-msg-mine" : "tw-msg"}>
+                      <div className={`${mine ? "tw-msg tw-msg-mine" : "tw-msg"}${m.message_type === "announcement" ? " tw-msg-notice" : ""}`}>
+                        {m.message_type === "announcement" ? <p className="tw-notice">{ar ? "تعليمات وتحديثات" : "Instruction / update"}</p> : null}
                         {!mine ? <p className="tw-sender">{m.sender_name}</p> : null}
                         {m.message_type === "product" && m.product_snapshot ? (
                           <div className="tw-card">
@@ -466,7 +473,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                     </div>
                   );
                 })}
-                {!messages.length ? (
+                {!thisThread.length ? (
                   <div className="tw-empty-thread">
                     <p className="tw-empty-title">{t(locale, "chat_no_messages_yet")}</p>
                     <p className="tw-empty-hint">{t(locale, "chat_no_messages_hint")}</p>
@@ -477,6 +484,10 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
               <form className="tw-composer" onSubmit={send}>
                 <button type="button" className="tw-attach" onClick={() => { setSharing(true); setItemQuery(""); }} aria-label={t(locale, "chat_share_item")} title={t(locale, "chat_share_item")}>
                   <svg viewBox="0 0 24 24" aria-hidden><path d="M4 8l8-4 8 4v8l-8 4-8-4z" /><path d="M4 8l8 4 8-4M12 12v8" /></svg>
+                </button>
+                <button type="button" className={urgent ? "tw-attach tw-attach-on" : "tw-attach"} onClick={() => setUrgent((v) => !v)} aria-pressed={urgent}
+                        aria-label={ar ? "إرسال كتعليمات أو تحديث" : "Send as instruction or update"} title={ar ? "تعليمات وتحديثات" : "Instruction / update"} data-testid="tawasul-notice">
+                  <svg viewBox="0 0 24 24" aria-hidden><path d="M4 10v4h4l9 5V5l-9 5z" /><path d="M20 9v6M8 14l1.5 6H12" /></svg>
                 </button>
                 <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={1} maxLength={4000}
                           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
@@ -507,6 +518,15 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
               </button>
             </div>
             <div className="tw-sheet-body">
+              <div className="tw-filters" role="tablist">
+                {(["direct", "group"] as const).map((kind) => (
+                  <button key={kind} type="button" role="tab" aria-selected={newMode === kind} data-testid={`tawasul-new-${kind}`}
+                          className={newMode === kind ? "tw-chip tw-chip-on" : "tw-chip"}
+                          onClick={() => { setNewMode(kind); setSelected([]); setError(""); }}>
+                    {kind === "direct" ? (ar ? "شات خاص" : "Private chat") : (ar ? "جروب" : "Group")}
+                  </button>
+                ))}
+              </div>
               {newMode === "group" ? (
                 <input className="tw-field" value={groupTitle} onChange={(e) => setGroupTitle(e.target.value)} placeholder={t(locale, "chat_group_name")} aria-label={t(locale, "chat_group_name")} maxLength={80} />
               ) : null}
