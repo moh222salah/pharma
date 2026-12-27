@@ -78,6 +78,16 @@ export function HeroDecor() {
         <b className="phx-m phx-m2" style={float(-2.6, "8s")}><svg viewBox="0 0 48 48"><g fill="none" stroke="#a5f3fc" strokeWidth="2.6" strokeLinecap="round"><path d="M12 6v12a10 10 0 0020 0V6M22 28v5a9 9 0 0018 0v-4" /><circle cx="40" cy="24" r="5" fill="#2dd4bf" /><path d="M9 6h6M29 6h6" /></g></svg></b>
         <b className="phx-m phx-m3" style={float(-1.4, "9s")}><svg viewBox="0 0 48 48"><g fill="none" strokeLinecap="round" strokeWidth="2.4"><path d="M14 3c0 12 20 12 20 22S14 33 14 45" stroke="#5eead4" /><path d="M34 3c0 12-20 12-20 22s20 8 20 20" stroke="#93c5fd" /><path d="M18 10h12M19 19h10M19 31h10M18 39h12" stroke="#ffffffaa" /></g></svg></b>
         <b className="phx-m phx-m4" style={float(2.8, "8.5s")}><svg viewBox="0 0 48 48"><g fill="none" stroke="#e0f2fe" strokeWidth="2.4" strokeLinejoin="round"><path d="M8 22h32c0 11-7 18-16 18S8 33 8 22z" fill="#38bdf855" /><path d="M18 44h12M28 20L40 6" strokeLinecap="round" strokeWidth="4" /></g></svg></b>
+        {/* His order of 22:36: medical motion in the band, behind everything. A pulse trace runs
+            along the foot at every width; the helix and its slow turn appear only where a desk has
+            the room for them. Both are line art in the hero's own blues, never behind the title,
+            the chip or the search field. */}
+        <i className="phx-ecg" aria-hidden>
+          <svg viewBox="0 0 1200 24" preserveAspectRatio="none"><path d="M0 12h150l16-10 12 20 14-10h150l18-11 12 22 12-11h180l16-9 12 18 12-9h260l16-10 12 20 12-10h300" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </i>
+        <i className="phx-dna" aria-hidden>
+          <svg viewBox="0 0 40 64"><g fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M10 4c0 10 20 10 20 20s-20 10-20 20 20 10 20 16" /><path d="M30 4c0 10-20 10-20 20s20 10 20 20-20 10-20 16" /><path d="M13 12h14M13 24h14M13 36h14M13 48h14" strokeWidth="1.6" /></g></svg>
+        </i>
         <i className="phx-aur phx-aur1" />
         <i className="phx-aur phx-aur2" />
         <i className="phx-beam" />
