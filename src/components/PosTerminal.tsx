@@ -254,7 +254,9 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
     if (!payOpen) return;
     const t = setTimeout(() => paidRef.current?.scrollIntoView({ block: "nearest" }), 60);
     return () => clearTimeout(t);
-  }, [payOpen, method]);
+    // The shift is a dependency too: the method tiles arrive when it opens, and the field must stay
+    // whole in the body as they come in rather than being pushed under the fold.
+  }, [payOpen, method, shift]);
   const scanRef = useRef({ buffer: "", last: 0 });
 
   const applyCatalog = useCallback(async (data: Catalog) => {
@@ -1523,7 +1525,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                 {/* Four across at every width: two rows of tiles cost 86px on a phone, and that is
                     exactly the room the tendered field and the change need to sit whole above the
                     confirm bar. Same four buttons, same order, one row. */}
-                <div className="grid grid-cols-4 gap-1.5 sm:gap-2" role="radiogroup" aria-label={key("payment_method")}>
+                <div data-testid="pos-methods" className={`grid grid-cols-4 gap-1.5 overflow-hidden transition-[max-height,opacity] duration-200 ease-out sm:gap-2 ${shift || directSale ? "max-h-[120px] opacity-100" : "pointer-events-none max-h-0 opacity-0"}`} role="radiogroup" aria-label={key("payment_method")}>
                   {([
                     ["cash", "pay_cash", "cash"],
                     ["card", "pay_card", "card"],
@@ -1587,7 +1589,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                     {/* The amounts a hand actually reaches for, and they sit above the field so the
                         field is the last thing in the body: when it scrolls into view, nothing below
                         it is left cut in half by the fold. */}
-                    <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5">
+                    <div data-testid="pos-quick" className={`flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 transition-[max-height,opacity] duration-200 ease-out ${shift || directSale ? "max-h-[60px] opacity-100" : "pointer-events-none max-h-0 opacity-0"}`}>
                       {[
                         { label: key("exact_amount"), value: totals.total.toFixed(2), id: "exact" },
                         ...[50, 100, 200, 500].map((v) => ({ label: String(v), value: String(v), id: String(v) })),
