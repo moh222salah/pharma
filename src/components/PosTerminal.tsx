@@ -1725,7 +1725,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
       ) : null}
 
       {toast ? (
-        <div className="toast fixed bottom-4 start-1/2 z-40 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm text-accent-ink shadow-lg" role="status">{toast}</div>
+        <div className="toast fixed bottom-[calc(env(safe-area-inset-bottom,0px)+4.75rem)] start-1/2 z-40 -translate-x-1/2 rounded-xl bg-ink px-4 py-2.5 text-sm text-accent-ink shadow-lg sm:bottom-4" role="status">{toast}</div>
       ) : null}
 
       {lastSale ? (
