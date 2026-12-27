@@ -16,6 +16,7 @@ import { ConnectionDot } from "./ConnectionDot";
 import { ToastHost } from "./ToastHost";
 import { BranchSwitcher } from "./BranchSwitcher";
 import { PageTransition } from "./PageTransition";
+import { TawasulLauncher } from "./TawasulLauncher";
 
 type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[]; group: keyof Dict };
 
@@ -26,6 +27,7 @@ const NAV: NavItem[] = [
   { href: "returns", key: "nav_returns", icon: "returns", group: "nav_group_sell", roles: ["owner", "manager"] },
   { href: "shifts", key: "nav_shifts", icon: "shifts", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
   { href: "customers", key: "nav_customers", icon: "customers", group: "nav_group_sell", roles: ["owner", "manager", "cashier"] },
+  { href: "tawasul", key: "nav_tawasul", icon: "messages", group: "nav_group_team", roles: ["owner", "manager", "cashier"] },
   { href: "products", key: "nav_products", icon: "products", group: "nav_group_stock", roles: ["owner", "manager", "cashier"] },
   { href: "stock", key: "nav_stock", icon: "stock", group: "nav_group_stock", roles: ["owner", "manager", "cashier"] },
   { href: "availability", key: "nav_availability", icon: "availability", group: "nav_group_stock", roles: ["owner", "manager", "cashier"] },
@@ -41,7 +43,7 @@ const NAV: NavItem[] = [
   { href: "audit", key: "nav_audit", icon: "audit", group: "nav_group_admin", roles: ["owner", "manager"] },
 ];
 
-const GROUPS: (keyof Dict)[] = ["nav_group_sell", "nav_group_stock", "nav_group_admin"];
+const GROUPS: (keyof Dict)[] = ["nav_group_sell", "nav_group_team", "nav_group_stock", "nav_group_admin"];
 /** The five screens a phone needs under the thumb, in reading order: from the right in Arabic, the left in English. */
 const DOCK = ["today", "pos", "sales", "stock", "shifts"];
 
@@ -292,6 +294,7 @@ export function Shell({
         ) : null}
         <TableCards />
         <ToastHost />
+        <TawasulLauncher locale={locale} />
         {branches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
       </div>
     </div>
