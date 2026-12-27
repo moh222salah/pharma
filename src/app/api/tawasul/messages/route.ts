@@ -29,13 +29,18 @@ export async function GET(req: Request) {
     );
     await tx(async (client) => {
       await client.query(
-        `update chat_members set last_read_at=now() where conversation_id=$1 and user_id=$2`,
+        `update chat_members cm set last_read_at=(
+           select max(m.created_at) from chat_messages m
+            where m.conversation_id=$1 and m.sender_id<>$2 and m.deleted_at is null
+         ) where cm.conversation_id=$1 and cm.user_id=$2
+           and exists (select 1 from chat_messages m where m.conversation_id=$1
+             and m.sender_id<>$2 and m.deleted_at is null and m.created_at>cm.last_read_at)`,
         [conversationId, me.id],
       );
       await client.query(
         `update chat_message_receipts r set read_at=coalesce(r.read_at,now())
           from chat_messages m where r.message_id=m.id and m.conversation_id=$1
-            and r.user_id=$2 and m.sender_id<>$2`,
+            and r.user_id=$2 and r.read_at is null and m.sender_id<>$2`,
         [conversationId, me.id],
       );
     });
@@ -67,13 +72,15 @@ export async function POST(req: Request) {
       const product = await one(
         `select p.id,p.sku,p.name_ar,p.name_en,p.barcode,p.category,p.form,p.unit,
                 coalesce(pp.price,0)::text as price,
+                coalesce(br.name_ar,'—') as branch_name_ar, coalesce(br.name_en,'—') as branch_name_en,
                 coalesce(sum(b.qty_on_hand) filter(where b.expiry_date >= current_date),0)::int as stock
            from products p
            left join product_prices pp on pp.product_id=p.id
-             and pp.branch_id=coalesce($1::uuid, (select branch_id from branches where active and not is_test order by code limit 1))
+             and pp.branch_id=coalesce($1::uuid, (select id from branches where active and not is_test order by code limit 1))
            left join batches b on b.product_id=p.id and b.branch_id=pp.branch_id
+           left join branches br on br.id=pp.branch_id
           where p.id=$2 and p.active
-          group by p.id,pp.price`,
+          group by p.id,pp.price,br.name_ar,br.name_en`,
         [me.active_branch_id ?? me.branch_id, body.product_id],
       );
       if (!product) return fail(404, "product_not_found");
