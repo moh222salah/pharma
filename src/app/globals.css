@@ -3329,3 +3329,99 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 .tw-notice { font-size: 11px; font-weight: 800; margin-bottom: 2px; color: inherit; }
 .tw-attach-on { background: rgb(217 119 6); color: #fff; }
 .tw-app[dir="rtl"] .tw-back svg { transform: scaleX(-1); }
+
+/* ── His order of 16:12: the cashier hero in day mode is a light surface, not the night slab.
+   Same band, same motion language, opposite ink. Nothing here touches the night hero: every rule
+   is scoped to html[data-theme="light"], and the dark defaults above stay exactly as they are. */
+html[data-theme="light"] .phx {
+  color: rgb(var(--ink));
+  box-shadow: 0 26px 48px -32px #0a1a4540, 0 1px 0 #ffffff inset;
+}
+html[data-theme="light"] .phx-ring::before {
+  background: conic-gradient(#f7faff 0 42%, #d8ecfb 49%, #d3f2ea 52%, #f7faff 60% 88%, #eae4fd 94%, #f7faff);
+}
+html[data-theme="light"] .phx-field {
+  background: linear-gradient(125deg, #ffffff, #f6f9ff 45%, #f2fbfa 80%, #f8f6ff);
+  box-shadow: inset 0 0 0 1px #e6edf9, inset 0 1px 0 #ffffff;
+}
+html[data-theme="light"] .phx-spot {
+  background: radial-gradient(340px 220px at var(--mx, 70%) var(--my, 30%), #38bdf81f, transparent 70%);
+}
+html[data-theme="light"] .phx-beam {
+  background: linear-gradient(90deg, transparent, #0d948814, transparent);
+}
+/* The floating line art is a watermark in day mode: present, never competing with the words. */
+html[data-theme="light"] .phx-m { opacity: .22; }
+html[data-theme="light"] .phx-m svg { filter: none; }
+html[data-theme="light"] .phx-tile {
+  background: linear-gradient(180deg, #ffffff, #f2f6ff);
+  border: 1px solid rgb(var(--line));
+  box-shadow: inset 0 1px 0 #ffffff, 0 8px 18px -14px #0a1a4566;
+}
+html[data-theme="light"] .phx-tile i {
+  background: linear-gradient(#0c234e 50%, #14b8a6 50%);
+  box-shadow: inset -4px 0 7px #0002, inset 3px 0 5px #ffffffcc, 0 0 14px #14b8a655;
+}
+/* The night title is a light that travels across the glyphs; on a light band that same trick reads
+   as a blur behind the word. Day mode prints the word in solid ink and lets the capsule, the ring
+   and the search carry the movement. */
+html[data-theme="light"] .phx-title {
+  background: none; -webkit-background-clip: border-box; background-clip: border-box;
+  color: #0c234e; animation: none;
+  text-shadow: 0 1px 0 #ffffffcc;
+}
+html[data-theme="light"] .phx-statuschip {
+  color: rgb(var(--ink));
+  border-color: rgb(var(--line));
+  background: linear-gradient(180deg, #ffffff, #f5f8ff);
+  box-shadow: 0 1px 0 #ffffff inset, 0 10px 20px -18px #0a1a4566;
+}
+html[data-theme="light"] .phx-statuschip:hover { border-color: rgb(var(--accent) / .55); transform: translateY(-1px); }
+html[data-theme="light"] .phx-statuschip-text b { color: rgb(var(--ink)); }
+html[data-theme="light"] .phx-statuschip-text span { color: rgb(var(--muted)); opacity: 1; }
+html[data-theme="light"] .phx-now > span:first-child { color: rgb(var(--muted)); opacity: 1; }
+html[data-theme="light"] .phx-now > span:last-child { color: rgb(var(--ink)); }
+html[data-theme="light"] .phx-shiftline { color: rgb(var(--muted)); }
+html[data-theme="light"] .phx-search {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(var(--line)), 0 8px 18px -16px #0a1a4555;
+}
+html[data-theme="light"] .phx-search:focus-within {
+  box-shadow: inset 0 0 0 1px rgb(var(--accent) / .55), 0 0 0 4px #38bdf833, 0 14px 30px -18px #38bdf8;
+}
+html[data-theme="light"] .phx-search input { color: #0c2148; }
+html[data-theme="light"] .phx-search input::placeholder { color: #3f527a; }
+html[data-theme="light"] .phx-search input[data-lang="en"]::placeholder { color: #24479a; }
+html[data-theme="light"] .phx-clear { color: #62739a; }
+html[data-theme="light"] .phx-clear:hover { background: #eaf1ff; }
+/* The scan key inverts: a navy tile on the light band, the same white bars and the same crimson line. */
+html[data-theme="light"] .phx-scan {
+  color: #f8fafc;
+  background: linear-gradient(180deg, #16305e, #0c234e);
+  border: 1px solid #0c234e;
+  box-shadow: inset 0 1px 0 #ffffff26, 0 8px 18px -12px #0c234e88;
+}
+html[data-theme="light"] .phx-scan:hover { background: linear-gradient(180deg, #1d3d75, #122e63); box-shadow: inset 0 1px 0 #ffffff2e, 0 0 0 2px #2dd4bf66, 0 12px 22px -14px #2dd4bf; }
+html[data-theme="light"] .phx-row .pos-rail-btn {
+  color: rgb(var(--ink));
+  border: 1px solid rgb(var(--line));
+  background: linear-gradient(180deg, #ffffff, #f4f8ff);
+  box-shadow: 0 8px 18px -16px #0a1a4566;
+}
+html[data-theme="light"] .phx-row .pos-rail-btn:hover,
+html[data-theme="light"] .phx-row .pos-rail-btn[aria-expanded="true"] {
+  color: rgb(var(--ink));
+  background: linear-gradient(180deg, #ffffff, #eef5ff);
+  box-shadow: 0 0 0 2px #0d9488, 0 16px 26px -16px #0d948877;
+}
+html[data-theme="light"] .phx-row .pos-rail-btn::after {
+  background: linear-gradient(100deg, transparent, #0d94881f, transparent);
+}
+/* The scan prompt breathes from near-white to white on the night band, which is invisible on a
+   white field: day mode breathes it from a readable slate to the accent, same rhythm. */
+html[data-theme="light"] .phx .phx-hint-base { color: #3f527a; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="light"] .phx .phx-hint-base { animation: hint-breathe-light 6.5s ease-in-out infinite; }
+}
+@keyframes hint-breathe-light { 0%, 100% { color: #3f527a; } 50% { color: #1d4ed8; } }
+html[data-theme="light"] .phx-search { box-shadow: inset 0 0 0 1px #d9e3f4, 0 8px 18px -16px #0a1a4555; }
