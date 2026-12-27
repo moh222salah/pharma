@@ -4004,3 +4004,12 @@ html[data-theme="dark"] .phx-ecg { color: #8fc2ff; opacity: 1; }
   html[data-theme] .phx-mini2 { inset-inline-end: 85.7%; }
   html[data-theme] .phx-m1, html[data-theme] .phx-m2, html[data-theme] .phx-m3, html[data-theme] .phx-m4 { display: none; }
 }
+
+/* Below 1024 the band has no gap a mark can stand in without touching the title: the date chip ends
+   23px before it on one side and the capsule tile starts 14px after it on the other, and a 13px mark
+   centred in either gap reads as a dash or a plus glued to the word rather than as decoration. So the
+   phone carries the pulse trace along its foot and nothing else - that is the layer that works at 390,
+   and the six marks return the moment there is a run to put them in. */
+@media (max-width: 1023px) {
+  html[data-theme] .phx-mini { display: none !important; }
+}
