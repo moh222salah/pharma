@@ -1652,7 +1652,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
             {/* The receipt scrolls; the two actions a cashier needs next never leave the bottom. */}
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
               <div className="receipt-paper rounded-xl border border-dashed border-black/15 p-3">
-                <ReceiptBody sale={lastSale} header={catalog.receipt.header_ar} footer={catalog.receipt.footer_ar}
+                <ReceiptBody sale={lastSale} header={catalog.receipt.header_ar || shopLabel} footer={catalog.receipt.footer_ar}
                              branchName={catalog.branch_name_ar} cashier={cashierName}
                              contact={receiptContact(catalog.receipt, { address: catalog.branch_address, phone: catalog.branch_phone })}
                              methodLabel={key(lastSale.payments[0]?.method === "cash" ? "pay_cash" : lastSale.payments[0]?.method === "card" ? "pay_card" : lastSale.payments[0]?.method === "wallet" ? "pay_wallet" : "pay_instapay")}
