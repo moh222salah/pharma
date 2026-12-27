@@ -65,7 +65,7 @@ export async function POST(req: Request) {
     if (type === "product") {
       if (!body.product_id || !/^[0-9a-f-]{36}$/i.test(body.product_id)) return fail(400, "invalid_product");
       const product = await one(
-        `select p.id,p.sku,p.name_ar,p.name_en,p.barcode,p.category,
+        `select p.id,p.sku,p.name_ar,p.name_en,p.barcode,p.category,p.form,p.unit,
                 coalesce(pp.price,0)::text as price,
                 coalesce(sum(b.qty_on_hand) filter(where b.expiry_date >= current_date),0)::int as stock
            from products p
