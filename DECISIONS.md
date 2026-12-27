@@ -1198,3 +1198,18 @@ the crimson laser keeping its own line. Every rule is scoped to the light theme,
 dark surface, glass chip, ink controls, white bars - is untouched. The chip is a pill in this mode and
 therefore may not shrink below its own words: at 768 the flex row had squeezed it and the time spilled
 onto the light band as white ink.
+
+## 27-12 · The day band is framed, its navy is one step calmer, and its marks are a rhythm
+Third order on the same band. The navy it carried read as black against the light page, so every navy
+in the day palette moved one step: the chip and the two filter pills from #16335f/#0c234e to
+#2b4a74/#223c63, the field from #1d4076 to #34527f, the pressed states with them, and the chip's
+secondary ink lifted to #d6e2f4 to hold its 6.87:1. White ink stays. Night is untouched - the order
+says night stays as it is, and the night surface was never the complaint.
+The band had no edge: it bled into the page. It is now a card at every width - a 1px #cbd9ec border
+over the page's rgb(244,245,250), a soft two-step shadow and the radius it already had, inset 8px on
+a phone and 32px on a desk, so the page shows around it.
+The watermark was scattered: four coloured marks at three sizes and two opacities, and at 768 they
+landed against the title. It is now one rhythm: monochrome, one size, one opacity (.2), equal pitch,
+positioned in the free span between the chip and the title rather than across the whole band - four
+marks at 1440 (30px, 107px pitch, 206px clear on each side), one mark at 768 (26px, 40px clear on
+each side) because two would crowd the title, and none on a phone where any watermark reads cheap.
