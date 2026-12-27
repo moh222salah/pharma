@@ -70,18 +70,18 @@ export async function POST(req: Request) {
     if (type === "product") {
       if (!body.product_id || !/^[0-9a-f-]{36}$/i.test(body.product_id)) return fail(400, "invalid_product");
       const product = await one(
-        `select p.id,p.sku,p.name_ar,p.name_en,p.barcode,p.category,p.form,p.unit,
+        `select p.id,p.sku,p.name_ar,p.name_en,p.barcode,p.category,p.form,p.unit,pp.branch_id,
                 coalesce(pp.price,0)::text as price,
                 coalesce(br.name_ar,'—') as branch_name_ar, coalesce(br.name_en,'—') as branch_name_en,
                 coalesce(sum(b.qty_on_hand) filter(where b.expiry_date >= current_date),0)::int as stock
            from products p
            left join product_prices pp on pp.product_id=p.id
-             and pp.branch_id=coalesce($1::uuid, (select id from branches where active and not is_test order by code limit 1))
+             and ($1::uuid is null or pp.branch_id=$1::uuid)
            left join batches b on b.product_id=p.id and b.branch_id=pp.branch_id
            left join branches br on br.id=pp.branch_id
           where p.id=$2 and p.active
-          group by p.id,pp.price,br.name_ar,br.name_en`,
-        [me.active_branch_id ?? me.branch_id, body.product_id],
+          group by p.id,pp.branch_id,pp.price,br.name_ar,br.name_en`,
+        [me.role === "owner" && !me.active_branch_id ? null : me.active_branch_id ?? me.branch_id, body.product_id],
       );
       if (!product) return fail(404, "product_not_found");
       productId = product.id;
