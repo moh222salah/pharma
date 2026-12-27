@@ -3810,3 +3810,11 @@ html[data-theme="dark"] .phx-ecg { color: #8fc2ff; opacity: .5; }
 @media (prefers-reduced-motion: reduce) {
   .phx-ecg path, .phx-dna { animation: none !important; }
 }
+
+/* His bug report of 22:37: the page could be dragged sideways on a phone. Measured on the live
+   Home as the owner at 390: scrollWidth 391 against a 390 layout, and the only element past the
+   edge was the fixed bottom lane, sized to that 391. Nothing a cashier reads is 1px wide, so the
+   body clips its own overflow and the lane may never exceed the screen: the page cannot be pulled
+   sideways, sticky headers keep working (clip is not a scroll container), and the dock stays whole. */
+body { overflow-x: clip; }
+.bottom-lane { max-width: 100vw; }
