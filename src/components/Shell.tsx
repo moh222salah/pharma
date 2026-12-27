@@ -15,6 +15,7 @@ import { ImpersonationBar } from "./ImpersonationBar";
 import { ThemeToggle } from "./ThemeToggle";
 import { GlobalSearch } from "./GlobalSearch";
 import { ConnectionDot } from "./ConnectionDot";
+import { NotificationBell } from "./NotificationBell";
 import { ToastHost } from "./ToastHost";
 import { BranchSwitcher } from "./BranchSwitcher";
 import { can } from "@/lib/rbac";
@@ -95,6 +96,8 @@ export function Shell({
   // and nothing happens, because for them it is a name, not a control.
   const canSwitchBranches = can({ role: user.role, perms: user.perms ?? [] } as never, "branches.manage");
   const [open, setOpen] = useState(false);
+  // The phone bar is a row of icons; the search opens under it, full width, when it is asked for.
+  const [searchOpen, setSearchOpen] = useState(false);
   const [branches, setBranches] = useState(false);
   // The rail remembers how he left it: a collapsed menu is a preference, not a per-visit choice.
   const [rail, setRail] = useState(false);
@@ -303,12 +306,32 @@ export function Shell({
             <BrandMark />
             {branchCode ? <span className="brand-branch">{branchCode}</span> : null}
           </span>
-          <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
-          <ConnectionDot locale={locale} />
-          <button className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
+          <span className="flex-1" />
+          {/* His order of 27-12: the phone bar is four things in a row - the wordmark, the search as
+              a circular icon, the language, and the menu. The field itself opens underneath. */}
+          <button type="button" onClick={() => setSearchOpen((v) => !v)} aria-expanded={searchOpen}
+                  aria-label={t(locale, "header_search_placeholder")} data-testid="header-search-toggle"
+                  className={`phone-icon ${searchOpen ? "is-on" : ""}`}>
+            <svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+          </button>
+          <Link href={pathname.replace(`/${locale}`, `/${other}`)} aria-label={other === "ar" ? "العربية" : "English"}
+                data-testid="header-language" className="phone-icon">
+            <span className="text-[12px] font-bold">{other === "ar" ? "ع" : "EN"}</span>
+          </Link>
+          <button className="phone-icon" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
             <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
         </header>
+        {searchOpen ? (
+          <div className="flex items-center gap-2 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur md:hidden" data-testid="phone-search-row">
+            <div className="min-w-0 flex-1"><GlobalSearch locale={locale} /></div>
+            <ConnectionDot locale={locale} />
+            <button type="button" onClick={() => setSearchOpen(false)} aria-label={t(locale, "close")}
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-surface-2" data-testid="phone-search-close">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
+        ) : null}
         <SyncBadge locale={locale} refusedOnly />
         {open ? (
           <div className="md:hidden">
@@ -335,6 +358,16 @@ export function Shell({
                   where a thumb reaches it without hunting through a long list. */}
               <div className="scroll-y min-h-0 flex-1 overflow-y-auto">{nav}</div>
               <div className="mt-3 shrink-0 border-t border-line pt-3">
+                {/* His order: the three actions a thumb wants - the theme, the bell and the way out -
+                    in one row directly above the current user's card. */}
+                <div className="mb-2 flex items-center justify-between gap-1" data-testid="drawer-actions">
+                  <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
+                  <NotificationBell locale={locale} compact />
+                  <button type="button" onClick={signOut} aria-label={t(locale, "sign_out")} data-testid="drawer-signout"
+                          className="grid h-11 w-11 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:scale-95">
+                    <Icon name="signout" />
+                  </button>
+                </div>
                 <AccountCard locale={locale} name={user.name} role={locale === "ar" ? user.role_name_ar ?? user.role : user.role_name_en ?? user.role}
                              branch={branchLabel} other={other} pathname={pathname} onSignOut={signOut} onBranches={() => setBranches(true)} />
               </div>

@@ -196,7 +196,11 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   useEffect(() => {
     const rail = document.querySelector<HTMLElement>("aside.side");
     if (!rail) return;
-    const read = () => setRailW(Math.round(rail.getBoundingClientRect().width));
+    const read = () => {
+      const w = Math.round(rail.getBoundingClientRect().width);
+      setRailW(w);
+      document.documentElement.style.setProperty("--rail-w", `${w}px`);
+    };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(rail);
@@ -219,6 +223,9 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   const [refused, setRefused] = useState<PendingSale[]>([]);
   const [refusedOpen, setRefusedOpen] = useState(false);
   const [lastSale, setLastSale] = useState<PendingSale | null>(null);
+  // A receipt is a promise the shop has taken money, not a promise the server has heard. When the
+  // sale is still on this device the paper says so, so a red light is not the only clue.
+  const [saleOnDevice, setSaleOnDevice] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [expense, setExpense] = useState<{ open: boolean; amount: string; reason: string }>({ open: false, amount: "", reason: "" });
@@ -755,6 +762,8 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
         if (row?.receipt_no) setLastSale((prev) => (prev && prev.client_id === sale.client_id ? { ...prev, receipt_no: row.receipt_no } : prev));
       } catch { /* offline: the number arrives with the next sync */ }
     }
+    const still = (await listOutbox().catch(() => [])).find((r) => r.client_id === sale.client_id);
+    setSaleOnDevice(!!still && still.status !== "synced");
     setToast(offlineNow ? key("sale_saved_offline") : key("sale_saved"));
     setBusy(false);
   }
@@ -1416,7 +1425,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
         </div>
 
         {payOpen && mounted ? createPortal((
-          <div className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[60] flex lg:inset-x-auto lg:bottom-6 lg:end-6"
+          <div className="cart-window"
                role="dialog" aria-modal="true" aria-label={key("pay_action")} data-testid="pos-pay-sheet">
             <div className="pay-window flex h-[56vh] w-full flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-pop lg:h-[62vh] lg:w-[26rem]">
               {/* The amount due is the anchor of the sheet, on the navy field, the way a cashier
@@ -1593,7 +1602,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
           aria-label={key("cart")}
           aria-expanded={cartOpen}
           data-testid="pos-cart-bar"
-          style={{ insetInlineEnd: railW }}
+          style={{ insetInlineStart: railW }}
           className={`pos-cart-bar ${payOpen ? "is-hidden" : ""}`}
         >
           <span className="pos-cart-bar-lead">
@@ -1606,7 +1615,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
             </span>
             <span className="pos-cart-bar-label">{key("cart")}</span>
           </span>
-          <span className="pos-cart-bar-total" dir="ltr" data-testid="pos-bar-total">{egp(totals.total, locale)}</span>
+          <span className="pos-cart-bar-total" data-label={key("total")} dir="ltr" data-testid="pos-bar-total">{egp(totals.total, locale)}</span>
           <span className="pos-cart-bar-go">
             {key("cart_open_hint")}
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 6l-6 6 6 6" /></svg>
@@ -1624,7 +1633,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
           aria-expanded={cartOpen}
           aria-label={key("cart")}
           data-testid="pos-float-cart"
-          className={`dock-item dock-cart-tile ${cartOpen ? "dock-active" : ""}`}
+          className={`dock-item dock-cart-tile ${cartOpen ? "dock-active" : ""} ${cart.reduce((n, l) => n + l.qty, 0) > 0 ? "is-hot" : ""}`}
         >
           <span className="dock-cart-glyph">
             <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1644,11 +1653,17 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
 
       {lastSale ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-4">
-          <div className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-surface shadow-xl" data-testid="receipt-card">
+          <div className="cart-window is-inline" data-testid="receipt-card">
             <div className="flex items-center justify-between border-b border-line px-4 py-3" data-print="hide">
               <h3 className="h2 flex items-center gap-2"><span className="grid h-6 w-6 place-items-center rounded-full bg-success/15 text-success" aria-hidden>✓</span>{key("sale_saved")}</h3>
-              <button className="text-sm text-muted" onClick={() => setLastSale(null)} aria-label="close" data-testid="receipt-close">✕</button>
+              <button className="text-sm text-muted" onClick={() => { setLastSale(null); setSaleOnDevice(false); }} aria-label="close" data-testid="receipt-close">✕</button>
             </div>
+            {saleOnDevice ? (
+              <p className="flex items-start gap-2 border-b border-line bg-warn/10 px-4 py-2 text-[11.5px] leading-relaxed text-ink" data-print="hide" data-testid="receipt-queued">
+                <span aria-hidden className="mt-0.5 inline-block h-2 w-2 shrink-0 rounded-full bg-warn" />
+                {key("receipt_queued_note")}
+              </p>
+            ) : null}
             {/* The receipt scrolls; the two actions a cashier needs next never leave the bottom. */}
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
               <div className="receipt-paper rounded-xl border border-dashed border-black/15 p-3">
