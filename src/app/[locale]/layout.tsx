@@ -18,12 +18,19 @@ const latin = Manrope({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "صيدلية | Pharma",
-  description: "نظام كاشير ومخزون للصيدليات متعددة الفروع، يعمل بدون إنترنت",
-  manifest: "/manifest.webmanifest",
-  robots: { index: false, follow: false },
-};
+/** The tab carries the shop's own name, the same two fields the settings page writes. */
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const safe: Locale = isLocale(locale) ? locale : "ar";
+  const shop = await shopSettings();
+  const name = (safe === "ar" ? shop.shop.name_ar || shop.shop.name_en : shop.shop.name_en || shop.shop.name_ar).trim();
+  return {
+    title: name || "Pharma",
+    description: "نظام كاشير ومخزون للصيدليات متعددة الفروع، يعمل بدون إنترنت",
+    manifest: "/manifest.webmanifest",
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#1d4ed8",

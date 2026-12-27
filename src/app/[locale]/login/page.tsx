@@ -3,6 +3,8 @@ import { getSessionUser } from "@/lib/auth";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { LoginForm } from "@/components/LoginForm";
 import { Icon } from "@/components/Icon";
+import { shopName } from "@/lib/shop-settings";
+import { shopSettings } from "@/lib/shop-settings-server";
 
 export const dynamic = "force-dynamic";
 
@@ -11,13 +13,17 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await getSessionUser();
   if (user) redirect(`/${safe}/today`);
+  // The door carries the shop's own name, not the seed word: the two fields on the settings page
+  // are what a person reads before they type a password.
+  const shop = await shopSettings();
+  const brand = shopName(shop.shop, safe, t(safe, "app"));
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="side relative hidden overflow-hidden p-10 lg:flex lg:flex-col lg:justify-between">
         <div aria-hidden className="orb orb-a" />
         <div aria-hidden className="orb orb-b" />
-        <div className="relative z-10 text-sm font-semibold tracking-wide opacity-80">{t(safe, "app")}</div>
+        <div className="relative z-10 text-sm font-semibold tracking-wide opacity-80">{brand}</div>
         <div className="relative z-10">
           <h1 className="max-w-md text-4xl font-semibold leading-snug">{t(safe, "app_tag")}</h1>
           <ul className="mt-8 max-w-md space-y-3 text-sm">
@@ -39,7 +45,7 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
               <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
             </span>
             <div>
-              <div className="text-base font-semibold leading-tight">{t(safe, "app")}</div>
+              <div className="text-base font-semibold leading-tight">{brand}</div>
               <div className="text-[11px] text-muted">{t(safe, "app_tag")}</div>
             </div>
           </div>

@@ -216,7 +216,7 @@ export function Shell({
       ) : null}
       <aside className={`side hidden p-3 md:sticky md:top-0 md:flex md:h-screen md:flex-col ${rail ? "side-rail" : ""}`}>
         <div className="side-head flex items-center justify-between gap-2">
-          <Brand locale={locale} compact onBranches={() => setBranches(true)} />
+          <Brand locale={locale} compact name={shopName(shop, locale, shopFallback)} onBranches={() => setBranches(true)} />
           <button type="button" onClick={toggleRail} aria-expanded={!rail} data-testid="rail-toggle"
                   aria-label={t(locale, rail ? "menu_expand" : "menu_collapse")}
                   title={t(locale, rail ? "menu_expand" : "menu_collapse")}
@@ -316,7 +316,7 @@ export function Shell({
             <div className="side drawer-panel flex flex-col" role="dialog" aria-modal="true">
               <div className="mb-3 flex shrink-0 items-center justify-between">
                 <div className="min-w-0">
-                  <Brand locale={locale} compact onBranches={canSwitchBranches ? () => { setOpen(false); setBranches(true); } : undefined} />
+                  <Brand locale={locale} compact name={shopName(shop, locale, shopFallback)} onBranches={canSwitchBranches ? () => { setOpen(false); setBranches(true); } : undefined} />
                   <div className="truncate px-1 text-[11px] font-medium text-muted" data-testid="drawer-branch">{branchLabel} · {user.name}</div>
                 </div>
                 <button className="side-chevron press-soft grid h-11 w-11 place-items-center rounded-full" onClick={() => setOpen(false)}
@@ -373,7 +373,7 @@ export function Shell({
   );
 }
 
-function Brand({ locale, compact = false, onBranches }: { locale: Locale; compact?: boolean; onBranches?: () => void }) {
+function Brand({ locale, compact = false, onBranches, name }: { locale: Locale; compact?: boolean; onBranches?: () => void; name?: string }) {
   const mark = (
     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink shadow-sm">
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
@@ -381,19 +381,19 @@ function Brand({ locale, compact = false, onBranches }: { locale: Locale; compac
       </svg>
     </span>
   );
-  const name = (
+  const brandLine = (
     <Link href={`/${locale}/today`} aria-label={t(locale, "app")}
           className={`flex min-h-[44px] items-center ${compact ? "min-w-11 px-1" : ""}`}>
-      <span className={`block font-semibold leading-tight ${compact ? "text-[13px] tracking-tight" : "text-sm"}`}>{t(locale, "app")}</span>
+      <span className={`block font-semibold leading-tight ${compact ? "text-[13px] tracking-tight" : "text-sm"}`}>{name?.trim() || t(locale, "app")}</span>
     </Link>
   );
-  if (!onBranches) return name;
+  if (!onBranches) return brandLine;
   return (
     <div className="flex items-center gap-1.5">
       <button type="button" onClick={onBranches} className="press grid h-11 w-11 place-items-center" aria-label={t(locale, "branches_title")} data-testid="brand-branches">
         {mark}
       </button>
-      {name}
+      {brandLine}
     </div>
   );
 }
