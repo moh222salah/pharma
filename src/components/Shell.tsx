@@ -16,6 +16,7 @@ import { ConnectionDot } from "./ConnectionDot";
 import { ToastHost } from "./ToastHost";
 import { BranchSwitcher } from "./BranchSwitcher";
 import { PageTransition } from "./PageTransition";
+import { TawasulLauncher } from "./TawasulLauncher";
 
 type NavItem = { href: string; key: keyof Dict; icon: string; roles: string[]; group: keyof Dict };
 
@@ -293,6 +294,7 @@ export function Shell({
         ) : null}
         <TableCards />
         <ToastHost />
+        <TawasulLauncher locale={locale} />
         {branches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
       </div>
     </div>
