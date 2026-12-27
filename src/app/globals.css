@@ -1251,3 +1251,19 @@ html.dark .pos-card.cat-card:hover {
   .pos-hero .pos-rail-tools > button,
   .pos-hero .pos-rail-search .input { transition: none; }
 }
+
+
+/* Tawasul — premium messaging workspace */
+.tawasul-shell { isolation: isolate; }
+.tawasul-orb { position:absolute; border-radius:9999px; filter:blur(1px); pointer-events:none; }
+.tawasul-orb-one { width:290px; height:290px; inset-inline-end:8%; top:-205px; background:radial-gradient(circle,rgba(56,189,248,.30),transparent 68%); animation:tawasul-float 10s ease-in-out infinite; }
+.tawasul-orb-two { width:240px; height:240px; inset-inline-start:42%; bottom:-205px; background:radial-gradient(circle,rgba(212,175,55,.22),transparent 68%); animation:tawasul-float 13s ease-in-out infinite reverse; }
+.tawasul-phone-mark { animation:tawasul-phone 5s ease-in-out infinite; }
+.tawasul-welcome-phone { animation:tawasul-phone 6s ease-in-out infinite; }
+.tawasul-conversation-scroll,.tawasul-message-scroll { scrollbar-width:thin; scrollbar-color:rgba(100,116,139,.32) transparent; }
+.tawasul-conversation-scroll::-webkit-scrollbar,.tawasul-message-scroll::-webkit-scrollbar { width:6px; }
+.tawasul-conversation-scroll::-webkit-scrollbar-thumb,.tawasul-message-scroll::-webkit-scrollbar-thumb { border-radius:999px; background:rgba(100,116,139,.28); }
+@keyframes tawasul-float { 0%,100% { transform:translate3d(0,0,0) scale(1); } 50% { transform:translate3d(12px,10px,0) scale(1.08); } }
+@keyframes tawasul-phone { 0%,100% { transform:translateY(0) rotate(0deg); } 50% { transform:translateY(-4px) rotate(-2deg); } }
+@media (max-width:767px) { .tawasul-shell { border-radius:20px; } .tawasul-list-panel { border-inline:0; } }
+@media (prefers-reduced-motion:reduce) { .tawasul-orb,.tawasul-phone-mark,.tawasul-welcome-phone { animation:none !important; } }
