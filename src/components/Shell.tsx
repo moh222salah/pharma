@@ -163,15 +163,13 @@ export function Shell({
     router.push(`/${locale}/login`);
   }
 
-  const settingsItem = items.find((i) => i.href === "settings");
-  const navItems = items.filter((i) => i.href !== "settings");
   const nav = (
     <nav className="space-y-4">
-      {GROUPS.filter((group) => navItems.some((i) => i.group === group)).map((group) => (
+      {GROUPS.filter((group) => items.some((i) => i.group === group)).map((group) => (
         <div key={group}>
           <div className="side-group">{t(locale, group)}</div>
           <div className="space-y-0.5">
-            {navItems.filter((i) => i.group === group).map((item) => {
+            {items.filter((i) => i.group === group).map((item) => {
               const href = `/${locale}/${item.href}`;
               const active = pathname === href || pathname.startsWith(href + "/");
               return (
@@ -184,6 +182,7 @@ export function Shell({
                   title={t(locale, item.key)}
                   className={`nav-link press-soft ${active ? "nav-link-active" : ""}`}
                   aria-current={active ? "page" : undefined}
+                  data-testid={item.href === "settings" ? "nav-settings" : undefined}
                 >
                   <span className="nav-icon"><Icon name={item.icon} className="h-[18px] w-[18px]" /></span>
                   <span className="nav-label">{t(locale, item.key)}</span>
@@ -193,28 +192,8 @@ export function Shell({
           </div>
         </div>
       ))}
-      {/* The shop's settings come last, after the whole administration group: the last thing in the
-          menu is where the shop itself is configured, and under it the account card. */}
-      {settingsItem ? (
-        <div>
-          <div className="side-group">{t(locale, settingsItem.group)}</div>
-          <div className="space-y-0.5">
-            {(() => {
-              const href = `/${locale}/${settingsItem.href}`;
-              const active = pathname === href || pathname.startsWith(href + "/");
-              return (
-                <Link href={href} onClick={() => setOpen(false)} data-group={settingsItem.group}
-                      data-tip={t(locale, settingsItem.key)} title={t(locale, settingsItem.key)}
-                      className={`nav-link press-soft ${active ? "nav-link-active" : ""}`}
-                      aria-current={active ? "page" : undefined} data-testid="nav-settings">
-                  <span className="nav-icon"><Icon name={settingsItem.icon} className="h-[18px] w-[18px]" /></span>
-                  <span className="nav-label">{t(locale, settingsItem.key)}</span>
-                </Link>
-              );
-            })()}
-          </div>
-        </div>
-      ) : null}
+      {/* Settings is the last row of the administration group in the navigation table itself, so
+          it prints once, under one label, and the account card sits below the whole menu. */}
     </nav>
   );
 

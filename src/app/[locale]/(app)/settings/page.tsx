@@ -4,6 +4,7 @@ import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader } from "@/components/ui";
 import { ShopSettingsPanel, type BranchRow } from "@/components/ShopSettingsPanel";
 import { IdentityPanel } from "@/components/IdentityPanel";
+import { DataPanel } from "@/components/DataPanel";
 import { printablePhone } from "@/lib/shop-settings";
 import { shopSettings } from "@/lib/shop-settings-server";
 
@@ -27,6 +28,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
       <div className="mb-4">
         <IdentityPanel locale={safe} initialShop={shop.shop} initialAccent={shop.theme.accent} />
       </div>
+      <DataPanel locale={safe} />
       <ShopSettingsPanel
         locale={safe}
         initialReceipt={shop.receipt}
