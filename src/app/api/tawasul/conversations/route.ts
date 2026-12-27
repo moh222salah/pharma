@@ -54,23 +54,38 @@ export async function POST(req: Request) {
     const directKey = kind === "direct" ? sorted.join(":") : null;
     const conversation = await tx(async (client) => {
       if (directKey) {
-        const existing = await client.query(
-          `select id from chat_conversations where direct_key=$1 for update`, [directKey],
+        const inserted = await client.query(
+          `insert into chat_conversations(kind,title,direct_key,created_by)
+           values('direct',null,$1,$2)
+           on conflict (direct_key) do nothing returning id`,
+          [directKey, me.id],
         );
-        if (existing.rows[0]) return existing.rows[0];
+        if (!inserted.rows[0]) {
+          const existing = await client.query(
+            `select id from chat_conversations where direct_key=$1`, [directKey],
+          );
+          return existing.rows[0];
+        }
+        const id = inserted.rows[0].id;
+        await client.query(
+          `insert into chat_members(conversation_id,user_id,member_role)
+           values($1,$2,'owner'),($1,$3,'member') on conflict do nothing`,
+          [id, me.id, ids[0]],
+        );
+        return { id };
       }
       const created = await client.query(
-        `insert into chat_conversations(kind,title,direct_key,created_by)
-         values($1,$2,$3,$4) returning id`,
-        [kind, kind === "group" ? str(body.title, 80) ?? "مجموعة جديدة" : null, directKey, me.id],
+        `insert into chat_conversations(kind,title,created_by)
+         values('group',$1,$2) returning id`,
+        [str(body.title, 80) ?? "مجموعة جديدة", me.id],
       );
       const id = created.rows[0].id;
       await client.query(
         `insert into chat_members(conversation_id,user_id,member_role)
-         values($1,$2,'owner'),($1,$3,'member')`,
-        [id, me.id, ids[0]],
+         values($1,$2,'owner') on conflict do nothing`,
+        [id, me.id],
       );
-      for (const userId of ids.slice(1)) {
+      for (const userId of ids) {
         await client.query(
           `insert into chat_members(conversation_id,user_id,member_role) values($1,$2,'member')`,
           [id, userId],
