@@ -53,7 +53,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const me = await requireUser();
-    const body = await readJson<{ conversation_id?: string; body?: string; message_type?: string; product_id?: string }>(req);
+    const body = await readJson<{ conversation_id?: string; body?: string; message_type?: string; product_id?: string; branch_id?: string }>(req);
     const conversationId = str(body.conversation_id, 36);
     const messageBody = str(body.body, 4000) ?? "";
     const type = body.message_type === "product" ? "product" : body.message_type === "announcement" ? "announcement" : "text";
@@ -69,19 +69,27 @@ export async function POST(req: Request) {
     let productId: string | null = null;
     if (type === "product") {
       if (!body.product_id || !/^[0-9a-f-]{36}$/i.test(body.product_id)) return fail(400, "invalid_product");
+      if (body.branch_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.branch_id)) return fail(400, "invalid_branch");
+      const branchId = me.role === "owner"
+        ? body.branch_id ?? me.active_branch_id ?? null
+        : me.branch_id;
+      if (!branchId) return fail(400, "choose_a_branch_before_sharing_product");
+      const allowedBranch = await one(
+        `select id from branches where id=$1 and active and not is_test`, [branchId],
+      );
+      if (!allowedBranch) return fail(400, "invalid_branch");
       const product = await one(
         `select p.id,p.sku,p.name_ar,p.name_en,p.barcode,p.category,p.form,p.unit,pp.branch_id,
                 coalesce(pp.price,0)::text as price,
                 coalesce(br.name_ar,'—') as branch_name_ar, coalesce(br.name_en,'—') as branch_name_en,
                 coalesce(sum(b.qty_on_hand) filter(where b.expiry_date >= current_date),0)::int as stock
            from products p
-           left join product_prices pp on pp.product_id=p.id
-             and ($1::uuid is null or pp.branch_id=$1::uuid)
-           left join batches b on b.product_id=p.id and b.branch_id=pp.branch_id
-           left join branches br on br.id=pp.branch_id
+           left join product_prices pp on pp.product_id=p.id and pp.branch_id=$1
+           left join batches b on b.product_id=p.id and b.branch_id=$1
+           left join branches br on br.id=$1
           where p.id=$2 and p.active
           group by p.id,pp.branch_id,pp.price,br.name_ar,br.name_en`,
-        [me.role === "owner" && !me.active_branch_id ? null : me.active_branch_id ?? me.branch_id, body.product_id],
+        [branchId, body.product_id],
       );
       if (!product) return fail(404, "product_not_found");
       productId = product.id;
