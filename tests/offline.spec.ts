@@ -29,12 +29,10 @@ test("sale completes offline and syncs once on reconnect", async ({ page, contex
   await page.goto("/ar/pos");
   await page.getByTestId("pos-search").waitFor();
 
-  // A shift must be open before selling; open one if the banner is showing.
-  const openShiftButton = page.getByRole("button", { name: "فتح وردية" });
-  if (await openShiftButton.isVisible().catch(() => false)) {
-    await openShiftButton.click();
-    await expect(page.getByText("وردية مفتوحة").first()).toBeVisible();
-  }
+  // A shift must be open before selling.
+  await ensureShift(page);
+  await page.reload();
+  await page.getByTestId("pos-search").waitFor();
 
   // Wait for the service worker to control the page, then load once more so the
   // document and its chunks are cached for a fully offline open.

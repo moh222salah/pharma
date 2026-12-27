@@ -36,8 +36,9 @@ export async function GET(req: Request) {
     if (!branchId) return ok({ error: "no_branch" });
     assertBranch(user, branchId);
 
-    const branch = await one(`select id, code, short_code, name_ar, name_en, address, phone from branches where id = $1`, [branchId]);
-    const rows = await q<Row>(
+    const [branch, rows, settings, shift, customers, branches] = await Promise.all([
+    one(`select id, code, short_code, name_ar, name_en, address, phone from branches where id = $1`, [branchId]),
+    q<Row>(
       `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category, p.favourite, p.sort_order, p.seasonal_demo, p.source_url,
               p.market_price::text, to_char(p.market_price_seen_on,'YYYY-MM-DD') as market_price_seen_on,
               p.tax_rate::text, p.min_stock,
@@ -57,15 +58,21 @@ export async function GET(req: Request) {
         group by p.id, pp.price
         order by p.sort_order asc nulls last, p.name_ar collate "ar-x-icu"`,
       [branchId],
-    );
-
-    const settings = await q<{ key: string; value: any }>(`select key, value from settings`);
-    const map = Object.fromEntries(settings.map((s) => [s.key, s.value]));
-
-    const shift = await one(
+    ),
+    q<{ key: string; value: any }>(`select key, value from settings`),
+    one(
       `select id, opened_at, opening_cash::text from shifts where user_id = $1 and status = 'open'`,
       [user.id],
-    );
+    ),
+    q(
+      `select c.id, c.name, c.phone,
+              coalesce((select sum(case when l.kind = 'charge' then l.amount else -l.amount end)
+                          from customer_ledger l where l.customer_id = c.id), 0)::text as balance
+         from customers c where c.active order by c.name limit 500`,
+    ),
+    q(`select id, code, name_ar, name_en from branches where active and not is_test order by code`),
+    ]);
+    const map = Object.fromEntries(settings.map((s) => [s.key, s.value]));
 
     return ok({
       branch_id: branchId,
@@ -96,13 +103,8 @@ export async function GET(req: Request) {
       })),
       shift,
       // A device sells on account offline, so the customer list travels with the catalogue.
-      customers: await q(
-        `select c.id, c.name, c.phone,
-                coalesce((select sum(case when l.kind = 'charge' then l.amount else -l.amount end)
-                            from customer_ledger l where l.customer_id = c.id), 0)::text as balance
-           from customers c where c.active order by c.name limit 500`,
-      ),
-      branches: await q(`select id, code, name_ar, name_en from branches where active and not is_test order by code`),
+      customers,
+      branches,
     });
   } catch (err) {
     return handleError(err);

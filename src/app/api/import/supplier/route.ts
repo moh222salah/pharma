@@ -118,27 +118,25 @@ export async function POST(req: Request) {
     if (mode === "dry") return ok(report);
     if (!fresh.length) return ok({ ...report, ok: false });
 
+    // One statement for the products and one for their prices: a row at a time was a round trip each,
+    // and a thousand-row file ran past the function's time limit.
     await tx(async (c) => {
-      const ids = new Map<string, string>();
-      for (const p of fresh) {
-        const r = await c.query(
-          `insert into products (sku, barcode, name_ar, name_en, form, unit, category, tax_rate, min_stock, active)
-           values ($1,$2,$3,$4,$5,$6,$7,0,0,true) returning id`,
-          [p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category],
-        );
-        ids.set(p.barcode, r.rows[0].id);
-      }
-      for (const p of priced) {
-        const id = ids.get(p.barcode);
-        if (!id) continue;
-        for (const b of branches) {
-          await c.query(
-            `insert into product_prices (product_id, branch_id, price) values ($1,$2,$3)
-             on conflict (product_id, branch_id) do update set price = excluded.price, updated_at = now()`,
-            [id, b.id, p.price],
-          );
-        }
-      }
+      const { rows: made } = await c.query(
+        `insert into products (sku, barcode, name_ar, name_en, form, unit, category, tax_rate, min_stock, active)
+         select r.sku, r.barcode, r.name_ar, r.name_en, r.form, r.unit, r.category, 0, 0, true
+           from jsonb_to_recordset($1::jsonb) as r(sku text, barcode text, name_ar text, name_en text, form text, unit text, category text)
+         returning id, barcode`,
+        [JSON.stringify(fresh)],
+      );
+      const ids = new Map<string, string>(made.map((m: any) => [m.barcode, m.id]));
+      await c.query(
+        `insert into product_prices (product_id, branch_id, price)
+         select r.id, b.id, r.price
+           from jsonb_to_recordset($1::jsonb) as r(id uuid, price numeric)
+           cross join unnest($2::uuid[]) as b(id)
+         on conflict (product_id, branch_id) do update set price = excluded.price, updated_at = now()`,
+        [JSON.stringify(priced.map((p) => ({ id: ids.get(p.barcode), price: p.price }))), branches.map((b) => b.id)],
+      );
     });
 
     await audit({ user, action: "import.supplier", entity: "products", summary: `${counts.bind} bound, ${counts.prices} priced, ${counts.rows} rows`, ip: clientIp(req) });

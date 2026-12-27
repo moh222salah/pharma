@@ -37,29 +37,39 @@ export async function POST(req: Request) {
       checked.push(row);
     }
     const found = await tx(async (c) => {
+      // Three statements for the whole file, not three per row.
+      const hits = await c.query(
+        `select r.row, (select p.id from products p
+                         where (r.barcode <> '' and p.barcode = r.barcode)
+                            or (r.name <> '' and (p.name_ar = r.name or p.name_en = r.name or p.sku = r.name)) limit 1) as id
+           from jsonb_to_recordset($1::jsonb) as r(row int, barcode text, name text)`,
+        [JSON.stringify(checked.filter((r) => r.ok))]);
+      const byRow = new Map<number, string | null>(hits.rows.map((h: any) => [h.row, h.id]));
       for (const row of checked) {
         if (!row.ok) continue;
-        const hit = await c.query(
-          `select id from products where ($1 <> '' and barcode = $1) or ($2 <> '' and (name_ar = $2 or name_en = $2 or sku = $2)) limit 1`,
-          [row.barcode, row.name]);
-        if (!hit.rows.length) { row.ok = false; row.error = "unknown_product"; continue; }
-        row.product_id = hit.rows[0].id;
+        const id = byRow.get(row.row);
+        if (!id) { row.ok = false; row.error = "unknown_product"; continue; }
+        row.product_id = id;
       }
       if (dry) return { accepted: checked.filter((r) => r.ok).length, rejected: checked.filter((r) => !r.ok).length };
-      let written = 0;
-      for (const row of checked.filter((r) => r.ok)) {
-        const { rows: b } = await c.query(
-          `insert into batches (product_id, branch_id, batch_no, expiry_date, qty_on_hand, cost, supplier, opening_stock, import_ref)
-           values ($1,$2,$3,$4,$5,$6,'IMPORT',true,$7)
-           on conflict (branch_id, product_id, batch_no, expiry_date) do update set qty_on_hand = excluded.qty_on_hand
-           returning id`,
-          [row.product_id, branchId, row.batch_no || `IMP-${row.row}`, row.expiry, row.qty, row.cost, `import-${Date.now()}`]);
-        await c.query(
-          `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, created_by)
-           values ($1,$2,$3,$4,'receive','import',$5)`, [branchId, row.product_id, b[0].id, row.qty, user.id]);
-        written++;
-      }
-      return { accepted: written, rejected: checked.filter((r) => !r.ok).length };
+      const good = checked.filter((r) => r.ok).map((r) => ({ ...r, batch_no: r.batch_no || `IMP-${r.row}` }));
+      const key = (r: { product_id?: string | null; batch_no: string; expiry: string | null }) => `${r.product_id}|${r.batch_no}|${r.expiry ?? ""}`;
+      // One statement cannot touch a batch twice; the file's last row for it wins, as before.
+      const unique = [...new Map(good.map((r) => [key(r), r])).values()];
+      const { rows: made } = await c.query(
+        `insert into batches (product_id, branch_id, batch_no, expiry_date, qty_on_hand, cost, supplier, opening_stock, import_ref)
+         select r.product_id, $2, r.batch_no, r.expiry, r.qty, r.cost, 'IMPORT', true, $3
+           from jsonb_to_recordset($1::jsonb) as r(product_id uuid, batch_no text, expiry date, qty int, cost numeric)
+         on conflict (branch_id, product_id, batch_no, expiry_date) do update set qty_on_hand = excluded.qty_on_hand
+         returning id, product_id, batch_no, to_char(expiry_date,'YYYY-MM-DD') as expiry`,
+        [JSON.stringify(unique), branchId, `import-${Date.now()}`]);
+      const batchId = new Map<string, string>(made.map((b: any) => [key(b), b.id]));
+      await c.query(
+        `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, created_by)
+         select $1, r.product_id, r.batch_id, r.qty, 'receive', 'import', $2
+           from jsonb_to_recordset($3::jsonb) as r(product_id uuid, batch_id uuid, qty int)`,
+        [branchId, user.id, JSON.stringify(good.map((r) => ({ product_id: r.product_id, batch_id: batchId.get(key(r)), qty: r.qty })))]);
+      return { accepted: good.length, rejected: checked.filter((r) => !r.ok).length };
     });
     if (!dry) await audit({ user, action: "stock.import", entity: "branch", entityId: branchId,
       summary: `${found.accepted} rows written, ${found.rejected} rejected`, ip: clientIp(req) });

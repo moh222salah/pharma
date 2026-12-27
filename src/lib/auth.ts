@@ -120,22 +120,25 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const row = await one<SessionUser>(
+  // Every API call and page starts here, so it is one query, not four.
+  const row = await one<SessionUser & { user_perms: { perm: string; allowed: boolean }[]; role_perms: string[] }>(
     `select u.id, u.email, u.name, u.role, u.branch_id,
-            b.code as branch_code, b.name_ar as branch_name_ar, b.name_en as branch_name_en
+            b.code as branch_code, b.name_ar as branch_name_ar, b.name_en as branch_name_en,
+            ro.name_ar as role_name_ar, ro.name_en as role_name_en, coalesce(ro.locked, false) as role_locked,
+            coalesce((select json_agg(json_build_object('perm', up.perm, 'allowed', up.allowed)) from user_permissions up where up.user_id = u.id), '[]') as user_perms,
+            coalesce((select json_agg(rp.perm) from role_permissions rp where rp.role_key = u.role), '[]') as role_perms
        from sessions s
        join users u on u.id = s.user_id
        left join branches b on b.id = u.branch_id
+       left join roles ro on ro.key = u.role
       where s.token_hash = $1 and s.expires_at > now() and u.active`,
     [sha256(token)],
   );
   if (!row) return null;
-  const roleRow = await one<{ name_ar: string; name_en: string; locked: boolean }>(
-    `select name_ar, name_en, locked from roles where key = $1`, [row.role]);
-  row.role_name_ar = roleRow?.name_ar ?? null;
-  row.role_name_en = roleRow?.name_en ?? null;
-  row.role_locked = roleRow?.locked ?? false;
-  row.perms = await effectivePermissions(row.id, row.role);
+  const own = new Map(row.user_perms.map((p) => [p.perm, p.allowed]));
+  row.perms = row.role === "owner"
+    ? [...ALL_PERMISSIONS]
+    : [...new Set([...row.role_perms, ...own.keys()])].filter((p) => own.get(p) ?? true);
   if (row.role === "owner") {
     const chosen = store.get(BRANCH_COOKIE)?.value;
     const branch = chosen && /^[0-9a-f-]{36}$/i.test(chosen)

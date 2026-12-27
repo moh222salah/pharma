@@ -259,7 +259,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   }, [payOpen, method, shift]);
   const scanRef = useRef({ buffer: "", last: 0 });
 
-  const applyCatalog = useCallback(async (data: Catalog) => {
+  const applyCatalog = useCallback(async (data: Catalog, shelfOnly = false) => {
     setCatalog(data);
     // Stock the cashier sees is the shelf minus what this device already sold but has not pushed.
     const queued = (await listOutbox()).filter((s) => s.status !== "synced");
@@ -268,6 +268,8 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
       for (const line of sale.lines) reserved[line.product_id] = (reserved[line.product_id] ?? 0) + line.qty;
     }
     setStock(Object.fromEntries(data.products.map((p) => [p.id, Math.max(0, p.stock - (reserved[p.id] ?? 0))])));
+    // A stored copy may name a drawer that has since closed; only a live answer decides the shift.
+    if (shelfOnly) return;
     const s = (data as any).shift;
     if (s) {
       const fact = { id: s.id, opened_at: s.opened_at ?? new Date().toISOString(), opening_cash: Number(s.opening_cash ?? 0) };
@@ -293,6 +295,8 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   useEffect(() => {
     let alive = true;
     (async () => {
+      const stored = await loadCatalog(branchId).catch(() => null);
+      if (stored && alive) await applyCatalog(stored, navigator.onLine);
       const fresh = await refreshCatalog(branchId);
       if (!alive) return;
       if (fresh) { await applyCatalog(fresh); setFromCache(false); }

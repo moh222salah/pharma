@@ -149,7 +149,14 @@ export async function POST(req: Request) {
       const free = asked && INVOICE_NO_RE.test(asked)
         ? (await c.query(`select 1 from sales where receipt_no = $1 limit 1`, [asked])).rowCount === 0
         : false;
-      const receiptNo = free ? (asked as string) : (await takeInvoiceNo(c, branchId)).no;
+      // A number a till brought with it can sit ahead of the day's count. Taking the next one blindly
+      // then hit the unique index, and because the count rolls back with the sale, every resend hit
+      // it again: a sale stuck for good. So the count moves on until the number is unused.
+      let receiptNo = free ? (asked as string) : "";
+      for (let tries = 0; !receiptNo && tries < 500; tries++) {
+        const { no } = await takeInvoiceNo(c, branchId);
+        if (!(await c.query(`select 1 from sales where receipt_no = $1 limit 1`, [no])).rowCount) receiptNo = no;
+      }
       await c.query(
         `insert into sales (id, client_id, branch_id, cashier_id, shift_id, subtotal, discount,
                             tax_total, total, paid_total, change_due, currency, created_offline,

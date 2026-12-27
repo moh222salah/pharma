@@ -194,35 +194,34 @@ export async function POST(req: Request) {
         ]);
         branchId.set(b.code, r.rows[0].id);
       }
-      const productId = new Map<string, string>();
-      for (const p of products) {
-        const r = await c.query(
-          `insert into products (sku, barcode, name_ar, name_en, form, unit, category, tax_rate, min_stock, active)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
-          [p.sku, p.barcode, p.name_ar, p.name_en, p.form, p.unit, p.category, p.tax_rate, p.min_stock, p.active],
-        );
-        productId.set(p.sku.toLowerCase(), r.rows[0].id);
-      }
-      for (const p of prices) {
-        const pid = productId.get(p.sku.toLowerCase());
-        const bid = branchId.get(p.branch_code);
-        if (!pid || !bid) continue;
-        await c.query(
-          `insert into product_prices (product_id, branch_id, price) values ($1,$2,$3)
-           on conflict (product_id, branch_id) do update set price = excluded.price, updated_at = now()`,
-          [pid, bid, p.price],
-        );
-      }
-      for (const b of batches) {
-        const pid = productId.get(b.sku.toLowerCase());
-        const bid = branchId.get(b.branch_code);
-        if (!pid || !bid) continue;
-        await c.query(
-          `insert into batches (product_id, branch_id, batch_no, expiry_date, qty_on_hand, cost, supplier)
-           values ($1,$2,$3,$4,$5,$6,$7)`,
-          [pid, bid, b.batch_no, b.expiry, b.qty, b.cost, b.supplier],
-        );
-      }
+      // Each sheet goes in one statement: a row at a time timed out on a real catalogue.
+      const { rows: made } = await c.query(
+        `insert into products (sku, barcode, name_ar, name_en, form, unit, category, tax_rate, min_stock, active)
+         select r.sku, r.barcode, r.name_ar, r.name_en, r.form, r.unit, r.category, r.tax_rate, r.min_stock, r.active
+           from jsonb_to_recordset($1::jsonb) as r(sku text, barcode text, name_ar text, name_en text, form text,
+                unit text, category text, tax_rate numeric, min_stock int, active boolean)
+         returning id, sku`,
+        [JSON.stringify(products)],
+      );
+      const productId = new Map<string, string>(made.map((m: any) => [String(m.sku).toLowerCase(), m.id]));
+      const link = <T extends { sku: string; branch_code: string }>(rows: T[]) =>
+        rows.map((r) => ({ ...r, product_id: productId.get(r.sku.toLowerCase()), branch_id: branchId.get(r.branch_code) }))
+          .filter((r) => r.product_id && r.branch_id);
+      // A price listed twice keeps its last value, as it did when rows were written one by one.
+      const lastPrices = [...new Map(link(prices).map((p) => [`${p.product_id}|${p.branch_id}`, p])).values()];
+      await c.query(
+        `insert into product_prices (product_id, branch_id, price)
+         select r.product_id, r.branch_id, r.price
+           from jsonb_to_recordset($1::jsonb) as r(product_id uuid, branch_id uuid, price numeric)
+         on conflict (product_id, branch_id) do update set price = excluded.price, updated_at = now()`,
+        [JSON.stringify(lastPrices)],
+      );
+      await c.query(
+        `insert into batches (product_id, branch_id, batch_no, expiry_date, qty_on_hand, cost, supplier)
+         select r.product_id, r.branch_id, r.batch_no, r.expiry, r.qty, r.cost, r.supplier
+           from jsonb_to_recordset($1::jsonb) as r(product_id uuid, branch_id uuid, batch_no text, expiry date, qty int, cost numeric, supplier text)`,
+        [JSON.stringify(link(batches))],
+      );
     });
 
     await audit({

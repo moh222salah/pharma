@@ -13,6 +13,7 @@ const STEPS = [
   { file: "035_payment_methods_instapay.sql", present: `exists (select 1 from pg_constraint where conname = 'sale_payments_method_check' and pg_get_constraintdef(oid) like '%instapay%')` },
   { file: "036_direct_sale.sql", present: column("sales", "direct") },
   { file: "037_chat_client_id.sql", present: column("chat_messages", "client_id") },
+  { file: "038_perf_indexes.sql", present: `to_regclass('stock_movements_product_idx') is not null` },
 ];
 
 /** The names of the migrations whose work is not in the database. */

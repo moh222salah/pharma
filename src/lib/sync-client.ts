@@ -1,7 +1,7 @@
 "use client";
 
 import type { Catalog, PendingSale } from "./types";
-import { deleteOutbox, dropReturn, getMeta, listOutbox, listReturns, patchReturn, patchSale, pendingCount as pendingInQueue, retryOp, saveCatalog, setMeta, unsentOps } from "./offline";
+import { deleteOutbox, dropReturn, listOutbox, listReturns, patchReturn, patchSale, pendingCount as pendingInQueue, retryOp, saveCatalog, unsentOps } from "./offline";
 import { deviceId } from "./device";
 
 export type SyncResult = { synced: number; pending: number; failed: number; unauthorized: boolean; refused?: number };
@@ -110,20 +110,6 @@ async function drainOnce(): Promise<SyncResult> {
   return { synced, pending, failed, unauthorized, refused };
 }
 
-/** Pull what changed since the last pull and fold it into the cached catalogue. */
-export async function pullChanges(branchId: string): Promise<Catalog | null> {
-  const cursor = await getMeta<string>("pull_cursor");
-  try {
-    const res = await fetch(`/api/sync/pull?branch_id=${encodeURIComponent(branchId)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, { cache: "no-store" });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data.cursor) await setMeta("pull_cursor", data.cursor);
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 export async function refreshCatalog(branchId: string): Promise<Catalog | null> {
   try {
     const res = await fetch(`/api/bootstrap?branch_id=${encodeURIComponent(branchId)}`, { cache: "no-store" });
@@ -131,7 +117,6 @@ export async function refreshCatalog(branchId: string): Promise<Catalog | null> 
     const data = (await res.json()) as Catalog;
     if (!Array.isArray(data.products)) return null;
     await saveCatalog(branchId, data);
-    await pullChanges(branchId);
     return data;
   } catch {
     return null;

@@ -6,9 +6,12 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const started = Date.now();
     const row = await one<{ now: string }>("select now()::text as now");
+    // One small query timed from the function: a large number means the database is far from it.
+    const db_ms = Date.now() - started;
     const schema = (await missingMigrations()).map((m) => m.file);
-    return NextResponse.json({ ok: true, schema: schema.length ? schema : "ok", db: "up", time: row?.now, version: process.env.VERCEL_GIT_COMMIT_SHA ?? "dev" });
+    return NextResponse.json({ ok: true, schema: schema.length ? schema : "ok", db: "up", db_ms, region: process.env.VERCEL_REGION ?? "local", time: row?.now, version: process.env.VERCEL_GIT_COMMIT_SHA ?? "dev" });
   } catch (err) {
     return NextResponse.json({ ok: false, db: "down", error: (err as Error).message.slice(0, 120) }, { status: 503 });
   }

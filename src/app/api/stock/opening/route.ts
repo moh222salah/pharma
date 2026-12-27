@@ -28,11 +28,11 @@ export async function POST(req: Request) {
            from products p where p.active
          on conflict do nothing
          returning id, product_id`, [branchId, qty]);
-      for (const b of rows) {
-        await c.query(
-          `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, created_by)
-           values ($1,$2,$3,$4,'receive','opening_stock',$5)`, [branchId, b.product_id, b.id, qty, user.id]);
-      }
+      await c.query(
+        `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, created_by)
+         select $1, r.product_id, r.id, $2, 'receive', 'opening_stock', $3
+           from jsonb_to_recordset($4::jsonb) as r(id uuid, product_id uuid)`,
+        [branchId, qty, user.id, JSON.stringify(rows)]);
       await c.query(`insert into settings (key, value) values ('opening_stock_done','true')
         on conflict (key) do update set value = 'true'`);
       return { products: rows.length, quantity: qty };

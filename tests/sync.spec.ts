@@ -96,4 +96,21 @@ test.describe("sync protocol", () => {
     expect(await sell(batch.id, batch.qty_on_hand)).toMatchObject({ status: "applied" });
     expect(await sell(batch.id, 1)).toMatchObject({ status: "applied" });
   });
+
+  test("a number already used ahead of the day's count never leaves a sale stuck", async ({ page }) => {
+    await owner(page);
+    const boot = await (await page.request.get(`${BASE}/api/bootstrap`)).json();
+    const product = boot.products.find((p: any) => (!p.controlled || p.controlled === "none") && p.price > 0 && p.batches.some((b: any) => b.qty_on_hand > 3));
+    const sell = async (receiptNo?: string) => {
+      const res = await page.request.post(`${BASE}/api/sales`, { data: {
+        client_id: crypto.randomUUID(), branch_id: boot.branch_id, created_offline: true, direct: true, receipt_no: receiptNo,
+        lines: [{ product_id: product.id, batch_id: null, qty: 1, unit_price: product.price, tax_rate: 0, line_total: product.price, tax_amount: 0 }],
+        subtotal: product.price, discount: 0, tax_total: 0, total: product.price, payments: [{ method: "cash", amount: product.price }] } });
+      expect(res.status()).toBeLessThan(300);
+    };
+    const next = await (await page.request.post(`${BASE}/api/sales/next-no`, { data: { branch_id: boot.branch_id } })).json();
+    const ahead = next.receipt_no.replace(/\d+$/, String(next.seq + 1).padStart(3, "0"));
+    await sell(ahead);
+    await sell();
+  });
 });
