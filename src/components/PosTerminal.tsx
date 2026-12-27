@@ -1479,9 +1479,14 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                    is entered and one tap opens it, with the sale waiting behind it. */
                 <div className="border-b border-line bg-warn/10 px-4 py-3" data-testid="pos-shift-inline">
                   <div className="text-xs font-semibold">{key("no_shift_warning")}</div>
-                  <div className="mt-2 flex gap-2">
-                    <input className="input" inputMode="decimal" value={openingCash}
-                           onChange={(e) => setOpeningCash(e.target.value)} aria-label={key("opening_cash")} data-testid="pos-opening-cash-inline" />
+                  <div className="mt-2 flex items-end gap-2">
+                    {/* A field with nothing written on it is not a field: the float is named, and the
+                        amount it expects is shown as the shape of the number, not as an empty box. */}
+                    <label className="min-w-0 flex-1">
+                      <span className="mb-1 block text-[11px] font-bold text-muted">{key("opening_cash")}</span>
+                      <input className="input w-full" inputMode="decimal" value={openingCash} placeholder="0.00"
+                             onChange={(e) => setOpeningCash(e.target.value)} aria-label={key("opening_cash")} data-testid="pos-opening-cash-inline" />
+                    </label>
                     <button className="btn-primary shrink-0" onClick={openShift} disabled={busy} data-testid="pos-open-shift-inline">
                       {key("open_shift")}
                     </button>
