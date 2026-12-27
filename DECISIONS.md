@@ -1115,3 +1115,14 @@ The laptop cart is one row flush with the bottom edge, but it stops where the si
 menu keeps its own foot and the account card is never covered. Its inline-end is the menu's measured
 width (the rail folds), not a guessed constant. The page reserves the row's height as bottom padding, so
 the last row of cards and «عرض المزيد» stay clear of it at the end of the scroll.
+
+## Settings is the last row of the menu, under one label
+The administration group prints its label once and settings is its last child, after سجل النشاط,
+followed by the account card. The duplicate label came from settings being rendered in a block of its
+own after the groups; the fix reorders nothing the owner did not order and prints nothing twice.
+
+## The WhatsApp icon follows its anchor
+Its anchor on a phone is the bottom bar, which is on every screen, so it floats there everywhere. On a
+laptop its anchor is the till's cart row, which exists only on the till, so a laptop shows the icon on
+the till and nowhere else: a pinned icon on a settings page only covers the card underneath it. The
+number stays reachable everywhere - in the phone's icon, and in الهوية on the settings page.

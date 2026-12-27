@@ -169,7 +169,10 @@ export function Shell({
         <div key={group}>
           <div className="side-group">{t(locale, group)}</div>
           <div className="space-y-0.5">
-            {items.filter((i) => i.group === group).map((item) => {
+            {/* Settings is the last row of the menu: inside its own group, at the end, under the
+                one label the group already printed. His order of 27-12, kept in both directions. */}
+            {[...items.filter((i) => i.group === group && i.href !== "settings"),
+              ...items.filter((i) => i.group === group && i.href === "settings")].map((item) => {
               const href = `/${locale}/${item.href}`;
               const active = pathname === href || pathname.startsWith(href + "/");
               return (
@@ -361,7 +364,7 @@ export function Shell({
         {/* The shop's WhatsApp line, pinned bottom-left above the bar on a phone and above the
             till's cart row on a laptop, with room around it so it never sits on a card or a
             control. It is here whether or not a number is stored. */}
-        {showDock ? <WhatsAppFloat locale={locale} shop={shop} branchLabel={branchLabel} /> : null}
+        {showDock ? <WhatsAppFloat locale={locale} shop={shop} branchLabel={branchLabel} hideOnLaptop={!pathname.startsWith(`/${locale}/pos`)} /> : null}
         <TableCards />
         <ToastHost />
         {branches && canSwitchBranches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
@@ -413,12 +416,12 @@ function whatsappMessage(locale: Locale, branchLabel: string) {
     : `Hello, about ${branchLabel}: I would like to ask about an item.`;
 }
 
-function WhatsAppFloat({ locale, shop, branchLabel }: { locale: Locale; shop: ShopIdentity; branchLabel: string }) {
+function WhatsAppFloat({ locale, shop, branchLabel, hideOnLaptop = false }: { locale: Locale; shop: ShopIdentity; branchLabel: string; hideOnLaptop?: boolean }) {
   const href = whatsappHref(shop.whatsapp, whatsappMessage(locale, branchLabel));
   const [note, setNote] = useState(false);
   if (href) {
     return (
-      <a className="wa-float no-print" href={href} target="_blank" rel="noopener noreferrer"
+      <a className={`wa-float no-print${hideOnLaptop ? " md:hidden" : ""}`} href={href} target="_blank" rel="noopener noreferrer"
          aria-label={t(locale, "whatsapp")} title={t(locale, "whatsapp")} data-testid="dock-whatsapp">
         <WhatsAppGlyph />
       </a>
@@ -426,7 +429,7 @@ function WhatsAppFloat({ locale, shop, branchLabel }: { locale: Locale; shop: Sh
   }
   return (
     <>
-      <button type="button" className="wa-float no-print" onClick={() => setNote(true)}
+      <button type="button" className={`wa-float no-print${hideOnLaptop ? " md:hidden" : ""}`} onClick={() => setNote(true)}
               aria-label={t(locale, "whatsapp")} title={t(locale, "whatsapp")} data-testid="dock-whatsapp">
         <WhatsAppGlyph />
       </button>

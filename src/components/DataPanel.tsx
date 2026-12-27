@@ -64,7 +64,7 @@ export function DataPanel({ locale }: { locale: Locale }) {
 
   return (
     <section className="panel mb-4" data-testid="data-panel">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2 border-b border-line pb-2">
         <div>
           <h2 className="h3">{t(locale, "data_title")}</h2>
           <p className="mt-0.5 text-xs text-muted">{t(locale, "data_sub")}</p>
@@ -74,7 +74,7 @@ export function DataPanel({ locale }: { locale: Locale }) {
         </span>
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-line bg-surface-2/40 p-3" data-testid="data-device">
           <div className="text-[11px] font-medium text-muted">{t(locale, "data_device")}</div>
           <div className="mt-1 truncate font-mono text-[12px] text-ink" dir="ltr">{state.device || "—"}</div>
