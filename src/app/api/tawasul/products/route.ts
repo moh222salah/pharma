@@ -18,7 +18,7 @@ export async function GET(req: Request) {
            and ($1::uuid is null or pp.branch_id=$1::uuid)
          left join batches b on b.product_id=p.id and b.branch_id=pp.branch_id
          left join branches br on br.id=pp.branch_id
-        where p.active and (p.name_ar ilike '%'||$2||'%' or p.name_en ilike '%'||$2||'%'
+        where p.active and ($1::uuid is not null or pp.branch_id is not null) and (p.name_ar ilike '%'||$2||'%' or p.name_en ilike '%'||$2||'%'
           or p.sku ilike '%'||$2||'%' or coalesce(p.barcode,'') ilike '%'||$2||'%')
         group by p.id,pp.branch_id,pp.price,br.name_ar,br.name_en order by p.name_ar limit 20`,
       [me.role === "owner" && !me.active_branch_id ? null : me.active_branch_id ?? me.branch_id, term],
