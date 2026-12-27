@@ -1126,3 +1126,25 @@ Its anchor on a phone is the bottom bar, which is on every screen, so it floats 
 laptop its anchor is the till's cart row, which exists only on the till, so a laptop shows the icon on
 the till and nowhere else: a pinned icon on a settings page only covers the card underneath it. The
 number stays reachable everywhere - in the phone's icon, and in الهوية on the settings page.
+
+## 27-12 · InstaPay and the payment-method rule
+The till offers four ways to pay (cash, card, wallet, إنستاباي) and the drawer adds the customer's
+account (credit). The database constraint predated InstaPay and allowed only four of those five, so
+an InstaPay sale passed every check and then died inside the sale transaction as a 500 the device
+could only call a server error. Decision: the constraint carries exactly the methods the screen can
+pick (migration 035), the sale route validates the same list before the transaction opens and
+refuses an unknown method with a 400 the screen can print, and no method is ever coerced to cash —
+a payment recorded under the wrong method is a wrong till, not a failed sale.
+
+## 27-12 · Tawasul's transport
+No socket can be held on this host, so تواصل asks for what is newer than what it already shows:
+one small request every 2.5s while a conversation is open and the tab is visible, one list request
+every 6s, nothing at all while the tab is hidden or the device is offline, plus an immediate read
+when the tab comes back. Chosen over a 3s full-thread poll (which re-sends the whole conversation
+every time) and over SSE (which holds a connection per open tab on a host that bills by the second).
+
+## 27-12 · A parked sale belongs to the drawer that is open now
+A sale refused while it waited may carry a shift that has since closed. Retrying it therefore asks
+for the current shift every time, not only when the last error mentioned one, so one tap from a
+person is enough to put it back on the books. With no open shift it stays parked and the sheet says
+why - nothing is ever swept.
