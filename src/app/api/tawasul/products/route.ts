@@ -11,15 +11,17 @@ export async function GET(req: Request) {
     const products = await q(
       `select p.id,p.sku,p.barcode,p.name_ar,p.name_en,p.category,p.form,p.unit,
               coalesce(pp.price,0)::text as price,
+              coalesce(br.name_ar,'—') as branch_name_ar, coalesce(br.name_en,'—') as branch_name_en,
               coalesce(sum(b.qty_on_hand) filter(where b.expiry_date >= current_date),0)::int as stock
          from products p
          left join product_prices pp on pp.product_id=p.id
            and pp.branch_id=coalesce($1::uuid,
              (select id from branches where active and not is_test order by code limit 1))
          left join batches b on b.product_id=p.id and b.branch_id=pp.branch_id
+         left join branches br on br.id=pp.branch_id
         where p.active and (p.name_ar ilike '%'||$2||'%' or p.name_en ilike '%'||$2||'%'
           or p.sku ilike '%'||$2||'%' or coalesce(p.barcode,'') ilike '%'||$2||'%')
-        group by p.id,pp.price order by p.name_ar limit 20`,
+        group by p.id,pp.price,br.name_ar,br.name_en order by p.name_ar limit 20`,
       [me.active_branch_id ?? me.branch_id, term],
     );
     return ok({ products });
