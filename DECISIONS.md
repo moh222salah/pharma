@@ -1227,3 +1227,10 @@ At 390 there is no free width for a mark: with a shift open the chip and the tit
 them, so an icon there would sit on the title. The phone gets light instead - two soft blue and teal
 glows in the band's corners that drift and breathe under the surface - and one mark that is fully
 covered by the chip when the shift is open and shows in the gap when it is not.
+
+## 2026-12-27 — Server and database moved to Frankfurt
+
+The users are in Egypt and both halves sat in us-east, so every request crossed the Atlantic. The
+functions run in `fra1` (`vercel.json`) and the database is the Neon store `pharma-fra-db`
+(eu-central-1); they have to move together, since splitting them costs more than the distance saves.
+The previous database (the `pharma` database inside `mojah-db`) is kept untouched as the fallback.
