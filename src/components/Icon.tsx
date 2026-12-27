@@ -7,6 +7,7 @@ const PATHS: Record<string, string> = {
   stock: "M4 6h16v4H4z M6 10v8h12v-8 M10 14h4",
   shifts: "M12 7v5l3 2 M12 3a9 9 0 100 18 9 9 0 000-18z",
   reports: "M5 19V9 M12 19V5 M19 19v-7",
+  messages: "M7.4 2.6h9.2a2.4 2.4 0 012.4 2.4v14a2.4 2.4 0 01-2.4 2.4H7.4A2.4 2.4 0 015 19V5a2.4 2.4 0 012.4-2.4z M8.2 6.1h7.6 M8.2 9.6h4.6 M8.2 12.6h6.2 M8.2 15.6h3.2",
   users: "M8 11a3 3 0 100-6 3 3 0 000 6z M2 19c0-3 3-4 6-4s6 1 6 4 M17 11a2.5 2.5 0 100-5 2.5 2.5 0 000 5z M16 15c3 0 6 1 6 4",
   audit: "M4 5h16v14H4z M8 9h8 M8 13h8 M8 17h5",
   signout: "M15 12H3 M7 8l-4 4 4 4 M11 4h8v16h-8",

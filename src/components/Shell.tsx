@@ -17,6 +17,7 @@ import { GlobalSearch } from "./GlobalSearch";
 import { ConnectionDot } from "./ConnectionDot";
 import { NotificationBell } from "./NotificationBell";
 import { ToastHost } from "./ToastHost";
+import { UnsentSheet } from "./UnsentSheet";
 import { BranchSwitcher } from "./BranchSwitcher";
 import { can } from "@/lib/rbac";
 import { PageTransition } from "./PageTransition";
@@ -31,6 +32,7 @@ const NAV: NavItem[] = [
   { href: "returns", key: "nav_returns", icon: "returns", group: "nav_group_sell" },
   { href: "shifts", key: "nav_shifts", icon: "shifts", group: "nav_group_sell" },
   { href: "customers", key: "nav_customers", icon: "customers", group: "nav_group_sell" },
+  { href: "tawasul", key: "nav_tawasul", icon: "messages", group: "nav_group_team" },
   { href: "products", key: "nav_products", icon: "products", group: "nav_group_stock" },
   { href: "stock", key: "nav_stock", icon: "stock", group: "nav_group_stock" },
   { href: "availability", key: "nav_availability", icon: "availability", group: "nav_group_stock" },
@@ -49,7 +51,7 @@ const NAV: NavItem[] = [
   { href: "audit", key: "nav_audit", icon: "audit", group: "nav_group_admin" },
 ];
 
-const GROUPS: (keyof Dict)[] = ["nav_group_sell", "nav_group_stock", "nav_group_admin"];
+const GROUPS: (keyof Dict)[] = ["nav_group_sell", "nav_group_team", "nav_group_stock", "nav_group_admin"];
 /** The five screens a phone needs under the thumb, in reading order: from the right in Arabic, the left in English. */
 const DOCK = ["today", "pos", "sales", "stock", "shifts"];
 
@@ -210,6 +212,7 @@ export function Shell({
   return (
     <div className="min-h-screen md:grid md:grid-cols-[max-content_minmax(0,1fr)]">
       <SyncEngine />
+      <UnsentSheet locale={locale} />
       <BuildWatcher locale={locale} />
       {/* The bar sits above the shell, on every screen, for as long as the session is someone else's. */}
       {actingAs ? (
@@ -312,14 +315,18 @@ export function Shell({
           <button type="button" onClick={() => setSearchOpen((v) => !v)} aria-expanded={searchOpen}
                   aria-label={t(locale, "header_search_placeholder")} data-testid="header-search-toggle"
                   className={`phone-icon is-primary ${searchOpen ? "is-on" : ""}`}>
-            <svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+            <span className="phone-disc" aria-hidden>
+              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+            </span>
           </button>
           <Link href={pathname.replace(`/${locale}`, `/${other}`)} aria-label={other === "ar" ? "العربية" : "English"}
                 data-testid="header-language" className="phone-icon">
-            <span className="text-[12px] font-bold">{other === "ar" ? "ع" : "EN"}</span>
+            <span className="phone-disc" aria-hidden><span className="text-[12px] font-extrabold leading-none">{other === "ar" ? "ع" : "EN"}</span></span>
           </Link>
           <button className="phone-icon" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
-            <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            <span className="phone-disc" aria-hidden>
+              <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            </span>
           </button>
         </header>
         {searchOpen ? (

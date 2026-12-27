@@ -10,6 +10,10 @@ import { INVOICE_NO_RE, takeInvoiceNo } from "@/lib/invoice-no";
 
 export const dynamic = "force-dynamic";
 
+/** The methods the till's four buttons and the drawer offer. The database check constraint carries
+ *  the same list (migration 035); if one ever changes, both change together. */
+const PAYMENT_METHODS = ["cash", "card", "wallet", "credit", "instapay"];
+
 type LineIn = {
   product_id: string;
   batch_id?: string | null;
@@ -81,6 +85,11 @@ export async function POST(req: Request) {
     const payments = Array.isArray(body.payments) && body.payments.length
       ? body.payments
       : [{ method: "cash", amount: num(body.total) }];
+    // Every payment method the till offers is accepted here and by the database. A method this
+    // server does not know is refused in words the screen can print, never by letting the insert
+    // fail inside the transaction: a sale that dies there is a sale lost from the books.
+    const unknownMethod = payments.find((p: any) => !PAYMENT_METHODS.includes(String(p.method ?? "")));
+    if (unknownMethod) return fail(400, "payment_method_unsupported");
     const creditTotal = round2(payments.filter((p: any) => p.method === "credit").reduce((sum: number, p: any) => sum + num(p.amount), 0));
     // Money on the customer's account needs a customer to carry it.
     if (creditTotal > 0 && !str(body.customer_id, 64) && !str(body.customer?.name, 120) && !str(body.customer_phone, 40)) {
@@ -330,8 +339,10 @@ export async function POST(req: Request) {
       }
 
       for (const p of payments) {
-        const method = ["cash", "card", "wallet", "credit", "instapay"].includes(p.method) ? p.method : "cash";
-        await c.query(`insert into sale_payments (sale_id, method, amount) values ($1,$2,$3)`, [id, method, num(p.amount)]);
+        // The method was validated against the same list the buttons use before this transaction
+        // opened, so it is never coerced here: a payment recorded as "cash" because its method was
+        // not understood would be a wrong till, not a failed sale.
+        await c.query(`insert into sale_payments (sale_id, method, amount) values ($1,$2,$3)`, [id, p.method, num(p.amount)]);
       }
       if (creditTotal > 0 && customerId) {
         await c.query(`update sales set customer_id = $2, on_credit = $3 where id = $1`, [id, customerId, creditTotal]);

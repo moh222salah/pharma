@@ -84,7 +84,7 @@ export function SyncBadge({ locale, refusedOnly = false }: { locale: Locale; ref
   // fixes it. The badge says so instead of claiming everything is synced.
   if (refused > 0) {
     return (
-      <button type="button" onClick={retryAll} disabled={busy} data-testid="refused-badge"
+      <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("pharma:unsent"))} disabled={busy} data-testid="refused-badge"
               title={`${t(locale, "refused_title")} · ${t(locale, "refused_retry")}`}
               className={refusedOnly ? "badge-bad no-print mx-auto my-1 flex min-h-11 w-fit" : "badge-bad"}>
         <Icon name="returns" className="h-3.5 w-3.5" />

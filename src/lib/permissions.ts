@@ -26,7 +26,7 @@ export type Section = {
   ar: string;
   en: string;
   href: string;
-  group: "sell" | "stock" | "admin";
+  group: "sell" | "stock" | "team" | "admin";
   actions: Partial<Record<ActionKey, string>>;
 };
 
@@ -37,6 +37,7 @@ export const SECTIONS: Section[] = [
   { id: "returns", ar: "المرتجعات", en: "Returns", href: "returns", group: "sell", actions: { view: "returns.view", create: "returns.create" } },
   { id: "shifts", ar: "الورديات", en: "Shifts", href: "shifts", group: "sell", actions: { view: "shifts.view", create: "shifts.own", edit: "shifts.own" } },
   { id: "customers", ar: "العملاء", en: "Customers", href: "customers", group: "sell", actions: { view: "customers.view", create: "customers.write", edit: "customers.write" } },
+  { id: "tawasul", ar: "تواصل", en: "Team chat", href: "tawasul", group: "team", actions: { view: "chat.view" } },
   { id: "products", ar: "الأصناف", en: "Products", href: "products", group: "stock", actions: { view: "products.read", create: "products.write", edit: "products.write", delete: "products.write", price: "prices.write" } },
   { id: "stock", ar: "المخزون", en: "Stock", href: "stock", group: "stock", actions: { view: "stock.view", create: "stock.receive", edit: "stock.adjust" } },
   { id: "availability", ar: "التوفر", en: "Availability", href: "availability", group: "stock", actions: { view: "availability.view" } },

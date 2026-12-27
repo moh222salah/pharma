@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { FormArt, formHue } from "./FormArt";
 import { nextReceiptNo } from "@/lib/receipt-no";
 import { TOP_CATEGORIES, topCategory } from "@/lib/categories";
+import { bilingual, bilingualFirst } from "@/lib/lexicon";
 import { splitName } from "@/lib/names";
 
 /* A tile with no photograph gets a designed cover, not a grey box with a glyph: the dosage form
@@ -966,21 +967,21 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
 
               <RailMenu
                 testid="pos-category-select" label={key("categories")} open={menu === "cat"} onOpen={(v) => setMenu(v ? "cat" : null)}
-                text={tab === "all" || tab === "fav" ? key("all_items") : tab}
+                text={tab === "all" || tab === "fav" ? key("all_items") : (bilingual(tab, locale) || tab)}
                 // On a phone the chip is a third of the rail, where «كل الأصناف» was caught as
                 // «كل الأصنـ...»: the short word says the same thing without the cut.
                 shortText={tab === "all" || tab === "fav" ? key("all_short") : tab}
                 value={tab === "fav" ? "all" : tab} onPick={(v) => setTab(v)} grow
                 options={[
                   { id: "all", label: key("all_items"), count: catalog.products.length, testid: "pos-chip-all" },
-                  ...tabs.map(([c, n]) => ({ id: c, label: c, count: n, testid: `pos-chip-${c}` })),
+                  ...tabs.map(([c, n]) => ({ id: c, label: bilingual(c, locale) || c, count: n, testid: `pos-chip-${c}` })),
                 ]}
               />
               {groups.length > 1 ? (
                 <RailMenu
                   testid="pos-group-filter" label={key("group_filter")} open={menu === "group"} onOpen={(v) => setMenu(v ? "group" : null)}
-                  text={group ?? key("group_filter")} value={group ?? ""} onPick={(v) => setGroup(v || null)} grow
-                  options={[{ id: "", label: key("all_items") }, ...groups.map(([g, n]) => ({ id: g, label: g, count: n }))]}
+                  text={group ? (bilingual(group, locale) || group) : key("group_filter")} value={group ?? ""} onPick={(v) => setGroup(v || null)} grow
+                  options={[{ id: "", label: key("all_items") }, ...groups.map(([g, n]) => ({ id: g, label: bilingual(g, locale) || g, count: n }))]}
                 />
               ) : null}
               <RailMenu
@@ -1055,7 +1056,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                     })()}
                   </span>
                   <span className="pos-row">
-                    <span className="pos-type" title={p.category ?? ""}>{p.form || p.category || ""}</span>
+                    <span className="pos-type" title={bilingual(p.category, locale)}>{bilingualFirst([p.form, p.category], locale)}</span>
                     <span className="pos-code-inline">{p.sku}</span>
                   </span>
                   <span className="flex w-full min-w-0 flex-col items-start gap-1 px-1 pt-1">
