@@ -311,7 +311,7 @@ export function Shell({
               a circular icon, the language, and the menu. The field itself opens underneath. */}
           <button type="button" onClick={() => setSearchOpen((v) => !v)} aria-expanded={searchOpen}
                   aria-label={t(locale, "header_search_placeholder")} data-testid="header-search-toggle"
-                  className={`phone-icon ${searchOpen ? "is-on" : ""}`}>
+                  className={`phone-icon is-primary ${searchOpen ? "is-on" : ""}`}>
             <svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
           </button>
           <Link href={pathname.replace(`/${locale}`, `/${other}`)} aria-label={other === "ar" ? "العربية" : "English"}
@@ -339,7 +339,9 @@ export function Shell({
             <div className="side drawer-panel flex flex-col" role="dialog" aria-modal="true">
               <div className="mb-3 flex shrink-0 items-center justify-between">
                 <div className="min-w-0">
-                  <Brand locale={locale} compact name={shopName(shop, locale, shopFallback)} onBranches={canSwitchBranches ? () => { setOpen(false); setBranches(true); } : undefined} />
+                  {/* The name alone: the brand's own crescent stood here and read as a second theme
+                      control next to the one in the action row, so the head carries the word only. */}
+                  <div className="px-1 text-[15px] font-bold leading-tight text-ink" data-testid="drawer-title">{shopName(shop, locale, shopFallback)}</div>
                   <div className="truncate px-1 text-[11px] font-medium text-muted" data-testid="drawer-branch">{branchLabel} · {user.name}</div>
                 </div>
                 <button className="side-chevron press-soft grid h-11 w-11 place-items-center rounded-full" onClick={() => setOpen(false)}

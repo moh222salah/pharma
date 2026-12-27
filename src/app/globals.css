@@ -2968,3 +2968,14 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 .phone-icon:hover { background: rgb(var(--surface-2)); }
 .phone-icon:active { transform: scale(.94); }
 .phone-icon.is-on { background: rgb(var(--accent)); color: rgb(var(--accent-ink)); }
+
+/* One size, one shape, one spacing for the phone bar's three controls: the search is the primary of
+   the row, so it is filled with the accent - never larger than its neighbours, never grey. */
+.app-header-x .phone-icon { width: 44px; height: 44px; min-width: 44px; max-width: 44px; padding: 0;
+  border-radius: 999px; background: rgb(var(--surface-2) / .6); color: rgb(var(--ink)); }
+.app-header-x .phone-icon.is-on { background: rgb(var(--accent)); color: rgb(var(--accent-ink)); }
+.app-header-x .phone-icon svg { width: 20px; height: 20px; }
+.app-header-x .phone-icon.is-primary { background: rgb(var(--accent)); color: rgb(var(--accent-ink)); }
+.app-header-x .phone-icon.is-primary.is-on { box-shadow: inset 0 0 0 2px rgb(var(--accent-ink) / .35); }
+/* The menu mark sits level with the other two: same 44 box, same radius, same tint. */
+.app-header-x .phone-icon[data-testid="header-menu"] { width: 44px; height: 44px; min-width: 44px; }

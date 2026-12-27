@@ -1191,11 +1191,9 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                 <li key={l.key} style={{ "--i": i } as CSSProperties}
                     className="cart-line card relative overflow-hidden px-3 pb-2 pt-2"
                     data-cart-line>
-                  {/* Each line is a card with its own tinted rule, coloured by the dosage form the
-                      shelf is organised by — the same colour the tile carried, so the eye can follow
-                      a product from the shelf into the basket. */}
-                  <span aria-hidden className="absolute inset-x-0 top-0 h-1"
-                        style={{ background: `linear-gradient(90deg, hsl(${formHue(l.name_en, l.name_ar)} 52% 52%), hsl(${formHue(l.name_en, l.name_ar)} 52% 52% / .34))` }} />
+                  {/* One quiet accent rule across the head of the line, the same rule the panel
+                      heads use: it marks where the line starts and carries no other meaning. */}
+                  <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-accent/45" />
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       {/* Arabic first at the readable size, the Latin name small beneath it, and
@@ -1401,8 +1399,15 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
           {/* The figure and the control that takes the money, pinned as one block. */}
           <div className="mt-2 shrink-0 border-t border-line pt-2 text-sm">
             <div className="flex items-center justify-between gap-2 text-[11.5px] text-muted">
-              <span className="whitespace-nowrap tabular-nums" dir="ltr">
-                {egp(totals.subtotal, locale)} <span className="opacity-70">·</span> {key("tax")} {egp(totals.tax, locale)}
+              <span className="flex flex-col gap-0.5">
+                <span className="flex items-baseline gap-2">
+                  <span>{key("subtotal")}</span>
+                  <span className="tabular-nums" dir="ltr">{egp(totals.subtotal, locale)}</span>
+                </span>
+                <span className="flex items-baseline gap-2">
+                  <span>{key("tax")}</span>
+                  <span className="tabular-nums" dir="ltr">{egp(totals.tax, locale)}</span>
+                </span>
               </span>
               <label className="flex items-center gap-1 whitespace-nowrap">
                 <span>{key("discount")}</span>
@@ -1427,7 +1432,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
         {payOpen && mounted ? createPortal((
           <div className="cart-window"
                role="dialog" aria-modal="true" aria-label={key("pay_action")} data-testid="pos-pay-sheet">
-            <div className="pay-window flex h-[56vh] w-full flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-pop lg:h-[62vh] lg:w-[26rem]">
+            <div className="pay-window flex h-full w-full min-w-0 flex-col overflow-hidden">
               {/* The amount due is the anchor of the sheet, on the navy field, the way a cashier
                   reads it across a counter. */}
               <div className="relative shrink-0 px-5 pb-4 pt-5 text-white"
@@ -1640,7 +1645,9 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
               <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
               <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
             </svg>
-            <span className="dock-cart-count" data-testid="pos-float-count">{cart.reduce((n, l) => n + l.qty, 0)}</span>
+            {cart.reduce((n, l) => n + l.qty, 0) > 0 ? (
+              <span className="dock-cart-count" data-testid="pos-float-count">{cart.reduce((n, l) => n + l.qty, 0)}</span>
+            ) : null}
           </span>
           <span>{key("cart")}</span>
         </button>,
