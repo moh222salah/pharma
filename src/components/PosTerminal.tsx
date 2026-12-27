@@ -327,8 +327,11 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   // While the cart, the payment or a sheet is over the page, the floating entry steps aside: a
   // control that floats over a scrim is a control over something the person is already doing.
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("pharma:overlay", { detail: Boolean(cartOpen || shiftSheet) }));
-  }, [cartOpen, shiftSheet]);
+    // The payment window is an overlay as much as the cart is, and a message the till puts on
+    // screen is one too: the floating entry steps aside for both, so nothing floats over a scrim
+    // and a refusal's own sentence is never clipped by a control sitting on top of it.
+    window.dispatchEvent(new CustomEvent("pharma:overlay", { detail: Boolean(cartOpen || payOpen || shiftSheet || toast) }));
+  }, [cartOpen, payOpen, shiftSheet, toast]);
 
   useEffect(() => {
     if (!cartOpen) return;
