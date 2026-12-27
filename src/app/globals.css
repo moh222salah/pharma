@@ -3225,11 +3225,18 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 /* The device is the button: no plinth, no box around it. It carries its own tight shadow, sits
    optically centred, and fills about three quarters of the target so every detail of the rail and
    the island survives at 58px. His order of 03:51. */
-.tw-fab { position: fixed; left: .9rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 6rem);
+.tw-fab { position: fixed; left: .9rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 8.5rem);
   z-index: 40; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 18px;
   background: transparent; color: rgb(var(--ink));
   transition: transform .18s cubic-bezier(.2,.7,.3,1), opacity .16s ease; }
 .tw-fab svg { filter: drop-shadow(0 5px 7px rgb(6 20 44 / .34)) drop-shadow(0 1px 1px rgb(6 20 44 / .22)); }
+/* The shelf keeps a gutter as tall as the entry plus 24px, so the last row is never trapped
+   underneath it. His order of 03:52. */
+/* The entry keeps a lane of its own on the shelf's left edge: the cards start after it, so it can
+   never park on an add button, and the gutter below lets the last row scroll clear of it. His
+   order of 03:52. */
+.phx-grid { padding-bottom: calc(58px + 24px); padding-left: 62px; }
+@media (min-width: 768px) { .phx-grid { padding-bottom: calc(62px + 24px); padding-left: 82px; } }
 .tw-fab:hover { transform: translateY(-2px); }
 .tw-fab:active { transform: scale(.96); }
 .tw-fab-hidden { opacity: 0; transform: scale(.9); pointer-events: none; }

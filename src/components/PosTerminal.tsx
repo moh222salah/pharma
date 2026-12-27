@@ -1037,7 +1037,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
               {String(Math.min(shown, filtered.length).toLocaleString("en-GB"))} / {String(filtered.length.toLocaleString("en-GB"))}
             </span>
           </div>
-          <div key={`${tab}|${query}|${group ?? ""}`} className="stagger mt-1.5 grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          <div key={`${tab}|${query}|${group ?? ""}`} className="phx-grid stagger mt-1.5 grid grid-cols-2 items-start gap-2.5 pb-24 sm:grid-cols-3 lg:grid-cols-6">
             {shelf.slice(0, shown).map((p) => {
               const left = stock[p.id] ?? 0;
               const inCart = cart.filter((l) => l.product_id === p.id).reduce((n, l) => n + l.qty, 0);
