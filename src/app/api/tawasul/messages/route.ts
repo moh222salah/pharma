@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const conversationId = url.searchParams.get("conversation") ?? "";
     const after = url.searchParams.get("after");
-    if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return fail(400, "invalid_conversation");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) return fail(400, "invalid_conversation");
     const member = await one(
       `select 1 from chat_members where conversation_id=$1 and user_id=$2`,
       [conversationId, me.id],
