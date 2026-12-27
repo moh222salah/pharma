@@ -3254,21 +3254,26 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 /* The device is the button: no plinth, no box around it. It carries its own tight shadow, sits
    optically centred, and fills about three quarters of the target so every detail of the rail and
    the island survives at 58px. His order of 03:51. */
+/* His order of 04:31: the handset was sized like the disc it replaced, and a narrow device inside a
+   58px box is a sliver about 22px wide. The device is what is seen, so the device is what is sized:
+   88px tall and 44 wide on the phone, 96 on the laptop, with a hit area that is never smaller than
+   the drawing and never under 56px. */
 .tw-fab { position: fixed; left: .9rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 8.5rem);
-  z-index: 40; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 18px;
+  z-index: 40; display: grid; place-items: center; width: 56px; height: 88px; border-radius: 20px;
   background: transparent; color: rgb(var(--ink));
   transition: transform .18s cubic-bezier(.2,.7,.3,1), opacity .16s ease; }
-.tw-fab svg { filter: drop-shadow(0 5px 7px rgb(6 20 44 / .34)) drop-shadow(0 1px 1px rgb(6 20 44 / .22)); }
+.tw-fab svg { height: 88px; width: auto;
+  filter: drop-shadow(0 8px 12px rgb(6 20 44 / .34)) drop-shadow(0 1px 2px rgb(6 20 44 / .24)); }
 /* The shelf keeps a gutter as tall as the entry plus 24px, so the last row is never trapped
    underneath it. His order of 03:52. */
 /* The shelf keeps a gutter as tall as the entry plus 24px, so at the end of the scroll no card, no
    price row and no add button sits under it. A floating entry passing over content while the list
    scrolls is what every app he uses does; a reserved column was worse than the overlap it solved
    and was reverted on his order of 03:57. */
-.phx-grid { padding-bottom: calc(58px + 24px); }
-@media (min-width: 768px) { .phx-grid { padding-bottom: calc(62px + 24px); } }
+.phx-grid { padding-bottom: calc(88px + 24px); }
+@media (min-width: 768px) { .phx-grid { padding-bottom: calc(96px + 24px); } }
 .tw-fab:hover { transform: translateY(-2px); }
 .tw-fab:active { transform: scale(.96); }
 .tw-fab-hidden { opacity: 0; transform: scale(.9); pointer-events: none; }
-@media (min-width: 768px) { .tw-fab { left: 1.35rem; bottom: 5.6rem; width: 62px; height: 62px; } .tw-fab svg { filter: drop-shadow(0 7px 10px rgb(6 20 44 / .34)) drop-shadow(0 1px 2px rgb(6 20 44 / .2)); } }
+@media (min-width: 768px) { .tw-fab { left: 1.35rem; bottom: 5.6rem; width: 60px; height: 96px; } .tw-fab svg { height: 96px; filter: drop-shadow(0 10px 16px rgb(6 20 44 / .34)) drop-shadow(0 1px 2px rgb(6 20 44 / .22)); } }
 @media (prefers-reduced-motion: reduce) { .tw-fab, .tw-fab:hover { transition: none; transform: none; } .tw-fab svg { animation: none; } }

@@ -80,6 +80,11 @@ export function IphoneMark({ size = 44, label }: { size?: number; label?: string
       <rect x="11" y="58.9" width="21" height="6.2" rx="3.1" fill="#7fa7ff" fillOpacity=".38" />
       <rect x="26" y="69.1" width="18" height="6.2" rx="3.1" fill="#5b8df6" fillOpacity=".55" />
 
+      {/* the composer, so the screen reads as a conversation rather than a list that stops */}
+      <rect x="9" y="86" width="46" height="9" rx="4.5" fill="#ffffff" fillOpacity=".07" />
+      <rect x="12" y="88.6" width="20" height="3.6" rx="1.8" fill="#ffffff" fillOpacity=".16" />
+      <circle cx="49.5" cy="90.5" r="3.4" fill="#5b8df6" fillOpacity=".85" />
+
       {/* the home indicator, quiet */}
       <rect x="24.6" y="115.2" width="14.8" height="1.7" rx="0.85" fill="#ffffff" fillOpacity=".34" />
     </svg>

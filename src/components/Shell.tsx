@@ -407,7 +407,7 @@ export function Shell({
         {/* The shop's WhatsApp line, pinned bottom-left above the bar on a phone and above the
             till's cart row on a laptop, with room around it so it never sits on a card or a
             control. It is here whether or not a number is stored. */}
-        {showDock ? <TawasulFab locale={locale} hidden={open || branches || searchOpen} /> : null}
+        {showDock ? <TawasulFab locale={locale} hidden={open || branches || searchOpen || pathname.includes("/tawasul")} /> : null}
         <TableCards />
         <ToastHost />
         {branches && canSwitchBranches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
@@ -476,7 +476,7 @@ function TawasulFab({ locale, hidden }: { locale: Locale; hidden: boolean }) {
     <Link href={`/${locale}/tawasul`} data-testid="dock-tawasul"
           className={`tw-fab no-print${hidden || overlay ? " tw-fab-hidden" : ""}`}
           aria-label={t(locale, "nav_tawasul")} title={t(locale, "nav_tawasul")}>
-      <IphoneMark size={44} />
+      <IphoneMark size={88} />
     </Link>
   );
 }
