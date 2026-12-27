@@ -3435,3 +3435,75 @@ html[data-theme="light"] .phx .phx-title { background: none; -webkit-text-fill-c
 html[data-theme="light"] .phx .phx-title > span { text-shadow: none; }
 html[data-theme="light"] .phx .phx-title > span::after { content: none; display: none; animation: none; }
 html[data-theme="light"] .phx .phx-title::before { content: none; display: none; animation: none; }
+/* ── His order of 16:26: the band stays light, the content inside it goes dark. The chip, the two
+   filter controls and the search become deep-navy surfaces with light ink, so the hero reads as a
+   light band holding three solid dark instruments instead of white-on-white. The band's wash, its
+   hairline and the watermark are untouched, and every rule is scoped to the light theme. */
+/* The chip is a pill in this mode, so it must be wide enough to hold its own words: at 768 the
+   flex row shrank it below its content and the time spilled onto the light band as white ink.
+   Only in the light theme, because in the night theme the chip carries no pane at all. */
+html[data-theme="light"] .phx .phx-statuschip { min-width: fit-content; flex: 0 0 auto; }
+html[data-theme="light"] .phx-statuschip {
+  color: #ffffff;
+  border-color: #ffffff1f;
+  background: linear-gradient(180deg, #16335f, #0c234e);
+  box-shadow: inset 0 1px 0 #ffffff1f, 0 10px 20px -16px #0c234ecc;
+}
+html[data-theme="light"] .phx-statuschip:hover { border-color: #ffffff45; transform: translateY(-1px); }
+html[data-theme="light"] .phx-statuschip-text b { color: #ffffff; }
+html[data-theme="light"] .phx-statuschip-text span { color: #d7e3f6; opacity: 1; }
+html[data-theme="light"] .phx-now > span:first-child { color: #cfdcf1; opacity: 1; }
+html[data-theme="light"] .phx-now > span:last-child { color: #ffffff; }
+html[data-theme="light"] .phx-now-sep { color: #9fb4d6; opacity: 1; }
+
+html[data-theme="light"] .phx-row .pos-rail-btn {
+  color: #ffffff;
+  border: 1px solid #ffffff1f;
+  background: linear-gradient(180deg, #16335f, #0c234e);
+  box-shadow: inset 0 1px 0 #ffffff1a, 0 10px 20px -18px #0c234ecc;
+}
+html[data-theme="light"] .phx-row .pos-rail-btn:hover,
+html[data-theme="light"] .phx-row .pos-rail-btn[aria-expanded="true"] {
+  color: #ffffff;
+  background: linear-gradient(180deg, #1d4076, #12305f);
+  box-shadow: 0 0 0 2px #2dd4bf, 0 16px 26px -16px #0c234ecc;
+}
+html[data-theme="light"] .phx-row .pos-rail-btn::after {
+  background: linear-gradient(100deg, transparent, #ffffff33, transparent);
+}
+
+html[data-theme="light"] .phx-search {
+  background: #0c234e;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #ffffff26, 0 12px 24px -20px #0c234ecc;
+}
+html[data-theme="light"] .phx-search:focus-within {
+  box-shadow: inset 0 0 0 1px #5eead4, 0 0 0 4px #5eead433, 0 16px 30px -20px #0c234ecc;
+}
+html[data-theme="light"] .phx-search-ico { color: #b9cdea; }
+html[data-theme="light"] .phx-search input { color: #ffffff; }
+html[data-theme="light"] .phx-search input::placeholder { color: #c9d8f2; }
+html[data-theme="light"] .phx-search input[data-lang="en"]::placeholder { color: #c9d8f2; }
+html[data-theme="light"] .phx .phx-hint-base { color: #c9d8f2; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="light"] .phx .phx-hint-base { animation: hint-breathe-dark 6.5s ease-in-out infinite; }
+}
+@keyframes hint-breathe-dark { 0%, 100% { color: #c9d8f2; } 50% { color: #ffffff; } }
+html[data-theme="light"] .phx-clear { color: #c9d8f2; }
+html[data-theme="light"] .phx-clear:hover { background: #ffffff1f; }
+/* Two dark shapes must not collide: inside the dark field the scan key turns into a light pane, so
+   the white bars become navy bars and the crimson laser keeps its own line. */
+html[data-theme="light"] .phx-scan {
+  color: #0c234e;
+  background: linear-gradient(180deg, #ffffff, #e8f0fb);
+  border: 1px solid #ffffff;
+  box-shadow: inset 0 1px 0 #ffffff, 0 8px 18px -12px #04122b;
+}
+html[data-theme="light"] .phx-scan:hover { background: linear-gradient(180deg, #ffffff, #dbe8f8); box-shadow: inset 0 0 0 1px #ffffff, 0 0 0 2px #2dd4bf88, 0 12px 22px -14px #04122b; }
+html[data-theme="light"] .phx-scan svg { color: #0c234e; }
+/* The bars inside the scan key are painted by a fixed white gradient, so a light pane made them
+   disappear. On the light pane they are navy, the two thick bars full and the two thin ones a shade
+   lighter, which is the same rhythm the night tile has with white bars. */
+html[data-theme="light"] .phx .phx-scan-bars rect { fill: #0c234e; }
+html[data-theme="light"] .phx .phx-scan-bars rect:nth-child(2),
+html[data-theme="light"] .phx .phx-scan-bars rect:nth-child(4) { fill: #2a4a7d; }

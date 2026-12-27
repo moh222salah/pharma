@@ -1,0 +1,27 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+const tok=fs.readFileSync('/tmp/tok-qa-cashier','utf8').trim();
+const click=(p,s)=>p.evaluate((x)=>{const e=document.querySelector(x); if(!e) return false; e.click(); return true;},s);
+(async()=>{
+  const b=await chromium.launch();
+  const c=await b.newContext({viewport:{width:390,height:844},locale:'ar-EG'});
+  await c.addCookies([{name:'pharma_session',value:tok,domain:'localhost',path:'/'}]);
+  const p=await c.newPage(); p.setDefaultTimeout(15000);
+  await p.goto('http://localhost:3100/ar/pos',{waitUntil:'domcontentloaded'}); await p.waitForTimeout(3000);
+  const steps={};
+  steps.fill = await p.fill('[data-testid="pos-search"]','ماكسيبيمي').then(()=>true).catch(e=>'fill:'+e.message.slice(0,60));
+  await p.waitForTimeout(1500);
+  steps.tiles = await p.evaluate(()=>[...document.querySelectorAll('[data-testid^="pos-product-"]')].map(t=>t.innerText.replace(/\s+/g,' ').slice(0,50)));
+  steps.clickTile = await p.evaluate(()=>{const t=document.querySelector('[data-testid^="pos-product-"]'); if(!t) return false; t.click(); return true;});
+  await p.waitForTimeout(900);
+  steps.cartTile = await click(p,'.dock-cart-tile');
+  await p.waitForTimeout(900);
+  steps.payOpen = await click(p,'[data-testid="pos-pay-open"]');
+  await p.waitForTimeout(1000);
+  steps.complete = await click(p,'[data-testid="pos-complete"]');
+  await p.waitForTimeout(2500);
+  steps.status = await p.evaluate(()=>{const t=document.querySelector('[role="status"]'); return t?t.textContent.trim():null;});
+  steps.text = await p.evaluate(()=>document.body.innerText.replace(/\s+/g,' ').slice(0,400));
+  console.log(JSON.stringify(steps).slice(0,1200));
+  await p.screenshot({path:'/downloads/shots/FIVE-expired-390-ar.png'});
+  await b.close();
+})();

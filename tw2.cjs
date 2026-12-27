@@ -1,0 +1,30 @@
+const { chromium } = require('playwright');
+const fs = require('fs');
+const tok = fs.readFileSync('/tmp/tok-qa-owner', 'utf8').trim();
+(async () => {
+  const browser = await chromium.launch();
+  const shot = async (name, width, height, url, prep, theme) => {
+    const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, locale: 'ar-EG' });
+    await ctx.addCookies([{ name: 'pharma_session', value: tok, domain: 'localhost', path: '/' }]);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.goto(url, { waitUntil: 'networkidle' });
+    if (theme) await page.evaluate((t) => { document.documentElement.setAttribute('data-theme', t); localStorage.setItem('pharma-theme', t); }, theme);
+    if (prep) await prep(page);
+    await page.waitForTimeout(600);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await page.screenshot({ path: `/downloads/shots/${name}.png` });
+    console.log(name, 'overflowX', over, 'errors', errors.length ? JSON.stringify(errors.slice(0,2)) : 'none');
+    await ctx.close();
+  };
+  const openConvo = async (page) => { await page.waitForSelector('[data-testid="tawasul-convo-direct"]'); await page.click('[data-testid="tawasul-convo-direct"]'); await page.waitForTimeout(500); };
+  await shot('TW2-1440-ar', 1440, 1000, 'http://localhost:3100/ar/tawasul', openConvo);
+  await shot('TW2-390-list', 390, 844, 'http://localhost:3100/ar/tawasul');
+  await shot('TW2-390-thread', 390, 844, 'http://localhost:3100/ar/tawasul', openConvo);
+  await shot('TW2-390-head', 390, 844, 'http://localhost:3100/en/pos');
+  await shot('TW2-pos-en-390', 390, 844, 'http://localhost:3100/en/pos');
+  await shot('TW2-pos-ar-1440', 1440, 1000, 'http://localhost:3100/ar/pos');
+  await shot('TW2-pos-en-1440-dark', 1440, 1000, 'http://localhost:3100/en/pos', null, 'dark');
+  await browser.close();
+})();

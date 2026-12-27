@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+const fs = require('fs');
+const tok = fs.readFileSync('/tmp/tok-qa-owner', 'utf8').trim();
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ar' });
+  await ctx.addCookies([{ name: 'pharma_session', value: tok, domain: 'localhost', path: '/' }]);
+  const page = await ctx.newPage();
+  await page.goto('http://localhost:3100/ar/pos', { waitUntil: 'networkidle' });
+  await page.click('[data-testid^="pos-product-"]');
+  await page.waitForTimeout(300);
+  await page.click('.dock-cart-tile');
+  await page.waitForTimeout(500);
+  await page.click('text=تحصيل');
+  await page.waitForTimeout(700);
+  const box = await page.evaluate(() => { const el = document.querySelector('[data-testid="pos-direct-sale"]'); if (!el) return null; const r = el.getBoundingClientRect(); return { y: Math.round(r.y), h: Math.round(r.height), visible: r.y + r.height < window.innerHeight }; });
+  await page.screenshot({ path: '/downloads/shots/DIRECT-switch-390.png' });
+  console.log(JSON.stringify(box));
+  await b.close();
+})();
