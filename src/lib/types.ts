@@ -81,7 +81,10 @@ export type Payment = { method: "cash" | "card" | "wallet" | "credit" | "instapa
 export type PendingSale = {
   client_id: string;
   branch_id: string;
-  shift_id: string;
+  /** Empty for a direct sale: it belongs to the person, not to a drawer. */
+  shift_id: string | null;
+  /** Set only on a sale the owner or an admin rings outside a shift. */
+  direct?: boolean;
   device_id?: string;
   catalog_fetched_at?: string;
   shift_opening_cash?: number;

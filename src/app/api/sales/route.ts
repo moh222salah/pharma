@@ -101,13 +101,18 @@ export async function POST(req: Request) {
     if ((str(body.prescription_no, 60) || str(body.doctor_name, 120)) && !can(user, "prescriptions.write")) {
       throw new HttpError(403, "prescription_forbidden");
     }
-    const shiftId = str(body.shift_id, 64);
+    // A direct sale is the owner's or the admin's own: it needs no drawer open, it is attributed to
+    // the person who rang it, and it is marked so reports and shift reconciliation never credit a
+    // shift with money it never handled. The permission is checked here, not by hiding a button.
+    const direct = body.direct === true;
+    if (direct && !can(user, "sales.direct")) return fail(403, "direct_sale_forbidden");
+    const shiftId = direct ? null : str(body.shift_id, 64);
     const deviceId = str(body.device_id, 64);
     const catalogFetchedAt = str(body.catalog_fetched_at, 40);
     let priceException = false;
     // A receipt always belongs to an open shift; a shift opened while offline is
     // carried on the sale and created here the first time it reaches the server.
-    if (!shiftId) return fail(409, "no_open_shift");
+    if (!shiftId && !direct) return fail(409, "no_open_shift");
 
     const saleId = await tx(async (c) => {
       // A customer arrives either as an id or as a name and phone from a device that
@@ -133,11 +138,13 @@ export async function POST(req: Request) {
           }
         }
       }
-      const { rows: shiftRows } = await c.query(
+      const { rows: shiftRows } = direct ? { rows: [] as any[] } : await c.query(
         `select id, user_id, status, voided_at from shifts where id = $1`,
         [shiftId],
       );
-      if (shiftRows.length) {
+      if (direct) {
+        // no drawer to check: this sale belongs to the person, not to a till session
+      } else if (shiftRows.length) {
         // The shift on the receipt has to be this cashier's, still open, and never voided. A closed
         // or someone else's drawer cannot carry a new sale even if its id is presented.
         const sh = shiftRows[0] as { user_id: string; status: string; voided_at: string | null };
@@ -174,15 +181,16 @@ export async function POST(req: Request) {
         `insert into sales (id, client_id, branch_id, cashier_id, shift_id, subtotal, discount,
                             tax_total, total, paid_total, change_due, currency, created_offline,
                             client_created_at, device_id, catalog_fetched_at, prescription_no, doctor_name, receipt_no,
-                            branch_code)
+                            branch_code, direct, direct_by)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'EGP',$12,$13,$14,$15,$16,$17,$18,
-                 (select coalesce(short_code, code) from branches where id = $3))`,
+                 (select coalesce(short_code, code) from branches where id = $3), $19, $20)`,
         [
           id, clientId, branchId, user.id, shiftId,
           num(body.subtotal), num(body.discount), num(body.tax_total), num(body.total),
           num(body.paid_total), num(body.change_due), !!body.created_offline,
           str(body.created_at, 40) ?? new Date().toISOString(), deviceId, catalogFetchedAt,
           str(body.prescription_no, 60), str(body.doctor_name, 120), receiptNo,
+          direct, direct ? user.id : null,
         ],
       );
 
@@ -367,8 +375,8 @@ export async function POST(req: Request) {
     });
 
     await audit({
-      user, action: "sale.create", entity: "sale", entityId: saleId,
-      summary: `total ${round2(num(body.total))} EGP, ${lines.length} line(s)${body.created_offline ? ", offline" : ""}`,
+      user, action: direct ? "sale.direct" : "sale.create", entity: "sale", entityId: saleId,
+      summary: `total ${round2(num(body.total))} EGP, ${lines.length} line(s)${direct ? ", direct by " + user.name + " without a shift" : ""}${body.created_offline ? ", offline" : ""}`,
       ip: clientIp(req),
     });
     return ok({ ok: true, sale_id: saleId });

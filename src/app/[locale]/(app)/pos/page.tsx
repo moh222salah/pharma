@@ -30,7 +30,7 @@ export default async function PosPage({ params }: { params: Promise<{ locale: st
       <RegisterSW />
       {/* The cashier hero band is this page's title: a second heading above it printed
           «الكاشير» twice and cost the shelf a third of a phone screen. */}
-      <PosTerminal locale={safe} shopLabel={shopLabel} cashierName={user.name} branchId={branchId} seesStock={can(user, "stock.view")} canPickBatch={can(user, "pos.batch")} canPrescribe={can(user, "prescriptions.write")} canHold={can(user, "sales.hold")} canOpenShift={user.role === "cashier" || user.role === "pharmacist"} />
+      <PosTerminal locale={safe} shopLabel={shopLabel} cashierName={user.name} branchId={branchId} seesStock={can(user, "stock.view")} canPickBatch={can(user, "pos.batch")} canPrescribe={can(user, "prescriptions.write")} canHold={can(user, "sales.hold")} canOpenShift={user.role === "cashier" || user.role === "pharmacist"} canDirectSale={can(user, "sales.direct")} />
     </>
   );
 }

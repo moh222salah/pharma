@@ -669,6 +669,7 @@ const ar = {
 
   payment_method: "طريقة الدفع",
   pay_instapay: "إنستاباي",
+  direct_sale: "بيع مباشر (إدارة)",
   tendered: "المبلغ المستلم",
   exact_amount: "المبلغ بالظبط",
   tendered_short: "المبلغ أقل من الإجمالي",
@@ -1481,6 +1482,7 @@ const en: typeof ar = {
 
   payment_method: "Payment method",
   pay_instapay: "InstaPay",
+  direct_sale: "Direct sale (admin)",
   tendered: "Tendered",
   exact_amount: "Exact amount",
   tendered_short: "Less than the total",

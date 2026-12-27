@@ -32,7 +32,7 @@ export type Section = {
 
 export const SECTIONS: Section[] = [
   { id: "today", ar: "الرئيسية", en: "Home", href: "today", group: "sell", actions: { view: "today.view" } },
-  { id: "pos", ar: "الكاشير", en: "Cashier", href: "pos", group: "sell", actions: { view: "pos.view", sell: "pos.sell", batch: "pos.batch", prescribe: "prescriptions.write", hold: "sales.hold", dispense: "controlled.dispense" } },
+  { id: "pos", ar: "الكاشير", en: "Cashier", href: "pos", group: "sell", actions: { view: "pos.view", sell: "pos.sell", batch: "pos.batch", prescribe: "prescriptions.write", hold: "sales.hold", dispense: "controlled.dispense", create: "sales.direct" } },
   { id: "sales", ar: "المبيعات", en: "Sales", href: "sales", group: "sell", actions: { view: "sales.view", export: "sales.export" } },
   { id: "returns", ar: "المرتجعات", en: "Returns", href: "returns", group: "sell", actions: { view: "returns.view", create: "returns.create" } },
   { id: "shifts", ar: "الورديات", en: "Shifts", href: "shifts", group: "sell", actions: { view: "shifts.view", create: "shifts.own", edit: "shifts.own" } },

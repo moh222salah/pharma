@@ -69,7 +69,7 @@ function reasonText(code: string | undefined, key: (k: keyof Dict) => string) {
   return k ? key(k) : key("reason_unknown");
 }
 
-export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStock = true, canPickBatch = false, canPrescribe = false, canOpenShift = false, canHold = false }: { locale: Locale; shopLabel: string; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean; canPrescribe?: boolean; canHold?: boolean; canOpenShift?: boolean }) {
+export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStock = true, canPickBatch = false, canPrescribe = false, canOpenShift = false, canHold = false, canDirectSale = false }: { locale: Locale; shopLabel: string; cashierName: string; branchId: string; seesStock?: boolean; canPickBatch?: boolean; canPrescribe?: boolean; canHold?: boolean; canOpenShift?: boolean; canDirectSale?: boolean }) {
   const key = (k: keyof Dict) => t(locale, k);
   // The band's light is driven by where the pointer is, not by a loop. One rAF per frame at most,
   // and only transforms are written, so the shelf underneath never repaints for it.
@@ -188,6 +188,8 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
     try { window.localStorage.setItem("pharma-sort", sort); } catch { /* nothing to remember */ }
   }, [sort]);
   const [cartOpen, setCartOpen] = useState(false);
+  /** Owner or admin only: a sale rung outside any shift, marked as such on the record. */
+  const [directSale, setDirectSale] = useState(false);
   // The window closes on a movement, not on a cut: the panel runs its exit for a fifth of a
   // second and only then leaves the page.
   const [cartClosing, setCartClosing] = useState(false);
@@ -700,18 +702,22 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
 
   async function completeSale() {
     if (!cart.length || !catalog) return;
-    if (!shift) { setToast(key("no_shift_warning")); return; }
+    // A direct sale is the owner's own: it needs no drawer, and the server marks it as such so no
+    // shift is credited with money it never handled.
+    const direct = directSale && canDirectSale;
+    if (!shift && !direct) { setToast(key("no_shift_warning")); return; }
     if (method === "credit" && !customerId && !newCustomer.name.trim()) { setToast(key("credit_needs_customer")); return; }
     setBusy(true);
     const offlineNow = !navigator.onLine;
     const sale: PendingSale = {
       client_id: crypto.randomUUID(),
       branch_id: branchId,
-      shift_id: shift.id,
+      shift_id: direct ? null : shift!.id,
+      direct: direct || undefined,
       device_id: deviceId(),
       catalog_fetched_at: catalog.fetched_at,
-      shift_opening_cash: shift.opening_cash ?? 0,
-      shift_opened_at: shift.opened_at ?? new Date().toISOString(),
+      shift_opening_cash: shift?.opening_cash ?? 0,
+      shift_opened_at: shift?.opened_at ?? new Date().toISOString(),
       created_at: new Date().toISOString(),
       created_offline: offlineNow,
       lines: cart.map((l) => ({
@@ -1491,6 +1497,21 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                     </button>
                   ))}
                 </div>
+
+                {canDirectSale ? (
+                  <button type="button" onClick={() => setDirectSale((v) => !v)} aria-pressed={directSale}
+                          data-testid="pos-direct-sale"
+                          className={`mt-2 flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-start text-[12px] font-bold transition-colors ${
+                            directSale ? "border-accent bg-accent-soft text-ink" : "border-line bg-surface text-muted hover:bg-surface-2"}`}>
+                    <span className="flex items-center gap-2">
+                      <Icon name="users" className="h-4 w-4" />
+                      {key("direct_sale")}
+                    </span>
+                    <span className={`grid h-5 w-9 place-items-center rounded-full ${directSale ? "bg-accent" : "bg-line"}`}>
+                      <span className={`h-4 w-4 rounded-full bg-white transition-transform ${directSale ? "-translate-x-2" : "translate-x-2"}`} />
+                    </span>
+                  </button>
+                ) : null}
 
                 {cust ? (
                   /* Redemption belongs where the money is decided. The ceiling is drawn: the track is
