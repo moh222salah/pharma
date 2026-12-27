@@ -1266,4 +1266,4 @@ html.dark .pos-card.cat-card:hover {
 @keyframes tawasul-float { 0%,100% { transform:translate3d(0,0,0) scale(1); } 50% { transform:translate3d(12px,10px,0) scale(1.08); } }
 @keyframes tawasul-phone { 0%,100% { transform:translateY(0) rotate(0deg); } 50% { transform:translateY(-4px) rotate(-2deg); } }
 @media (max-width:767px) { .tawasul-shell { border-radius:20px; } .tawasul-list-panel { border-inline:0; } }
-@media (prefers-reduced-motion:reduce) { .tawasul-orb,.tawasul-phone-mark,.tawasul-welcome-phone { animation:none !important; } }
+@media (prefers-reduced-motion:reduce) { .tawasul-orb,.tawasul-phone-mark,.tawasul-welcome-phone { animation:none; } }
