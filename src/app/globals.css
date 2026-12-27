@@ -3832,3 +3832,42 @@ body { overflow-x: clip; }
    its own horizontal overflow as well - clip, not hidden, so it never becomes a scroll container
    and the sticky header keeps sticking. */
 html { overflow-x: clip; }
+
+/* ── Refinements after the 22:50 review.
+   a. The field was never meant to go blank between the two hints: the incoming line now starts
+      fading up while the outgoing one is still readable, so one is always on screen.
+   b. The helix repeated the third mark's own glyph, so it is a medical cross now, and it sits in
+      the empty run beside the title instead of a hundred pixels from the marks.
+   c. The pulse trace at 390 was too faint to read as a pulse: it keeps its place under the search
+      row but is a touch heavier and a touch more present, still short of a line across the content. */
+@media (prefers-reduced-motion: no-preference) {
+  .phx .phx-hint-line { animation-duration: 8s; }
+  .phx .phx-hint-line.phx-hint-a { animation-delay: -.35s; }
+  .phx .phx-hint-line.phx-hint-b { animation-delay: 3.6s; }
+}
+@keyframes phx-hint-cycle {
+  0% { opacity: 0; transform: translateY(6px); }
+  4%, 52% { opacity: 1; transform: translateY(0); }
+  62%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+.phx-ecg { height: 11px; opacity: .68; }
+.phx-ecg path { stroke-width: 2.2; }
+html[data-theme="dark"] .phx-ecg { opacity: .62; }
+@media (min-width: 1024px) {
+  .phx-ecg { height: 12px; }
+  .phx-med {
+    display: block; position: absolute; top: 14px; width: 30px; height: 30px;
+    inset-inline-end: 74%; color: #345aae; opacity: .24; pointer-events: none;
+    animation: phx-med-pulse 14s ease-in-out infinite alternate;
+  }
+  .phx-med svg { display: block; width: 100%; height: 100%; }
+  html[data-theme="dark"] .phx-med { color: #8fc2ff; opacity: .28; }
+}
+.phx-med { display: none; }
+@keyframes phx-med-pulse {
+  from { transform: scale(.94); opacity: .18; }
+  to { transform: scale(1.08); opacity: .32; }
+}
+@media (prefers-reduced-motion: reduce) { .phx-med { animation: none !important; } }
+
+@media (min-width: 1024px) { .phx-med { display: block; } }

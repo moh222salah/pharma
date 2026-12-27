@@ -85,8 +85,10 @@ export function HeroDecor() {
         <i className="phx-ecg" aria-hidden>
           <svg viewBox="0 0 1200 24" preserveAspectRatio="none"><path d="M0 12h150l16-10 12 20 14-10h150l18-11 12 22 12-11h180l16-9 12 18 12-9h260l16-10 12 20 12-10h300" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </i>
-        <i className="phx-dna" aria-hidden>
-          <svg viewBox="0 0 40 64"><g fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M10 4c0 10 20 10 20 20s-20 10-20 20 20 10 20 16" /><path d="M30 4c0 10-20 10-20 20s20 10 20 20-20 10-20 16" /><path d="M13 12h14M13 24h14M13 36h14M13 48h14" strokeWidth="1.6" /></g></svg>
+        {/* A medical cross, not another helix: the marks already carry a DNA glyph, so a second
+            one read as a repeat. It sits in the empty run beside the title where a desk has room. */}
+        <i className="phx-med" aria-hidden>
+          <svg viewBox="0 0 32 32"><path d="M13 4h6v9h9v6h-9v9h-6v-9H4v-6h9z" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" /></svg>
         </i>
         <i className="phx-aur phx-aur1" />
         <i className="phx-aur phx-aur2" />
