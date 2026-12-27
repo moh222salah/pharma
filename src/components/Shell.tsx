@@ -42,7 +42,7 @@ const NAV: NavItem[] = [
   { href: "audit", key: "nav_audit", icon: "audit", group: "nav_group_admin", roles: ["owner", "manager"] },
 ];
 
-const GROUPS: (keyof Dict)[] = ["nav_group_sell", "nav_group_stock", "nav_group_admin"];
+const GROUPS: (keyof Dict)[] = ["nav_group_sell", "nav_group_team", "nav_group_stock", "nav_group_admin"];
 /** The five screens a phone needs under the thumb, in reading order: from the right in Arabic, the left in English. */
 const DOCK = ["today", "pos", "sales", "stock", "shifts"];
 
