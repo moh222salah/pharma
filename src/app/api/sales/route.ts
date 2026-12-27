@@ -35,37 +35,6 @@ async function controlledNeedsApproval(c: any): Promise<boolean> {
   return Boolean(rows[0]?.value?.on);
 }
 
-/** Allocate qty across a branch's batches, nearest expiry first. Returns allocations and any shortfall. */
-async function fefoAllocate(
-  c: any,
-  branchId: string,
-  productId: string,
-  qty: number,
-  excludeBatchId: string | null = null,
-): Promise<{ batch_id: string | null; qty: number }[]> {
-  const { rows } = await c.query(
-    `select id, qty_on_hand from batches
-      where branch_id = $1 and product_id = $2 and qty_on_hand > 0
-        and (expiry_date is null or expiry_date >= (now() at time zone 'Africa/Cairo')::date)
-        and ($3::uuid is null or id <> $3::uuid)
-      order by expiry_date asc, received_at asc
-      for update`,
-    [branchId, productId, excludeBatchId],
-  );
-  const out: { batch_id: string | null; qty: number }[] = [];
-  let left = qty;
-  for (const row of rows) {
-    if (left <= 0) break;
-    const take = Math.min(left, Number(row.qty_on_hand));
-    if (take > 0) {
-      out.push({ batch_id: row.id, qty: take });
-      left -= take;
-    }
-  }
-  if (left > 0) out.push({ batch_id: null, qty: left });
-  return out;
-}
-
 export async function POST(req: Request) {
   try {
     const user = await requireUser();
@@ -223,22 +192,103 @@ export async function POST(req: Request) {
       const subtotalForShare = lines.reduce((sum, l) => sum + num(l.line_total), 0);
       const invoiceDiscount = num(body.discount);
 
-      for (const l of lines) {
-        const { rows: prodRows } = await c.query(
-          `select p.id, p.name_ar, p.name_en, p.controlled, p.tax_rate::text, pp.price::text as price
-             from products p left join product_prices pp on pp.product_id = p.id and pp.branch_id = $2
-            where p.id = $1`,
-          [l.product_id, branchId],
+      // A basket of twenty lines used to cost sixty round trips to a serverless database, and the
+      // till died on the big baskets. Everything the loop needs - the products, their branch prices,
+      // their batches - is read once here. The batches are locked once, in a stable order, so two
+      // tills can never both take the last box.
+      const productIds = Array.from(new Set(lines.map((l) => l.product_id)));
+      const todayCairo = ((await c.query(`select (now() at time zone 'Africa/Cairo')::date::text as d`)).rows[0]?.d ?? "") as string;
+
+      type ProdRow = {
+        id: string; name_ar: string; name_en: string | null; controlled: string | null;
+        tax_rate: string; price: string | null; updated_at: string | null;
+      };
+      const prodById = new Map<string, ProdRow>();
+      {
+        const { rows } = await c.query(
+          `select p.id, p.name_ar, p.name_en, p.controlled, p.tax_rate::text as tax_rate,
+                  pp.price::text as price, pp.updated_at
+             from products p
+             left join product_prices pp on pp.product_id = p.id and pp.branch_id = $2
+            where p.id = any($1::uuid[])`,
+          [productIds, branchId],
         );
-        const prod = prodRows[0];
+        for (const row of rows as ProdRow[]) prodById.set(row.id, row);
+      }
+
+      // remaining is what this transaction may still take: two lines of the same product in one
+      // basket draw from the same shelf, exactly as the second line's query would have seen it.
+      type ShelfRow = {
+        id: string; product_id: string; remaining: number; batch_no: string | null;
+        expiry: string; received: string; expired: boolean;
+      };
+      const shelf = new Map<string, ShelfRow[]>();
+      const batchById = new Map<string, ShelfRow>();
+      {
+        const { rows } = await c.query(
+          `select id, product_id, qty_on_hand, to_char(expiry_date,'YYYY-MM-DD') as expiry, batch_no,
+                  to_char(received_at,'YYYY-MM-DD"T"HH24:MI:SS') as received
+             from batches
+            where branch_id = $1 and product_id = any($2::uuid[])
+            order by product_id, id
+              for update`,
+          [branchId, productIds],
+        );
+        const rows2 = rows as { id: string; product_id: string; qty_on_hand: number; expiry: string | null; batch_no: string | null; received: string | null }[];
+        for (const r of rows2) {
+          const row: ShelfRow = {
+            id: r.id, product_id: r.product_id, remaining: Number(r.qty_on_hand), batch_no: r.batch_no,
+            // A batch with no expiry never expires, and sorts after every dated box.
+            expiry: r.expiry ?? "9999-12-31", received: r.received ?? "",
+            expired: !!r.expiry && r.expiry < todayCairo,
+          };
+          batchById.set(r.id, row);
+          const list = shelf.get(r.product_id) ?? [];
+          list.push(row);
+          shelf.set(r.product_id, list);
+        }
+        // Nearest expiry first, then the box that arrived first: the same order the per-line query
+        // asked the database for, now decided in memory.
+        for (const list of shelf.values()) {
+          list.sort((a, b) => {
+            if (a.expiry !== b.expiry) return a.expiry < b.expiry ? -1 : 1;
+            return a.received < b.received ? -1 : 1;
+          });
+        }
+      }
+
+      /** Take qty off a product's shelf, nearest expiry first. A shortfall comes back as a null batch. */
+      const fefo = (productId: string, qty: number, excludeBatchId: string | null) => {
+        const out: { batch_id: string | null; qty: number }[] = [];
+        let left = qty;
+        for (const b of shelf.get(productId) ?? []) {
+          if (left <= 0) break;
+          if (b.expired || b.remaining <= 0) continue;
+          if (excludeBatchId && b.id === excludeBatchId) continue;
+          const take = Math.min(left, b.remaining);
+          b.remaining -= take;
+          left -= take;
+          out.push({ batch_id: b.id, qty: take });
+        }
+        if (left > 0) out.push({ batch_id: null, qty: left });
+        return out;
+      };
+
+      const needsApproval = lines.some((l) => {
+        const p = prodById.get(l.product_id);
+        return !!p?.controlled && p.controlled !== "none";
+      }) ? await controlledNeedsApproval(c) : false;
+
+      const batchDelta = new Map<string, number>();
+      const slbRows: { line_id: string; batch_id: string; qty: number }[] = [];
+      const movementRows: { product_id: string; batch_id: string | null; qty: number; line_id: string }[] = [];
+
+      for (const l of lines) {
+        const prod = prodById.get(l.product_id);
         if (!prod) continue;
         const serverPrice = prod.price === null ? null : Number(prod.price);
         if (serverPrice !== null && Math.abs(serverPrice - num(l.unit_price)) > 0.005) {
-          const { rows: priceRows } = await c.query(
-            `select updated_at from product_prices where product_id = $1 and branch_id = $2`,
-            [l.product_id, branchId],
-          );
-          const changedAt = priceRows[0]?.updated_at ? new Date(priceRows[0].updated_at).getTime() : 0;
+          const changedAt = prod.updated_at ? new Date(prod.updated_at).getTime() : 0;
           const deviceSaw = catalogFetchedAt ? new Date(catalogFetchedAt).getTime() : 0;
           // Only a device whose catalogue predates the price change may charge its own price.
           const stale = !!catalogFetchedAt && changedAt > deviceSaw;
@@ -257,26 +307,19 @@ export async function POST(req: Request) {
           // Naming the batch is a permission, and the server is where it is decided: a role without
           // it sells on FEFO and cannot steer the box that leaves the counter.
           if (!can(user, "pos.batch")) throw new HttpError(403, "batch_choice_forbidden");
-          const { rows: b } = await c.query(
-            `select id, qty_on_hand, expiry_date, batch_no from batches where id = $1 and branch_id = $2 and product_id = $3`,
-            [requestedBatch, branchId, l.product_id],
-          );
-          const batch = b[0];
-          if (!batch) throw new HttpError(409, "batch_not_found");
-          // A batch with no expiry never expires: only a date in the past does. An expired batch is
-          // refused by name, not silently swapped for another one: the cashier has to see that the
-          // box in their hand is out of date.
-          const expired = batch.expiry_date ? new Date(batch.expiry_date) < new Date(new Date().toISOString().slice(0, 10)) : false;
-          if (expired) throw new HttpError(409, `batch_expired:${batch.batch_no ?? ""}`);
-          {
-            const take = Math.min(qty, Math.max(0, Number(batch.qty_on_hand)));
-            allocations = [{ batch_id: requestedBatch, qty: take }];
-            const rest = qty - take;
-            // The named batch is already fully taken; never let the fallback pick it again.
-            if (rest > 0) allocations.push(...(await fefoAllocate(c, branchId, l.product_id, rest, requestedBatch)));
-          }
+          const batch = batchById.get(requestedBatch);
+          if (!batch || batch.product_id !== l.product_id) throw new HttpError(409, "batch_not_found");
+          // An expired batch is refused by name, not silently swapped for another one: the cashier
+          // has to see that the box in their hand is out of date.
+          if (batch.expired) throw new HttpError(409, `batch_expired:${batch.batch_no ?? ""}`);
+          const take = Math.min(qty, Math.max(0, batch.remaining));
+          batch.remaining -= take;
+          allocations = [{ batch_id: requestedBatch, qty: take }];
+          const rest = qty - take;
+          // The named batch is already fully taken; never let the fallback pick it again.
+          if (rest > 0) allocations.push(...fefo(l.product_id, rest, requestedBatch));
         } else {
-          allocations = await fefoAllocate(c, branchId, l.product_id, qty);
+          allocations = fefo(l.product_id, qty, null);
         }
 
         const shortfall = allocations.filter((a) => a.batch_id === null).reduce((s, a) => s + a.qty, 0);
@@ -307,7 +350,7 @@ export async function POST(req: Request) {
         // must hold the permission, and with the setting on the dispense waits for a second hand.
         if (prod.controlled && prod.controlled !== "none") {
           if (!can(user, "controlled.dispense")) throw new HttpError(403, `controlled_forbidden:${prod.name_ar}`);
-          if (await controlledNeedsApproval(c)) throw new HttpError(409, `controlled_needs_approval:${prod.name_ar}`);
+          if (needsApproval) throw new HttpError(409, `controlled_needs_approval:${prod.name_ar}`);
         }
         const { rows: lineRows } = await c.query(
           `insert into sale_lines (sale_id, product_id, batch_id, name_snapshot, qty, unit_price, tax_rate, line_total, tax_amount, discount_share, net_total)
@@ -331,23 +374,46 @@ export async function POST(req: Request) {
         const lineId = lineRows[0].id as string;
 
         for (const a of allocations) {
-          if (a.batch_id) {
-            await c.query(`update batches set qty_on_hand = qty_on_hand - $2 where id = $1`, [a.batch_id, a.qty]);
-          }
+          if (a.batch_id) batchDelta.set(a.batch_id, (batchDelta.get(a.batch_id) ?? 0) + a.qty);
           // The allocation itself is the record a return reads later: which batch, how many, at
           // what cost. Without it a split line could only be returned to its first batch.
-          await c.query(
-            `insert into sale_line_batches (sale_line_id, batch_id, quantity, unit_cost)
-             select $1, $2, $3, cost from batches where id = $2
-             on conflict (sale_line_id, batch_id) do update set quantity = sale_line_batches.quantity + excluded.quantity`,
-            [lineId, a.batch_id, a.qty],
-          );
-          await c.query(
-            `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, ref_id, created_by, device_id)
-             values ($1,$2,$3,$4,'sale','sale',$5,$6,$7)`,
-            [branchId, l.product_id, a.batch_id, -a.qty, lineId, user.id, deviceId],
-          );
+          if (a.batch_id) slbRows.push({ line_id: lineId, batch_id: a.batch_id, qty: a.qty });
+          movementRows.push({ product_id: l.product_id, batch_id: a.batch_id, qty: -a.qty, line_id: lineId });
         }
+      }
+
+      // The shelf, the allocation records and the stock movements go in three statements for the
+      // whole basket instead of three per batch per line.
+      if (batchDelta.size) {
+        const ids = [...batchDelta.keys()];
+        await c.query(
+          `update batches set qty_on_hand = qty_on_hand - d.q
+             from unnest($1::uuid[], $2::int[]) as d(id, q)
+            where batches.id = d.id`,
+          [ids, ids.map((batchId) => batchDelta.get(batchId) ?? 0)],
+        );
+      }
+      if (slbRows.length) {
+        await c.query(
+          `insert into sale_line_batches (sale_line_id, batch_id, quantity, unit_cost)
+           select r.line_id, r.batch_id, r.qty, b.cost
+             from unnest($1::uuid[], $2::uuid[], $3::int[]) as r(line_id, batch_id, qty)
+             join batches b on b.id = r.batch_id
+           on conflict (sale_line_id, batch_id) do update set quantity = sale_line_batches.quantity + excluded.quantity`,
+          [slbRows.map((r) => r.line_id), slbRows.map((r) => r.batch_id), slbRows.map((r) => r.qty)],
+        );
+      }
+      if (movementRows.length) {
+        await c.query(
+          `insert into stock_movements (branch_id, product_id, batch_id, qty, kind, ref_type, ref_id, created_by, device_id)
+           select $1, r.product_id, r.batch_id, r.qty, 'sale', 'sale', r.line_id, $2, $3
+             from unnest($4::uuid[], $5::uuid[], $6::int[], $7::text[]) as r(product_id, batch_id, qty, line_id)`,
+          [
+            branchId, user.id, deviceId,
+            movementRows.map((r) => r.product_id), movementRows.map((r) => r.batch_id),
+            movementRows.map((r) => r.qty), movementRows.map((r) => r.line_id),
+          ],
+        );
       }
 
       for (const p of payments) {
