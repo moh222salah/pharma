@@ -3902,3 +3902,105 @@ html[data-theme="light"] .phx-med2 { color: #1c3459; opacity: .18; }
   to { transform: translate3d(-6px, 5px, 0) scale(1.05); opacity: .24; }
 }
 @media (prefers-reduced-motion: reduce) { .phx-med2 { animation: none !important; } }
+
+/* ── After the review of 359c5a8. Two things were measured wrong there, and this block owns both.
+   1. THE HINT SWAP. Overlapping the two lines' opacity kept the field from going blank but put both
+      strings on one baseline for a beat, which reads as two words printed over each other. The lines
+      now travel as well as fade: the outgoing one rises 12px while it leaves, the incoming one starts
+      12px lower and rises into place, and the hint's box is tall enough to hold both. At no instant do
+      the two share a pixel, and the brighter of the two never drops below half.
+   2. THE DARK LAYER. A 2px navy stroke at .18-.24 on #F4F5FA rendered at rgb(204,209,220) - 1.35:1,
+      which is not line work, it is a smudge. The stroke is now rgb(84,102,131) on the band (5.3:1),
+      the four marks that were bright cyan carry the same navy at the same weight, the row is evenly
+      pitched, and the phone gets marks in the gaps it really has plus a pulse that reads at 1x. */
+
+/* 1. the hint swap */
+.phx .phx-hint { height: 2.9em; }
+.phx .phx-hint-line {
+  inset: auto; inset-inline: 0; top: 50%; height: 1.35em; line-height: 1.35; margin-top: -.675em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .phx .phx-hint-line { animation: phx-hint-cycle 8s cubic-bezier(.45, 0, .3, 1) infinite; }
+  .phx .phx-hint-line.phx-hint-a { animation-delay: 0s; }
+  .phx .phx-hint-line.phx-hint-b { animation-delay: 4s; }
+}
+@keyframes phx-hint-cycle {
+  0%    { opacity: 0; transform: translateY(12px); }
+  7%    { opacity: 1; transform: translateY(0); }
+  50%   { opacity: 1; transform: translateY(0); }
+  56%   { opacity: 0; transform: translateY(-12px); }
+  100%  { opacity: 0; transform: translateY(-12px); }
+}
+
+/* 2a. one ink, one weight, one opacity, in both themes. These carry a theme attribute so they sit
+   above the older per-theme rules for the same marks instead of losing to them. */
+html[data-theme] .phx-m { color: #1c3459; opacity: .72 !important; }
+html[data-theme="dark"] .phx-m { color: #8fc2ff; opacity: .6 !important; }
+html[data-theme] .phx-med, html[data-theme] .phx-med2 { color: #1c3459; opacity: .72; }
+html[data-theme="dark"] .phx-med, html[data-theme="dark"] .phx-med2 { color: #8fc2ff; opacity: .6; }
+html[data-theme] .phx-m svg { filter: none; }
+
+/* 2b. the pulse: a still rule the length of the band plus one bright dash travelling it, in the
+   band's own foot - the whole trace sits inside that strip, so nothing of it is hidden */
+html[data-theme] .phx-ecg { color: #1c3459; opacity: 1; }
+html[data-theme="dark"] .phx-ecg { color: #8fc2ff; opacity: 1; }
+.phx-ecg { inset-inline: 10px; bottom: 0; height: 9px; }
+.phx-ecg path.phx-ecg-base { stroke-dasharray: none !important; animation: none !important; opacity: .32; }
+.phx-ecg path:not(.phx-ecg-base) { opacity: 1; stroke-width: 2.6; stroke-dasharray: 200 2400; animation-duration: 7s; }
+@media (min-width: 1024px) { .phx-ecg { inset-inline: 18px; height: 10px; } }
+
+/* 2c. where the shapes stand. A phone has four small gaps in the band: two beside the date chip and
+   the title, and the run to the left of the search field. From 1024 the row spreads across the whole
+   empty run at an even pitch - five shapes, six on a desk. */
+@media (max-width: 1023px) {
+  html[data-theme] .phx-m { display: block; width: 20px; height: 20px; top: 56px; }
+  html[data-theme] .phx-m1 { inset-inline-end: 63.0%; top: 17px; width: 12px; height: 12px; }
+  html[data-theme] .phx-m2 { inset-inline-end: 10%; }
+  html[data-theme] .phx-m3 { inset-inline-end: 20%; }
+  html[data-theme] .phx-m4 { inset-inline-end: 85.7%; top: 17px; width: 12px; height: 12px; }
+  .phx-med, .phx-med2 { display: none !important; }
+}
+@media (min-width: 1024px) {
+  html[data-theme] .phx-m, html[data-theme] .phx-med, html[data-theme] .phx-med2 {
+    display: block; position: absolute; top: 12px; width: 30px; height: 30px; margin: 0;
+    animation: phx-med-drift 24s ease-in-out infinite alternate;
+  }
+  html[data-theme] .phx-m1 { inset-inline-end: 36.9%; animation-delay: -3s; }
+  html[data-theme] .phx-m2 { inset-inline-end: 45.2%; animation-delay: -7s; }
+  html[data-theme] .phx-m3 { inset-inline-end: 53.5%; animation-delay: -11s; }
+  html[data-theme] .phx-m4 { inset-inline-end: 61.7%; animation-delay: -15s; }
+  html[data-theme] .phx-med { inset-inline-end: 70%; animation-delay: -5s; }
+  html[data-theme] .phx-med2 { display: none; inset-inline-end: 78%; animation-delay: -9s; }
+  html[data-theme] .phx-med svg, html[data-theme] .phx-med2 svg { display: block; width: 100%; height: 100%; filter: none; }
+}
+@media (min-width: 1200px) {
+  html[data-theme] .phx-m1 { inset-inline-end: 28.6%; }
+  html[data-theme] .phx-m2 { inset-inline-end: 38.1%; }
+  html[data-theme] .phx-m3 { inset-inline-end: 47.6%; }
+  html[data-theme] .phx-m4 { inset-inline-end: 57.1%; }
+  html[data-theme] .phx-med { inset-inline-end: 66.6%; }
+  html[data-theme] .phx-med2 { display: block; inset-inline-end: 76.1%; }
+}
+@keyframes phx-med-drift {
+  from { transform: translate3d(0, 0, 0) scale(.98); }
+  to { transform: translate3d(-4px, 3px, 0) scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .phx-m, html[data-theme] .phx-med, html[data-theme] .phx-med2 { animation: none !important; }
+}
+
+/* The two small marks a phone gets, in the only two gaps its band has. Filled, not outlined: at 13px
+   an outline stroke is a third of a pixel wide and antialiases to rgb(117,134,162) - 3:1, which is
+   the same smudge as before. A filled shape carries the full ink at any size. */
+.phx-mini { display: none; }
+@media (max-width: 1023px) {
+  html[data-theme] .phx-mini {
+    display: block; position: absolute; top: 17px; width: 13px; height: 13px;
+    color: #1c3459; opacity: .72; pointer-events: none;
+  }
+  html[data-theme="dark"] .phx-mini { color: #8fc2ff; opacity: .6; }
+  html[data-theme] .phx-mini svg { display: block; width: 100%; height: 100%; }
+  html[data-theme] .phx-mini1 { inset-inline-end: 63.0%; }
+  html[data-theme] .phx-mini2 { inset-inline-end: 85.7%; }
+  html[data-theme] .phx-m1, html[data-theme] .phx-m2, html[data-theme] .phx-m3, html[data-theme] .phx-m4 { display: none; }
+}
