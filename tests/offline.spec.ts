@@ -64,7 +64,7 @@ test("sale completes offline and syncs once on reconnect", async ({ page, contex
   await expect(product).toBeVisible();
   await product.click();
 
-  await page.getByTestId("pos-float-cart").click();
+  await page.locator('[data-testid="pos-float-cart"]:visible, [data-testid="pos-cart-bar"]:visible').first().click();
   await page.getByTestId("pos-pay-open").click();
   await page.getByTestId("pos-complete").click();
 

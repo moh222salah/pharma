@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The server applies missing migrations itself, so the files must ship with it.
+  outputFileTracingIncludes: { "/**": ["./db/migrations/*.sql"] },
   async headers() {
     const security = [
       { key: "X-Frame-Options", value: "DENY" },

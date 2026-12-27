@@ -314,7 +314,8 @@ export async function POST(req: Request) {
           if (batch.expired) throw new HttpError(409, `batch_expired:${batch.batch_no ?? ""}`);
           const take = Math.min(qty, Math.max(0, batch.remaining));
           batch.remaining -= take;
-          allocations = [{ batch_id: requestedBatch, qty: take }];
+          // An empty named batch takes nothing: a zero allocation is refused by the database.
+          allocations = take > 0 ? [{ batch_id: requestedBatch, qty: take }] : [];
           const rest = qty - take;
           // The named batch is already fully taken; never let the fallback pick it again.
           if (rest > 0) allocations.push(...fefo(l.product_id, rest, requestedBatch));

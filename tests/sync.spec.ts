@@ -77,4 +77,23 @@ test.describe("sync protocol", () => {
     expect(Array.isArray(body.products)).toBeTruthy();
     expect(typeof body.cursor).toBe("string");
   });
+
+  test("an InstaPay sale and a sale naming an empty batch both reach the books", async ({ page }) => {
+    await owner(page);
+    const boot = await (await page.request.get(`${BASE}/api/bootstrap`)).json();
+    const product = boot.products.find((p: any) => (!p.controlled || p.controlled === "none") && p.price > 0 &&
+      p.batches.some((b: any) => b.qty_on_hand > 0));
+    const sell = async (batchId: string | null, qty: number) => {
+      const total = Math.round(product.price * qty * 100) / 100;
+      const op = { op_id: crypto.randomUUID(), seq: Date.now(), type: "sale", payload: {
+        client_id: crypto.randomUUID(), branch_id: boot.branch_id, created_offline: true, direct: true,
+        lines: [{ product_id: product.id, batch_id: batchId, qty, unit_price: product.price, tax_rate: 0, line_total: total, tax_amount: 0 }],
+        subtotal: total, discount: 0, tax_total: 0, total, payments: [{ method: "instapay", amount: total }] } };
+      const res = await page.request.post(`${BASE}/api/sync/push`, { data: { device_id: "spec-insta-" + op.seq, ops: [op] } });
+      return (await res.json()).results[0];
+    };
+    const batch = product.batches.find((b: any) => b.qty_on_hand > 0);
+    expect(await sell(batch.id, batch.qty_on_hand)).toMatchObject({ status: "applied" });
+    expect(await sell(batch.id, 1)).toMatchObject({ status: "applied" });
+  });
 });

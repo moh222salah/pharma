@@ -26,7 +26,10 @@ const REASON: Record<string, [string, string]> = {
 
 function reason(code: string, lang: number) {
   const known = REASON[code.split(":")[0]];
-  return known ? known[lang] : code;
+  if (!known) return code;
+  // A server fault carries the database's own words: without them nobody can tell which fault.
+  const detail = code.startsWith("server_error:") ? code.slice("server_error:".length) : "";
+  return detail ? `${known[lang]} (${detail})` : known[lang];
 }
 
 /** What has not reached the server, why, and what a person can do about it. */

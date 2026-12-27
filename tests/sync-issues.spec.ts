@@ -22,7 +22,7 @@ test("refused sale is shown with its reason and can be resent", async ({ page, c
   const before = (await api("/api/sales?limit=200")).sales.length;
   await context.setOffline(true);
   await page.getByTestId(`pos-product-${item.sku}`).click();
-  await page.getByTestId("pos-float-cart").click();
+  await page.locator('[data-testid="pos-float-cart"]:visible, [data-testid="pos-cart-bar"]:visible').first().click();
   await page.getByTestId("pos-pay-open").click();
   await page.getByTestId("pos-complete").click();
   await page.getByTestId("receipt-close").click();

@@ -42,7 +42,7 @@ export async function POST(req: Request) {
       [deviceId, user.branch_id, user.name],
     );
 
-    const results: { op_id: string; status: string; code?: string; ref?: string }[] = [];
+    const results: { op_id: string; status: string; code?: string; detail?: string; ref?: string }[] = [];
 
     // Same rule on the server: sales first, then everything that depends on them.
     const ordered = [...ops].sort((a, b) => {
@@ -147,7 +147,7 @@ export async function POST(req: Request) {
           // return that arrived before its sale. A business refusal (closed shift, price,
           // stock) would be refused forever, so it goes back to the device with its reason.
           await q(`delete from sync_ops where op_id = $1`, [op.op_id]);
-          results.push({ op_id: op.op_id, status: "retry", code: data.error ?? "server_error" });
+          results.push({ op_id: op.op_id, status: "retry", code: data.error ?? "server_error", detail: data.detail });
         } else {
           // The reason is kept on the op row, not only in this response: the device may never
           // ask again, and 'exception' alone cannot be told apart from a bug months later.

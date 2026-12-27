@@ -6,7 +6,7 @@ import { deviceId } from "./device";
 
 export type SyncResult = { synced: number; pending: number; failed: number; unauthorized: boolean; refused?: number };
 
-type OpResult = { op_id: string; status: "applied" | "duplicate" | "exception" | "retry"; code?: string; ref?: string };
+type OpResult = { op_id: string; status: "applied" | "duplicate" | "exception" | "retry"; code?: string; detail?: string; ref?: string };
 
 function opEnvelope(sale: PendingSale) {
   const { op_id, seq, type, ...payload } = sale;
@@ -90,7 +90,7 @@ async function drainOnce(): Promise<SyncResult> {
         // stays queued and remembers what the server last said.
         const attempts = (item.attempts ?? 0) + (result.code === "server_error" ? 1 : 0);
         const refused = result.status === "exception" || attempts >= MAX_ATTEMPTS;
-        const patch = { last_error: result.code ?? "refused", attempts, status: refused ? "needs_attention" as const : "pending" as const };
+        const patch = { last_error: result.detail ? `${result.code}:${result.detail}` : result.code ?? "refused", attempts, status: refused ? "needs_attention" as const : "pending" as const };
         if (item.kind === "sale") await patchSale(item.client_id, patch);
         // This one has a safe answer that needs no person: drop the batch names and send again.
         // It cannot loop, because the resent sale names no batch.
