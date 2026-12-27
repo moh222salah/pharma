@@ -1148,3 +1148,28 @@ A sale refused while it waited may carry a shift that has since closed. Retrying
 for the current shift every time, not only when the last error mentioned one, so one tap from a
 person is enough to put it back on the books. With no open shift it stays parked and the sheet says
 why - nothing is ever swept.
+
+## 27-12 · The floating entry is sized by the device, and it sits on the bar
+The old entry was a 56px filled circle, so its mass read at 56px. A handset is half as wide as it is
+tall, so the same target made the thing a sliver about 22px wide. Decision: size the drawing, not the
+tap target - 88px tall on a phone, 96 on the laptop, with a target that is never smaller than the
+drawing and never under 56px - and let the shadow and the shelf gutter follow it. The entry then sat
+136px above the bottom edge, a void he called stranded; it now sits 8px above the bottom bar on the
+phone (57px from the edge, the bar being 49) and 8px above the cart bar's line on the laptop (72px),
+and the gutter is measured from the bar up: device height, the gap, and 24px of air.
+
+## 27-12 · The cashier band carries the clock, and the state only when there is a state
+A caption that says "no shift" is a sentence about an absence; the band has better work to do. The
+chip now carries today's date and the time of day, live, from the device, in one horizontal line -
+and it still says the shift state, with its dot and one word, whenever a shift is open, because a
+screen that hides a running drawer is worse than a screen that hides nothing. The state word is not
+printed when there is no shift: the clock alone is the honest reading of "nothing open".
+
+## 27-12 · A basket is a handful of statements
+The sale path read the product, its price and its batches per line, then wrote the shelf, the
+allocation and the movement per batch per line - nine round trips a line inside one transaction, and
+a 30-line basket took 189 statements and 13.1 seconds against a function timeout of ten. Decision:
+read the products, the branch prices and the batches once, lock the batches once in a stable order,
+decide FEFO in memory, and write the shelf, the allocations and the movements in three statements.
+Measured after: 45 statements and 3.7 seconds for the same basket, with the database ending in
+exactly the same rows - proved by running the same basket through both builds and diffing the result.
