@@ -298,6 +298,12 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
 
   // A sheet that covers the shelf also holds the page still, so a thumb scroll
   // moves the cart and nothing behind it.
+  // While the cart, the payment or a sheet is over the page, the floating entry steps aside: a
+  // control that floats over a scrim is a control over something the person is already doing.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("pharma:overlay", { detail: Boolean(cartOpen || shiftSheet) }));
+  }, [cartOpen, shiftSheet]);
+
   useEffect(() => {
     if (!cartOpen) return;
     const previous = document.body.style.overflow;

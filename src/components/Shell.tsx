@@ -18,6 +18,7 @@ import { ConnectionDot } from "./ConnectionDot";
 import { NotificationBell } from "./NotificationBell";
 import { ToastHost } from "./ToastHost";
 import { UnsentSheet } from "./UnsentSheet";
+import { IphoneMark } from "./IphoneMark";
 import { BranchSwitcher } from "./BranchSwitcher";
 import { can } from "@/lib/rbac";
 import { PageTransition } from "./PageTransition";
@@ -267,7 +268,7 @@ export function Shell({
             <ConnectionDot locale={locale} />
             <ThemeToggle labels={{ light: t(locale, "theme_light"), dark: t(locale, "theme_dark") }} />
             <Link href={pathname.replace(`/${locale}`, `/${other}`)} className="btn-ghost btn-sm min-w-11" aria-label={other === "ar" ? "العربية" : "English"} data-testid="header-language">
-              <span className="text-xs font-semibold">{other === "ar" ? "ع" : "EN"}</span>
+              <span className="text-xs font-semibold">{other === "ar" ? "AR" : "EN"}</span>
             </Link>
             {/* His order of 27-12: the laptop bar carries no hamburger at all, and the sign-out sits
                 in the slot the hamburger used to hold. */}
@@ -321,7 +322,7 @@ export function Shell({
           </button>
           <Link href={pathname.replace(`/${locale}`, `/${other}`)} aria-label={other === "ar" ? "العربية" : "English"}
                 data-testid="header-language" className="phone-icon">
-            <span className="phone-disc" aria-hidden><span className="text-[12px] font-extrabold leading-none">{other === "ar" ? "ع" : "EN"}</span></span>
+            <span className="phone-disc" aria-hidden><span className="text-[12px] font-extrabold leading-none">{other === "ar" ? "AR" : "EN"}</span></span>
           </Link>
           <button className="phone-icon" onClick={() => setOpen((v) => !v)} aria-label="menu" data-testid="header-menu">
             <span className="phone-disc" aria-hidden>
@@ -406,7 +407,7 @@ export function Shell({
         {/* The shop's WhatsApp line, pinned bottom-left above the bar on a phone and above the
             till's cart row on a laptop, with room around it so it never sits on a card or a
             control. It is here whether or not a number is stored. */}
-        {showDock ? <WhatsAppFloat locale={locale} shop={shop} branchLabel={branchLabel} hideOnLaptop={!pathname.startsWith(`/${locale}/pos`)} /> : null}
+        {showDock ? <TawasulFab locale={locale} hidden={open || branches || searchOpen} /> : null}
         <TableCards />
         <ToastHost />
         {branches && canSwitchBranches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
@@ -458,36 +459,25 @@ function whatsappMessage(locale: Locale, branchLabel: string) {
     : `Hello, about ${branchLabel}: I would like to ask about an item.`;
 }
 
-function WhatsAppFloat({ locale, shop, branchLabel, hideOnLaptop = false }: { locale: Locale; shop: ShopIdentity; branchLabel: string; hideOnLaptop?: boolean }) {
-  const href = whatsappHref(shop.whatsapp, whatsappMessage(locale, branchLabel));
-  const [note, setNote] = useState(false);
-  if (href) {
-    return (
-      <a className={`wa-float no-print${hideOnLaptop ? " md:hidden" : ""}`} href={href} target="_blank" rel="noopener noreferrer"
-         aria-label={t(locale, "whatsapp")} title={t(locale, "whatsapp")} data-testid="dock-whatsapp">
-        <WhatsAppGlyph />
-      </a>
-    );
-  }
+/**
+ * His order of 03:46: the floating button is تواصل itself - the same handset mark as the module,
+ * the same ink in both themes, one implementation for every screen and every width. It steps out
+ * of the way whenever anything is layered over the page, so nothing floats over a scrim, and it
+ * keeps its own space above the phone's dock and above the till's cart bar.
+ */
+function TawasulFab({ locale, hidden }: { locale: Locale; hidden: boolean }) {
+  const [overlay, setOverlay] = useState(false);
+  useEffect(() => {
+    const onOverlay = (e: Event) => setOverlay((e as CustomEvent<boolean>).detail === true);
+    window.addEventListener("pharma:overlay", onOverlay);
+    return () => window.removeEventListener("pharma:overlay", onOverlay);
+  }, []);
   return (
-    <>
-      <button type="button" className={`wa-float no-print${hideOnLaptop ? " md:hidden" : ""}`} onClick={() => setNote(true)}
-              aria-label={t(locale, "whatsapp")} title={t(locale, "whatsapp")} data-testid="dock-whatsapp">
-        <WhatsAppGlyph />
-      </button>
-      {note ? (
-        <div className="fixed inset-0 z-[80] grid place-items-end bg-ink/40 p-4 sm:place-items-center" role="dialog" aria-modal="true"
-             data-testid="whatsapp-missing" onClick={(e) => { if (e.target === e.currentTarget) setNote(false); }}>
-          <div className="w-full max-w-sm rounded-2xl bg-surface p-4 shadow-pop">
-            <p className="text-sm leading-relaxed text-ink">{t(locale, "whatsapp_need_number")}</p>
-            <div className="mt-3 flex gap-2">
-              <Link href={`/${locale}/settings`} className="btn-primary h-11 flex-1 text-center leading-[44px]">{t(locale, "nav_settings")}</Link>
-              <button type="button" className="btn-ghost h-11 px-4" onClick={() => setNote(false)}>{t(locale, "close")}</button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </>
+    <Link href={`/${locale}/tawasul`} data-testid="dock-tawasul"
+          className={`tw-fab no-print${hidden || overlay ? " tw-fab-hidden" : ""}`}
+          aria-label={t(locale, "nav_tawasul")} title={t(locale, "nav_tawasul")}>
+      <IphoneMark size={34} />
+    </Link>
   );
 }
 

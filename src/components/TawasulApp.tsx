@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t, type Locale } from "@/lib/i18n";
-import { TawasulPhone } from "./TawasulPhone";
+import { IphoneMark } from "./IphoneMark";
 import { bilingual } from "@/lib/lexicon";
 
 type Person = { id: string; name: string; role: string; branch_name_ar: string; branch_name_en: string };
@@ -337,7 +337,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
   return (
     <div className="tw-app" dir={ar ? "rtl" : "ltr"} data-testid="tawasul-app">
       <header className="tw-head">
-        <TawasulPhone size={48} />
+        <IphoneMark size={46} label={t(locale, "chat_title")} />
         <div className="tw-head-text">
           <h1>{t(locale, "chat_title")}</h1>
           <p>{t(locale, "chat_subtitle")}</p>
@@ -403,7 +403,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
             })}
             {!visible.length ? (
               <div className="tw-empty-list">
-                <TawasulPhone size={44} />
+                <IphoneMark size={40} />
                 <p className="tw-empty-title">{t(locale, "chat_empty_list")}</p>
                 <p className="tw-empty-hint">{t(locale, "chat_empty_list_hint")}</p>
               </div>
@@ -489,7 +489,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
             </>
           ) : (
             <div className="tw-empty-thread tw-empty-big">
-              <TawasulPhone size={84} />
+              <IphoneMark size={96} label={t(locale, "chat_title")} />
               <p className="tw-empty-title">{t(locale, "chat_empty_thread")}</p>
               <p className="tw-empty-hint">{t(locale, "chat_empty_thread_hint")}</p>
             </div>

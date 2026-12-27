@@ -3216,3 +3216,27 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
   .pos-hero .pos-rail-btn[data-testid="pos-category-select"]:hover,
   .pos-hero .pos-rail-btn[data-testid="pos-sort"]:hover { transform: none; }
 }
+
+/* ── The floating entry is تواصل ─────────────────────────────────────────────────────────
+   His order of 03:46: the green third-party badge leaves the screen and the shop's own
+   conversation app takes its place - the handset mark, the design system's own surface and ink,
+   the same control on every screen at every width. It keeps clear of the phone's dock and of the
+   till's cart bar, and it steps aside entirely while anything is layered over the page. */
+.tw-fab { position: fixed; left: .9rem; bottom: calc(env(safe-area-inset-bottom, 0px) + 6rem);
+  z-index: 40; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 19px;
+  background: rgb(var(--surface)); color: rgb(var(--ink));
+  border: 1px solid rgb(var(--line));
+  box-shadow: 0 16px 30px -18px rgb(6 20 44 / .55), 0 2px 6px -3px rgb(6 20 44 / .28);
+  transition: transform .18s cubic-bezier(.2,.7,.3,1), box-shadow .18s ease, opacity .16s ease; }
+.tw-fab::after { content: ""; position: absolute; inset-block-start: 0; inset-inline: 12px; height: 2px;
+  border-radius: 2px; background: linear-gradient(90deg, transparent, rgb(var(--accent) / .8), transparent); }
+.tw-fab:hover { transform: translateY(-2px); box-shadow: 0 20px 34px -18px rgb(6 20 44 / .6); }
+/* One quiet idle motion: the device breathes, and nothing else on the button moves. */
+.tw-fab svg { animation: tw-device 6s ease-in-out infinite; }
+@keyframes tw-device { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+.tw-fab:active { transform: scale(.95); }
+.tw-fab-hidden { opacity: 0; transform: scale(.9); pointer-events: none; }
+[data-theme="dark"] .tw-fab { background: rgb(var(--surface-2)); border-color: rgb(var(--line)); }
+[data-theme="dark"] .tw-fab .tw-phone { background: linear-gradient(160deg, rgb(var(--ink)), rgb(var(--ink) / .8)); }
+@media (min-width: 768px) { .tw-fab { left: 1.35rem; bottom: 5.6rem; width: 62px; height: 62px; } }
+@media (prefers-reduced-motion: reduce) { .tw-fab, .tw-fab:hover { transition: none; transform: none; } .tw-fab svg { animation: none; } }
