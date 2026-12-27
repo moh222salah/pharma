@@ -1,5 +1,5 @@
 import { requireUser, ok, fail, readJson, handleError, str } from "@/lib/api";
-import { q, one, tx } from "@/lib/db";
+import { q, tx } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     const body = await readJson<{ kind?: string; title?: string; participant_ids?: string[] }>(req);
     const kind = body.kind === "group" ? "group" : "direct";
     const ids = [...new Set((Array.isArray(body.participant_ids) ? body.participant_ids : [])
-      .filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id) && id !== me.id))].slice(0, 49);
+      .filter((id): id is string => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) && id !== me.id))].slice(0, 49);
     if (kind === "direct" && ids.length !== 1) return fail(400, "direct_requires_one_participant");
     if (kind === "group" && ids.length < 2) return fail(400, "group_requires_two_participants");
     const active = await q<{ id: string }>(
