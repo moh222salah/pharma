@@ -573,7 +573,14 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
     if (product.price == null) { setToast(`${key("price_needs_your_price")} — ${locale === "ar" ? product.name_ar : product.name_en}`); return; }
     const available = stock[product.id] ?? 0;
     const inCart = cart.filter((l) => l.product_id === product.id).reduce((s, l) => s + l.qty, 0);
-    if (available - inCart <= 0) { setToast(`${key("out_of_stock")} — ${locale === "ar" ? product.name_ar : product.name_en}`); return; }
+    if (available - inCart <= 0) {
+      // Stock that is here but out of date is not a missing item: a cashier told "unavailable"
+      // goes hunting for a box that is on the shelf, so the refusal names the expiry instead.
+      const today = new Date().toISOString().slice(0, 10);
+      const stale = (product.expired_qty ?? 0) > 0 || product.batches.some((b) => b.qty_on_hand > 0 && (b.expired || (b.expiry_date && b.expiry_date < today)));
+      setToast(`${key(stale ? "batch_expired_only" : "out_of_stock")} — ${locale === "ar" ? product.name_ar : product.name_en}`);
+      return;
+    }
     const batch = firstBatch(product);
     setCart((prev) => {
       const existing = prev.find((l) => l.product_id === product.id);

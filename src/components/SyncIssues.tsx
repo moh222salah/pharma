@@ -20,6 +20,9 @@ const REASON: Record<string, [string, string]> = {
   controlled_needs_approval: ["صنف رقابي يحتاج موافقة", "Controlled item needs approval"],
   batch_choice_forbidden: ["اضغط أعد الإرسال لتسجيلها", "Press resend to record it"],
   branch_forbidden: ["ليس لك صلاحية على هذا الفرع", "You cannot sell for this branch"],
+  controlled_forbidden: ["صنف مراقب — صرفه لصيدلي فقط", "A controlled item — only a pharmacist may dispense it"],
+  prescription_forbidden: ["تسجيل الوصفة مش من صلاحية هذا الدور", "Recording a prescription is not this role's permission"],
+  forbidden: ["مش من صلاحية هذا الدور", "Not this role's permission"],
   sale_not_found_yet: ["ينتظر وصول البيعة الأصلية", "Waiting for the original sale"],
   server_error: ["خطأ في السيرفر، ستعاد المحاولة", "Server error, will retry"],
 };
