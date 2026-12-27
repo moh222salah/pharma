@@ -3826,3 +3826,9 @@ body { overflow-x: clip; }
 .dock { grid-auto-columns: minmax(0, 1fr); }
 .dock-item { min-width: 0; }
 .dock-item > span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The page could still be dragged sideways because the document itself was the scroller: clipping
+   the body is not enough when a fixed layer reaches past the layout viewport. The document clips
+   its own horizontal overflow as well - clip, not hidden, so it never becomes a scroll container
+   and the sticky header keeps sticking. */
+html { overflow-x: clip; }
