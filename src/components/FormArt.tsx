@@ -3,14 +3,14 @@
 const FORMS: [RegExp, Form][] = [
   [/بخاخ|ايروسول|inhaler|spray|aerosol/i, "inhaler"],
   [/حقن|سرنج|syring|ampoule|أمبول|امبول|فيال|vial|مصل|اقلام|أقلام|pens?\b|\bamps?\b/i, "syringe"],
-  [/كريم|مرهم|دهان|جل\b|cream|ointment|gel\b|بسيس|باستي|paste|صابون|soap/i, "tube"],
   [/نقط|قطرة|قطرات|drop/i, "drops"],
   [/شراب|محلول|غرغرة|مطهر|غسول|معلق|لوشن|شامبو|دوش|زيت|syrup|solution|suspension|gargle|antiseptic|lotion|shampoo|oil|douche/i, "bottle"],
   [/كبسول|capsule/i, "capsule"],
   [/أقراص|اقراص|قرص|tablet|\btabs?\b|\bf\.c\.|افلام|أفلام|film|استحلاب|lozenge/i, "tablet"],
+  [/كريم|مرهم|دهان|جل\b|cream|ointment|gel\b|بسيس|باستي|paste/i, "tube"],
   [/لبوس|تحاميل|اقماع|أقماع|suppos/i, "box"],
   [/أكياس|اكياس|sachet|packet/i, "box"],
-  [/بودرة|بودر|باودر|powder|حبيبات|granule|لبن|milk/i, "box"],
+  [/بودرة|بودر|باودر|powder|حبيبات|granule|لبن|milk|صابون|soap/i, "box"],
   [/كمام|شاش|بلاستر|قطن|mask|gauze|plaster|cotton|bandage|جهاز|monitor|thermo/i, "care"],
 ];
 
