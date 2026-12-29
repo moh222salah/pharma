@@ -4108,3 +4108,53 @@ html[data-theme="dark"] .phx-ring::after {
     animation: none !important; transform: none !important;
   }
 }
+
+/* HERO-GLASS-V3: frosted glass, brand blue frame, gentle motion */
+html[data-theme] [data-pos-hero] {
+  border: 1px solid rgba(52,90,171,.28) !important;
+  background:
+    linear-gradient(115deg, transparent 42%, rgba(255,255,255,.85) 50%, transparent 58%) 0 0 / 250% 100%,
+    radial-gradient(40% 120% at 50% 50%, rgba(52,120,246,.24), transparent 70%) 0 0 / 200% 100%,
+    radial-gradient(35% 110% at 50% 50%, rgba(32,190,170,.22), transparent 70%) 100% 0 / 200% 100%,
+    linear-gradient(135deg, rgba(255,255,255,.78), rgba(226,235,252,.6)) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 10px 30px rgba(32,60,120,.14), inset 0 1px 0 #fff !important;
+  animation: hero-glass 12s ease-in-out infinite alternate !important;
+}
+html[data-theme="dark"] [data-pos-hero] {
+  border-color: rgba(143,194,255,.25) !important;
+  background:
+    linear-gradient(115deg, transparent 42%, rgba(255,255,255,.1) 50%, transparent 58%) 0 0 / 250% 100%,
+    radial-gradient(40% 120% at 50% 50%, rgba(52,120,246,.3), transparent 70%) 0 0 / 200% 100%,
+    radial-gradient(35% 110% at 50% 50%, rgba(32,190,170,.22), transparent 70%) 100% 0 / 200% 100%,
+    linear-gradient(135deg, rgba(30,48,86,.8), rgba(18,30,58,.7)) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+@keyframes hero-glass {
+  from { background-position: 100% 0, 0 0, 100% 0, 0 0; }
+  to   { background-position: 0 0, 100% 0, 0 0, 0 0; }
+}
+@media (min-width: 1024px) {
+  html[data-theme] [data-pos-hero] .phx-m, html[data-theme] [data-pos-hero] .phx-med2 {
+    box-sizing: border-box; padding: 8px; border-radius: 13px; color: #345aab;
+    background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.95);
+    box-shadow: 0 6px 16px rgba(52,90,171,.2);
+    animation: hero-float 5s ease-in-out infinite alternate !important;
+  }
+  html[data-theme="dark"] [data-pos-hero] .phx-m, html[data-theme="dark"] [data-pos-hero] .phx-med2 {
+    color: #8fc2ff; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.16);
+  }
+  html[data-theme] [data-pos-hero] .phx-m2 { animation-delay: -1s !important; }
+  html[data-theme] [data-pos-hero] .phx-m3 { animation-delay: -2s !important; }
+  html[data-theme] [data-pos-hero] .phx-m4 { animation-delay: -3s !important; }
+  html[data-theme] [data-pos-hero] .phx-med2 { animation-delay: -4s !important; }
+}
+@keyframes hero-float {
+  from { translate: 0 -3px; rotate: -5deg; }
+  to   { translate: 0 4px; rotate: 5deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] [data-pos-hero], html[data-theme] [data-pos-hero] .phx-m,
+  html[data-theme] [data-pos-hero] .phx-med2 { animation: none !important; }
+}
