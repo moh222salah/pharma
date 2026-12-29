@@ -4071,3 +4071,28 @@ html[data-theme="dark"] .phx-ring::after {
 @media (prefers-reduced-motion: reduce) {
   .phx-ring::after { animation: none !important; }
 }
+
+/* HERO-EVEN-V1 */
+/* Desktop hero: the medical cross is gone and the marks share the free run between title and clock evenly. */
+@media (min-width: 1024px) {
+  html[data-theme] .phx-m, html[data-theme] .phx-med2 { top: 17px; margin-inline-end: 155px; }
+  html[data-theme] .phx-m1 { inset-inline-end: calc((100% - 360px) * .125); }
+  html[data-theme] .phx-m2 { inset-inline-end: calc((100% - 360px) * .375); }
+  html[data-theme] .phx-m3 { inset-inline-end: calc((100% - 360px) * .625); }
+  html[data-theme] .phx-m4 { inset-inline-end: calc((100% - 360px) * .875); }
+}
+@media (min-width: 1200px) {
+  html[data-theme] .phx-m1 { inset-inline-end: calc((100% - 360px) * .1); }
+  html[data-theme] .phx-m2 { inset-inline-end: calc((100% - 360px) * .3); }
+  html[data-theme] .phx-m3 { inset-inline-end: calc((100% - 360px) * .5); }
+  html[data-theme] .phx-m4 { inset-inline-end: calc((100% - 360px) * .7); }
+  html[data-theme] .phx-med2 { inset-inline-end: calc((100% - 360px) * .9); }
+}
+
+/* SALE-VERTICAL-V1: cart, payment and receipt stand as one tall column */
+.cart-window { width: min(34rem, calc(100vw - 24px)); height: calc(100dvh - 24px); max-height: calc(100dvh - 24px); }
+.cart-window [data-cart-line] .line-clamp-2 { font-size: 15px; }
+.cart-window [data-cart-line] .text-muted { font-size: 12px; }
+@media (max-width: 767px) {
+  .cart-window { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+}
