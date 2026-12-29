@@ -17,3 +17,5 @@ backups/
 /*.mjs
 !/postcss.config.mjs
 /readme-preview.html
+.vercel
+.env*
