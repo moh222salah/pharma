@@ -1,5 +1,6 @@
 "use client";
 
+import { clearPrivatePages } from "@/lib/pwa";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { t } from "@/lib/i18n";
@@ -24,6 +25,7 @@ export function LoginForm({ locale }: { locale: Locale }) {
       });
       if (res.ok) {
         const data = await res.json().catch(() => ({} as { next?: string }));
+        await clearPrivatePages();
         router.replace(`/${locale}${data?.next ?? "/today"}`);
         router.refresh();
         return;

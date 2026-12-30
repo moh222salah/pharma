@@ -1,5 +1,6 @@
 "use client";
 
+import { clearPrivatePages } from "@/lib/pwa";
 import { useState } from "react";
 import { t, type Locale } from "@/lib/i18n";
 
@@ -13,7 +14,7 @@ export function ImpersonationBar({ locale, asName, asEmail, actorName }: { local
   async function back() {
     setBusy(true);
     const res = await fetch("/api/impersonate/stop", { method: "POST" });
-    if (res.ok) { window.location.href = `/${locale}/users`; return; }
+    if (res.ok) { await clearPrivatePages(); window.location.href = `/${locale}/users`; return; }
     setBusy(false);
     window.location.reload();
   }
