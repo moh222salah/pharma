@@ -19,3 +19,8 @@ backups/
 /readme-preview.html
 .vercel
 .env*
+
+# desktop build output
+/desktop/desktop-app/tauri/target/
+/desktop/desktop-app/tauri/gen/
+/desktop/desktop-app/node_modules/
