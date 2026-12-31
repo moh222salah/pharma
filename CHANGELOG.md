@@ -1,5 +1,11 @@
 # Changelog
 
+## Desktop and PWA
+- Installable app with a bilingual install banner and new icons
+- Service worker stores only login, cashier and shifts; updates wait for a tap
+- Owner's full backup, manual or on an interval, with a restore script
+- Tauri desktop window (see `desktop/`)
+
 ## Phase 5 — integrations and compliance
 
 - The electronic invoice and the tracking system each get an adapter, a mode (off, sandbox,

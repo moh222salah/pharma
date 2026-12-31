@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { PwaShell } from "@/components/PwaShell";
 import { Alexandria, Manrope } from "next/font/google";
 import "../globals.css";
 import { dir, isLocale, type Locale } from "@/lib/i18n";
@@ -27,7 +28,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return {
     title: name || "Pharma",
     description: "نظام كاشير ومخزون للصيدليات متعددة الفروع، يعمل بدون إنترنت",
-    manifest: "/manifest.webmanifest",
+    manifest: safe === "ar" ? "/manifest-ar.webmanifest" : "/manifest.webmanifest",
+    icons: { icon: "/favicon.ico", apple: "/icons/apple-touch-icon.png" },
+    appleWebApp: { capable: true, title: "PHARMA" },
     robots: { index: false, follow: false },
   };
 }
@@ -68,7 +71,10 @@ export default async function LocaleLayout({
         />
         {accent ? <style id="pharma-accent" dangerouslySetInnerHTML={{ __html: accent }} /> : null}
       </head>
-      <body>{children}</body>
+      <body>
+        <PwaShell locale={safe} />
+        {children}
+      </body>
     </html>
   );
 }

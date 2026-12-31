@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui";
 import { ShopSettingsPanel, type BranchRow } from "@/components/ShopSettingsPanel";
 import { IdentityPanel } from "@/components/IdentityPanel";
 import { DataPanel } from "@/components/DataPanel";
+import { BackupPanel } from "@/components/BackupPanel";
 import { printablePhone } from "@/lib/shop-settings";
 import { shopSettings } from "@/lib/shop-settings-server";
 
@@ -29,6 +30,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
         <IdentityPanel locale={safe} initialShop={shop.shop} initialAccent={shop.theme.accent} />
       </div>
       <DataPanel locale={safe} />
+      {user.role === "owner" ? <BackupPanel locale={safe} /> : null}
       <ShopSettingsPanel
         locale={safe}
         initialReceipt={shop.receipt}

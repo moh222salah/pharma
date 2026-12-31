@@ -1,0 +1,39 @@
+{
+  "id": "/",
+  "scope": "/",
+  "name": "صيدلية PHARMA",
+  "short_name": "PHARMA",
+  "description": "كاشير ومخزون للصيدليات متعددة الفروع",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/ar/pos",
+  "display": "standalone",
+  "background_color": "#16295c",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

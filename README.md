@@ -290,3 +290,6 @@ For a production check, `npm run build` then `npm start`. Note that the producti
 <div align="center">
   <sub>Built for Egyptian pharmacy counters: Arabic first, priced in Egyptian pounds, and usable on the day the internet is not.</sub>
 </div>
+
+## Desktop and PWA
+See [desktop/README.md](desktop/README.md).

@@ -4158,3 +4158,22 @@ html[data-theme="dark"] [data-pos-hero] {
   html[data-theme] [data-pos-hero], html[data-theme] [data-pos-hero] .phx-m,
   html[data-theme] [data-pos-hero] .phx-med2 { animation: none !important; }
 }
+
+/* The install banner: frosted glass in both themes, in the page flow so it covers nothing. */
+.pwa-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 1px solid rgb(var(--accent) / .28);
+  background: rgb(var(--accent) / .09);
+  backdrop-filter: blur(14px) saturate(1.3);
+  animation: pwa-in .28s ease-out both;
+}
+@keyframes pwa-in { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .pwa-banner { animation: none; } }
+@media (display-mode: standalone) { .pwa-reopen { display: none; } }
+.side-rail .pwa-reopen { display: none; }

@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "The window is a plain browser for PHARMA: no Tauri command, file or shell access is granted to the page.",
+  "windows": ["main"],
+  "permissions": []
+}

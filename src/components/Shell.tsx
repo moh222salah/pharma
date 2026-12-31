@@ -11,6 +11,8 @@ import { Icon } from "./Icon";
 import { SyncBadge } from "./SyncBadge";
 import { BuildWatcher } from "./BuildWatcher";
 import { SyncEngine } from "./SyncEngine";
+import { clearPrivatePages } from "@/lib/pwa";
+import { BackupScheduler } from "./BackupScheduler";
 import { ImpersonationBar } from "./ImpersonationBar";
 import { ThemeToggle } from "./ThemeToggle";
 import { GlobalSearch } from "./GlobalSearch";
@@ -165,7 +167,10 @@ export function Shell({
   });
 
   async function signOut() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    const res = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    // With no connection the session is still alive on the server, so nothing is dropped:
+    // clearing the stored cashier then would only strand the device.
+    if (res?.ok) await clearPrivatePages();
     router.push(`/${locale}/login`);
   }
 
@@ -203,6 +208,10 @@ export function Shell({
       ))}
       {/* Settings is the last row of the administration group in the navigation table itself, so
           it prints once, under one label, and the account card sits below the whole menu. */}
+      <button type="button" data-testid="nav-install" className="pwa-reopen w-full rounded-xl px-3 py-2 text-start text-xs font-semibold opacity-75 hover:bg-surface-2"
+              onClick={() => { setOpen(false); window.dispatchEvent(new Event("pharma:install")); }}>
+        {locale === "ar" ? "تثبيت التطبيق" : "Install App"}
+      </button>
     </nav>
   );
 
@@ -213,6 +222,7 @@ export function Shell({
   return (
     <div className="min-h-screen md:grid md:grid-cols-[max-content_minmax(0,1fr)]">
       <SyncEngine />
+      {user.role === "owner" && !actingAs ? <BackupScheduler locale={locale} /> : null}
       <UnsentSheet locale={locale} />
       <BuildWatcher locale={locale} />
       {/* The bar sits above the shell, on every screen, for as long as the session is someone else's. */}
