@@ -61,6 +61,10 @@ const REASON_KEY: Record<string, string> = {
   missing_branch: "reason_missing_branch",
   missing_client_id: "reason_missing_client_id",
   seq_taken: "reason_seq_taken",
+  total_mismatch: "reason_total_mismatch",
+  bad_discount: "reason_bad_discount",
+  payment_short: "reason_payment_short",
+  product_not_found: "reason_product_not_found",
   no_open_shift: "reason_no_open_shift",
   shift_not_open: "reason_shift_not_open",
 };
@@ -743,6 +747,8 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
     // A direct sale is the owner's own: it needs no drawer, and the server marks it as such so no
     // shift is credited with money it never handled.
     const direct = directSale && canDirectSale;
+    // Stopped at the counter: a short payment queued offline would only be refused after the customer left.
+    if (method !== "credit" && totals.paidNum < totals.total) { setToast(key("reason_payment_short")); return; }
     if (!shift && !direct) { setToast(key("no_shift_warning")); return; }
     if (method === "credit" && !customerId && !newCustomer.name.trim()) { setToast(key("credit_needs_customer")); return; }
     setBusy(true);

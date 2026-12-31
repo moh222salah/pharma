@@ -1,3 +1,4 @@
+import { netPayments, saleMoneyError } from "@/lib/sale-check";
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
 import { assertBranch, assertCan, can, HttpError, ownRecordsOnly } from "@/lib/rbac";
@@ -63,6 +64,8 @@ export async function POST(req: Request) {
     // fail inside the transaction: a sale that dies there is a sale lost from the books.
     const unknownMethod = payments.find((p: any) => !PAYMENT_METHODS.includes(String(p.method ?? "")));
     if (unknownMethod) return fail(400, "payment_method_unsupported");
+    const moneyError = saleMoneyError(body, lines, payments);
+    if (moneyError) return fail(400, moneyError);
     const creditTotal = round2(payments.filter((p: any) => p.method === "credit").reduce((sum: number, p: any) => sum + num(p.amount), 0));
     // Money on the customer's account needs a customer to carry it.
     if (creditTotal > 0 && !str(body.customer_id, 64) && !str(body.customer?.name, 120) && !str(body.customer_phone, 40)) {
@@ -292,7 +295,8 @@ export async function POST(req: Request) {
 
       for (const l of lines) {
         const prod = prodById.get(l.product_id);
-        if (!prod) continue;
+        // A line the server does not know is money with no goods behind it: refuse, never drop it.
+        if (!prod) throw new HttpError(409, "product_not_found");
         const serverPrice = prod.price === null ? null : Number(prod.price);
         if (serverPrice !== null && Math.abs(serverPrice - num(l.unit_price)) > 0.005) {
           const changedAt = prod.updated_at ? new Date(prod.updated_at).getTime() : 0;
@@ -424,17 +428,21 @@ export async function POST(req: Request) {
         );
       }
 
-      for (const p of payments) {
+      // The stored total is the one after any points were redeemed; payments are measured against it.
+      const finalTotal = Number((await c.query(`select total::text from sales where id = $1`, [id])).rows[0].total);
+      const kept = netPayments(payments, finalTotal);
+      const onAccount = round2(kept.filter((p) => p.method === "credit").reduce((sum, p) => sum + p.amount, 0));
+      for (const p of kept) {
         // The method was validated against the same list the buttons use before this transaction
         // opened, so it is never coerced here: a payment recorded as "cash" because its method was
         // not understood would be a wrong till, not a failed sale.
-        await c.query(`insert into sale_payments (sale_id, method, amount) values ($1,$2,$3)`, [id, p.method, num(p.amount)]);
+        await c.query(`insert into sale_payments (sale_id, method, amount) values ($1,$2,$3)`, [id, p.method, p.amount]);
       }
-      if (creditTotal > 0 && customerId) {
-        await c.query(`update sales set customer_id = $2, on_credit = $3 where id = $1`, [id, customerId, creditTotal]);
+      if (onAccount > 0 && customerId) {
+        await c.query(`update sales set customer_id = $2, on_credit = $3 where id = $1`, [id, customerId, onAccount]);
         await c.query(
           `insert into customer_ledger (customer_id, kind, amount, sale_id, created_by) values ($1,'charge',$2,$3,$4)`,
-          [customerId, creditTotal, id, user.id],
+          [customerId, onAccount, id, user.id],
         );
       } else if (customerId) {
         await c.query(`update sales set customer_id = $2 where id = $1`, [id, customerId]);

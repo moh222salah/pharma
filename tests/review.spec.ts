@@ -19,3 +19,28 @@ test("a cashier lists only his own invoices and his branch's drawer", async ({ p
   expect(mine.total).toBeLessThanOrEqual(all.total);
   expect((await cashier.get("/api/cash")).ok()).toBeTruthy();
 });
+
+test("the server does its own arithmetic, keeps change out of the drawer and drops no line", async ({ playwright, baseURL }) => {
+  const owner = await signedIn(playwright, baseURL!, who.owner);
+  const boot = await (await owner.get("/api/bootstrap")).json();
+  let shift = boot.shift?.id;
+  if (!shift) shift = (await (await owner.post("/api/shifts", { data: { action: "open", branch_id: boot.branch_id, opening_cash: 0 } })).json()).shift_id;
+  const product = boot.products.find((p: any) => Number(p.price) > 0 && (!p.controlled || p.controlled === "none"));
+  const price = Number(product.price);
+  const sale = (over: object = {}, line: object = {}) => ({
+    client_id: crypto.randomUUID(), branch_id: boot.branch_id, shift_id: shift, created_offline: true,
+    lines: [{ product_id: product.id, qty: 1, unit_price: price, tax_rate: 0, line_total: price, tax_amount: 0, ...line }],
+    subtotal: price, discount: 0, tax_total: 0, total: price, paid_total: price + 5, change_due: 5,
+    payments: [{ method: "cash", amount: price + 5 }], ...over,
+  });
+  const refused = async (body: object) => (await (await owner.post("/api/sales", { data: body })).json()).error;
+  expect(await refused(sale({ total: 0.5, payments: [{ method: "cash", amount: 0.5 }] }))).toBe("total_mismatch");
+  expect(await refused(sale({ discount: price + 10, total: -10 }))).toBe("bad_discount");
+  expect(await refused(sale({ payments: [{ method: "cash", amount: 0 }] }))).toBe("payment_short");
+  expect(await refused(sale({}, { product_id: crypto.randomUUID() }))).toBe("product_not_found");
+
+  const cash = async () => (await (await owner.get("/api/shifts")).json()).summary.cashSales;
+  const before = await cash();
+  expect((await owner.post("/api/sales", { data: sale() })).ok()).toBeTruthy();
+  expect((await cash()) - before).toBeCloseTo(price, 2);
+});
