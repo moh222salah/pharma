@@ -9,6 +9,8 @@ export const maxDuration = 60;
 /** Live sign-in material never leaves the server. */
 const SKIP = new Set(["sessions", "login_attempts"]);
 const STRIP: Record<string, string> = { users: "password_hash" };
+/** A settings key that carries a credential stays in the database, as in /api/export/backup. */
+const SECRET_KEY = /token|secret|password|passcode|api_?key|private/i;
 
 /** The whole shop as one gzipped file of JSON lines, for the owner only. One repeatable-read
     transaction, so a sale rung while the file is being written is either wholly in it or not. */
@@ -31,7 +33,7 @@ export async function GET(req: Request) {
         const drop = STRIP[table];
         const row = drop ? `(to_jsonb(t) - '${drop}')::text` : "row_to_json(t)::text";
         const { rows } = await client.query(`select ${row} as j from "${table.replace(/"/g, "")}" t`);
-        for (const r of rows) lines.push(`{"t":${JSON.stringify(table)},"r":${r.j}}`);
+        for (const r of rows) if (table !== "settings" || !SECRET_KEY.test(JSON.parse(r.j).key)) lines.push(`{"t":${JSON.stringify(table)},"r":${r.j}}`);
       }
       await client.query("commit");
     } catch (err) {
