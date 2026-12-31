@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
-import { assertBranch, assertCan, can, HttpError } from "@/lib/rbac";
+import { assertBranch, assertCan, can, HttpError, ownRecordsOnly } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { appendPoints, loyaltySettings, pointsEarned, redeemableValue } from "@/lib/loyalty";
 import { enqueueInvoice } from "@/lib/integrations";
@@ -473,6 +473,8 @@ export async function GET(req: Request) {
     const limit = Math.min(Number(url.searchParams.get("limit") ?? 50) || 50, 500);
     const offset = Math.max(Number(url.searchParams.get("offset") ?? 0) || 0, 0);
     const clientId = url.searchParams.get("client_id");
+    // The list follows the same rule as the single invoice: a seller reads his own.
+    const ownerId = ownRecordsOnly(user) ? user.id : null;
     const rows = await q(
       `select s.id, s.receipt_no, s.total::text, s.status, s.created_at, s.created_offline, s.client_id,
               u.name as cashier, b.name_ar as branch_ar, b.name_en as branch_en,
@@ -482,13 +484,15 @@ export async function GET(req: Request) {
          left join branches b on b.id = s.branch_id and not b.is_test
         where ($1::uuid is null or s.branch_id = $1::uuid)
           and ($4::text is null or s.client_id = $4::text)
+          and ($5::uuid is null or s.cashier_id = $5::uuid)
         order by s.created_at desc limit $2 offset $3`,
-      [branchId ?? null, limit, offset, clientId],
+      [branchId ?? null, limit, offset, clientId, ownerId],
     );
     // The screen shows a page, so the page carries how many there are in all.
     const total = await one<{ n: number }>(
-      `select count(*)::int as n from sales s where ($1::uuid is null or s.branch_id = $1::uuid)`,
-      [branchId ?? null],
+      `select count(*)::int as n from sales s where ($1::uuid is null or s.branch_id = $1::uuid)
+          and ($2::uuid is null or s.cashier_id = $2::uuid)`,
+      [branchId ?? null, ownerId],
     );
     return ok({ sales: rows, total: total?.n ?? rows.length, limit, offset });
   } catch (err) {

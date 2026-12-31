@@ -49,6 +49,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       const received = Array.isArray(body.lines) ? body.lines : [];
 
       await tx(async (c) => {
+        // Two taps at once would move the stock twice: the row is locked and read again.
+        const { rows: locked } = await c.query(`select status from transfers where id = $1 for update`, [id]);
+        if (locked[0]?.status !== "sent") throw new HttpError(409, "not_sent");
         const discrepancy: string[] = [];
         const { rows: lineRows } = await c.query(`select * from transfer_lines where transfer_id = $1`, [id]);
         for (const line of lineRows) {
@@ -97,6 +100,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       if (transfer.status !== "sent") return fail(409, "not_sent");
       assertBranch(user, transfer.from_branch);
       await tx(async (c) => {
+        // Two taps at once would move the stock twice: the row is locked and read again.
+        const { rows: locked } = await c.query(`select status from transfers where id = $1 for update`, [id]);
+        if (locked[0]?.status !== "sent") throw new HttpError(409, "not_sent");
         const { rows: lineRows } = await c.query(`select * from transfer_lines where transfer_id = $1`, [id]);
         for (const line of lineRows) {
           const { rows: b } = await c.query(

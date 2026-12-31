@@ -18,6 +18,10 @@ export async function POST(req: Request) {
     if (!clientId || !branchId || !kind || amount <= 0) return fail(400, "missing_fields");
     if (!["expense", "deposit"].includes(kind)) return fail(400, "bad_kind");
     assertBranch(user, branchId);
+    // A drawer of another branch cannot be written to by naming its id. A shift opened offline
+    // may not have reached the server yet, so only a shift that is found is checked.
+    const shift = await one<{ branch_id: string }>(`select branch_id from shifts where id = $1`, [str(body.shift_id, 64)]);
+    if (shift && shift.branch_id !== branchId) return fail(403, "branch_forbidden");
 
     const existing = await one<{ id: string }>(`select id from cash_movements where client_id = $1`, [clientId]);
     if (existing) return ok({ ok: true, duplicate: true, id: existing.id });
@@ -44,8 +48,9 @@ export async function GET(req: Request) {
       `select c.id, c.kind, c.amount::text, c.reason, c.created_at, u.name as user_name
          from cash_movements c left join users u on u.id = c.created_by
         where ($1::uuid is null or c.shift_id = $1::uuid)
+          and ($2::boolean or c.branch_id = $3::uuid)
         order by c.created_at desc limit 100`,
-      [shiftId],
+      [shiftId, user.role === "owner", user.branch_id],
     );
     return ok({ movements: rows });
   } catch (err) {
