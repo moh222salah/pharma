@@ -13,6 +13,10 @@ const KIND: Record<string, [string, string]> = {
 const REASON: Record<string, [string, string]> = {
   no_open_shift: ["لا توجد وردية مفتوحة. افتح وردية ثم أعد الإرسال", "No open shift. Open one, then resend"],
   shift_not_open: ["الوردية مقفولة. افتح وردية ثم أعد الإرسال", "The shift is closed. Open one, then resend"],
+  total_mismatch: ["إجمالي الفاتورة غير مطابق للأصناف", "The invoice total does not match its items"],
+  bad_discount: ["الخصم أكبر من الفاتورة", "The discount is larger than the invoice"],
+  payment_short: ["المدفوع أقل من الإجمالي", "The amount paid is less than the total"],
+  product_not_found: ["صنف في الفاتورة غير موجود", "An item on the invoice no longer exists"],
   price_mismatch: ["السعر اتغير على السيرفر", "The price changed on the server"],
   insufficient_stock: ["الرصيد لا يكفي. أضف رصيد ثم أعد الإرسال", "Not enough stock. Add stock, then resend"],
   batch_expired: ["التشغيلة منتهية الصلاحية", "The batch has expired"],
