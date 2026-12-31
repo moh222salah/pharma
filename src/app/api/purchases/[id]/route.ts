@@ -1,5 +1,5 @@
 import { q, one, tx } from "@/lib/db";
-import { assertBranch, assertCan } from "@/lib/rbac";
+import { assertBranch, assertCan, HttpError } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 
@@ -47,6 +47,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     if (!lines.length) return fail(400, "missing_lines");
 
     await tx(async (c) => {
+      // Two taps at once would receive the goods twice: the order is locked and read again.
+      const { rows: locked } = await c.query(`select status from purchases where id = $1 for update`, [id]);
+      if (locked[0]?.status === "received" || locked[0]?.status === "cancelled") throw new HttpError(409, "closed");
       for (const l of lines) {
         const qty = Math.round(num(l.qty));
         if (qty <= 0) continue;

@@ -84,6 +84,8 @@ export async function PATCH(req: Request) {
     if (!fields.length) return fail(400, "nothing_to_update");
     values.push(id);
     await q(`update users set ${fields.join(", ")} where id = $${values.length}`, values);
+    // A new password ends what the old one opened.
+    if (typeof body.password === "string" && body.password.length >= 10) await q(`delete from sessions where user_id = $1`, [id]);
     await audit({ user, action: "user.update", entity: "user", entityId: id, summary: fields.join(", "), ip: clientIp(req) });
     return ok();
   } catch (err) {
