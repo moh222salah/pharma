@@ -37,15 +37,6 @@ self.addEventListener("message", (event) => {
         .then(reply),
     );
   }
-  // Sign-out and sign-in: drop stored screens only. The unsent operations live in IndexedDB
-  // and are never touched from here.
-  if (data.type === "CLEAR_PAGES") {
-    event.waitUntil(
-      caches.keys()
-        .then((keys) => Promise.all(keys.filter((k) => k.endsWith("-pages")).map((k) => caches.delete(k))))
-        .then(reply),
-    );
-  }
 });
 
 function offlinePage(pathname) {
