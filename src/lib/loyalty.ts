@@ -81,8 +81,8 @@ export async function customerSnapshot(customerId: string) {
     `select c.id, c.name, c.phone,
             coalesce((select sum(delta) from points_ledger l where l.customer_id = c.id),0)::text as points,
             (select max(s.created_at)::text from sales s where s.customer_id = c.id and s.status <> 'void') as last_purchase,
-            coalesce((select sum(s.total) from sales s where s.customer_id = c.id and s.status <> 'void'
-                       and not exists (select 1 from sale_payments p where p.sale_id = s.id and p.method <> 'credit')),0)::text as outstanding
+            coalesce((select sum(case when cl.kind = 'charge' then cl.amount else -cl.amount end)
+                        from customer_ledger cl where cl.customer_id = c.id),0)::text as outstanding
        from customers c where c.id = $1`, [customerId]);
   if (!row) return null;
   return { ...row, points: Number(row.points), outstanding: Number(row.outstanding) };

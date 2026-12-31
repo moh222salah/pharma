@@ -44,3 +44,40 @@ test("the server does its own arithmetic, keeps change out of the drawer and dro
   expect((await owner.post("/api/sales", { data: sale() })).ok()).toBeTruthy();
   expect((await cash()) - before).toBeCloseTo(price, 2);
 });
+
+test("cash returned leaves the drawer, credit returned leaves the account", async ({ playwright, baseURL }) => {
+  const owner = await signedIn(playwright, baseURL!, who.owner);
+  const boot = await (await owner.get("/api/bootstrap")).json();
+  let shift = boot.shift?.id;
+  if (!shift) shift = (await (await owner.post("/api/shifts", { data: { action: "open", branch_id: boot.branch_id, opening_cash: 0 } })).json()).shift_id;
+  const product = boot.products.find((p: any) => Number(p.price) > 0 && (!p.controlled || p.controlled === "none"));
+  const price = Number(product.price);
+  const sell = async (method: string, extra: object = {}) => {
+    const res = await owner.post("/api/sales", { data: {
+      client_id: crypto.randomUUID(), branch_id: boot.branch_id, shift_id: shift, created_offline: true,
+      lines: [{ product_id: product.id, qty: 1, unit_price: price, tax_rate: 0, line_total: price, tax_amount: 0 }],
+      subtotal: price, discount: 0, tax_total: 0, total: price, paid_total: price,
+      payments: [{ method, amount: price }], ...extra,
+    } });
+    return (await res.json()).sale_id as string;
+  };
+  const giveBack = async (saleId: string) => expect((await owner.post("/api/returns", { data: {
+    client_id: crypto.randomUUID(), sale_id: saleId, lines: [{ product_id: product.id, qty: 1 }],
+  } })).ok()).toBeTruthy();
+  const drawer = async () => (await (await owner.get("/api/shifts")).json()).summary.expectedCash;
+
+  const start = await drawer();
+  await giveBack(await sell("cash"));
+  expect(await drawer()).toBeCloseTo(start, 2);
+  await giveBack(await sell("card"));
+  expect(await drawer()).toBeCloseTo(start, 2);
+
+  const name = `Credit ${Date.now()}`;
+  const customer = (await (await owner.post("/api/customers", { data: { name } })).json()).customer_id;
+  const owed = async () => Number((await (await owner.get("/api/customers")).json()).customers.find((c: any) => c.id === customer).balance);
+  const onAccount = await sell("credit", { customer_id: customer });
+  expect(await owed()).toBeCloseTo(price, 2);
+  await giveBack(onAccount);
+  expect(await owed()).toBeCloseTo(0, 2);
+  expect(await drawer()).toBeCloseTo(start, 2);
+});

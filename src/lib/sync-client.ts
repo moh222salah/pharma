@@ -1,5 +1,6 @@
 "use client";
 
+import { sendOrder } from "./sync-order";
 import type { Catalog, PendingSale } from "./types";
 import { deleteOutbox, dropReturn, listOutbox, listReturns, patchReturn, patchSale, pendingCount as pendingInQueue, retryOp, saveCatalog, unsentOps } from "./offline";
 import { deviceId } from "./device";
@@ -40,7 +41,7 @@ async function drainOnce(): Promise<SyncResult> {
   const others = (await listReturns()).filter((o) => o.status !== "needs_attention");
 
   type Item = { kind: "sale" | "other"; attempts?: number; client_id: string; env: { op_id: string; seq: number; type: string; occurred_at: string; payload: unknown } };
-  const ops: Item[] = [
+  const queued: Item[] = [
     ...sales.map<Item>((s) => ({ kind: "sale", client_id: s.client_id, attempts: s.attempts, env: opEnvelope(s) })),
     ...others.map<Item>((o) => ({
       kind: "other",
@@ -48,13 +49,8 @@ async function drainOnce(): Promise<SyncResult> {
       attempts: o.attempts,
       env: { op_id: o.op_id, seq: o.seq, type: o.type ?? "return", occurred_at: o.queued_at, payload: o },
     })),
-  ].sort((a, b) => {
-    // A return is meaningless before the sale it returns, so every sale goes first and the
-    // sequence only decides the order inside each group. Without this a return queued for a
-    // sale in the same batch can be applied first and be refused as "sale not found yet".
-    const weight = (item: Item) => (item.env.type === "return" ? 1 : 0);
-    return weight(a) - weight(b) || a.env.seq - b.env.seq;
-  });
+  ];
+  const ops = sendOrder(queued, (item) => item.env);
 
   let synced = 0;
   let failed = 0;

@@ -118,6 +118,19 @@ export async function POST(req: Request) {
       const fully = agg[0].refunded >= agg[0].sold;
       await c.query(`update sales set status = $2 where id = $1`, [saleId, fully ? "refunded" : "partially_refunded"]);
 
+      // Goods bought on account come off the account, in the share of the invoice that was on it.
+      const { rows: debt } = await c.query(
+        `select customer_id, least(1, on_credit / nullif(total, 0)) as share from sales where id = $1 and on_credit > 0`,
+        [saleId],
+      );
+      const offAccount = debt[0]?.customer_id ? round2(total * Number(debt[0].share)) : 0;
+      if (offAccount > 0) {
+        await c.query(
+          `insert into customer_ledger (customer_id, kind, amount, sale_id, created_by) values ($1,'return',$2,$3,$4)`,
+          [debt[0].customer_id, offAccount, saleId, user.id],
+        );
+      }
+
       // The points a returned line earned go back with it, keyed by the return so a retried return
       // cannot reverse twice.
       const saleCustomer = await c.query(`select customer_id, tax_total::text, discount::text from sales where id = $1`, [saleId]);
