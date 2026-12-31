@@ -1,3 +1,4 @@
+import { sendOrder } from "@/lib/sync-order";
 import { q, one } from "@/lib/db";
 import { assertBranch } from "@/lib/rbac";
 import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
@@ -44,11 +45,8 @@ export async function POST(req: Request) {
 
     const results: { op_id: string; status: string; code?: string; detail?: string; ref?: string }[] = [];
 
-    // Same rule on the server: sales first, then everything that depends on them.
-    const ordered = [...ops].sort((a, b) => {
-      const weight = (op: any) => (op.type === "return" ? 1 : 0);
-      return weight(a) - weight(b) || a.seq - b.seq;
-    });
+    // Same rule on the server as on the device.
+    const ordered = sendOrder(ops, (op) => op);
     for (const op of ordered) {
       const type = str(op.type, 30) ?? "";
       const endpoint = ENDPOINT[type];

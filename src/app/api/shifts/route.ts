@@ -19,9 +19,14 @@ async function cashTotals(shiftId: string) {
        coalesce((select sum(sp.amount) from sale_payments sp
                   join sales s on s.id = sp.sale_id
                  where s.shift_id = $1 and sp.method = 'cash' and s.status <> 'void'), 0)::text as cash_sales,
-       coalesce((select sum(r.total) from returns r where r.branch_id is not null and r.voided_at is null and r.created_at >=
-                  (select opened_at from shifts where id = $1) and r.branch_id =
-                  (select branch_id from shifts where id = $1)), 0)::text as cash_refunds`,
+       coalesce((select sum(r.total * least(1, coalesce(
+                  (select sum(p.amount) from sale_payments p where p.sale_id = rs.id and p.method = 'cash')
+                  / nullif(rs.total, 0), 0)))
+                  from returns r
+                  join sales rs on rs.id = r.sale_id
+                  join shifts sh on sh.id = $1 and r.user_id = sh.user_id and r.branch_id = sh.branch_id
+                 where r.voided_at is null and r.created_at >= sh.opened_at
+                   and r.created_at <= coalesce(sh.closed_at, now())), 0)::numeric(12,2)::text as cash_refunds`,
     [shiftId],
   );
   return {
@@ -53,7 +58,7 @@ export async function GET() {
         ...totals,
         salesTotal: Number(sales?.total ?? 0),
         salesCount: Number(sales?.count ?? 0),
-        expectedCash: round2(Number((current as any).opening_cash) + totals.cashSales + totals.deposits - totals.expenses),
+        expectedCash: round2(Number((current as any).opening_cash) + totals.cashSales + totals.deposits - totals.expenses - totals.cashRefunds),
       };
     }
     const history = await q(
@@ -98,7 +103,7 @@ export async function POST(req: Request) {
       );
       if (!shift) return fail(400, "no_open_shift");
       const totals = await cashTotals(shift.id);
-      const expected = round2(Number(shift.opening_cash) + totals.cashSales + totals.deposits - totals.expenses);
+      const expected = round2(Number(shift.opening_cash) + totals.cashSales + totals.deposits - totals.expenses - totals.cashRefunds);
       const counted = round2(num(body.counted_cash));
       await tx(async (c) => {
         await c.query(

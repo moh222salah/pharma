@@ -9,7 +9,7 @@ export const maxDuration = 60;
 /** Live sign-in material never leaves the server. */
 const SKIP = new Set(["sessions", "login_attempts"]);
 const STRIP: Record<string, string> = { users: "password_hash" };
-/** A settings key that carries a credential stays in the database, as in /api/export/backup. */
+/** A settings key that carries a credential stays in the database. */
 const SECRET_KEY = /token|secret|password|passcode|api_?key|private/i;
 
 /** The whole shop as one gzipped file of JSON lines, for the owner only. One repeatable-read

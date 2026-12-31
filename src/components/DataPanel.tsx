@@ -100,15 +100,7 @@ export function DataPanel({ locale }: { locale: Locale }) {
         </div>
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-line p-3">
-          <h3 className="text-[13px] font-bold text-ink">{t(locale, "data_backup")}</h3>
-          <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{t(locale, "data_backup_hint")}</p>
-          <a className="btn-primary mt-2 h-11 w-full justify-center text-[13px]" href="/api/export/backup" data-testid="data-backup-download">
-            {t(locale, "data_backup_action")}
-          </a>
-          <p className="mt-1.5 text-[10.5px] text-muted">{t(locale, "data_backup_note")}</p>
-        </div>
+      <div className="mt-3">
         <div className="rounded-xl border border-line p-3">
           <h3 className="text-[13px] font-bold text-ink">{t(locale, "data_files")}</h3>
           <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{t(locale, "data_files_hint")}</p>
@@ -123,7 +115,6 @@ export function DataPanel({ locale }: { locale: Locale }) {
       <div className="mt-3 rounded-xl border border-dashed border-line p-3" data-testid="data-later">
         <div className="text-[12px] font-semibold text-ink">{t(locale, "data_later_title")}</div>
         <ul className="mt-1.5 space-y-1 text-[11.5px] leading-relaxed text-muted">
-          <li>· {t(locale, "data_later_backup")}</li>
           <li>· {t(locale, "data_later_restore")}</li>
         </ul>
       </div>
