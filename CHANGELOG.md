@@ -1,3 +1,9 @@
+## Barcode workflow — 2027-01
+- Fixed keyboard-wedge capture in the cashier for printable alphanumeric barcode data, with scanner burst validation and safe handling of unknown scans.
+- Enabled wedge scanning while the product form barcode field is focused; known products open the existing product lookup instead of creating duplicate rows.
+- Reused native BarcodeDetector instances and reduced camera startup/decode workload for faster mobile scanning.
+- Applied shared barcode variants to server-side duplicate checks to prevent leading-zero UPC/EAN duplicates.
+
 # Changelog
 
 ## Desktop and PWA

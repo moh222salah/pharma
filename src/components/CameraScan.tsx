@@ -18,7 +18,9 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const codeRef = useRef(onCode);
+  const closeRef = useRef(onClose);
   codeRef.current = onCode;
+  closeRef.current = onClose;
   const [state, setState] = useState<State>("starting");
   const [torch, setTorch] = useState<{ on: boolean; available: boolean }>({ on: false, available: false });
   const [facing, setFacing] = useState<"environment" | "user">("environment");
@@ -55,9 +57,9 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
       readTimer.current = window.setTimeout(() => setRead(null), 900);
       codeRef.current(code, "camera");
     } else {
-      readTimer.current = window.setTimeout(() => { codeRef.current(code, "camera"); onClose(); }, 620);
+      readTimer.current = window.setTimeout(() => { codeRef.current(code, "camera"); closeRef.current(); }, 120);
     }
-  }, [continuous, onClose]);
+  }, [continuous]);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,7 +70,7 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) { setState("unsupported"); return; }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: facing }, width: { ideal: 3840 }, height: { ideal: 2160 }, focusMode: "continuous" } as MediaTrackConstraints, audio: false,
+          video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 24, max: 30 }, focusMode: "continuous" } as MediaTrackConstraints, audio: false,
         });
         if (cancelled) { stream.getTracks().forEach((tr) => tr.stop()); return; }
         streamRef.current = stream;
@@ -115,17 +117,17 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
           const v = videoRef.current;
           const now = performance.now();
           if (!v || !ctx || v.readyState < 2 || !v.videoWidth || !v.videoHeight) return;
-          if (now - lastTry < 70) return;
+          if (now - lastTry < 95) return;
           lastTry = now;
           busy = true;
           try {
             const vw = v.videoWidth, vh = v.videoHeight;
             const boxes = [
-              { x: vw * 0.04, y: vh * 0.3, w: vw * 0.92, h: vh * 0.4 },
-              { x: 0, y: 0, w: vw, h: vh },
+              { x: vw * 0.03, y: vh * 0.28, w: vw * 0.94, h: vh * 0.44 },
+              ...(Math.floor(now / 900) % 3 === 0 ? [{ x: 0, y: 0, w: vw, h: vh }] : []),
             ];
             for (const b of boxes) {
-              const scale = Math.min(1, 1600 / b.w);
+              const scale = Math.min(1, 1280 / b.w);
               canvas.width = Math.max(1, Math.round(b.w * scale));
               canvas.height = Math.max(1, Math.round(b.h * scale));
               ctx.drawImage(v, b.x, b.y, b.w, b.h, 0, 0, canvas.width, canvas.height);

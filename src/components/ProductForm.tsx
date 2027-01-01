@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { TOP_CATEGORIES } from "@/lib/categories";
 import { CameraScan } from "./CameraScan";
-import { scanCheck } from "@/lib/scan";
+import { scanCheck, scanVariants } from "@/lib/scan";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -41,7 +41,9 @@ export function ProductForm({
       setScanned(code);
       setOpen(true);
     }
+    const onCloseFromLookup = () => setOpen(false);
     window.addEventListener("pharma:new-product", onScan as EventListener);
+    window.addEventListener("pharma:close-product-form", onCloseFromLookup);
     // A code that came from the cashier's "not found" card arrives in the address, so the form opens
     // with it already filled and the doubt (if any) already noted.
     const fromUrl = new URLSearchParams(window.location.search).get("new");
@@ -52,7 +54,10 @@ export function ProductForm({
       setSoftCode(scanCheck(code) === "suspect" ? code : null);
       setOpen(true);
     }
-    return () => window.removeEventListener("pharma:new-product", onScan as EventListener);
+    return () => {
+      window.removeEventListener("pharma:new-product", onScan as EventListener);
+      window.removeEventListener("pharma:close-product-form", onCloseFromLookup);
+    };
   }, []);
   const [note, setNote] = useState<"saved" | "failed" | null>(null);
   // A code the camera read is proven by its check digit; a code typed by hand is not, and the row
@@ -89,7 +94,9 @@ export function ProductForm({
         const map: Record<string, string> = {};
         for (const row of (d.products ?? []) as any[]) {
           const code = String(row.barcode ?? "").trim();
-          if (code) map[code] = row.name_ar || row.name_en || code;
+          if (code) {
+            for (const variant of scanVariants(code)) map[variant] = row.name_ar || row.name_en || code;
+          }
         }
         setKnown(map);
       })
@@ -99,7 +106,8 @@ export function ProductForm({
 
   useEffect(() => {
     const code = form.barcode.trim();
-    setDup(code && known[code] ? known[code] : null);
+    const match = code ? scanVariants(code).map((variant) => known[variant]).find(Boolean) : null;
+    setDup(match ?? null);
   }, [form.barcode, known]);
 
   async function submit(e: React.FormEvent) {
@@ -169,7 +177,7 @@ export function ProductForm({
                 <div><label className="label">{t(locale, "name_en")}</label><input aria-label={t(locale, "name_en")} className="input" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} dir="ltr" /></div>
                 <div><label className="label">{t(locale, "barcode")}</label>
                   <div className="flex gap-2">
-                    <input aria-label={t(locale, "barcode")} className="input flex-1" value={form.barcode} onChange={(e) => { setManual(true); setForm({ ...form, barcode: e.target.value }); }} dir="ltr" />
+                    <input aria-label={t(locale, "barcode")} data-testid="product-barcode-input" className="input flex-1" value={form.barcode} onChange={(e) => { setManual(true); setForm({ ...form, barcode: e.target.value }); }} dir="ltr" autoComplete="off" spellCheck={false} />
                     <button type="button" onClick={() => setScanOpen(true)} aria-label={t(locale, "scan_with_camera")} title={t(locale, "scan_with_camera")}
                       className="btn btn-ghost shrink-0 px-3" style={{ minHeight: 44 }}>
                       <span aria-hidden="true">▣</span><span className="sr-only">{t(locale, "scan_with_camera")}</span>
