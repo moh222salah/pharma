@@ -236,10 +236,13 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
     try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); } catch {}
   }, [outbox]);
 
+  /** The request in flight for the current search term, so a slower answer to an older word can
+   *  never land on top of the answer to the word the shop is typing now. */
+  const searchAbort = useRef<AbortController | null>(null);
   const loadConversations = useCallback(async (term = "") => {
     try {
       const url = `/api/tawasul/conversations${term ? `?q=${encodeURIComponent(term)}` : ""}`;
-      const r = await fetch(url, { cache: "no-store" });
+      const r = await fetch(url, { cache: "no-store", signal: searchAbort.current?.signal });
       if (!r.ok) {
         setListError(ar ? "تعذر تحميل المحادثات. تحقق من الاتصال والصلاحيات ثم أعد المحاولة." : "Chats could not be loaded. Check your connection and permissions, then retry.");
         return;
@@ -249,7 +252,9 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
       setConversations(data.conversations);
       setArchivedCount(Number(data.archived_count ?? 0));
       setListError("");
-    } catch {
+    } catch (err) {
+      // A cancelled request is not a failure: it was replaced by the shop typing one more letter.
+      if ((err as { name?: string })?.name === "AbortError") return;
       setListError(ar ? "تعذر الاتصال بخدمة المحادثات. أعد المحاولة." : "Could not reach chat service. Please retry.");
     }
   }, [ar]);
@@ -257,7 +262,13 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
   // Typing in the search box asks the server after a beat: a search that only looked at the loaded
   // page would miss the line inside a chat, which is the one the shop is usually after.
   useEffect(() => {
-    const id = window.setTimeout(() => { void loadConversations(search.trim()); }, 220);
+    const id = window.setTimeout(() => {
+      // One request in flight: the older one is dropped, so a slow answer to a shorter word cannot
+      // land on top of the answer to the word the shop is typing now.
+      searchAbort.current?.abort();
+      searchAbort.current = new AbortController();
+      void loadConversations(search.trim());
+    }, 180);
     return () => window.clearTimeout(id);
   }, [search, loadConversations]);
 

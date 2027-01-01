@@ -64,6 +64,13 @@ const STEPS: Step[] = [
                  and table_name = 'chat_attachments' and column_name = 'message_id' and is_nullable = 'YES')`,
     sql: `alter table chat_attachments alter column message_id drop not null;`,
   },
+  {
+    // Search is a substring match over every message; the trigram indexes make it an index lookup
+    // instead of a scan that grows with the shop's history.
+    file: "042_chat_search_trgm.sql",
+    present: `exists (select 1 from pg_indexes where schemaname = current_schema()
+                 and indexname = 'chat_messages_body_trgm')`,
+  },
 ];
 
 /** The names of the migrations whose work is not in the database. */
