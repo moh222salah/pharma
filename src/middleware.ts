@@ -30,5 +30,7 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/:path*", "/((?!api|_next|sw.js|manifest.webmanifest|manifest-ar.webmanifest|icons|favicon.ico).*)"],
+  // The pack reader's own text-recognition files are static assets served from /tess, like the
+  // icons: they are not a page, so the locale router must leave them alone.
+  matcher: ["/api/:path*", "/((?!api|_next|tess|sw.js|manifest.webmanifest|manifest-ar.webmanifest|icons|favicon.ico).*)"],
 };

@@ -2,12 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { TOP_CATEGORIES } from "@/lib/categories";
+import { TOP_CATEGORIES, topCategory } from "@/lib/categories";
 import { CameraScan } from "./CameraScan";
+import { PackReader } from "./PackReader";
+import type { PackRead } from "@/lib/pack-parse";
 import { scanCheck } from "@/lib/scan";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
+
+const PACK_LABELS: Record<string, { ar: string; en: string }> = {
+  name_ar: { ar: "الاسم التجاري", en: "Trade name" },
+  name_en: { ar: "الاسم بالإنجليزي", en: "Name in English" },
+  form: { ar: "الشكل الدوائي", en: "Form" },
+  strength: { ar: "التركيز", en: "Strength" },
+  pack_size: { ar: "حجم العلبة", en: "Pack size" },
+  registration: { ar: "رقم التسجيل", en: "Registration no." },
+  manufacturer: { ar: "الشركة المنتجة", en: "Manufacturer" },
+  distributor: { ar: "الموزع", en: "Distributor" },
+  indications: { ar: "دواعي الاستعمال", en: "Indications" },
+  storage: { ar: "التخزين", en: "Storage" },
+};
 
 export function ProductForm({
   locale,
@@ -32,6 +47,32 @@ export function ProductForm({
     sources?: { label: string; answered: boolean; url: string }[];
   }>({ state: "idle" });
   const [sourced, setSourced] = useState<Record<string, string>>({});
+  /** What the carton itself said, field by field, when the barcode led nowhere. */
+  const [pack, setPack] = useState<PackRead | null>(null);
+
+  /** The pack is a source like any other: it fills only the fields the print shows, and every one
+   *  it fills is marked on its own label so the shop checks it before the row is saved. */
+  function onPackRead(read: PackRead) {
+    setPack(read);
+    const f = read.fields;
+    const category = f.indications?.value ? topCategory(f.indications.value) : "";
+    setForm((prev) => ({
+      ...prev,
+      name_ar: prev.name_ar || f.name_ar?.value || "",
+      name_en: prev.name_en || f.name_en?.value || "",
+      form: prev.form || f.form?.value || "",
+      unit: prev.unit || f.pack_size?.value || "",
+      category: prev.category || (category && category !== "عام" ? category : ""),
+    }));
+    const applied: Record<string, string> = { ...sourced };
+    const tag = "من صورة العلبة";
+    if (f.name_ar?.value) applied.name_ar = tag;
+    if (f.name_en?.value) applied.name_en = tag;
+    if (f.form?.value) applied.form = tag;
+    if (f.pack_size?.value) applied.unit = tag;
+    if (category && category !== "عام") applied.category = tag;
+    setSourced(applied);
+  }
 
   const lookup = async (code: string) => {
     setResearch({ state: "loading", barcode: code });
@@ -53,9 +94,10 @@ export function ProductForm({
           form: f.form || fields.form?.value || "",
         }));
         const applied: Record<string, string> = {};
+        const tag = fields.name_ar?.source ?? fields.name_en?.source ?? "";
         if (fields.name_ar?.value) applied.name_ar = fields.name_ar.source;
         if (fields.name_en?.value) applied.name_en = fields.name_en.source;
-        if (category) applied.category = fields.category!.source;
+        if (category) applied.category = tag || fields.category!.source;
         setSourced(applied);
         setResearch({ state: "found", barcode: code, fields, sources: data.sources ?? [] });
       } else {
@@ -247,8 +289,30 @@ export function ProductForm({
                     )}
                   </div>
                 ) : null}
-                <div><label className="label">{t(locale, "name_ar")}{sourced.name_ar ? <span className="tw-sourced">{locale === "ar" ? "من البحث" : "from search"}</span> : null}</label><input aria-label={t(locale, "name_ar")} className="input" value={form.name_ar} onChange={(e) => setForm({ ...form, name_ar: e.target.value })} required autoFocus /></div>
-                <div><label className="label">{t(locale, "name_en")}{sourced.name_en ? <span className="tw-sourced">{locale === "ar" ? "من البحث" : "from search"}</span> : null}</label><input aria-label={t(locale, "name_en")} className="input" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} dir="ltr" /></div>
+                <div className="sm:col-span-2" data-testid="pack-reader">
+                  <PackReader locale={locale} onRead={onPackRead} />
+                  {pack ? (
+                    <div className="tw-research tw-research-found mt-2" data-testid="pack-read">
+                      <b>{locale === "ar" ? "اللي قرايته من صورة العلبة" : "What the pack photo said"}</b>
+                      <ul>
+                        {Object.entries(pack.fields).map(([key, f]) => (
+                          <li key={key}>
+                            <span>{PACK_LABELS[key]?.[locale] ?? key}</span>
+                            <i>{f.value}</i>
+                            <em>{f.confident ? (locale === "ar" ? "مقروء" : "read") : (locale === "ar" ? "راجعه" : "check it")}</em>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="tw-research-note">
+                        {locale === "ar"
+                          ? "الصورة مصدرها العلبة نفسها. الخانات اللي مطبعتش على العلبة سابت فاضية — والسعر والمخزون أرقامك أنت."
+                          : "The photo's source is the carton itself. Fields the carton does not print stay empty - price and stock are your own figures."}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+                <div><label className="label">{t(locale, "name_ar")}{sourced.name_ar ? <span className="tw-sourced">{sourced.name_ar}</span> : null}</label><input aria-label={t(locale, "name_ar")} className="input" value={form.name_ar} onChange={(e) => setForm({ ...form, name_ar: e.target.value })} required autoFocus /></div>
+                <div><label className="label">{t(locale, "name_en")}{sourced.name_en ? <span className="tw-sourced">{sourced.name_en}</span> : null}</label><input aria-label={t(locale, "name_en")} className="input" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} dir="ltr" /></div>
                 <div><label className="label">{t(locale, "barcode")}</label>
                   <div className="flex gap-2">
                     <input aria-label={t(locale, "barcode")} className="input flex-1" value={form.barcode} onChange={(e) => { setManual(true); setForm({ ...form, barcode: e.target.value }); }} dir="ltr" />
@@ -263,7 +327,7 @@ export function ProductForm({
                       : manual && form.barcode ? <p className="mt-1 text-[11px] text-muted">{t(locale, "barcode_typed_note")}</p> : null}
                 </div>
                 <div><label className="label">{t(locale, "sku")}</label><input aria-label={t(locale, "sku")} className="input" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} dir="ltr" /></div>
-                <div><label className="label">{t(locale, "category")}{sourced.category ? <span className="tw-sourced">{locale === "ar" ? "من البحث" : "from search"}</span> : null}</label>
+                <div><label className="label">{t(locale, "category")}{sourced.category ? <span className="tw-sourced">{sourced.category}</span> : null}</label>
                   <select aria-label={t(locale, "category")} className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                     <option value="">—</option>
                     {TOP_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
