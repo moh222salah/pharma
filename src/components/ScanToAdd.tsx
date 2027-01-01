@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CameraScan } from "./CameraScan";
 import { cleanScan, scanCheck, scanVariants } from "@/lib/scan";
+import { isWedgeBurst, wedgeCharacter } from "@/lib/barcode-wedge";
 import { t, type Locale } from "@/lib/i18n";
 
 export type ScanCode = {
@@ -59,6 +60,7 @@ export function ScanToAdd({ locale, codes }: { locale: Locale; codes: ScanCode[]
     if (hit) {
       setNote(null);
       setFound(hit);
+      window.dispatchEvent(new CustomEvent("pharma:close-product-form"));
       return;
     }
     // A code the shop does not carry opens the form with the code in it, whatever its check digit
@@ -67,30 +69,35 @@ export function ScanToAdd({ locale, codes }: { locale: Locale; codes: ScanCode[]
     goNew(code, manual, scanCheck(code) === "suspect" && !manual);
   }, [goNew]);
 
-  // A wedge scanner types the code and presses Enter. Only a fast burst counts, and never while
-  // the shop is typing in a field of its own.
+  // Keyboard-wedge scanners work globally and inside the product barcode field only.
   useEffect(() => {
-    let buf = "";
-    let last = 0;
-    let timer: number | undefined;
+    const state = { buffer: "", startedAt: 0, last: 0, maxGap: 0 };
+    function reset() { state.buffer = ""; state.startedAt = 0; state.last = 0; state.maxGap = 0; }
     function onKey(e: KeyboardEvent) {
       const el = e.target as HTMLElement | null;
       const tag = (el?.tagName ?? "").toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select" || el?.isContentEditable) return;
-      if (e.key === "Enter") {
-        if (buf.length >= 4) { const code = buf; buf = ""; e.preventDefault(); handle(code); }
+      const barcodeField = el?.matches('[data-testid="product-barcode-input"]') ?? false;
+      if ((tag === "input" || tag === "textarea" || tag === "select") && !barcodeField) return;
+      if (el?.isContentEditable) return;
+      const now = performance.now();
+      const gap = state.last ? now - state.last : 0;
+      const char = wedgeCharacter(e);
+      if (char !== null && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!state.buffer || gap > 85) { state.buffer = char; state.startedAt = now; state.maxGap = 0; }
+        else { state.buffer += char; state.maxGap = Math.max(state.maxGap, gap); }
+        state.last = now;
+        if (!barcodeField) e.preventDefault();
         return;
       }
-      if (e.key.length !== 1) return;
-      const now = Date.now();
-      if (now - last > 320) buf = "";
-      last = now;
-      buf += e.key;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => { if (buf.length >= 6) { const code = buf; buf = ""; handle(code); } }, 260);
+      if (e.key === "Enter" || e.code === "NumpadEnter") {
+        const code = state.buffer;
+        const burst = isWedgeBurst({ length: code.length, startedAt: state.startedAt, endedAt: now, maxGap: state.maxGap });
+        reset();
+        if (burst) { e.preventDefault(); e.stopImmediatePropagation(); handle(code); }
+      }
     }
-    window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); window.clearTimeout(timer); };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [handle]);
 
   const ar = locale === "ar";

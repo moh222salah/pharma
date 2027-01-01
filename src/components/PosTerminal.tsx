@@ -7,6 +7,7 @@ import { TOP_CATEGORIES, topCategory } from "@/lib/categories";
 import { bilingual, bilingualFirst } from "@/lib/lexicon";
 import { splitName } from "@/lib/names";
 import { scanVariants } from "@/lib/scan";
+import { isWedgeBurst, wedgeCharacter } from "@/lib/barcode-wedge";
 
 /* A tile with no photograph gets a designed cover, not a grey box with a glyph: the dosage form
    the shelf is organised by, set in the panel's own gradient. It is information, not a placeholder. */
@@ -268,7 +269,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
     // The shift is a dependency too: the method tiles arrive when it opens, and the field must stay
     // whole in the body as they come in rather than being pushed under the fold.
   }, [payOpen, method, shift]);
-  const scanRef = useRef({ buffer: "", last: 0 });
+  const scanRef = useRef({ buffer: "", startedAt: 0, last: 0, maxGap: 0 });
   const scanHitTimer = useRef<number | undefined>(undefined);
 
   // A scan that landed takes the eye to its own line: the basket opens on it and the line marks
@@ -540,37 +541,39 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   // which is the physical key, so the digits land the same on an Arabic layout.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const now = Date.now();
-      const gap = now - scanRef.current.last;
-      scanRef.current.last = now;
-      const digit =
-        /^Digit[0-9]$/.test(e.code) ? e.code.slice(5)
-        : /^Numpad[0-9]$/.test(e.code) ? e.code.slice(6)
-        : null;
-      const inField = ["INPUT", "TEXTAREA", "SELECT"].includes((e.target as HTMLElement)?.tagName ?? "");
-      if (digit !== null) {
-        // In a text field only a fast burst counts as a scan, so typing stays typing.
-        if (inField && gap > 60) { scanRef.current.buffer = ""; return; }
-        scanRef.current.buffer += digit;
-        if (!inField) { setScan(scanRef.current.buffer); e.preventDefault(); }
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName ?? "";
+      const isSearch = target?.matches('[data-testid="pos-search"]') ?? false;
+      if ((["INPUT", "TEXTAREA", "SELECT"].includes(tag) && !isSearch) || target?.isContentEditable) return;
+      const now = performance.now();
+      const previous = scanRef.current.last;
+      const gap = previous ? now - previous : 0;
+      const char = wedgeCharacter(e);
+      if (char !== null && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!scanRef.current.buffer || gap > 85) {
+          scanRef.current.buffer = char; scanRef.current.startedAt = now; scanRef.current.maxGap = 0;
+        } else {
+          scanRef.current.buffer += char; scanRef.current.maxGap = Math.max(scanRef.current.maxGap, gap);
+        }
+        scanRef.current.last = now;
+        if (!isSearch) e.preventDefault();
         return;
       }
-      if (e.code === "Enter" || e.code === "NumpadEnter") {
-        const code = scanRef.current.buffer;
-        if (code.length >= 6 && gap < 120) {
-          scanRef.current.buffer = "";
-          setScan("");
-          if (scanIntoCart(code)) e.preventDefault();
-        } else {
-          scanRef.current.buffer = "";
-          setScan("");
+      if (e.key === "Enter" || e.code === "NumpadEnter") {
+        const state = scanRef.current;
+        const code = state.buffer;
+        const burst = isWedgeBurst({ length: code.length, startedAt: state.startedAt, endedAt: now, maxGap: state.maxGap });
+        state.buffer = ""; state.startedAt = 0; state.last = 0; state.maxGap = 0;
+        if (burst) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          setScan(""); setQuery("");
+          scanIntoCart(code);
         }
+        return;
       }
-      if (e.code === "Escape") {
-        scanRef.current.buffer = "";
-        setScan("");
-        // Escape backs out of the cart sheet before it does anything else.
-        setCartOpen(false);
+      if (e.key === "Escape") {
+        scanRef.current.buffer = ""; scanRef.current.startedAt = 0; scanRef.current.last = 0; scanRef.current.maxGap = 0;
+        setScan(""); setCartOpen(false);
       }
     }
     window.addEventListener("keydown", onKey, true);

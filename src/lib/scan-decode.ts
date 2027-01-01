@@ -25,6 +25,7 @@ export const NATIVE_FORMATS = [
 ];
 
 let reader: MultiFormatReader | null = null;
+let nativeDetectorPromise: Promise<any | null> | null = null;
 function zxing() {
   if (!reader) {
     reader = new MultiFormatReader();
@@ -34,6 +35,20 @@ function zxing() {
     reader.setHints(hints);
   }
   return reader;
+}
+async function nativeDetector(): Promise<any | null> {
+  const Native = (globalThis as { BarcodeDetector?: any }).BarcodeDetector;
+  if (!Native) return null;
+  if (!nativeDetectorPromise) {
+    nativeDetectorPromise = (async () => {
+      try {
+        const supported: string[] = (await Native.getSupportedFormats?.()) ?? [];
+        const wanted = NATIVE_FORMATS.filter((format) => supported.includes(format));
+        return new Native(wanted.length ? { formats: wanted } : undefined);
+      } catch { return null; }
+    })();
+  }
+  return nativeDetectorPromise;
 }
 
 export type DecodeResult = { text: string; format: string; source: "native" | "zxing" } | null;
@@ -56,17 +71,16 @@ export function decodeRgba(rgba: Uint8ClampedArray, width: number, height: numbe
     // A frame with no code in it is the normal case, not an error worth surfacing.
     if (err instanceof NotFoundException || err instanceof ChecksumException || err instanceof FormatException) return null;
     return null;
+  } finally {
+    zxing().reset();
   }
 }
 
 /** The browser's own detector, asked for the formats by name, on the same pixels. */
 export async function decodeCanvasNative(canvas: HTMLCanvasElement | OffscreenCanvas): Promise<DecodeResult> {
-  const native = (globalThis as { BarcodeDetector?: any }).BarcodeDetector;
-  if (!native) return null;
   try {
-    const supported: string[] = (await native.getSupportedFormats?.()) ?? [];
-    const wanted = NATIVE_FORMATS.filter((f) => supported.includes(f));
-    const detector = new native(wanted.length ? { formats: wanted } : undefined);
+    const detector = await nativeDetector();
+    if (!detector) return null;
     const found = await detector.detect(canvas as any);
     const value = found?.[0]?.rawValue;
     if (!value) return null;

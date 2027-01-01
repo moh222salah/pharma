@@ -3,7 +3,7 @@ import { one, q, tx } from "@/lib/db";
 import { assertCan, can } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
-import { scanCheck } from "@/lib/scan";
+import { scanCheck, scanVariants } from "@/lib/scan";
 
 export const dynamic = "force-dynamic";
 
@@ -55,8 +55,9 @@ export async function POST(req: Request) {
     // One code, one item. A second row bound to a code the shop already carries would split its
     // stock across two products and make every scan a coin toss, so the write is refused here.
     if (barcode) {
+      const variants = scanVariants(barcode);
       const clash = await one<{ name_ar: string }>(
-        `select name_ar from products where barcode = $1 limit 1`, [barcode]);
+        `select name_ar from products where barcode = any($1::text[]) limit 1`, [variants]);
       if (clash) return fail(409, "barcode_duplicate");
     }
     const id = randomUUID();
@@ -133,8 +134,9 @@ export async function PATCH(req: Request) {
       const bc = str(body.barcode, 60);
       const typed = body.barcode_manual === true;
       if (bc) {
+        const variants = scanVariants(bc);
         const clash = await one<{ name_ar: string }>(
-          `select name_ar from products where barcode = $1 and id <> $2::uuid limit 1`, [bc, id]);
+          `select name_ar from products where barcode = any($1::text[]) and id <> $2::uuid limit 1`, [variants, id]);
         if (clash) return fail(409, "barcode_duplicate");
       }
       values.push(bc); fields.push(`barcode = $${values.length}`);
