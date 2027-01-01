@@ -1115,7 +1115,12 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
         ) : null}
 
         {scanMiss ? (
-          <div className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 p-3 sm:items-center" role="dialog" aria-modal="true" data-testid="pos-scan-miss">
+          <div className={(scanning ? "fixed inset-0 z-[80] flex items-start justify-center bg-ink/40 p-3 pt-[18vh] sm:items-center sm:pt-3"
+                                    : "fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 p-3 sm:items-center")}
+               role="dialog" aria-modal="true" data-testid="pos-scan-miss">
+            {/* While the camera is still open the card sits at the top of the sheet, so the code the
+                camera just read stays in sight under it: the cashier must not lose the digits they
+                are about to name the item with. */}
             <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-bg shadow-xl">
               <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
                 <div>
@@ -1198,30 +1203,26 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                       return <span dir={isLatin(nm) ? "ltr" : undefined} className="line-clamp-2 min-w-0 text-[13.5px] font-bold leading-[1.28] text-ink">{nm}</span>;
                     })()}
                   </span>
+                  {/* The name leads, then one line carries the money and the action together: what
+                      the shop reads first is what the pack is and what it costs, on the same line,
+                      at the same size. The form and the code follow quietly underneath. */}
+                  <span className="pos-row pos-buy-row">
+                    <span className="pos-price">{p.price == null ? key("price_needs_your_price") : egp(p.price, locale)}</span>
+                    {left <= 0 ? (
+                      <span data-testid={`pos-stock-${p.sku}`} className={p.seasonal_demo ? "pos-chip-stock is-season" : "pos-chip-stock is-out"}>
+                        {p.seasonal_demo ? key("seasonal_item") : p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock")}
+                      </span>
+                    ) : null}
+                    <span className={`pos-add ms-auto ${left <= 0 ? "pos-add-off" : ""}`} aria-hidden>
+                      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
+                        <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
+                      </svg>
+                    </span>
+                  </span>
                   <span className="pos-row">
                     <span className="pos-type" title={bilingual(p.category, locale)}>{bilingualFirst([p.form, p.category], locale)}</span>
                     <span className="pos-code-inline">{p.sku}</span>
-                  </span>
-                  <span className="flex w-full min-w-0 flex-col items-start gap-1 px-1 pt-1">
-                    <span className="flex flex-wrap items-center gap-1">
-                      {/* The shop asked for the availability badge to go: a shelf that is stocked is
-                          the normal state, and a number on every card was noise. Only a shelf that
-                          cannot sell says anything here. */}
-                      {left <= 0 ? (
-                        <span data-testid={`pos-stock-${p.sku}`} className={p.seasonal_demo ? "pos-chip-stock is-season" : "pos-chip-stock is-out"}>
-                          {p.seasonal_demo ? key("seasonal_item") : p.expired_qty > 0 ? `${p.expired_qty} ${key("expired_badge")}` : key("out_of_stock")}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="flex w-full flex-wrap items-center justify-between gap-1">
-                      <span className="pos-price">{p.price == null ? key("price_needs_your_price") : egp(p.price, locale)}</span>
-                      <span className={`pos-add ms-auto ${left <= 0 ? "pos-add-off" : ""}`} aria-hidden>
-                        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                          <path d="M3 4h2.2l2.1 10.4a2 2 0 0 0 2 1.6h7.4a2 2 0 0 0 2-1.5L20.5 8H6" />
-                          <circle cx="9.5" cy="19.5" r="1.4" /><circle cx="17" cy="19.5" r="1.4" />
-                        </svg>
-                      </span>
-                    </span>
                   </span>
                 </button>
                 </div>

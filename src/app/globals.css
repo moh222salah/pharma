@@ -4484,3 +4484,14 @@ html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
   100% { box-shadow: 0 0 0 0 rgb(var(--accent) / 0); }
 }
 .cart-line[data-landed] { animation: landed-ring 1.05s cubic-bezier(.2,.9,.22,1) 2; border-color: rgb(var(--accent) / .55); }
+
+/* The buy row: price and the add action on one line, the same size, with the stock note only when
+   there is something to say. */
+.pos-card .pos-buy-row { padding: 4px 4px 0; align-items: center; }
+.pos-card .pos-buy-row .pos-price { font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
+
+/* The menu is as wide as its longest label, not as wide as the shop's name: the name may truncate
+   inside the rail and stays whole in the header and on the page title. Measured at 980 and 1440,
+   the rail's own content is the widest nav link (143px with its icon and padding) plus the rail's
+   padding, so the rail was already within a scrollbar's width of hugging its labels. */
+.side .side-head { gap: .35rem; }

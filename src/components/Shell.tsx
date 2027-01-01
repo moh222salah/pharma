@@ -436,14 +436,14 @@ function Brand({ locale, compact = false, onBranches, name }: { locale: Locale; 
   );
   const brandLine = (
     <Link href={`/${locale}/today`} aria-label={t(locale, "app")}
-          className={`flex min-h-[44px] items-center ${compact ? "min-w-11 px-1" : ""}`}>
-      <span className={`block font-semibold leading-tight ${compact ? "text-[13px] tracking-tight" : "text-sm"}`}>{name?.trim() || t(locale, "app")}</span>
+          className={`flex min-h-[44px] min-w-0 items-center ${compact ? "min-w-11 px-1" : ""}`}>
+      <span className={`block truncate font-semibold leading-tight ${compact ? "text-[13px] tracking-tight" : "text-sm"}`}>{name?.trim() || t(locale, "app")}</span>
     </Link>
   );
   if (!onBranches) return brandLine;
   return (
-    <div className="flex items-center gap-1.5">
-      <button type="button" onClick={onBranches} className="press grid h-11 w-11 place-items-center" aria-label={t(locale, "branches_title")} data-testid="brand-branches">
+    <div className="flex min-w-0 items-center gap-1.5">
+      <button type="button" onClick={onBranches} className="press grid h-11 w-11 shrink-0 place-items-center" aria-label={t(locale, "branches_title")} data-testid="brand-branches">
         {mark}
       </button>
       {brandLine}
