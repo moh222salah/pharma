@@ -24,6 +24,47 @@ export function ProductForm({
     tax_rate: "0", min_stock: "0", branch_id: branches[0]?.id ?? "", price: "", category: "",
   });
   const [everywhere, setEverywhere] = useState(true);
+  /** What the research answered, and which field each answer belongs to. A field that came from a
+   *  source says so on its own label: the shop confirms it, it is never saved as if it typed it. */
+  const [research, setResearch] = useState<{
+    state: "idle" | "loading" | "found" | "none"; barcode?: string;
+    fields?: Record<string, { value: string; source: string; url: string }>;
+    sources?: { label: string; answered: boolean; url: string }[];
+  }>({ state: "idle" });
+  const [sourced, setSourced] = useState<Record<string, string>>({});
+
+  const lookup = async (code: string) => {
+    setResearch({ state: "loading", barcode: code });
+    try {
+      const r = await fetch(`/api/products/research?barcode=${encodeURIComponent(code)}`, { cache: "no-store" });
+      const data = await r.json().catch(() => ({}));
+      const fields: Record<string, { value: string; source: string; url: string }> = data.fields ?? {};
+      const keys = Object.keys(fields);
+      if (keys.length) {
+        // A value is only written where the form can actually hold it: a category outside the shop's
+        // own list stays out rather than being saved as a word the shelves never use.
+        const category = fields.category && (TOP_CATEGORIES as readonly string[]).includes(fields.category.value)
+          ? fields.category.value : "";
+        setForm((f) => ({
+          ...f,
+          name_ar: f.name_ar || fields.name_ar?.value || "",
+          name_en: f.name_en || fields.name_en?.value || "",
+          category: f.category || category,
+          form: f.form || fields.form?.value || "",
+        }));
+        const applied: Record<string, string> = {};
+        if (fields.name_ar?.value) applied.name_ar = fields.name_ar.source;
+        if (fields.name_en?.value) applied.name_en = fields.name_en.source;
+        if (category) applied.category = fields.category!.source;
+        setSourced(applied);
+        setResearch({ state: "found", barcode: code, fields, sources: data.sources ?? [] });
+      } else {
+        setResearch({ state: "none", barcode: code, sources: data.sources ?? [] });
+      }
+    } catch {
+      setResearch({ state: "none", barcode: code, sources: [] });
+    }
+  };
 
   // A scanned barcode the catalogue does not know opens this form with the code already in it, so
   // the shop types a name and a price and nothing else. No duplicate row, no invented name.
@@ -39,7 +80,9 @@ export function ProductForm({
       setForm((f) => ({ ...f, barcode: code, sku: f.sku || code }));
       setNote(null);
       setScanned(code);
+      setSourced({});
       setOpen(true);
+      void lookup(code);
     }
     window.addEventListener("pharma:new-product", onScan as EventListener);
     // A code that came from the cashier's "not found" card arrives in the address, so the form opens
@@ -50,7 +93,9 @@ export function ProductForm({
       setManual(false);
       setForm((f) => ({ ...f, barcode: code, sku: f.sku || code }));
       setSoftCode(scanCheck(code) === "suspect" ? code : null);
+      setSourced({});
       setOpen(true);
+      void lookup(code);
     }
     return () => window.removeEventListener("pharma:new-product", onScan as EventListener);
   }, []);
@@ -165,8 +210,45 @@ export function ProductForm({
                 </p>
               ) : null}
               <div className="grid gap-3 sm:grid-cols-2">
-                <div><label className="label">{t(locale, "name_ar")}</label><input aria-label={t(locale, "name_ar")} className="input" value={form.name_ar} onChange={(e) => setForm({ ...form, name_ar: e.target.value })} required autoFocus /></div>
-                <div><label className="label">{t(locale, "name_en")}</label><input aria-label={t(locale, "name_en")} className="input" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} dir="ltr" /></div>
+                {research.state !== "idle" ? (
+                  <div className="sm:col-span-2" data-testid="research-panel">
+                    {research.state === "loading" ? (
+                      <div className="tw-research tw-research-busy">
+                        <span className="tw-research-dot" aria-hidden />
+                        {locale === "ar" ? "بيدوّر على الصنف في المصادر…" : "Looking the pack up in the sources…"}
+                      </div>
+                    ) : research.state === "found" ? (
+                      <div className="tw-research tw-research-found">
+                        <b>{locale === "ar" ? "لقيت بيانات من مصدر — راجعها قبل الحفظ" : "Found from a source - review before saving"}</b>
+                        <ul>
+                          {Object.entries(research.fields ?? {}).filter(([key]) => key !== "image").map(([key, f]) => (
+                            <li key={key}>
+                              <span>{key === "name_ar" ? t(locale, "name_ar") : key === "name_en" ? t(locale, "name_en") : key === "category" ? t(locale, "category") : key === "brand" ? (locale === "ar" ? "الشركة" : "Brand") : key === "pack_size" ? (locale === "ar" ? "الحجم" : "Pack size") : key === "form" ? (locale === "ar" ? "الشكل" : "Form") : key}</span>
+                              <i>{f.value}</i>
+                              <a href={f.url} target="_blank" rel="noreferrer noopener">{f.source}</a>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="tw-research-note">
+                          {locale === "ar"
+                            ? "السعر والمخزون والضريبة أرقامك أنت — مش بتيجي من أي مصدر."
+                            : "Price, stock and tax are your own figures - no source supplies them."}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="tw-research tw-research-none">
+                        <b>{locale === "ar" ? "مفيش مصدر عرف الباركود ده" : "No source recognised this barcode"}</b>
+                        <p className="tw-research-note">
+                          {locale === "ar"
+                            ? "سألت: " + (research.sources ?? []).map((s) => s.label).join("، ") + ". اكتب الاسم والسعر بنفسك."
+                            : "Asked " + (research.sources ?? []).map((s) => s.label).join(", ") + ". Enter the name and the price yourself."}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+                <div><label className="label">{t(locale, "name_ar")}{sourced.name_ar ? <span className="tw-sourced">{locale === "ar" ? "من البحث" : "from search"}</span> : null}</label><input aria-label={t(locale, "name_ar")} className="input" value={form.name_ar} onChange={(e) => setForm({ ...form, name_ar: e.target.value })} required autoFocus /></div>
+                <div><label className="label">{t(locale, "name_en")}{sourced.name_en ? <span className="tw-sourced">{locale === "ar" ? "من البحث" : "from search"}</span> : null}</label><input aria-label={t(locale, "name_en")} className="input" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} dir="ltr" /></div>
                 <div><label className="label">{t(locale, "barcode")}</label>
                   <div className="flex gap-2">
                     <input aria-label={t(locale, "barcode")} className="input flex-1" value={form.barcode} onChange={(e) => { setManual(true); setForm({ ...form, barcode: e.target.value }); }} dir="ltr" />
@@ -181,7 +263,7 @@ export function ProductForm({
                       : manual && form.barcode ? <p className="mt-1 text-[11px] text-muted">{t(locale, "barcode_typed_note")}</p> : null}
                 </div>
                 <div><label className="label">{t(locale, "sku")}</label><input aria-label={t(locale, "sku")} className="input" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} dir="ltr" /></div>
-                <div><label className="label">{t(locale, "category")}</label>
+                <div><label className="label">{t(locale, "category")}{sourced.category ? <span className="tw-sourced">{locale === "ar" ? "من البحث" : "from search"}</span> : null}</label>
                   <select aria-label={t(locale, "category")} className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                     <option value="">—</option>
                     {TOP_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}

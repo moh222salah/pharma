@@ -4649,3 +4649,20 @@ html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
    the rail's own content is the widest nav link (143px with its icon and padding) plus the rail's
    padding, so the rail was already within a scrollbar's width of hugging its labels. */
 .side .side-head { gap: .35rem; }
+
+/* ---- what the research answered, on the add-item form ---- */
+.tw-research { display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; font-size: 12px; line-height: 1.6;
+  border: 1px solid rgb(var(--line)); background: rgb(var(--surface-2)); }
+.tw-research b { font-size: 12px; font-weight: 800; }
+.tw-research-busy { display: flex; align-items: center; gap: 9px; color: rgb(var(--muted)); font-weight: 700; }
+.tw-research-dot { width: 9px; height: 9px; border-radius: 999px; background: rgb(var(--accent)); animation: tw-pulse 1s infinite ease-in-out; }
+.tw-research-found { border-color: rgb(var(--teal, 20 141 133) / .45); background: rgb(var(--teal, 20 141 133) / .07); }
+.tw-research-none { border-color: rgb(var(--line)); }
+.tw-research ul { display: grid; gap: 3px; margin: 2px 0 0; padding: 0; list-style: none; }
+.tw-research li { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tw-research li span { color: rgb(var(--muted)); min-width: 68px; font-size: 11px; }
+.tw-research li i { font-style: normal; font-weight: 700; }
+.tw-research li a { font-size: 10.5px; color: rgb(var(--accent)); text-decoration: underline; text-underline-offset: 2px; }
+.tw-research-note { margin: 0; font-size: 11px; color: rgb(var(--muted)); }
+.tw-sourced { margin-inline-start: 6px; padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 800;
+  color: rgb(var(--teal, 20 141 133)); background: rgb(var(--teal, 20 141 133) / .14); vertical-align: middle; }
