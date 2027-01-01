@@ -95,6 +95,14 @@ export function HeroDecor() {
         <i className="phx-aur phx-aur2" />
         <i className="phx-beam" />
         <i className="phx-spot" />
+        {/* The colour marks of the navy hero. A desk only: globals.css hides them below 1024px. */}
+        <span className="phx-desk">
+        <b className="phx-k phx-k0" style={float(2.4, "6s")}><svg viewBox="0 0 48 48"><g transform="rotate(45 24 24)"><rect x="16" y="4" width="16" height="40" rx="8" fill="#ffffffe6" /><path d="M16 24h16v12a8 8 0 01-16 0z" fill="#2dd4bf" /></g></svg></b>
+        <b className="phx-k phx-k1" style={float(-1.8, "7s")}><svg viewBox="0 0 48 48"><rect x="16" y="4" width="16" height="7" rx="2" fill="#7dd3fc" /><path d="M14 11h20l3 6v24a3 3 0 01-3 3H14a3 3 0 01-3-3V17z" fill="#ffffff26" stroke="#e0f2fe" strokeWidth="2" /><rect x="11" y="23" width="26" height="14" fill="#fff" /><path d="M17 28h14M17 33h9" stroke="#0d9488" strokeWidth="3" strokeLinecap="round" /></svg></b>
+        <b className="phx-k phx-k2" style={float(-2.6, "8s")}><svg viewBox="0 0 48 48"><g fill="none" stroke="#a5f3fc" strokeWidth="2.6" strokeLinecap="round"><path d="M12 6v12a10 10 0 0020 0V6M22 28v5a9 9 0 0018 0v-4" /><circle cx="40" cy="24" r="5" fill="#2dd4bf" /><path d="M9 6h6M29 6h6" /></g></svg></b>
+        <b className="phx-k phx-k3" style={float(-1.4, "9s")}><svg viewBox="0 0 48 48"><g fill="none" strokeLinecap="round" strokeWidth="2.4"><path d="M14 3c0 12 20 12 20 22S14 33 14 45" stroke="#5eead4" /><path d="M34 3c0 12-20 12-20 22s20 8 20 20" stroke="#93c5fd" /><path d="M18 10h12M19 19h10M19 31h10M18 39h12" stroke="#ffffffaa" /></g></svg></b>
+        <b className="phx-k phx-k4" style={float(2.8, "8.5s")}><svg viewBox="0 0 48 48"><g fill="none" stroke="#e0f2fe" strokeWidth="2.4" strokeLinejoin="round"><path d="M8 22h32c0 11-7 18-16 18S8 33 8 22z" fill="#38bdf855" /><path d="M18 44h12M28 20L40 6" strokeLinecap="round" strokeWidth="4" /></g></svg></b>
+        </span>
         {/* His word of 23:26: nothing sits inside the band. The medical effect is the frame itself -
             a travelling pulse on the 2px blue line (globals.css, .phx-ring::after), so it needs no
             empty space and can never touch the title. The six marks return from 1024 up. */}
