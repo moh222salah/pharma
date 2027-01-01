@@ -18,7 +18,12 @@ export async function resetDemoDatabase(): Promise<{ ms: number; swapped: boolea
     await client.query("begin");
     await client.query(`select pg_advisory_xact_lock(${LOCK})`);
 
-    const ready = await client.query<{ ok: boolean }>(`select to_regclass('${REF}.__ready') is not null as ok`);
+    // The marker lives outside the two schemas that trade places, so it survives the swap.
+    await client.query(`create schema if not exists demo_meta`);
+    await client.query(`create table if not exists demo_meta.state (ready boolean not null)`);
+    const ready = await client.query<{ ok: boolean }>(
+      `select coalesce((select bool_or(ready) from demo_meta.state), false) as ok`,
+    );
     if (!ready.rows[0]?.ok) {
       // First ever reset: build the reference copy from the database as it was seeded.
       const tables = (
@@ -39,6 +44,7 @@ export async function resetDemoDatabase(): Promise<{ ms: number; swapped: boolea
               and c.conrelid <> c.confrelid`,
         )
       ).rows;
+      await client.query(`drop schema if exists ${REF} cascade`);
       await client.query(`create schema ${REF}`);
       await client.query(
         tables.map((t) => `create table ${REF}."${t}" (like public."${t}" including all)`).join(";\n"),
@@ -47,8 +53,7 @@ export async function resetDemoDatabase(): Promise<{ ms: number; swapped: boolea
         .map((t) => `insert into ${REF}."${t}" select * from public."${t}"`)
         .join(";\n");
       await client.query(copy);
-      await client.query(`create table ${REF}.__ready (ok boolean)`);
-      await client.query(`insert into ${REF}.__ready values (true)`);
+      await client.query(`insert into demo_meta.state values (true)`);
     }
 
     await client.query(`alter schema public rename to ${OLD}`);
