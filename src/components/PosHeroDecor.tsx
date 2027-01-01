@@ -1,59 +1,165 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { Locale } from "@/lib/i18n";
 
-// What the search box types by itself while it is empty, one language after the other.
-const WORDS = [
-  "ابحث باسم الدواء...", "Search by name...", "باراسيتامول 500 مجم", "Augmentin 1g", "امسح الباركود",
-  "Scan barcode", "فيتامين سي فوّار", "Omega 3 Capsules", "شراب للكحة", "Vitamin D3 Drops",
-];
-// On a phone the field is half a hero wide, and a long phrase was caught mid-word there. The
-// animation is the effect he wants; the phrase is what has to fit. Same typing, shorter lines.
-const WORDS_SHORT = [
-  "ابحث بالاسم", "Search...", "باراسيتامول", "Augmentin", "امسح الباركود", "Scan barcode",
-];
+/* His order of 20:17: the words in the search box type themselves in and stop in the middle of
+   the field, not at its far end. Arabic types in from the right edge and comes to rest with the
+   caret on the centre, holds two seconds, leaves; then English types in from the left edge and
+   does the same. One phrase per language, deliberately longer than any field is wide, because the
+   line is never meant to reach the far edge. */
+const PHRASE = {
+  ar: "ابحث بالاسم أو بالكود أو بالباركود أو بالشركة",
+  en: "Search by name or code or barcode or maker name",
+} as const;
+const STILL = { ar: "ابحث باسم الدواء أو الباركود", en: "Search by name or barcode" } as const;
 
-/** Types into the input's placeholder directly, so the till never re-renders for it. */
-export function TypingPlaceholder({ target, locale, short = false }: {
-  target: RefObject<HTMLInputElement | null>; locale: Locale; short?: boolean;
+type Lang = keyof typeof PHRASE;
+
+/** The typewriter placeholder. It sits over the empty field, anchored to that language's reading
+    edge, and stops the moment its caret reaches the middle of the box. It is absolutely placed and
+    driven by its own timers, so the field never reflows and the till never re-renders for it. */
+export function TypingPlaceholder({ target, locale }: {
+  target: RefObject<HTMLInputElement | null>; locale: Locale;
 }) {
-  const words = short ? WORDS_SHORT : WORDS;
+  const host = useRef<HTMLSpanElement | null>(null);
+  const run = useRef<HTMLSpanElement | null>(null);
+  const bar = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
-    // On a narrow field the animation is what read as a truncated word: any phrase caught
-    // mid-word looks cut off, however short the phrase is. There the field keeps one complete
-    // short placeholder and no typing; the full wording returns where there is room for it.
-    if (short) {
-      const el = target.current;
-      if (el) el.placeholder = `\u2068${words[0]}\u2069`;
-      return;
-    }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const el = target.current;
-      if (el) el.placeholder = `\u2068${words[locale === "ar" ? 0 : 1]}\u2069`;
-      return;
-    }
-    let i = locale === "ar" ? 0 : 1, n = 0, step = 1;
-    let timer: ReturnType<typeof setTimeout>;
-    const type = () => {
-      const word = words[i];
-      let wait = 70;
-      n += step;
-      if (step < 0) wait = 26;
-      if (n >= word.length) { step = -1; wait = 1400; }
-      else if (n <= 0) { step = 1; i = (i + 1) % words.length; wait = 220; }
-      const el = target.current;
-      if (el) {
-        // Isolated, so an English line keeps its dots at its own end on an Arabic page.
-        el.placeholder = `\u2068${word.slice(0, Math.max(0, n))}\u2069`;
-        el.dataset.lang = /^[A-Za-z]/.test(word) ? "en" : "ar";
-      }
-      timer = setTimeout(type, wait);
+    const field = target.current, box = host.current, text = run.current, caret = bar.current;
+    if (!field || !box || !text || !caret) return;
+
+    // The typed line has to be the field's own face: same family, same size, same tracking, at
+    // every breakpoint. It is measured with a hidden copy of the same styles.
+    const meas = document.createElement("span");
+    meas.className = "phx-ph-meas";
+    box.appendChild(meas);
+    const dress = () => {
+      const cs = getComputedStyle(field);
+      const face = `font-family:${cs.fontFamily};font-size:${cs.fontSize};font-weight:${cs.fontWeight};` +
+        `font-style:${cs.fontStyle};letter-spacing:${cs.letterSpacing};`;
+      meas.style.cssText = face;
+      text.style.cssText = face;
+      box.style.fontSize = cs.fontSize;
     };
-    timer = setTimeout(type, 900);
-    return () => clearTimeout(timer);
-  }, [target, locale, short]);
-  return null;
+    dress();
+
+    let token = 0;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const rest = (ms: number) => new Promise<void>((done) => { timer = setTimeout(done, ms); });
+    const widthOf = (s: string) => { meas.textContent = s; return meas.getBoundingClientRect().width; };
+
+    /* The index the line stops at: the first character that carries it to the middle of the field.
+       When a whole word ends within four characters of that point the stop moves to it, because a
+       word cut in half reads as a bug while a caret a few characters off still reads as the middle.
+       Both phrases are built from short words for that reason: wherever the middle falls, a word
+       end is never far from it. */
+    const stopAt = (phrase: string, half: number) => {
+      let at = phrase.length;
+      for (let i = 1; i <= phrase.length; i++) {
+        if (widthOf(phrase.slice(0, i)) >= half) { at = i; break; }
+      }
+      let best = at, nearest = 5;
+      for (let i = 1; i <= phrase.length; i++) {
+        if (i !== phrase.length && phrase[i] !== " ") continue;
+        const d = Math.abs(i - at);
+        if (d < nearest) { nearest = d; best = i; }
+      }
+      return best;
+    };
+
+    const cycle = async (lang: Lang, mine: number) => {
+      const live = () => !cancelled && mine === token;
+      const phrase = PHRASE[lang];
+      dress();
+      box.dataset.phLang = lang;
+      box.dataset.phPhase = "typing";
+      text.textContent = "";
+      box.style.opacity = "1";
+      caret.style.visibility = "hidden";
+      await rest(60);
+      if (!live()) return;
+      caret.style.visibility = "visible";
+      const half = Math.max(48, (box.clientWidth || field.clientWidth) * 0.5);
+      const stop = stopAt(phrase, half);
+      for (let i = 1; i <= stop; i++) {
+        if (!live()) return;
+        text.textContent = phrase.slice(0, i);
+        box.dataset.phChars = String(i);
+        await rest(56);
+      }
+      if (!live()) return;
+      // It comes to rest with the caret on the centre and stays there for two seconds.
+      box.dataset.phPhase = "hold";
+      caret.classList.add("is-hold");
+      await rest(2000);
+      caret.classList.remove("is-hold");
+      if (!live()) return;
+      // Leaving is a short fade, never a jump, and the next line starts from an empty field.
+      box.dataset.phPhase = "leaving";
+      box.style.opacity = "0";
+      await rest(280);
+      if (!live()) return;
+      text.textContent = "";
+      box.dataset.phChars = "0";
+      await rest(170);
+      if (!live()) return;
+      void cycle(lang === "ar" ? "en" : "ar", mine);
+    };
+
+    const start = () => {
+      token += 1;
+      box.style.opacity = "0";
+      box.dataset.phPhase = "idle";
+      void cycle(locale === "ar" ? "ar" : "en", token);
+    };
+
+    const still = () => {
+      token += 1;
+      box.dataset.phLang = locale === "ar" ? "ar" : "en";
+      box.dataset.phPhase = "still";
+      text.textContent = STILL[locale === "ar" ? "ar" : "en"];
+      caret.style.visibility = "hidden";
+      box.style.opacity = "1";
+    };
+
+    const hide = () => { token += 1; box.dataset.phPhase = "hidden"; box.style.opacity = "0"; };
+    const quiet = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const onInput = () => { if (field.value) hide(); else if (document.activeElement !== field) start(); };
+    const onFocus = () => hide();
+    const onBlur = () => { if (!field.value) start(); };
+    const onResize = () => { if (!field.value && document.activeElement !== field) start(); };
+
+    field.addEventListener("input", onInput);
+    field.addEventListener("focus", onFocus);
+    field.addEventListener("blur", onBlur);
+    window.addEventListener("resize", onResize);
+
+    if (quiet) still();
+    else if (!field.value && document.activeElement !== field) start();
+    else hide();
+
+    return () => {
+      cancelled = true;
+      token += 1;
+      if (timer) clearTimeout(timer);
+      meas.remove();
+      field.removeEventListener("input", onInput);
+      field.removeEventListener("focus", onFocus);
+      field.removeEventListener("blur", onBlur);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [target, locale]);
+
+  return (
+    <span ref={host} aria-hidden className="phx-ph" data-ph-lang={locale} data-ph-phase="idle">
+      <span ref={run} className="phx-ph-run" />
+      <i ref={bar} className="phx-ph-caret" />
+    </span>
+  );
 }
 
 /** Today's date and a ticking clock, kept in their own component so only they redraw. */
