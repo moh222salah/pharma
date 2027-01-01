@@ -65,6 +65,11 @@ const STEPS: Step[] = [
     sql: `alter table chat_attachments alter column message_id drop not null;`,
   },
   {
+    file: "043_user_avatar.sql",
+    present: `exists (select 1 from information_schema.columns where table_schema = current_schema()
+                 and table_name = 'users' and column_name = 'avatar_url')`,
+  },
+  {
     // Search is a substring match over every message; the trigram indexes make it an index lookup
     // instead of a scan that grows with the shop's history.
     file: "042_chat_search_trgm.sql",

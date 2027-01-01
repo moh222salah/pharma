@@ -19,7 +19,7 @@ export async function GET(req: Request) {
               (select count(*)::int from chat_messages um
                 where um.conversation_id = c.id and um.created_at > cm.last_read_at
                   and um.sender_id <> $1 and um.deleted_at is null) as unread_count,
-              (select json_agg(json_build_object('id', u.id, 'name', u.name, 'role', u.role,
+              (select json_agg(json_build_object('id', u.id, 'name', u.name, 'role', u.role, 'avatar_url', u.avatar_url,
                     'branch_ar', coalesce(b.name_ar,'—'), 'branch_en', coalesce(b.name_en,'—')))
                  from chat_members m join users u on u.id=m.user_id
                  left join branches b on b.id=u.branch_id

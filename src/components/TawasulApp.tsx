@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t, type Locale } from "@/lib/i18n";
 import { IphoneMark } from "./IphoneMark";
+import { PersonMark, roleLabel } from "./RoleMark";
 import { bilingual } from "@/lib/lexicon";
 
-type Person = { id: string; name: string; role: string; branch_name_ar: string; branch_name_en: string };
-type Participant = { id: string; name: string; role: string; branch_ar: string; branch_en: string };
+type Person = { id: string; name: string; role: string; branch_name_ar: string; branch_name_en: string; avatar_url?: string | null };
+type Participant = { id: string; name: string; role: string; branch_ar: string; branch_en: string; avatar_url?: string | null };
 type Conversation = {
   id: string; kind: "direct" | "group"; title: string | null;
   last_message: string | null; last_message_type: string | null; last_message_at: string | null;
@@ -721,8 +722,15 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
   }), [conversations, filter, showArchived]);
   const unreadTotal = conversations.reduce((n, c) => n + (c.unread_count > 0 ? 1 : 0), 0);
 
+  // On a phone an open conversation takes the screen: its own header at the top, the messages
+  // filling it, the composer at the bottom, and the shop's chrome behind it while it is open.
+  useEffect(() => {
+    document.body.classList.toggle("chat-focus", thread);
+    return () => document.body.classList.remove("chat-focus");
+  }, [thread]);
+
   return (
-    <div className="tw-app" dir={ar ? "rtl" : "ltr"} data-testid="tawasul-app">
+    <div className={thread ? "tw-app tw-thread-open" : "tw-app"} dir={ar ? "rtl" : "ltr"} data-testid="tawasul-app">
       {/* One row, as he asked: the phone mark with the name and what the screen is for at one end,
           and the way to start a new conversation at the other. */}
       <header className="tw-head">
@@ -835,11 +843,9 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                           style={open ? { transform: `translateX(${open}px)` } : undefined}
                           className={(c.id === activeId ? "tw-convo tw-convo-on" : "tw-convo") + (open ? " tw-convo-swiped" : "")}
                           data-testid={`tawasul-convo-${c.kind}`}>
-                    <span className={c.kind === "group" ? "tw-avatar tw-avatar-group" : "tw-avatar"} aria-hidden>
-                      {c.kind === "group"
-                        ? <svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3" /><path d="M3 19c0-2.6 2.7-4 6-4s6 1.4 6 4" /><circle cx="17" cy="10" r="2.4" /><path d="M15.4 15.4c2.6.3 4.6 1.5 4.6 3.6" /></svg>
-                        : initials(title(c))}
-                    </span>
+                    <PersonMark name={title(c)} role={c.kind === "group" ? undefined : c.participants?.find((p) => p.id !== meId)?.role}
+                                avatarUrl={c.kind === "group" ? null : c.participants?.find((p) => p.id !== meId)?.avatar_url}
+                                group={c.kind === "group"} />
                     <span className="tw-convo-text">
                       <span className="tw-convo-top">
                         <b>{title(c)}{c.pinned_at ? <i className="tw-pinned" aria-label={t(locale, "chat_pin")}>📌</i> : null}</b>
@@ -892,11 +898,9 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                 <button type="button" className="tw-back" onClick={() => setThread(false)} aria-label={t(locale, "chat_back")}>
                   <svg viewBox="0 0 24 24" aria-hidden><path d="M15 6l-6 6 6 6" /></svg>
                 </button>
-                <span className={active.kind === "group" ? "tw-avatar tw-avatar-group" : "tw-avatar"} aria-hidden>
-                  {active.kind === "group"
-                    ? <svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3" /><path d="M3 19c0-2.6 2.7-4 6-4s6 1.4 6 4" /><circle cx="17" cy="10" r="2.4" /><path d="M15.4 15.4c2.6.3 4.6 1.5 4.6 3.6" /></svg>
-                    : title(active).trim().slice(0, 1)}
-                </span>
+                <PersonMark name={title(active)} group={active.kind === "group"}
+                            role={active.kind === "group" ? undefined : active.participants?.find((p) => p.id !== meId)?.role}
+                            avatarUrl={active.kind === "group" ? null : active.participants?.find((p) => p.id !== meId)?.avatar_url} />
                 <div className="tw-thread-title">
                   <h2>{title(active)}</h2>
                   <p>{sub(active)}</p>
@@ -1157,7 +1161,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                   return (
                     <button key={p.id} type="button" className={on ? "tw-person tw-person-on" : "tw-person"}
                             onClick={() => setSelected((old) => old.includes(p.id) ? old.filter((x) => x !== p.id) : newMode === "direct" ? [p.id] : [...old, p.id].slice(0, 49))}>
-                      <span className="tw-avatar tw-avatar-sm" aria-hidden>{p.name.trim().slice(0, 1)}</span>
+                      <PersonMark name={p.name} role={p.role} avatarUrl={p.avatar_url} size="sm" />
                       <span className="tw-person-text">
                         <b>{p.name}</b>
                         <span>{roleLabel(p.role)} · {ar ? p.branch_name_ar : p.branch_name_en}</span>
