@@ -1,5 +1,7 @@
 "use client";
 
+import { orgKey } from "@/lib/tenant-storage";
+
 /* The number a sale carries, and the only place its shape is written down.
 
    PH-B1-26122026-001: the pharmacy's short code, the branch's short code, the Cairo day, and that
@@ -19,7 +21,7 @@ function dayStamp(d: Date): string {
 /** A number for an offline sale: same shape, counted on this device, replaced at commit. */
 export function nextReceiptNo(pharmacy = "PH", branch = "B1", now: Date = new Date()): string {
   const day = dayStamp(now);
-  const key = `${COUNTER_PREFIX}${branch}:${day}`;
+  const key = orgKey(`${COUNTER_PREFIX}${branch}:${day}`);
   let current = 0;
   if (typeof window !== "undefined") current = Number(window.localStorage.getItem(key) ?? "0") || 0;
   const next = current + 1;

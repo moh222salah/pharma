@@ -81,6 +81,8 @@ export async function createSession(userId: string, userAgent: string | null, im
     path: "/",
     expires,
   });
+  // Not a credential: it only tells the browser which organization's local storage to open.
+  store.set("pharma_org", owner.org_id, { secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires });
   return token;
 }
 

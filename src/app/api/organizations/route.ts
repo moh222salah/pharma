@@ -1,4 +1,4 @@
-import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { hashPassword } from "@/lib/auth";
 import { audit, clientIp } from "@/lib/audit";
 import { runWithTenant } from "@/lib/tenant";
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const user = await requireUser();
-    if (!user.platform_admin) throw new HttpError(403, "forbidden");
+    if (!user.platform_admin || user.role !== "owner") throw new HttpError(403, "forbidden");
     const rows = await systemQ<{ id: string; slug: string; name: string; status: string; created_at: string; branches: number; users: number }>(
       `select o.id, o.slug, o.name, o.status, o.created_at,
               (select count(*)::int from branches b where b.org_id = o.id) as branches,
@@ -36,8 +36,8 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
-    if (!user.platform_admin) throw new HttpError(403, "forbidden");
+    const user = await requireEditor();
+    if (!user.platform_admin || user.role !== "owner") throw new HttpError(403, "forbidden");
     const body = await readJson(req);
 
     const name = str(body.name, 120);

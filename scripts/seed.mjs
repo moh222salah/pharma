@@ -59,12 +59,15 @@ const owner = await client.query(
   [ownerEmail.toLowerCase(), "Mohamed Salah", hash(ownerPassword)],
 );
 
+// On a fresh install the migration ran before any owner existed, so the right is granted here.
+await client.query("update users set platform_admin = true where id = $1", [owner.rows[0].id]);
+
 const managerPass = process.env.SEED_MANAGER_PASSWORD;
 if (managerPass && managerPass.length >= 10) {
   await client.query(
     `insert into users (email, name, password_hash, role, branch_id)
      values ($1,$2,$3,'manager',$4)
-     on conflict (email) do nothing`,
+     on conflict (org_id, lower(email)) do nothing`,
     ["manager@pharma.local", "مدير الفرع", hash(managerPass), branchIds.BR1],
   );
 }

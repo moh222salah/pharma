@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — isolation hardening
+
+See docs/MULTI-TENANT.md: migration renumbered to 045, rollback fixed, sign-out and fresh-install
+faults fixed, per-organization browser storage.
+
 ## Multi-tenant isolation
 
 - Every institution is an organization. All 48 tenant tables carry `org_id`, and PostgreSQL
@@ -16,7 +21,7 @@
   settings) by a platform administrator; the generated password is shown once.
 - Sign-in asks for an organization code only when one email belongs to more than one.
 - The existing shop becomes the organization `pharma`; the migration is additive, deletes no row,
-  and `044_multi_tenant.down.sql` restores the previous schema exactly.
+  and `045_multi_tenant.down.sql` restores the previous schema exactly.
 - `npm run test:isolation` creates a second organization and proves, against the running app and the
   database, that it cannot be reached from the first.
 

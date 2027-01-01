@@ -1,9 +1,20 @@
--- 044_multi_tenant.down.sql — puts the schema back exactly as 044 found it.
+-- 045_multi_tenant.down.sql — puts the schema back exactly as 045 found it.
 --
--- Every step here is the inverse of a step in 044_multi_tenant.sql: the policies go, the composite
+-- Every step here is the inverse of a step in 045_multi_tenant.sql: the policies go, the composite
 -- foreign keys are replaced by the single-column ones they replaced, the per-organization keys are
 -- dropped, the org_id columns are removed, the two sign-in functions and the application role are
 -- dropped, and the organizations table goes with them. No shop row is touched.
+
+-- Run in one transaction:  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f db/rollback/045_multi_tenant.down.sql
+-- Deploy the previous code with it: this code cannot run without the organization columns.
+
+-- Once a second organization exists, removing org_id would pour its rows into the first shop.
+do $$
+begin
+  if (select count(*) from organizations) > 1 then
+    raise exception 'rollback refused: more than one organization exists';
+  end if;
+end $$;
 
 -- 6. Row-Level Security
 
@@ -393,7 +404,6 @@ alter table user_permissions add constraint user_permissions_user_id_fkey foreig
 alter table users drop constraint if exists users_branch_id_fkey_tenant;
 alter table users add constraint users_branch_id_fkey foreign key (branch_id) references branches (id);
 alter table users drop constraint if exists users_role_fkey_tenant;
-alter table users add constraint users_role_fkey foreign key (role) references roles (key);
 
 -- 4. the parent keys added for those foreign keys
 
@@ -420,6 +430,7 @@ alter table roles add constraint roles_pkey primary key (key);
 alter table role_permissions add constraint role_permissions_pkey primary key (role_key, perm);
 alter table role_permissions add constraint role_permissions_role_key_fkey
   foreign key (role_key) references roles (key) on delete cascade;
+alter table users add constraint users_role_fkey foreign key (role) references roles (key);
 
 alter table settings drop constraint if exists settings_pkey;
 alter table settings add constraint settings_pkey primary key (key);
@@ -532,5 +543,5 @@ begin
   end if;
 end $$;
 
-delete from schema_migrations where name = '044_multi_tenant.sql';
+delete from schema_migrations where name in ('044_multi_tenant.sql', '045_multi_tenant.sql');
 

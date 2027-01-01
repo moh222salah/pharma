@@ -21,7 +21,9 @@ await client.query(`create table if not exists schema_migrations (
 )`);
 
 const applied = new Set((await client.query("select name from schema_migrations")).rows.map((r) => r.name));
-const files = (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort();
+const files = (await readdir(dir)).filter((f) => f.endsWith(".sql") && !f.endsWith(".down.sql")).sort();
+// The isolation migration was first numbered 044; a database that ran it then must not run it again.
+if (applied.has("044_multi_tenant.sql")) applied.add("045_multi_tenant.sql");
 
 for (const file of files) {
   if (applied.has(file)) {

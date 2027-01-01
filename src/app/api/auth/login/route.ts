@@ -40,20 +40,18 @@ export async function POST(req: Request) {
       o_role: string; o_name: string; o_org_name: string; o_org_slug: string;
     }>(`select * from app_login_users($1)`, [email]);
     const wanted = str(body.org, 60)?.toLowerCase() ?? null;
-    const matches = wanted ? candidates.filter((c) => c.o_org_slug === wanted) : candidates;
-
-    // More than one organization and no choice made: answer with the choices instead of guessing
-    // which shop the person meant.
-    if (!wanted && candidates.length > 1) {
+    // The password is checked first. Naming an email's organizations to someone who has not
+    // proved the password would tell a stranger where that person works.
+    const proven = candidates.filter((c) =>
+      c.o_active && (!wanted || c.o_org_slug === wanted) && verifyPassword(password, c.o_password_hash));
+    const user = proven.length === 1 ? proven[0] : null;
+    await q(`insert into login_attempts (email, ip, ok) values ($1,$2,$3)`, [email, ip, proven.length > 0]);
+    if (!proven.length) return fail(401, "bad_credentials");
+    if (!user) {
       return fail(409, "org_required", {
-        orgs: candidates.map((c) => ({ slug: c.o_org_slug, name: c.o_org_name })),
+        orgs: proven.map((c) => ({ slug: c.o_org_slug, name: c.o_org_name })),
       });
     }
-
-    const user = matches[0] ?? null;
-    const good = !!user && user.o_active && verifyPassword(password, user.o_password_hash);
-    await q(`insert into login_attempts (email, ip, ok) values ($1,$2,$3)`, [email, ip, good]);
-    if (!good || !user) return fail(401, "bad_credentials");
 
     // From here the request has an organization, and every query it makes is fenced to it.
     enterTenant({ orgId: user.o_org_id, userId: user.o_user_id });

@@ -1,5 +1,7 @@
 "use client";
 
+import { orgKey } from "@/lib/tenant-storage";
+
 export const BACKUP_HOURS = "pharma:backup-hours";
 export const BACKUP_LAST = "pharma:backup-last";
 export const BACKUP_FAILED = "pharma:backup-failed";
@@ -19,11 +21,11 @@ export async function downloadBackup(): Promise<boolean> {
     a.click();
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    localStorage.setItem(BACKUP_LAST, new Date().toISOString());
-    localStorage.removeItem(BACKUP_FAILED);
+    localStorage.setItem(orgKey(BACKUP_LAST), new Date().toISOString());
+    localStorage.removeItem(orgKey(BACKUP_FAILED));
     return true;
   } catch {
-    try { localStorage.setItem(BACKUP_FAILED, new Date().toISOString()); } catch {}
+    try { localStorage.setItem(orgKey(BACKUP_FAILED), new Date().toISOString()); } catch {}
     return false;
   } finally {
     window.dispatchEvent(new Event("pharma:backup"));

@@ -1,25 +1,27 @@
 "use client";
 
+import { orgKey } from "@/lib/tenant-storage";
 import { openDB, type IDBPDatabase } from "idb";
 import type { Catalog, PendingSale } from "./types";
 
 const DB_NAME = "pharma-offline";
 const VERSION = 1;
 
-let cached: Promise<IDBPDatabase> | null = null;
+let cached: { name: string; db: Promise<IDBPDatabase> } | null = null;
 
 function db(): Promise<IDBPDatabase> {
-  if (!cached) {
-    cached = openDB(DB_NAME, VERSION, {
+  const name = orgKey(DB_NAME);
+  if (cached?.name !== name) {
+    cached = { name, db: openDB(name, VERSION, {
       upgrade(d) {
         if (!d.objectStoreNames.contains("catalog")) d.createObjectStore("catalog");
         if (!d.objectStoreNames.contains("outbox")) d.createObjectStore("outbox", { keyPath: "client_id" });
         if (!d.objectStoreNames.contains("returns")) d.createObjectStore("returns", { keyPath: "client_id" });
         if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta");
       },
-    });
+    }) };
   }
-  return cached;
+  return cached.db;
 }
 
 export async function saveCatalog(branchId: string, catalog: Catalog) {

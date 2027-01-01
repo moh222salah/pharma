@@ -8,7 +8,7 @@ declare global {
 
 /**
  * The role every ordinary query runs as. It owns nothing and may not bypass row-level security, so
- * the policies in 044_multi_tenant.sql apply to it. The connection itself is the database owner,
+ * the policies in 045_multi_tenant.sql apply to it. The connection itself is the database owner,
  * because that is the only credential the deployment has; the transaction downgrades to this role
  * before it touches a table, so a query cannot run with the owner's freedom even by accident.
  */

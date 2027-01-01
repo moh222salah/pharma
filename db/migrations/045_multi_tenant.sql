@@ -594,6 +594,9 @@ $$;
 
 revoke all on function app_login_users(text) from public;
 revoke all on function app_session(text) from public;
-grant execute on function app_login_users(text) to pharma_app;
-grant execute on function app_session(text) to pharma_app;
+-- Only the owner connection signs people in. The scoped role must not be able to read another
+-- organization's password hashes through these, nor touch the migration ledger.
+revoke all on function app_login_users(text) from pharma_app;
+revoke all on function app_session(text) from pharma_app;
+revoke all on table schema_migrations from pharma_app;
 

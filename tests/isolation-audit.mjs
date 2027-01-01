@@ -292,9 +292,32 @@ try {
 }
 check("a record cannot point at another organization's record", refusedLink.length > 0, refusedLink.slice(0, 90));
 
-// The two doors that run before an organization is known must answer for the right one only.
-const loginRows = await asOrg(ORG_A, async () => (await app.query(`select o_org_id from app_login_users($1)`, [B_EMAIL])).rows);
-check("the sign-in lookup returns exactly the organizations that own the address", loginRows.length === 1 && loginRows[0].o_org_id === ORG_B, `${loginRows.length} row(s)`);
+// The two owner-only doors must be closed to the scoped role: they cross organizations.
+for (const fn of ["app_login_users", "app_session"]) {
+  let refused = "";
+  try {
+    await asOrg(ORG_A, () => app.query(`select * from ${fn}($1)`, [B_EMAIL]));
+  } catch (err) {
+    refused = err.message;
+  }
+  check(`the scoped role cannot call ${fn}`, /permission denied/.test(refused), refused.slice(0, 80));
+}
+
+// A table added later gets grants by default, so it must not be able to arrive without a policy.
+const open = (await system.query(
+  `select relname from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r','p','v','m')
+    and not (relrowsecurity and relforcerowsecurity) and relname not in ('login_attempts','schema_migrations')`,
+)).rows.map((r) => r.relname);
+check("every table that holds shop content has forced row level security", open.length === 0, open.join(", "));
+
+// The sign-in screen must not name organizations to someone without the password.
+const probe = await login(B_EMAIL, "not-the-password");
+check("a wrong password reveals no organization", probe.status === 401 && !probe.body.orgs, `status ${probe.status}`);
+
+// Signing out writes its audit entry after the session is deleted.
+const leaving = await login(A_EMAIL, A_PASSWORD);
+const out = await fetch(`${BASE}/api/auth/logout`, { method: "POST", headers: { cookie: leaving.cookie, origin: BASE } });
+check("sign-out succeeds under row level security", out.status === 200, `status ${out.status}`);
 
 await app.end();
 await system.end();

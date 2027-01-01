@@ -57,13 +57,19 @@ jobs:
       - run: npm run db:migrate
       - run: npm run db:seed
       - name: add a cashier for the permission tests
-        run: psql "$DATABASE_URL" -c "insert into users (email,name,password_hash,role,branch_id) select 'cashier@pharma.local','Cashier',password_hash,'cashier',(select id from branches order by code limit 1) from users where email='owner@pharma.local'"
+        run: psql "$DATABASE_URL" -c "insert into users (org_id,email,name,password_hash,role,branch_id) select org_id,'cashier@pharma.local','Cashier',password_hash,'cashier',(select id from branches order by code limit 1) from users where email='owner@pharma.local'"
       - run: npm run build
       - name: start the app
         run: |
           npm start > server.log 2>&1 &
           timeout 60 sh -c 'until curl -sf http://localhost:3000/api/health; do sleep 2; done'
       - run: npm run test:e2e
+      - name: organization isolation
+        run: npm run test:isolation
+        env:
+          BASE_URL: http://localhost:3000
+          A_EMAIL: owner@pharma.local
+          A_PASSWORD: ci-only-Owner-1234
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -9,7 +9,7 @@ returns nothing instead of everything.
 
 | Layer | What it does | Where it lives |
 | --- | --- | --- |
-| Ownership | `organizations` is the tenant list. Every tenant table carries `org_id uuid not null default app_current_org()`. A write with no organization context cannot land anywhere. | `db/migrations/044_multi_tenant.sql` |
+| Ownership | `organizations` is the tenant list. Every tenant table carries `org_id uuid not null default app_current_org()`. A write with no organization context cannot land anywhere. | `db/migrations/045_multi_tenant.sql` |
 | Row-Level Security | `ENABLE` + `FORCE` on all 48 tenant tables, policy `org_id = app_current_org()`. The application runs every query as `pharma_app`, a role that owns nothing and may not bypass RLS. | same migration, section 6 |
 | Referential containment | Every foreign key between tenant tables is composite on `(org_id, …)`. A sale in one organization cannot point at a product in another, even if the application is handed a foreign id. | same migration, section 4 |
 | Per-organization identity | `users.email`, `products.sku`, `branches.code`, `settings.key`, `roles.key` and every document number are unique *inside* an organization. | same migration, section 3 |
@@ -60,7 +60,7 @@ and the shop settings, and returns the generated password once.
 The migration is additive: no column is dropped and no row is deleted. The existing data becomes the
 organization `11111111-1111-4111-8111-111111111111` (`slug: pharma`), and every existing row is
 stamped with it by the column default. `scripts/mt-verify.mjs` prints the row count of every table
-before and after, and `db/migrations/044_multi_tenant.down.sql` puts the schema back exactly as it
+before and after, and `db/rollback/045_multi_tenant.down.sql` puts the schema back exactly as it
 was.
 
 ## Proving it
@@ -78,3 +78,22 @@ refused by the key.
 The migration must be applied **before** the code is deployed: the application runs as `pharma_app`,
 which the migration creates. `scripts/migrate.mjs` applies it; `/api/health` reports a missing
 migration rather than pretending to be healthy.
+
+## Hardening of 2027-01-02
+
+- The migration is `045_multi_tenant.sql`; `044` belongs to the viewer role, which now works before
+  or after it. A database that applied the isolation as `044_multi_tenant.sql` is recognized and not
+  migrated twice.
+- Rollback lives in `db/rollback/` so the migration runner can never pick it up. It runs in one
+  transaction and refuses once a second organization exists.
+- `app_login_users` and `app_session` are callable by the owner connection only.
+- Sign-in checks the password before it names any organization.
+- Browser storage (offline queue, held sales, chat outbox, device id) is separate per organization;
+  the original shop keeps its old names, so unsent work is not lost.
+
+## Known limit
+
+The app connects as the database owner and drops to `pharma_app` inside each transaction. That
+fences a query that forgets its scope. It does not fence injected SQL, which could run `reset role`.
+Closing that needs two credentials: a login role without `BYPASSRLS` for requests, and the owner's
+for migrations, sign-in and provisioning.

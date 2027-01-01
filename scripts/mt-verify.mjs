@@ -2,7 +2,7 @@
  * Row counts for the tenant migration, before and after.
  *
  *   DATABASE_URL=... node scripts/mt-verify.mjs --save /tmp/before.json
- *   ... apply 044_multi_tenant.sql ...
+ *   ... apply 045_multi_tenant.sql ...
  *   DATABASE_URL=... node scripts/mt-verify.mjs --compare /tmp/before.json
  *
  * It counts every table that carries rows, per organization when the column exists, and it fails

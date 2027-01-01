@@ -1,5 +1,6 @@
 "use client";
 
+import { orgKey } from "@/lib/tenant-storage";
 import { useEffect, useState } from "react";
 import { BACKUP_HOURS, BACKUP_LAST, downloadBackup } from "@/lib/backup-client";
 
@@ -25,7 +26,7 @@ export function BackupPanel({ locale }: { locale: "ar" | "en" }) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const read = () => { setHours(Number(localStorage.getItem(BACKUP_HOURS) ?? 0)); setLast(localStorage.getItem(BACKUP_LAST)); };
+    const read = () => { setHours(Number(localStorage.getItem(orgKey(BACKUP_HOURS)) ?? 0)); setLast(localStorage.getItem(orgKey(BACKUP_LAST))); };
     read();
     window.addEventListener("pharma:backup", read);
     return () => window.removeEventListener("pharma:backup", read);
@@ -44,7 +45,7 @@ export function BackupPanel({ locale }: { locale: "ar" | "en" }) {
         <label className="flex items-center gap-2 text-sm">
           {text.every}
           <select className="input w-auto" value={hours} data-testid="backup-interval"
-                  onChange={(e) => { localStorage.setItem(BACKUP_HOURS, e.target.value); setHours(Number(e.target.value)); }}>
+                  onChange={(e) => { localStorage.setItem(orgKey(BACKUP_HOURS), e.target.value); setHours(Number(e.target.value)); }}>
             <option value={0}>{text.off}</option>
             {HOURS.map((h, i) => <option key={h} value={h}>{text.h[i]}</option>)}
           </select>
