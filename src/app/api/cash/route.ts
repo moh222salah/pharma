@@ -2,14 +2,14 @@ import { randomUUID } from "node:crypto";
 import { one, q } from "@/lib/db";
 import { assertBranch } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, num, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
 /** Cash leaving or entering the drawer inside a shift: an expense or a deposit. */
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     const body = await readJson(req);
     const clientId = str(body.client_id, 120);
     const branchId = str(body.branch_id, 64) ?? user.branch_id;

@@ -1,6 +1,6 @@
 import { q, one } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
-import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { audit, clientIp } from "@/lib/audit";
 import { channelMode, drain, setChannelMode, type Channel, type Mode } from "@/lib/integrations";
 
@@ -50,7 +50,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     const body = await readJson(req);
     const channel = str(body.channel, 20) as Channel;
     if (!CHANNELS.includes(channel)) return fail(400, "unknown_channel");

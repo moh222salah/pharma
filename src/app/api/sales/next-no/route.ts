@@ -1,5 +1,5 @@
 import { assertBranch, assertCan } from "@/lib/rbac";
-import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { releaseInvoiceNo, takeInvoiceNo } from "@/lib/invoice-no";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
    without a sale, so a change of mind does not leave a hole in the day's sequence. */
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "pos.sell");
     const body = await readJson(req).catch(() => ({} as any));
     const branchId = str(body?.branch_id, 64) ?? user.branch_id ?? user.active_branch_id ?? null;

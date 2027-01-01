@@ -4,7 +4,7 @@ import { BRANCH_COOKIE } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { assertCan, can } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +36,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "branches.manage");
     const body = await readJson(req);
     const code = str(body.code, 20);
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
 /** Choose the branch this device operates on, or name the main branch. Owner only. */
 export async function PATCH(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "branches.manage");
     const body = await readJson(req);
     const id = str(body.branch_id, 64);

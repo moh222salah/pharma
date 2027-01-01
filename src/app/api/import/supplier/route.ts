@@ -2,7 +2,7 @@ import { readSheets, toRows, type Row, type Sheets } from "@/lib/spreadsheet";
 import { q, tx } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, ok, requireUser } from "@/lib/api";
+import { fail, handleError, ok, requireEditor, requireUser } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,7 @@ const num = (v: unknown) => {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "products.write");
     const form = await req.formData();
     const file = form.get("file");

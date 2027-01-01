@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { one, tx } from "@/lib/db";
 import { assertBranch, assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, num, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
 import { appendPoints, loyaltySettings } from "@/lib/loyalty";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "returns.create");
     const body = await readJson(req);
     const clientId = str(body.client_id, 120);

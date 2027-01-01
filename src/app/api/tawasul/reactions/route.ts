@@ -1,4 +1,4 @@
-import { requireUser, ok, fail, readJson, handleError } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser } from "@/lib/api";
 import { one, q } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
  *  same emoji again takes it back, tapping another replaces it. */
 export async function POST(req: Request) {
   try {
-    const me = await requireUser();
+    const me = await requireEditor();
     const body = await readJson<{ message_id?: string; emoji?: string }>(req);
     const messageId = String(body.message_id ?? "");
     const emoji = String(body.emoji ?? "").slice(0, 8);

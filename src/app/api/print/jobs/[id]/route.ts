@@ -1,13 +1,13 @@
 import { one, q } from "@/lib/db";
 import { assertBranch, assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "print.manage");
     const { id } = await ctx.params;
     const body = await readJson(req);

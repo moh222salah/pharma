@@ -1,7 +1,7 @@
 import { q } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, ok, readJson, requireUser, num } from "@/lib/api";
+import { fail, handleError, num, ok, readJson, requireEditor, requireUser } from "@/lib/api";
 import { loyaltySettings } from "@/lib/loyalty";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export async function GET() {
 /** Changing the programme's rates is a manager's decision, and it is audited. */
 export async function PATCH(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "settings.manage");
     const body = await readJson(req);
     const earn = num(body.earn_per_point_egp);

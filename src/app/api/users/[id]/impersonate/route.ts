@@ -3,7 +3,7 @@ import { one } from "@/lib/db";
 import { assertCan, HttpError } from "@/lib/rbac";
 import { assertStaffTarget, staffScope } from "@/lib/staff-scope";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, ok, requireUser } from "@/lib/api";
+import { fail, handleError, ok, requireEditor, requireUser } from "@/lib/api";
 import { createSession, getImpersonation, RETURN_COOKIE, SESSION_COOKIE, sessionHash } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "users.manage");
     if (user.role !== "owner" && user.role !== "admin") return fail(403, "forbidden");
     if (await getImpersonation()) return fail(400, "already_impersonating");

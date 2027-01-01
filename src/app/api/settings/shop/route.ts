@@ -1,7 +1,7 @@
 import { q } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { landingFrom, printablePhone, receiptSettings, shopIdentity } from "@/lib/shop-settings";
 import { themeFrom } from "@/lib/theme";
 import { shopSettings } from "@/lib/shop-settings-server";
@@ -37,7 +37,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "settings.manage");
     const body = await readJson(req);
     const action = str(body.action, 20);

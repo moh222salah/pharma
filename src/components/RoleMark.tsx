@@ -18,6 +18,8 @@ export function roleLabel(role: string, ar: boolean): string {
     case "cashier": return ar ? "الكاشير" : "Cashier";
     case "pharmacist": return ar ? "الصيدلي" : "Pharmacist";
     case "storekeeper": return ar ? "أمين المخزن" : "Storekeeper";
+    case "viewer": return ar ? "مشاهد" : "Viewer";
+    case "accountant": return ar ? "محاسب" : "Accountant";
     default: return ar ? "مستخدم" : "User";
   }
 }
@@ -36,6 +38,12 @@ function Glyph({ role }: { role: Role }) {
     case "pharmacist":
       // A mortar and pestle: the person who dispenses.
       return <svg viewBox="0 0 24 24" aria-hidden><path d="M4 11h13a6.5 6.5 0 0 1-6.5 6.5H10.5A6.5 6.5 0 0 1 4 11z" /><path d="M14 4.5 19 9" /><path d="M7 21h9" /></svg>;
+    case "viewer":
+      // An eye: the person who may look at everything and change nothing.
+      return <svg viewBox="0 0 24 24" aria-hidden><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>;
+    case "accountant":
+      // A ledger: the person who reads the money.
+      return <svg viewBox="0 0 24 24" aria-hidden><path d="M5 4h14v16H5z" /><path d="M9 8h6M9 12h6M9 16h3" /></svg>;
     case "storekeeper":
       // A crate: the person who holds the stock.
       return <svg viewBox="0 0 24 24" aria-hidden><path d="M3 8h18v12H3z" /><path d="M3 8l2-4h14l2 4" /><path d="M9 12h6" /></svg>;
