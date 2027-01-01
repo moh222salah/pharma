@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t, type Locale } from "@/lib/i18n";
 import { cleanScan, scanCheck, usableScan } from "@/lib/scan";
+import { decodeCanvas } from "@/lib/scan-decode";
 
 /* The capture sheet: the camera fills the screen, a wide window frames a 1D barcode, a cyan line
    travels inside it, and the controls a chemist needs sit at the bottom - torch, switch camera,
@@ -36,15 +37,13 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
   const accept = useCallback((raw: unknown) => {
     const code = cleanScan(raw);
     if (!usableScan(code)) return;
-    if (scanCheck(code) === "suspect") {
-      if (lastRef.current.code !== code) {
-        lastRef.current = { code, at: Date.now() };
-        try { navigator.vibrate?.([18, 60, 18]); } catch { /* no motor, no error */ }
-        setBad(code);
-        window.clearTimeout(readTimer.current);
-        readTimer.current = window.setTimeout(() => setBad(null), 2600);
-      }
-      return;
+    const suspect = scanCheck(code) === "suspect";
+    if (suspect && lastRef.current.code !== code) {
+      // Told, not swallowed: a pack whose printed code fails the formula is still a pack on the
+      // shelf, and refusing it here was how a real scan looked like a broken camera.
+      setBad(code);
+      window.clearTimeout(readTimer.current);
+      readTimer.current = window.setTimeout(() => setBad(null), 2600);
     }
     const now = Date.now();
     if (lastRef.current.code === code && now - lastRef.current.at < 1800) return;
@@ -103,65 +102,51 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
         // One loop, and the frame the decoder sees is a crop of the window at the camera's own
         // resolution - not a downscaled copy of the whole picture. A phone that hands us 1920 wide
         // gives the bars roughly a thousand pixels across, which is what a 1D bar needs.
-        const zxlib: any = await import("@zxing/library");
-        const hints = new Map();
-        hints.set(zxlib.DecodeHintType.POSSIBLE_FORMATS, [
-          zxlib.BarcodeFormat.EAN_13, zxlib.BarcodeFormat.EAN_8, zxlib.BarcodeFormat.UPC_A,
-          zxlib.BarcodeFormat.UPC_E, zxlib.BarcodeFormat.ITF, zxlib.BarcodeFormat.CODE_128,
-          zxlib.BarcodeFormat.CODE_39, zxlib.BarcodeFormat.CODABAR,
-        ]);
-        hints.set(zxlib.DecodeHintType.TRY_HARDER, true);
-        hints.set(zxlib.DecodeHintType.ALSO_INVERTED, true);
-        const reader = new zxlib.BrowserMultiFormatReader(hints);
-        // Where the browser has its own detector, let it look at the same crop: on Android it reads
-        // a 1D bar from a moving hand better than any wasm decoder does.
-        const native = (window as unknown as { BarcodeDetector?: any }).BarcodeDetector;
-        let detector: any = null;
-        if (native) {
-          try {
-            const formats: string[] = (await native.getSupportedFormats?.()) ?? [];
-            const wanted = ["ean_13", "ean_8", "upc_a", "upc_e", "itf", "code_128", "code_39"].filter((f) => formats.includes(f));
-            detector = new native(wanted.length ? { formats: wanted } : undefined);
-          } catch { detector = null; }
-        }
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
         let stopFlag = false;
         let raf = 0;
         let lastTry = 0;
-        const tick = () => {
-          if (stopFlag || cancelled) return;
-          raf = requestAnimationFrame(tick);
+        let busy = false;
+        // A frame is offered to both decoders - the browser's own detector with the formats named,
+        // and ZXing on the same pixels - so a phone whose native detector stays quiet still reads.
+        const look = async () => {
+          if (stopFlag || cancelled || busy) return;
           const v = videoRef.current;
           const now = performance.now();
-          if (!v || !ctx || v.readyState < 2 || now - lastTry < 90) return;
+          if (!v || !ctx || v.readyState < 2 || !v.videoWidth || !v.videoHeight) return;
+          if (now - lastTry < 70) return;
           lastTry = now;
-          // the window is the middle band of the preview; decode that, and the whole frame as a fallback
-          const vw = v.videoWidth || 0, vh = v.videoHeight || 0;
-          if (!vw || !vh) return;
-          const boxes = [
-            { x: vw * 0.05, y: vh * 0.34, w: vw * 0.9, h: vh * 0.32 },
-            { x: 0, y: 0, w: vw, h: vh },
-          ];
-          for (const b of boxes) {
-            const scale = Math.min(1, 1920 / b.w);
-            canvas.width = Math.max(1, Math.round(b.w * scale));
-            canvas.height = Math.max(1, Math.round(b.h * scale));
-            ctx.drawImage(v, b.x, b.y, b.w, b.h, 0, 0, canvas.width, canvas.height);
-            if (detector) {
-              detector.detect(canvas).then((found: any[]) => {
-                const value = found?.[0]?.rawValue;
-                if (value) accept(value);
-              }).catch(() => { /* a frame the browser will not read is not an error */ });
+          busy = true;
+          try {
+            const vw = v.videoWidth, vh = v.videoHeight;
+            const boxes = [
+              { x: vw * 0.04, y: vh * 0.3, w: vw * 0.92, h: vh * 0.4 },
+              { x: 0, y: 0, w: vw, h: vh },
+            ];
+            for (const b of boxes) {
+              const scale = Math.min(1, 1600 / b.w);
+              canvas.width = Math.max(1, Math.round(b.w * scale));
+              canvas.height = Math.max(1, Math.round(b.h * scale));
+              ctx.drawImage(v, b.x, b.y, b.w, b.h, 0, 0, canvas.width, canvas.height);
+              const found = await decodeCanvas(canvas);
+              if (found?.text) { accept(found.text); return; }
             }
-            try {
-              const result = reader.decodeFromCanvas(canvas);
-              const text = result?.getText?.();
-              if (text) { accept(text); return; }
-            } catch { /* NotFoundException on most frames is the normal case */ }
+          } finally {
+            busy = false;
           }
         };
-        raf = requestAnimationFrame(tick);
+        // requestVideoFrameCallback hands us the frame the camera actually produced, once per frame,
+        // which is both cheaper and sharper than sampling on a timer.
+        const videoAny = video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
+        const pump = () => {
+          if (stopFlag || cancelled) return;
+          void look();
+          if (videoAny.requestVideoFrameCallback) videoAny.requestVideoFrameCallback(pump);
+          else raf = requestAnimationFrame(pump);
+        };
+        if (videoAny.requestVideoFrameCallback) videoAny.requestVideoFrameCallback(pump);
+        else raf = requestAnimationFrame(pump);
         stop = () => { stopFlag = true; cancelAnimationFrame(raf); };
       } catch (err) {
         const name = (err as { name?: string })?.name ?? "";
