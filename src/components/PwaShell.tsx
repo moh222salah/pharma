@@ -115,6 +115,22 @@ export function PwaShell({ locale }: { locale: "ar" | "en" }) {
 
   const show = state === "available" || state === "instructions" || state === "installing";
 
+  // A banner pinned over the top of the page sits on top of anything centred in the viewport -
+  // the sale window and the payment step put their own header underneath it. Publish the height
+  // those banners actually take, so those windows centre in the space that is free.
+  useEffect(() => {
+    const apply = () => {
+      const bottom = [...document.querySelectorAll(".pwa-banner")]
+        .filter((el) => getComputedStyle(el).position === "fixed")
+        .map((el) => el.getBoundingClientRect().bottom)
+        .reduce((a, b) => Math.max(a, b), 0);
+      document.documentElement.style.setProperty("--pwa-top", `${Math.max(0, Math.round(bottom))}px`);
+    };
+    apply();
+    const t = window.setTimeout(apply, 160);
+    return () => { window.clearTimeout(t); };
+  }, [show, waiting]);
+
   return (
     <>
       {show ? (
@@ -136,7 +152,7 @@ export function PwaShell({ locale }: { locale: "ar" | "en" }) {
         </div>
       ) : null}
       {waiting ? (
-        <div className="no-print fixed inset-x-3 top-3 z-[70] mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-2 text-[12.5px] font-semibold text-white shadow-lg"
+        <div className="pwa-banner no-print fixed inset-x-3 top-3 z-[70] mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-2 text-[12.5px] font-semibold text-white shadow-lg"
              role="status" data-testid="sw-update">
           <span>{text.update}</span>
           <button type="button" className="rounded-lg bg-white/15 px-3 py-1.5" onClick={applyUpdate}>{text.reload}</button>

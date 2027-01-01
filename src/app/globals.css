@@ -4293,10 +4293,13 @@ html[data-theme="dark"] [data-pos-hero] {
   /* inset-block: 0 would stretch a fixed box to the whole viewport whatever its height says,
      so the box is centred by its own middle instead and left free to size to its content. */
   inset-block: auto;
-  top: 50%;
+  /* Centred in the space that is actually free: a fixed banner at the top (install, update)
+     covers the first rows of the page, and a window centred on the whole viewport put its own
+     header underneath it. --pwa-top is that banner's height, set by the shell. */
+  top: calc(50% + var(--pwa-top, 0px) / 2);
   translate: 0 -50%;
   height: auto;
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px - var(--pwa-top, 0px));
   interpolate-size: allow-keywords;
   transition: height .26s cubic-bezier(.2, .9, .22, 1), max-height .26s cubic-bezier(.2, .9, .22, 1);
 }
@@ -4308,7 +4311,7 @@ html[data-theme="dark"] [data-pos-hero] {
   .cart-window {
     width: calc(100vw - 14px);
     height: auto;
-    max-height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px - var(--pwa-top, 0px));
     border-radius: 1.15rem;
   }
 }
