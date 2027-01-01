@@ -22,6 +22,22 @@ One Next.js app. Server components render the management screens directly from P
 5. **Stock on the server.** Each sale line is allocated to batches by the server as well, nearest expiry first. If the device and the server disagree (an offline device sold the last unit), the sale is still stored — the physical sale already happened — and the difference is written to `sync_conflicts` and shown on the reports screen.
 6. **App shell.** The service worker caches `/_next/static/*` and the till document, so the till opens with no connection at all. `RegisterSW` waits for the worker to control the page and then caches the current document explicitly.
 
+## Organizations and isolation
+
+The system serves more than one institution. An **organization** owns its branches, people,
+catalogue, stock, sales, purchases, chat and settings, and PostgreSQL enforces that boundary rather
+than the screens: every tenant table carries `org_id`, Row-Level Security is enabled and forced on
+all 48 of them, and the application runs its queries as `pharma_app`, a role that owns nothing and
+may not bypass the policy. Every foreign key between tenant tables is composite on `(org_id, …)`, so
+a row cannot even point at another organization's row.
+
+A request's organization comes from its session: `app_session(token)` is one of two
+`SECURITY DEFINER` functions (the other is the sign-in lookup), and it only returns a row when the
+session's organization matches the person's. The data layer then opens every query inside a
+transaction that sets `role` and `app.org_id` for that transaction alone, which is what makes the
+guarantee survive a pooled connection. The full design, the list of doors that are not fenced, and
+the proof are in `docs/MULTI-TENANT.md`.
+
 ## Data model
 
 - `branches`, `users` (role: owner/manager/cashier, optional branch), `sessions`

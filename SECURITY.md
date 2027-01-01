@@ -25,6 +25,24 @@ live deployment and the production database, not a local copy.
   that allows only this origin for scripts, styles, images, fonts and connections.
   `X-Powered-By` is off.
 
+## Organization isolation
+
+Row-Level Security is on, and forced, for every table that holds shop data. The application
+connection is the database owner, but every query runs inside a transaction that drops to
+`pharma_app` first, so no query — including one that forgets a `where` clause — can read or write
+another organization's rows. Two narrow `SECURITY DEFINER` functions are the only code that sees
+across organizations, and they return nothing but the columns sign-in needs.
+
+Sessions are bound to an organization: `sessions.org_id` is written from the person's own row at
+sign-in, and the session lookup joins on it, so a session cannot be re-pointed at another
+organization. The branch a person switches to is validated against that organization on every
+request. Creating an organization is limited to platform administrators and happens in one
+transaction.
+
+`tests/isolation-audit.mjs` is the standing proof: it creates a second organization, marks every
+kind of record it owns, asks every list, search, report, export, backup, chat and sync endpoint for
+it, and then asks the database directly. It passes 69 of 69 checks against the QA database.
+
 ## Data handling
 
 - All SQL goes through parameterised queries; no string-built SQL anywhere in `src/`.

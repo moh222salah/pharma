@@ -1,5 +1,25 @@
 # Changelog
 
+## Multi-tenant isolation
+
+- Every institution is an organization. All 48 tenant tables carry `org_id`, and PostgreSQL
+  Row-Level Security (enabled and forced) decides what a request may see: the application runs as
+  `pharma_app`, which owns nothing and cannot bypass the policy, so a query that forgets its scope
+  returns nothing instead of everything.
+- Composite foreign keys on `(org_id, …)` for all 82 relations between tenant tables: a sale cannot
+  point at another organization's product, even when handed the id.
+- Identity is per organization: email, sku, branch code, settings key, roles and every document
+  number are unique inside an organization.
+- A session is bound to its organization and only resolves when the person's organization matches.
+  The branch a person switches to is checked against it on every request.
+- Organizations are provisioned in one transaction (organization, roles, first branch, owner,
+  settings) by a platform administrator; the generated password is shown once.
+- Sign-in asks for an organization code only when one email belongs to more than one.
+- The existing shop becomes the organization `pharma`; the migration is additive, deletes no row,
+  and `044_multi_tenant.down.sql` restores the previous schema exactly.
+- `npm run test:isolation` creates a second organization and proves, against the running app and the
+  database, that it cannot be reached from the first.
+
 ## Desktop and PWA
 - Installable app with a bilingual install banner and new icons
 - Service worker stores only login, cashier and shifts; updates wait for a tap

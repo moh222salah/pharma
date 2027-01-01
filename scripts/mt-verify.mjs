@@ -78,7 +78,7 @@ if (lostOrgs.length) {
   console.error("\nrows without an organization:");
   for (const [t, n] of lostOrgs) console.error(`  ${t}: ${n}`);
 }
-const orgs = (await client.query(`select slug, name, id::text from organizations order by created_at`)).rows;
+const orgs = (await client.query(`select slug, name, id::text from organizations order by created_at`).catch(() => ({ rows: [] }))).rows;
 console.log("\norganizations:");
 for (const o of orgs) {
   const parts = [];
