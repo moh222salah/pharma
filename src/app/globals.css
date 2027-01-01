@@ -4203,42 +4203,31 @@ html[data-theme="dark"] [data-pos-hero] {
    floats on its own clock and a soft light travels the rail behind them. The rail clips its own
    overflow, so at the narrowest width the row thins out instead of touching anything. */
 .phx-rail { display: none; }
-.phx-k { flex: none; width: 24px; height: 24px; }
+/* His reference of 26-12, measured off his own screen: the marks are the band's own scale,
+   about a third of its height - 42px in a 134px band, 46px in a 150px one, 26px on a phone -
+   flat colour on the navy: no hairline, no glass behind them, no dimming. */
+.phx-k { flex: none; height: auto; aspect-ratio: 1; }
 .phx-k svg { display: block; width: 100%; height: 100%;
-  filter: drop-shadow(0 6px 8px #0006); animation: phx-float var(--t) ease-in-out infinite;
+  animation: phx-float var(--t) ease-in-out infinite;
   animation-delay: calc(var(--d) * 1s); }
 @media (min-width: 768px) {
-  .phx-rail { display: flex; flex: 1 1 auto; min-width: 0; overflow: hidden; position: relative;
-    align-items: center; justify-content: space-between; gap: 6px; }
-  /* A hairline through the row so the marks read as one composed rail, not as scattered
-     icons: it fades out before either end and never reaches the chip or the title. */
-  .phx-rail::before {
-    content: ""; position: absolute; inset-inline: 6px; top: 50%; height: 1px; translate: 0 -50%;
-    pointer-events: none;
-    background: linear-gradient(90deg, transparent, #7dd3fc59 18%, #2dd4bf59 82%, transparent); }
-  /* And one soft light that travels the rail, so the band is alive without anything moving
-     under the words. */
-  .phx-rail::after {
-    content: ""; position: absolute; top: 50%; width: 78px; height: 78px; translate: 0 -50%;
-    border-radius: 50%; pointer-events: none;
-    background: radial-gradient(circle, #7dd3fc3d, transparent 68%);
-    animation: phx-rail-travel 8s ease-in-out infinite; }
+  .phx-rail { display: flex; flex: 1 1 0; min-width: 0; overflow: hidden; position: relative;
+    align-items: center; justify-content: space-between; gap: 10px; container-type: inline-size; }
+  .phx-top .phx-info { flex: none; }
+  /* 42px in a 134px band is his reference's scale. The cap is the reference size; the formula
+     below it only bites in a language or a shift state where the run is genuinely too narrow
+     for five marks, so a mark can never be clipped or reach the title. */
+  .phx-k { width: min(42px, calc((100cqw - 40px) / 5)); }
 }
 @media (max-width: 767px) {
-  /* The phone's run between chip and title is about 50px once the row's own gaps are taken, so
-     it carries two marks with clear air around them - one clean line, nothing on the title. */
-  .phx-rail { display: flex; flex: 1 1 auto; min-width: 0; overflow: hidden;
-    align-items: center; justify-content: space-between; gap: 4px; }
+  /* Three marks in the same open run, as on his own phone screen. */
   .phx-top { gap: 6px; }
-  .phx-k { width: 14px; height: 14px; }
-  .phx-k2, .phx-k3, .phx-k4 { display: none; }
+  .phx-k { width: min(26px, calc((100cqw - 14px) / 3)); }
+  .phx-rail { display: flex; flex: 1 1 0; min-width: 0; overflow: hidden;
+    align-items: center; justify-content: space-between; gap: 6px; container-type: inline-size; }
+  .phx-k3, .phx-k4 { display: none; }
 }
-@keyframes phx-rail-travel {
-  0%, 100% { inset-inline-start: -8%; opacity: .45; }
-  50% { inset-inline-start: 92%; opacity: .85; }
-}
-@media (min-width: 1280px) { .phx-k { width: 30px; height: 30px; } }
-@media (prefers-reduced-motion: reduce) { .phx-rail::after { animation: none !important; opacity: .5; } }
+@media (min-width: 1280px) { .phx-k { width: min(46px, calc((100cqw - 40px) / 5)); } }
 @media (prefers-reduced-motion: reduce) {
   .phx-k svg, html[data-theme] [data-pos-hero] .phx-title > span, html[data-theme] [data-pos-hero] .phx-tile,
   html[data-theme] [data-pos-hero] .phx-tile i, html[data-theme] [data-pos-hero] .phx-beam { animation: none !important; }
