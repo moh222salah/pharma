@@ -1,36 +1,71 @@
 import { requireUser, ok, fail, readJson, handleError, str } from "@/lib/api";
 import { q, tx } from "@/lib/db";
+import { requireMember } from "@/lib/tawasul/server";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
     const me = await requireUser();
+    // The list is asked for every few seconds while the screen is open, which is what "online" means here.
+    await q(
+      `insert into chat_presence(user_id) values($1)
+       on conflict (user_id) do update set seen_at=now() where chat_presence.seen_at < now() - interval '20 seconds'`,
+      [me.id],
+    );
     const conversations = await q(
       `select c.id, c.kind, c.title, c.created_at, c.updated_at,
+              (cm.pinned_at is not null) as pinned, (cm.archived_at is not null) as archived, cm.muted,
               lm.body as last_message, lm.message_type as last_message_type,
               lm.created_at as last_message_at, lm.sender_id as last_sender_id,
+              (select u.name from users u where u.id = lm.sender_id) as last_sender_name,
+              (select bool_and(r.read_at is not null) from chat_message_receipts r where r.message_id = lm.id) as last_read,
               (select count(*)::int from chat_messages um
                 where um.conversation_id = c.id and um.created_at > cm.last_read_at
                   and um.sender_id <> $1 and um.deleted_at is null) as unread_count,
+              (select json_agg(t.name) from chat_members tm join users t on t.id=tm.user_id
+                where tm.conversation_id=c.id and tm.user_id<>$1 and tm.typing_at > now() - interval '6 seconds') as typing,
               (select json_agg(json_build_object('id', u.id, 'name', u.name, 'role', u.role,
-                    'branch_ar', coalesce(b.name_ar,'—'), 'branch_en', coalesce(b.name_en,'—')))
+                    'branch_ar', coalesce(b.name_ar,'—'), 'branch_en', coalesce(b.name_en,'—'),
+                    'online', coalesce(p.seen_at > now() - interval '45 seconds', false), 'seen_at', p.seen_at))
                  from chat_members m join users u on u.id=m.user_id
                  left join branches b on b.id=u.branch_id
+                 left join chat_presence p on p.user_id=u.id
                 where m.conversation_id=c.id and u.active) as participants
          from chat_members cm
          join chat_conversations c on c.id=cm.conversation_id
          left join lateral (
-           select body, message_type, created_at, sender_id from chat_messages
+           select id, body, message_type, created_at, sender_id from chat_messages
             where conversation_id=c.id and deleted_at is null
             order by created_at desc limit 1
          ) lm on true
         where cm.user_id=$1
-        order by coalesce(lm.created_at,c.updated_at) desc
+        order by cm.pinned_at desc nulls last, coalesce(lm.created_at,c.updated_at) desc
         limit 100`,
       [me.id],
     );
     return ok({ conversations });
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+/** Pin, mute or archive: each is the reader's own choice and touches only their membership. */
+export async function PATCH(req: Request) {
+  try {
+    const me = await requireUser();
+    const body = await readJson<{ conversation_id?: string; pinned?: boolean; muted?: boolean; archived?: boolean }>(req);
+    const id = String(body.conversation_id ?? "");
+    await requireMember(id, me.id);
+    await q(
+      `update chat_members set
+          pinned_at = case when $3::boolean is null then pinned_at when $3 then now() else null end,
+          muted = coalesce($4::boolean, muted),
+          archived_at = case when $5::boolean is null then archived_at when $5 then now() else null end
+        where conversation_id=$1 and user_id=$2`,
+      [id, me.id, body.pinned ?? null, body.muted ?? null, body.archived ?? null],
+    );
+    return ok();
   } catch (err) {
     return handleError(err);
   }

@@ -21,7 +21,7 @@ live deployment and the production database, not a local copy.
   attempts per address and per account in `login_attempts` and refuses after the limit.
 - Live response headers: HSTS with a two-year max-age, `X-Frame-Options: DENY`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
-  `Permissions-Policy` denying camera, microphone and geolocation, and a Content-Security-Policy
+  `Permissions-Policy` allowing camera and microphone to this app only (photos and voice notes) and denying geolocation, and a Content-Security-Policy
   that allows only this origin for scripts, styles, images, fonts and connections.
   `X-Powered-By` is off.
 
