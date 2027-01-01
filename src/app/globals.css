@@ -555,6 +555,29 @@
   body { background: #fff; }
   .receipt { width: 80mm; margin: 0 auto; font-family: ui-monospace, "Courier New", monospace; font-size: 11px; }
   @page { size: 80mm auto; margin: 4mm; }
+
+  /* The paper is the receipt and only the receipt. Printing the page printed the shell with it:
+     the breadcrumb, the print button and the app's own column widths came out on the slip and the
+     money columns collapsed into each other. Here the shell is taken out of the flow entirely and
+     the receipt is lifted to the top of the sheet at its own width, so what a customer is handed
+     is the slip and nothing else. */
+  body * { visibility: hidden !important; }
+  .receipt, .receipt * { visibility: visible !important; }
+  .receipt { position: absolute !important; inset-inline-start: 0 !important; top: 0 !important; }
+  .receipt {
+    width: 72mm !important; max-width: 72mm !important; margin: 0 !important;
+    border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    background: #fff !important; color: #000 !important; padding: 0 !important;
+    font-family: ui-monospace, "Courier New", monospace !important; font-size: 10.5px !important;
+    line-height: 1.35 !important;
+  }
+  .receipt * { color: #000 !important; }
+  .receipt [data-print="hide"], .receipt button { display: none !important; }
+  /* The money reads across: the label keeps its side and the amount keeps its own. */
+  .receipt .rc-item-line, .receipt .rc-row, .receipt .rc-grand { display: flex !important; justify-content: space-between !important; gap: 6px !important; }
+  .receipt .rc-item-line > :last-child, .receipt .rc-row > :last-child, .receipt .rc-grand > :last-child { text-align: end !important; white-space: nowrap !important; }
+  .receipt .rc-item-name, .receipt .rc-grand > :first-child { min-width: 0; }
+  .receipt .rc-barcode img { max-width: 62mm !important; }
 }
 
 /* ── Motion system ─────────────────────────────────────────────────────────────
