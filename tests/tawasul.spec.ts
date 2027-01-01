@@ -19,7 +19,7 @@ test("Tawasul creates a conversation, opens it, sends messages and deduplicates 
   await page.locator(".tw-field").first().fill("فريق الفروع");
   await page.locator(".tw-person").nth(0).click();
   await page.locator(".tw-person").nth(1).click();
-  await page.locator(".tw-primary").click();
+  await page.getByRole("button", { name: "بدء المحادثة" }).click();
 
   // Creating a conversation must open its thread, not just add an item to the list.
   await expect(page.getByTestId("tawasul-messages")).toBeVisible();
