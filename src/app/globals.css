@@ -577,6 +577,12 @@
   .receipt .rc-item-line, .receipt .rc-row, .receipt .rc-grand { display: flex !important; justify-content: space-between !important; gap: 6px !important; }
   .receipt .rc-item-line > :last-child, .receipt .rc-row > :last-child, .receipt .rc-grand > :last-child { text-align: end !important; white-space: nowrap !important; }
   .receipt .rc-item-name, .receipt .rc-grand > :first-child { min-width: 0; }
+  /* At 72mm the labels are what has to give, not the amounts: the label takes a smaller face and
+     a fixed share of the line, and the money never wraps or loses a digit. */
+  .receipt .rc-row { font-size: 9.5px !important; gap: 4px !important; }
+  .receipt .rc-row > :first-child { max-width: 58%; }
+  .receipt .rc-grand { font-size: 13px !important; gap: 4px !important; }
+  .receipt .rc-grand > :last-child, .receipt .rc-row > :last-child { flex: none; }
   .receipt .rc-barcode img { max-width: 62mm !important; }
 }
 
@@ -975,7 +981,23 @@
   [data-print="hide"], .no-print, nav, aside, header, footer, .pos-hero, [data-testid="pos-mobile-bar"] { display: none !important; }
   body { background: #fff !important; }
   .receipt-paper { border: 0 !important; padding: 0 !important; }
-  .receipt { max-width: none; }
+  /* This block is the one that wins: the slip is set at its own width in a monospace face, and at
+     72mm the label is what gives, never the money. The label takes a smaller face and a fixed share
+     of the line; the amount keeps its own side and never wraps or loses a digit. */
+  .receipt {
+    width: 72mm !important; max-width: 72mm !important; padding: 0 !important;
+    font-family: ui-monospace, "Courier New", monospace !important; font-size: 10.5px !important;
+    line-height: 1.35 !important; background: #fff !important;
+  }
+  .receipt * { color: #000 !important; }
+  .receipt .rc-item-line, .receipt .rc-row, .receipt .rc-grand {
+    display: flex !important; justify-content: space-between !important; gap: 4px !important;
+  }
+  .receipt .rc-row { font-size: 9.5px !important; }
+  .receipt .rc-row > :first-child { max-width: 58%; }
+  .receipt .rc-grand { font-size: 13px !important; }
+  .receipt .rc-row > :last-child, .receipt .rc-grand > :last-child { flex: none !important; white-space: nowrap !important; }
+  .receipt button, .receipt [data-print="hide"] { display: none !important; }
   @page { size: 80mm auto; margin: 3mm; }
 }
 /* A4 is the fallback sheet: the same document, wider, still centred. */
