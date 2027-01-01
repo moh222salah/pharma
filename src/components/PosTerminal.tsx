@@ -199,6 +199,8 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   // the shop does not carry it and is offered the form with the code already in it.
   const [scanHit, setScanHit] = useState<{ code: string; name: string; qty: number } | null>(null);
   const [scanMiss, setScanMiss] = useState<string | null>(null);
+  /** The line a scan just landed on, so the cashier's eye is taken to it instead of hunting. */
+  const [landedOn, setLandedOn] = useState<string | null>(null);
   const [shiftSheet, setShiftSheet] = useState(false);
   const sortLabel = (k: SortKey) => key(SORT_LABEL[k] as Parameters<typeof key>[0]);
   useEffect(() => {
@@ -268,6 +270,17 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   }, [payOpen, method, shift]);
   const scanRef = useRef({ buffer: "", last: 0 });
   const scanHitTimer = useRef<number | undefined>(undefined);
+
+  // A scan that landed takes the eye to its own line: the basket opens on it and the line marks
+  // itself once, then the mark goes away so the next pack is not read through an old highlight.
+  useEffect(() => {
+    if (!landedOn || !cartOpen) return;
+    const id = window.setTimeout(() => {
+      document.querySelector("[data-landed]")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 220);
+    const clear = window.setTimeout(() => setLandedOn(null), 2400);
+    return () => { window.clearTimeout(id); window.clearTimeout(clear); };
+  }, [landedOn, cartOpen]);
 
   const applyCatalog = useCallback(async (data: Catalog, shelfOnly = false) => {
     setCatalog(data);
@@ -588,6 +601,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
     addToCart(product, true);
     const inCart = cart.filter((l) => l.product_id === product.id).reduce((n, l) => n + l.qty, 0) + 1;
     setScanMiss(null);
+    setLandedOn(product.id);
     setScanHit({ code, name: locale === "ar" ? product.name_ar : product.name_en, qty: inCart });
     window.clearTimeout(scanHitTimer.current);
     scanHitTimer.current = window.setTimeout(() => setScanHit(null), 3200);
@@ -1087,7 +1101,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
         {/* What the last scan did, in the shop's own language: the pack is in the basket with its
             running quantity, or the shop is offered the form with the code already in it. */}
         {scanHit ? (
-          <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] z-40 mx-auto max-w-md rounded-2xl border border-success/30 bg-bg px-4 py-3 shadow-lg sm:bottom-6"
+          <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] z-[80] mx-auto max-w-md rounded-2xl border border-success/30 bg-bg px-4 py-3 shadow-lg sm:bottom-6"
                role="status" data-testid="pos-scan-hit">
             <div className="flex items-center gap-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-success/15 text-success" aria-hidden>✓</span>
@@ -1101,7 +1115,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
         ) : null}
 
         {scanMiss ? (
-          <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 sm:items-center" role="dialog" aria-modal="true" data-testid="pos-scan-miss">
+          <div className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 p-3 sm:items-center" role="dialog" aria-modal="true" data-testid="pos-scan-miss">
             <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-bg shadow-xl">
               <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
                 <div>
@@ -1137,7 +1151,14 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
             locale={locale}
             onClose={() => { setScanning(false); searchRef.current?.focus({ preventScroll: true }); }}
             continuous
-            onCode={(code, source) => { scanIntoCart(code); if (source === "manual") setScanning(false); }}
+            onCode={(code, source) => {
+              // The read carries the rest of the chain itself: a pack the shop carries closes the
+              // sheet and opens the basket on its new line; a code it does not carry keeps the sheet
+              // open with the card in front of it. Either way the camera is never a dead end.
+              const found = scanIntoCart(code);
+              if (found) { setScanning(false); setCartOpen(true); }
+              else if (source === "manual") { setScanning(false); }
+            }}
           />
         ) : null}
 
@@ -1243,6 +1264,15 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
           </div>
           {cart.length ? <button type="button" onClick={() => setCart([])} data-testid="pos-clear-cart"
                   className="ms-auto rounded-lg px-2 py-1 text-[11.5px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-ink">{key("clear_cart")}</button> : null}
+          {/* The next pack, without closing the sale: a scan lands in the basket, so the basket is
+              where the cashier is when the next one is in their hand. */}
+          <button type="button" onClick={() => { closeCart(); window.setTimeout(() => setScanning(true), 200); }}
+                  aria-label={key("scan_title")} title={key("scan_title")} data-testid="pos-cart-scan"
+                  className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink active:scale-95">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M7 7v10M10 7v10M13 7v10M16 7v10" />
+            </svg>
+          </button>
           <button type="button" onClick={closeCart} aria-label={key("close")} data-testid="pos-cart-close"
                   className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink active:scale-95">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -1313,12 +1343,19 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
               {cart.map((l, i) => (
                 <li key={l.key} style={{ "--i": i } as CSSProperties}
                     className="cart-line card relative overflow-hidden px-3 pb-2 pt-2"
+                    data-landed={landedOn === l.product_id ? "true" : undefined}
                     data-cart-line>
                   {/* One quiet accent rule across the head of the line, the same rule the panel
                       heads use: it marks where the line starts and carries no other meaning. */}
                   <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-accent/45" />
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                    {/* The same cover the shelf card carries, small: a basket read by name alone is
+                        a basket the cashier has to trust; a basket read by picture is one they see. */}
+                    <span className="cart-thumb" aria-hidden
+                          style={{ "--h": formHue(l.name_ar, l.name_ar, "", "") } as CSSProperties}>
+                      <FormArt names={[l.name_ar, l.name_ar]} />
+                    </span>
+                    <div className="min-w-0 flex-1">
                       {/* Arabic first at the readable size, the Latin name small beneath it, and
                           nothing at all when the two are the same text. */}
                       <div className="line-clamp-2 text-[13px] font-semibold leading-snug">{splitName(l.name_ar).primary}</div>
@@ -1491,8 +1528,11 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
               </div>
             ) : null}
 
+            {/* Only when it is being used: an empty card in the middle of a sale is a hole the
+                cashier reads as something that failed to load. */}
+            {expense.open ? (
             <div className="card card-pad [&::before]:hidden">
-              {expense.open ? (
+              {true ? (
                 <div className="space-y-2">
                   <div className="grid grid-cols-2 gap-2">
                     <input className="input" inputMode="decimal" placeholder={key("amount")} value={expense.amount}
@@ -1505,39 +1545,45 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                     <button className="btn-ghost btn-sm" onClick={() => setExpense({ open: false, amount: "", reason: "" })}>{key("cancel")}</button>
                   </div>
                 </div>
-              ) : (
-                <button className="btn-ghost btn-sm w-full" onClick={() => setExpense({ ...expense, open: true })} data-testid="cash-expense">
-                  {key("cash_expense")}
-                </button>
-              )}
+              ) : null}
             </div>
+            ) : null}
 
             <p className="text-center text-[11px] text-muted">{key("fefo_note")}</p>
-            <div className="flex items-center justify-between px-1 text-xs text-muted">
+            {/* The drawer's own business, kept out of the sale: a cash expense is not a basket
+                action and never sat comfortably among them. */}
+            <div className="flex items-center justify-between gap-2 px-1 text-[11px] text-muted">
               <span>{online ? key("online_badge") : key("offline_badge")}</span>
               <span data-testid="pos-pending">{pending > 0 ? `${key("pending_badge")} · ${pending}` : key("synced_all")}</span>
+              {!expense.open ? (
+                <button type="button" className="underline decoration-dotted underline-offset-2 hover:text-ink"
+                        onClick={() => setExpense({ ...expense, open: true })} data-testid="cash-expense">
+                  {key("cash_expense")}
+                </button>
+              ) : null}
             </div>
           </div>
 
           {/* The figure and the control that takes the money, pinned as one block. */}
           <div className="mt-2 shrink-0 border-t border-line pt-2 text-sm">
-            <div className="flex items-center justify-between gap-2 text-[11.5px] text-muted">
-              <span className="flex flex-col gap-0.5">
-                <span className="flex items-baseline gap-2">
-                  <span>{key("subtotal")}</span>
-                  <span className="tabular-nums" dir="ltr">{egp(totals.subtotal, locale)}</span>
-                </span>
-                <span className="flex items-baseline gap-2">
-                  <span>{key("tax")}</span>
-                  <span className="tabular-nums" dir="ltr">{egp(totals.tax, locale)}</span>
-                </span>
-              </span>
-              <label className="flex items-center gap-1 whitespace-nowrap">
-                <span>{key("discount")}</span>
-                <input className="input h-7 w-16 px-1.5 py-0 text-end text-[11.5px] tabular-nums" inputMode="decimal" value={discount}
-                       onChange={(e) => setDiscount(e.target.value)} placeholder="0" aria-label={key("discount")} />
-              </label>
-            </div>
+            {/* Three lines, two columns, one rhythm: every label starts at the same edge and every
+                amount ends at the same edge, so the eye reads down the numbers instead of hunting. */}
+            <dl className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-[11.5px] text-muted" data-testid="pos-totals">
+              <dt>{key("subtotal")}</dt>
+              <dd className="text-end tabular-nums" dir="ltr">{egp(totals.subtotal, locale)}</dd>
+              <dt>{key("tax")}</dt>
+              <dd className="text-end tabular-nums" dir="ltr">{egp(totals.tax, locale)}</dd>
+              <dt>
+                <label className="flex items-center gap-1.5">
+                  <span>{key("discount")}</span>
+                  <input className="input h-7 w-16 px-1.5 py-0 text-end text-[11.5px] tabular-nums" inputMode="decimal"
+                         value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" aria-label={key("discount")} />
+                </label>
+              </dt>
+              <dd className={"text-end tabular-nums" + (totals.disc > 0 ? " text-danger" : "")} dir="ltr">
+                {totals.disc > 0 ? `− ${egp(totals.disc, locale)}` : egp(0, locale)}
+              </dd>
+            </dl>
             <div className="mt-1 flex items-center gap-2">
               <div className="flex min-w-0 flex-col">
                 <span className="text-[10px] font-medium uppercase tracking-wide text-muted">{key("total")}</span>
