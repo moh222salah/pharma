@@ -50,6 +50,13 @@ export async function POST(req: Request) {
     const barcode = str(body.barcode, 60);
     const typedByHand = body.barcode_manual === true;
     if (barcode && scanCheck(barcode) === "suspect" && !typedByHand) return fail(400, "barcode_check_digit");
+    // One code, one item. A second row bound to a code the shop already carries would split its
+    // stock across two products and make every scan a coin toss, so the write is refused here.
+    if (barcode) {
+      const clash = await one<{ name_ar: string }>(
+        `select name_ar from products where barcode = $1 limit 1`, [barcode]);
+      if (clash) return fail(409, "barcode_duplicate");
+    }
     const id = randomUUID();
     await tx(async (c) => {
       await c.query(
@@ -124,6 +131,11 @@ export async function PATCH(req: Request) {
       const bc = str(body.barcode, 60);
       const typed = body.barcode_manual === true;
       if (bc && scanCheck(bc) === "suspect" && !typed) return fail(400, "barcode_check_digit");
+      if (bc) {
+        const clash = await one<{ name_ar: string }>(
+          `select name_ar from products where barcode = $1 and id <> $2::uuid limit 1`, [bc, id]);
+        if (clash) return fail(409, "barcode_duplicate");
+      }
       values.push(bc); fields.push(`barcode = $${values.length}`);
       values.push(!(bc && typed)); fields.push(`barcode_verified = $${values.length}`);
     }

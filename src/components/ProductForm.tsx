@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { TOP_CATEGORIES } from "@/lib/categories";
+import { CameraScan } from "./CameraScan";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -46,11 +47,50 @@ export function ProductForm({
   // Set only when a scan opened this form: it is the one case where the code is known and the
   // product is not, so the window says so instead of leaving the shop guessing.
   const [scanned, setScanned] = useState<string | null>(null);
-  const [failCode, setFailCode] = useState<"barcode_check_digit" | "product_save_failed" | null>(null);
+  const [failCode, setFailCode] = useState<"barcode_check_digit" | "barcode_duplicate" | "product_save_failed" | null>(null);
+  // The whole catalogue is read once, not asked about per keystroke: a duplicate has to be caught
+  // before the row is written, and the check has to cover every branch, not the one on screen.
+  const [known, setKnown] = useState<Record<string, string>>({});
+  const [dup, setDup] = useState<string | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
+  // A scan is a read, not a guess: the code lands in the same field, loses the "typed by hand" note,
+  // and the duplicate check runs on it at once.
+  function onScan(code: string, source: "camera" | "manual") {
+    const c = String(code ?? "").trim();
+    if (!c) return;
+    setManual(source === "manual");
+    setForm((f) => ({ ...f, barcode: c, sku: f.sku || c }));
+    setFailCode(null);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    fetch("/api/products", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!live || !d) return;
+        const map: Record<string, string> = {};
+        for (const row of (d.products ?? []) as any[]) {
+          const code = String(row.barcode ?? "").trim();
+          if (code) map[code] = row.name_ar || row.name_en || code;
+        }
+        setKnown(map);
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [open]);
+
+  useEffect(() => {
+    const code = form.barcode.trim();
+    setDup(code && known[code] ? known[code] : null);
+  }, [form.barcode, known]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const more = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "more";
+    // A duplicate is stopped here as well as on the server: the shop sees the clash before it waits.
+    if (dup) { setNote("failed"); setFailCode("barcode_duplicate"); return; }
     setBusy(true);
     setNote(null);
     try {
@@ -75,7 +115,8 @@ export function ProductForm({
       } else {
         const body = await res.json().catch(() => null);
         setNote("failed");
-        setFailCode(body?.error === "barcode_check_digit" ? "barcode_check_digit" : "product_save_failed");
+        setFailCode(body?.error === "barcode_check_digit" ? "barcode_check_digit"
+          : body?.error === "barcode_duplicate" ? "barcode_duplicate" : "product_save_failed");
       }
     } catch {
       setNote("failed");
@@ -110,8 +151,17 @@ export function ProductForm({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div><label className="label">{t(locale, "name_ar")}</label><input aria-label={t(locale, "name_ar")} className="input" value={form.name_ar} onChange={(e) => setForm({ ...form, name_ar: e.target.value })} required autoFocus /></div>
                 <div><label className="label">{t(locale, "name_en")}</label><input aria-label={t(locale, "name_en")} className="input" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} dir="ltr" /></div>
-                <div><label className="label">{t(locale, "barcode")}</label><input aria-label={t(locale, "barcode")} className="input" value={form.barcode} onChange={(e) => { setManual(true); setForm({ ...form, barcode: e.target.value }); }} dir="ltr" />
-                  {manual && form.barcode ? <p className="mt-1 text-[11px] text-muted">{t(locale, "barcode_typed_note")}</p> : null}</div>
+                <div><label className="label">{t(locale, "barcode")}</label>
+                  <div className="flex gap-2">
+                    <input aria-label={t(locale, "barcode")} className="input flex-1" value={form.barcode} onChange={(e) => { setManual(true); setForm({ ...form, barcode: e.target.value }); }} dir="ltr" />
+                    <button type="button" onClick={() => setScanOpen(true)} aria-label={t(locale, "scan_with_camera")} title={t(locale, "scan_with_camera")}
+                      className="btn btn-ghost shrink-0 px-3" style={{ minHeight: 44 }}>
+                      <span aria-hidden="true">▣</span><span className="sr-only">{t(locale, "scan_with_camera")}</span>
+                    </button>
+                  </div>
+                  {dup ? <p className="mt-1 text-[11px] font-medium" style={{ color: "var(--danger)" }}>{t(locale, "barcode_duplicate")} · {dup}</p>
+                    : manual && form.barcode ? <p className="mt-1 text-[11px] text-muted">{t(locale, "barcode_typed_note")}</p> : null}
+                </div>
                 <div><label className="label">{t(locale, "sku")}</label><input aria-label={t(locale, "sku")} className="input" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} dir="ltr" /></div>
                 <div><label className="label">{t(locale, "category")}</label>
                   <select aria-label={t(locale, "category")} className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
@@ -145,6 +195,10 @@ export function ProductForm({
         </div>,
         document.body,
       )}
+      {scanOpen ? (
+        <CameraScan locale={locale} onClose={() => setScanOpen(false)}
+                    onCode={(c, source) => { setScanOpen(false); onScan(c, source); }} />
+      ) : null}
     </>
   );
 }
