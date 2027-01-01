@@ -3213,7 +3213,7 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 .tw-msg-wrap { display: flex; flex-direction: column; align-items: stretch; max-width: 100%; }
 .tw-day { align-self: center; width: fit-content; margin-inline: auto; margin: 4px 0 2px; font-size: 10px; font-weight: 700; color: rgb(var(--muted)); background: rgb(var(--surface-2)); padding: 3px 10px; border-radius: 999px; }
 .tw-msg { max-width: min(80%, 520px); min-width: 0; overflow-wrap: anywhere; border-radius: 18px; padding: 9px 13px 7px; font-size: 13.5px; line-height: 1.55; background: rgb(var(--surface-2)); color: rgb(var(--ink)); box-shadow: 0 1px 2px rgb(var(--ink) / .05); animation: tw-in .22s cubic-bezier(.2,.7,.3,1) both; }
-.tw-msg-mine { align-self: flex-end; background: rgb(var(--accent)); color: rgb(var(--accent-ink)); border-end-end-radius: 6px; }
+.tw-msg-mine { align-self: flex-end; background: rgb(var(--accent-press)); color: #fff; border-end-end-radius: 6px; }
 .tw-msg:not(.tw-msg-mine) { align-self: flex-start; border-end-start-radius: 6px; }
 .tw-sender { font-size: 10.5px; font-weight: 800; color: rgb(var(--accent)); margin-bottom: 2px; }
 .tw-text { font-size: 13.5px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -4589,7 +4589,7 @@ html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
 .tw-reaction-on { border-color: rgb(var(--accent) / .55); background: rgb(var(--accent) / .12); }
 
 /* ---- a photograph sits in the message at its own shape, and opens full screen ---- */
-.tw-photo { display: block; width: 100%; max-width: min(260px, 100%); margin: 2px 0 4px; border-radius: 13px; overflow: hidden; background: rgb(var(--ink) / .06); }
+.tw-photo { display: block; width: 100%; max-width: min(240px, 100%); max-height: 300px; margin: 2px 0 4px; border-radius: 13px; overflow: hidden; background: rgb(var(--ink) / .06); }
 .tw-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tw-lightbox { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgb(3 8 20 / .88); padding: 16px; }
 .tw-lightbox img { max-width: 100%; max-height: 100%; border-radius: 14px; }
@@ -4716,3 +4716,12 @@ html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
 .tw-research-note { margin: 0; font-size: 11px; color: rgb(var(--muted)); }
 .tw-sourced { margin-inline-start: 6px; padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 800;
   color: rgb(var(--teal, 20 141 133)); background: rgb(var(--teal, 20 141 133) / .14); vertical-align: middle; }
+
+/* On a phone the install offer is one line: the value is in the title, and the two buttons keep
+   their full target size. The paragraph that explains it is a desktop luxury. */
+@media (max-width: 767px) {
+  .pwa-banner { padding: 6px 10px !important; gap: 8px !important; border-radius: 14px !important; }
+  .pwa-banner .pwa-banner-icon { width: 28px !important; height: 28px !important; border-radius: 9px !important; }
+  .pwa-banner .pwa-banner-sub { display: none; }
+  .pwa-banner .btn-sm { padding: 0 10px; font-size: 11.5px; }
+}

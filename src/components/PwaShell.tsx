@@ -136,10 +136,10 @@ export function PwaShell({ locale }: { locale: "ar" | "en" }) {
       {show ? (
         <div className="no-print pwa-banner" role="region" aria-label={text.title} data-testid="install-banner">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icons/icon-192.png" alt="" width={40} height={40} className="rounded-xl" />
+          <img src="/icons/icon-192.png" alt="" width={40} height={40} className="rounded-xl pwa-banner-icon" />
           <div className="min-w-0 flex-1">
             <div className="text-sm font-semibold">{text.title}</div>
-            <div className="text-xs opacity-75">
+            <div className="text-xs opacity-75 pwa-banner-sub">
               {state === "instructions" ? (isIos() ? text.ios : text.other) : text.body}
             </div>
           </div>
