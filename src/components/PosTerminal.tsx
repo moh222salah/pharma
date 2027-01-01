@@ -6,6 +6,7 @@ import { nextReceiptNo } from "@/lib/receipt-no";
 import { TOP_CATEGORIES, topCategory } from "@/lib/categories";
 import { bilingual, bilingualFirst } from "@/lib/lexicon";
 import { splitName } from "@/lib/names";
+import { scanVariants } from "@/lib/scan";
 
 /* A tile with no photograph gets a designed cover, not a grey box with a glyph: the dosage form
    the shelf is organised by, set in the panel's own gradient. It is information, not a placeholder. */
@@ -194,6 +195,10 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   // long names give way to the short ones rather than the line breaking into a second row.
   const [narrow, setNarrow] = useState(false);
   const [scanning, setScanning] = useState(false);
+  // A scan ends in one of two designed states and never in a toast: the pack is in the basket, or
+  // the shop does not carry it and is offered the form with the code already in it.
+  const [scanHit, setScanHit] = useState<{ code: string; name: string; qty: number } | null>(null);
+  const [scanMiss, setScanMiss] = useState<string | null>(null);
   const [shiftSheet, setShiftSheet] = useState(false);
   const sortLabel = (k: SortKey) => key(SORT_LABEL[k] as Parameters<typeof key>[0]);
   useEffect(() => {
@@ -262,6 +267,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
     // whole in the body as they come in rather than being pushed under the fold.
   }, [payOpen, method, shift]);
   const scanRef = useRef({ buffer: "", last: 0 });
+  const scanHitTimer = useRef<number | undefined>(undefined);
 
   const applyCatalog = useCallback(async (data: Catalog, shelfOnly = false) => {
     setCatalog(data);
@@ -569,9 +575,22 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
 
   function scanIntoCart(code: string): boolean {
     if (!catalog) return false;
-    const product = catalog.products.find((p) => (p.barcode ?? "") === code || p.sku === code);
-    if (!product) { setToast(`${key("item_not_found")} — ${code}`); return false; }
+    // The same lookup the items screen uses: the code as printed, then the neighbouring forms a
+    // carton bar may carry, so a pack that is in the catalogue is never reported missing.
+    const forms = scanVariants(code).map((c) => c.toLowerCase());
+    const product = catalog.products.find((p) =>
+      forms.includes(String(p.barcode ?? "").toLowerCase()) || forms.includes(String(p.sku ?? "").toLowerCase()));
+    if (!product) {
+      setScanMiss(code);
+      setScanHit(null);
+      return false;
+    }
     addToCart(product, true);
+    const inCart = cart.filter((l) => l.product_id === product.id).reduce((n, l) => n + l.qty, 0) + 1;
+    setScanMiss(null);
+    setScanHit({ code, name: locale === "ar" ? product.name_ar : product.name_en, qty: inCart });
+    window.clearTimeout(scanHitTimer.current);
+    scanHitTimer.current = window.setTimeout(() => setScanHit(null), 3200);
     return true;
   }
 
@@ -1063,6 +1082,52 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
             onOpen={async () => { await openShift(); setShiftSheet(false); }}
             onClose={() => setShiftSheet(false)}
           />
+        ) : null}
+
+        {/* What the last scan did, in the shop's own language: the pack is in the basket with its
+            running quantity, or the shop is offered the form with the code already in it. */}
+        {scanHit ? (
+          <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] z-40 mx-auto max-w-md rounded-2xl border border-success/30 bg-bg px-4 py-3 shadow-lg sm:bottom-6"
+               role="status" data-testid="pos-scan-hit">
+            <div className="flex items-center gap-3">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-success/15 text-success" aria-hidden>✓</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{scanHit.name}</p>
+                <p className="text-[11.5px] text-muted" dir="ltr">{scanHit.code} · ×{scanHit.qty}</p>
+              </div>
+              <button type="button" className="text-muted" onClick={() => setScanHit(null)} aria-label={key("close")}>✕</button>
+            </div>
+          </div>
+        ) : null}
+
+        {scanMiss ? (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-3 sm:items-center" role="dialog" aria-modal="true" data-testid="pos-scan-miss">
+            <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-bg shadow-xl">
+              <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold">{key("scan_new_item")}</p>
+                  <p className="mt-1 font-mono text-[13px] tracking-[.08em] text-muted" dir="ltr">{scanMiss}</p>
+                </div>
+                <button type="button" className="text-muted" onClick={() => setScanMiss(null)} aria-label={key("close")}>✕</button>
+              </div>
+              <p className="px-4 py-3 text-[12.5px] leading-relaxed text-muted">{key("scan_miss_note")}</p>
+              <div className="grid grid-cols-2 gap-2 border-t border-line px-3 py-3">
+                <button type="button" className="btn-ghost min-w-0 justify-center text-[12.5px]" onClick={() => { setScanMiss(null); setScanning(true); }} data-testid="pos-scan-again">
+                  {key("scan_again")}
+                </button>
+                <button type="button" className="btn-primary min-w-0 justify-center text-[12.5px]" data-testid="pos-scan-create"
+                        onClick={() => {
+                          const code = scanMiss;
+                          setScanMiss(null);
+                          // The form lives on the items screen, so the cashier is taken there with the
+                          // code in hand rather than being told to go and find it.
+                          window.location.assign(`/${locale}/products?new=${encodeURIComponent(code ?? "")}`);
+                        }}>
+                  {key("scan_create_item")}
+                </button>
+              </div>
+            </div>
+          </div>
         ) : null}
 
         {/* The camera sheet sits above the page, outside the hero and outside the receipt, and it

@@ -49,7 +49,9 @@ export async function POST(req: Request) {
     // be read cleanly is not a code, and a hand-typed one is kept but marked as unproven.
     const barcode = str(body.barcode, 60);
     const typedByHand = body.barcode_manual === true;
-    if (barcode && scanCheck(barcode) === "suspect" && !typedByHand) return fail(400, "barcode_check_digit");
+    // A code that fails its check digit is recorded, never refused: a correctly printed pack whose
+    // printed code does not add up is still that pack, and turning the shop away from its own stock
+    // was the bug. The row carries the doubt instead, visibly, as an unverified code.
     // One code, one item. A second row bound to a code the shop already carries would split its
     // stock across two products and make every scan a coin toss, so the write is refused here.
     if (barcode) {
@@ -64,7 +66,7 @@ export async function POST(req: Request) {
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
         [id, sku, barcode, nameAr, nameEn, str(body.form, 60), str(body.unit, 40),
          num(body.tax_rate), Math.round(num(body.min_stock)), str(body.category, 60),
-         !(barcode && typedByHand)],
+         Boolean(barcode) && !typedByHand && scanCheck(barcode ?? "") === "ok"],
       );
       const prices = body.prices && typeof body.prices === "object" ? body.prices : {};
       for (const [branchId, price] of Object.entries(prices)) {
@@ -130,14 +132,13 @@ export async function PATCH(req: Request) {
       assertCan(user, "products.write");
       const bc = str(body.barcode, 60);
       const typed = body.barcode_manual === true;
-      if (bc && scanCheck(bc) === "suspect" && !typed) return fail(400, "barcode_check_digit");
       if (bc) {
         const clash = await one<{ name_ar: string }>(
           `select name_ar from products where barcode = $1 and id <> $2::uuid limit 1`, [bc, id]);
         if (clash) return fail(409, "barcode_duplicate");
       }
       values.push(bc); fields.push(`barcode = $${values.length}`);
-      values.push(!(bc && typed)); fields.push(`barcode_verified = $${values.length}`);
+      values.push(Boolean(bc) && !typed && scanCheck(bc ?? "") === "ok"); fields.push(`barcode_verified = $${values.length}`);
     }
     if (body.min_stock !== undefined) {
       assertCan(user, "products.write");

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { TOP_CATEGORIES } from "@/lib/categories";
 import { CameraScan } from "./CameraScan";
+import { scanCheck } from "@/lib/scan";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -28,16 +29,29 @@ export function ProductForm({
   // the shop types a name and a price and nothing else. No duplicate row, no invented name.
   useEffect(() => {
     function onScan(e: Event) {
-      const detail = (e as CustomEvent<{ barcode?: string; manual?: boolean }>).detail;
+      const detail = (e as CustomEvent<{ barcode?: string; manual?: boolean; suspect?: boolean }>).detail;
       const code = String(detail?.barcode ?? "").trim();
       if (!code) return;
       setManual(detail?.manual === true);
+      // The pack was read; the formula is the only thing that doubts it, so the doubt is a note on
+      // the form and never a reason to turn the shop away from its own stock.
+      setSoftCode(detail?.suspect ? code : null);
       setForm((f) => ({ ...f, barcode: code, sku: f.sku || code }));
       setNote(null);
       setScanned(code);
       setOpen(true);
     }
     window.addEventListener("pharma:new-product", onScan as EventListener);
+    // A code that came from the cashier's "not found" card arrives in the address, so the form opens
+    // with it already filled and the doubt (if any) already noted.
+    const fromUrl = new URLSearchParams(window.location.search).get("new");
+    if (fromUrl) {
+      const code = fromUrl.trim();
+      setManual(false);
+      setForm((f) => ({ ...f, barcode: code, sku: f.sku || code }));
+      setSoftCode(scanCheck(code) === "suspect" ? code : null);
+      setOpen(true);
+    }
     return () => window.removeEventListener("pharma:new-product", onScan as EventListener);
   }, []);
   const [note, setNote] = useState<"saved" | "failed" | null>(null);
@@ -51,6 +65,8 @@ export function ProductForm({
   // The whole catalogue is read once, not asked about per keystroke: a duplicate has to be caught
   // before the row is written, and the check has to cover every branch, not the one on screen.
   const [known, setKnown] = useState<Record<string, string>>({});
+  // A code whose check digit does not add up, kept as a visible note rather than a refusal.
+  const [softCode, setSoftCode] = useState<string | null>(null);
   const [dup, setDup] = useState<string | null>(null);
   const [scanOpen, setScanOpen] = useState(false);
   // A scan is a read, not a guess: the code lands in the same field, loses the "typed by hand" note,
@@ -160,7 +176,9 @@ export function ProductForm({
                     </button>
                   </div>
                   {dup ? <p className="mt-1 text-[11px] font-medium" style={{ color: "var(--danger)" }}>{t(locale, "barcode_duplicate")} · {dup}</p>
-                    : manual && form.barcode ? <p className="mt-1 text-[11px] text-muted">{t(locale, "barcode_typed_note")}</p> : null}
+                    : softCode && softCode === form.barcode.trim()
+                      ? <p className="mt-1 text-[11px] font-medium text-warn" data-testid="barcode-soft-note">{t(locale, "barcode_soft_note")}</p>
+                      : manual && form.barcode ? <p className="mt-1 text-[11px] text-muted">{t(locale, "barcode_typed_note")}</p> : null}
                 </div>
                 <div><label className="label">{t(locale, "sku")}</label><input aria-label={t(locale, "sku")} className="input" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} dir="ltr" /></div>
                 <div><label className="label">{t(locale, "category")}</label>

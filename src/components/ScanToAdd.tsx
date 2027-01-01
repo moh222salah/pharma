@@ -23,7 +23,6 @@ export function ScanToAdd({ locale, codes }: { locale: Locale; codes: ScanCode[]
   const [found, setFound] = useState<ScanCode | null>(null);
   // A read whose check digit does not add up is held here instead of being sent to the form:
   // a corrupt code saved as a barcode would bind the shop's stock to nothing.
-  const [suspect, setSuspect] = useState<string | null>(null);
   const noteTimer = useRef<number | undefined>(undefined);
   const say = useCallback((n: { kind: "new"; text: string }) => {
     setNote(n);
@@ -41,10 +40,10 @@ export function ScanToAdd({ locale, codes }: { locale: Locale; codes: ScanCode[]
     byCode.current = m;
   }, [codes]);
 
-  const goNew = useCallback((code: string, manual: boolean) => {
+  const goNew = useCallback((code: string, manual: boolean, suspect = false) => {
     setFound(null);
     say({ kind: "new", text: `${t(locale, "scan_new_item")}: ${code}` });
-    window.dispatchEvent(new CustomEvent("pharma:new-product", { detail: { barcode: code, manual } }));
+    window.dispatchEvent(new CustomEvent("pharma:new-product", { detail: { barcode: code, manual, suspect } }));
   }, [locale, say]);
 
   const handle = useCallback((raw: string, manual = false) => {
@@ -58,14 +57,14 @@ export function ScanToAdd({ locale, codes }: { locale: Locale; codes: ScanCode[]
       if (hit) break;
     }
     if (hit) {
-      setSuspect(null);
       setNote(null);
       setFound(hit);
       return;
     }
-    if (scanCheck(code) === "suspect" && !manual) { setSuspect(code); setFound(null); setNote(null); return; }
-    setSuspect(null);
-    goNew(code, manual);
+    // A code the shop does not carry opens the form with the code in it, whatever its check digit
+    // says. The doubt is carried into the form as a visible note rather than stopping the shop at
+    // the shelf with a pack in its hand.
+    goNew(code, manual, scanCheck(code) === "suspect" && !manual);
   }, [goNew]);
 
   // A wedge scanner types the code and presses Enter. Only a fast burst counts, and never while
@@ -105,26 +104,6 @@ export function ScanToAdd({ locale, codes }: { locale: Locale; codes: ScanCode[]
       </button>
 
       {note ? <p role="status" data-testid="products-scan-note" className="scan-note is-new">{note.text}</p> : null}
-
-      {suspect ? (
-        <div role="alert" data-testid="products-scan-suspect" className="scan-note is-new">
-          <p>
-            {ar
-              ? `القراءة ناقصة: \u2066${suspect}\u2067 — رقم التحقق لا يطابق. امسح العلبة مرة أخرى.`
-              : `Incomplete read: ${suspect} — the check digit does not match. Scan the pack again.`}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button type="button" className="btn-primary btn-sm" data-testid="scan-suspect-retry"
-                    onClick={() => { setSuspect(null); setStartManual(false); setScanning(true); }}>
-              {ar ? "أعد المسح" : "Scan again"}
-            </button>
-            <button type="button" className="btn-ghost btn-sm" data-testid="scan-suspect-manual"
-                    onClick={() => { setSuspect(null); setStartManual(true); setScanning(true); }}>
-              {t(locale, "scan_use_manual")}
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       {found ? (
         <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/40 p-0 sm:p-4" role="dialog" aria-modal="true"
