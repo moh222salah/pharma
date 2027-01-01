@@ -328,7 +328,7 @@ export function PermissionsModal({
                                   <span className="perm-cell perm-ceiling" role="img"
                                         title={ar ? "لا تملك هذه الصلاحية، فلا تستطيع منحها" : "You do not hold this permission, so you cannot grant it"}
                                         aria-label={`${ar ? s.ar : s.en} ${ar ? a.ar : a.en} — ${ar ? "خارج صلاحياتك" : "outside your own permissions"}`}>
-                                    {state === "inherit" ? (roleOn(perm) ? "✓" : "") : state === "grant" ? "+" : "✕"}
+                                    {state === "inherit" ? (roleOn(perm) ? "✓" : "") : state === "grant" ? "★" : "✕"}
                                   </span>
                                 </td>
                               );
@@ -336,7 +336,7 @@ export function PermissionsModal({
                             return (
                               <td key={a.key}>
                                 <button type="button" className={`perm-cell perm-${state}`} onClick={() => cycleOverride(perm)} aria-label={`${ar ? s.ar : s.en} ${ar ? a.ar : a.en}`}>
-                                  {state === "inherit" ? (roleOn(perm) ? "✓" : "") : state === "grant" ? "+" : "✕"}
+                                  {state === "inherit" ? (roleOn(perm) ? "✓" : "") : state === "grant" ? "★" : "✕"}
                                 </button>
                               </td>
                             );

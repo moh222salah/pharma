@@ -25,7 +25,7 @@ async function itemWithBarcode(page: any, branchId: string, barcode: string) {
   const created = await (await page.request.post(`${BASE}/api/products`, {
     data: {
       name_ar: "صنف باركود", name_en: "Barcode item", sku: `BC-${barcode}`,
-      barcode, tax_rate: 0, min_stock: 0, prices: { [branchId]: 25 },
+      barcode, barcode_manual: true, tax_rate: 0, min_stock: 0, prices: { [branchId]: 25 },
     },
   })).json();
   const id = created.id ?? created.product_id;

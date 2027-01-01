@@ -25,7 +25,7 @@ export function UserForm({ locale, branches, roles }: { locale: Locale; branches
     } finally { setBusy(false); }
   }
 
-  if (!open) return <button className="btn-primary btn-sm" onClick={() => setOpen(true)}>+ {t(locale, "new_user")}</button>;
+  if (!open) return <button className="btn-primary btn-sm" onClick={() => setOpen(true)}>{t(locale, "new_user")}</button>;
 
   return (
     <form onSubmit={submit} className="card card-pad w-full max-w-xl">

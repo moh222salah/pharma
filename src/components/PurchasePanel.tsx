@@ -152,7 +152,7 @@ export function PurchasePanel({
           ))}
           <div className="flex gap-2">
             <button type="button" className="btn-ghost btn-sm min-w-11" onClick={() => setLines([...lines, { product_id: products[0]?.id ?? "", qty_ordered: 1, cost: "" }])}>
-              + {t(locale, "add_line")}
+              {t(locale, "add_line")}
             </button>
             <button className="btn-primary" onClick={createOrder} disabled={busy} data-testid="purchase-create">{t(locale, canManage ? "new_purchase" : "request_purchase")}</button>
           </div>

@@ -47,7 +47,7 @@ test("transfer moves a batch between branches and lands on receipt", async ({ pa
   expect(landed.qty_on_hand).toBeGreaterThanOrEqual(2);
 
   await page.goto("/ar/transfers");
-  await expect(page.getByText(number)).toBeVisible();
+  await expect(page.getByText(number).filter({ visible: true }).first()).toBeVisible();
 });
 
 test("purchase order receives into a new batch with expiry", async ({ page }) => {
@@ -88,7 +88,7 @@ test("purchase order receives into a new batch with expiry", async ({ page }) =>
   expect(batch.expiry_date).toBe("2028-01-31");
 
   await page.goto("/ar/purchases");
-  await expect(page.getByText(number)).toBeVisible();
+  await expect(page.getByText(number).filter({ visible: true }).first()).toBeVisible();
 });
 
 test("receipt prints through an ESC/POS job and a reprint is logged", async ({ page }) => {
@@ -101,14 +101,18 @@ test("receipt prints through an ESC/POS job and a reprint is logged", async ({ p
   if (await openShift.isVisible().catch(() => false)) await openShift.click();
 
   await page.getByTestId("pos-product-P-1001").click();
+  await page.locator('[data-testid="pos-float-cart"]:visible, [data-testid="pos-cart-bar"]:visible').first().click();
+  await page.getByTestId("pos-pay-open").click();
   await page.getByTestId("pos-complete").click();
   await expect(page.getByTestId("receipt")).toBeVisible();
+  // Other tests leave jobs in the queue: the one this click makes is the one not there before it.
+  const queued = async () => (await (await page.request.get("/api/print/jobs?status=queued")).json()).jobs ?? [];
+  const before = new Set((await queued()).map((j: any) => j.id));
   await page.getByRole("button", { name: /طباعة الإيصال/ }).click();
 
   let job: any = null;
   for (let i = 0; i < 15; i += 1) {
-    const list = await (await page.request.get("/api/print/jobs?status=queued")).json();
-    job = list.jobs?.[0];
+    job = (await queued()).find((j: any) => !before.has(j.id));
     if (job) break;
     await page.waitForTimeout(800);
   }
@@ -140,5 +144,5 @@ test("receipt prints through an ESC/POS job and a reprint is logged", async ({ p
   expect(copies[copies.length - 1].reason).toBe("customer asked for a copy");
 
   await page.goto("/ar/audit");
-  await expect(page.getByText("print.reprint").first()).toBeVisible();
+  await expect(page.getByText("إعادة طباعة").filter({ visible: true }).first()).toBeVisible();
 });

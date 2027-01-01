@@ -1,8 +1,27 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isLocale } from "@/lib/i18n";
 
+const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/** The session cookie is SameSite=lax; this is the second lock. A browser names the page that sent
+    every write, and a write from any page but our own is refused. */
+function crossSiteWrite(req: NextRequest) {
+  if (SAFE.has(req.method)) return false;
+  const origin = req.headers.get("origin");
+  if (!origin) return false;
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  try {
+    return new URL(origin).host !== host;
+  } catch {
+    return true;
+  }
+}
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (pathname.startsWith("/api/")) {
+    return crossSiteWrite(req) ? NextResponse.json({ error: "bad_origin" }, { status: 403 }) : NextResponse.next();
+  }
   const first = pathname.split("/")[1];
   if (first && isLocale(first)) return NextResponse.next();
   const url = req.nextUrl.clone();
@@ -11,5 +30,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next|sw.js|manifest.webmanifest|manifest-ar.webmanifest|icons|favicon.ico).*)"],
+  matcher: ["/api/:path*", "/((?!api|_next|sw.js|manifest.webmanifest|manifest-ar.webmanifest|icons|favicon.ico).*)"],
 };

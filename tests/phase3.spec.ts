@@ -11,7 +11,7 @@ async function login(page: any, email: string, password: string) {
   await page.getByLabel("البريد الإلكتروني").fill(email);
   await page.getByLabel("كلمة المرور").fill(password);
   await page.getByRole("button", { name: "تسجيل الدخول" }).click();
-  await page.waitForURL(/\/ar\/today/, { timeout: 25000 });
+  await page.waitForURL(/\/ar\/(today|pos)/, { timeout: 25000 });
 }
 
 test.describe("phase 3 modules", () => {
@@ -100,6 +100,16 @@ test.describe("phase 3 modules", () => {
 test.describe("list tools", () => {
   test("a list sorts by a column and pages through its rows", async ({ page }) => {
     await login(page, OWNER, PASS);
+    // Paging needs more than one page, whatever the database holds: add batches until it does.
+    const boot = await (await page.request.get(`${BASE}/api/bootstrap`)).json();
+    for (let n = 0; n < 30; n += 1) {
+      await page.request.post(`${BASE}/api/stock`, {
+        data: {
+          branch_id: boot.branch_id, product_id: boot.products[0].id, batch_no: `PAGE-${Date.now()}-${n}`,
+          expiry_date: `2029-${String((n % 12) + 1).padStart(2, "0")}-15`, qty: 1, cost: 1,
+        },
+      });
+    }
     await page.goto(`${BASE}/ar/stock`);
     await page.waitForLoadState("networkidle");
     const counter = page.getByTestId("count-stock");
@@ -143,7 +153,8 @@ test.describe("phone till", () => {
     await page.getByTestId("pos-search").waitFor();
     await page.waitForTimeout(800);
 
-    const bar = page.getByTestId("pos-mobile-bar");
+    // A phone keeps the cart in the dock at the foot of the screen.
+    const bar = page.getByTestId("pos-float-cart");
     await expect(bar).toBeVisible();
     const empty = await page.getByTestId("pos-bar-count").innerText();
     expect(empty.trim(), "an empty cart reads zero").toBe("0");
@@ -166,8 +177,8 @@ test.describe("phone till", () => {
     expect(box!.y, "and inside it").toBeGreaterThan(600);
     expect((await page.getByTestId("pos-bar-count").innerText()).trim()).toBe("2");
 
-    const barTotal = await page.getByTestId("pos-bar-total").innerText();
-    await page.getByTestId("pos-open-cart").click();
+    const barTotal = await page.getByTestId("pos-bar-total").textContent() ?? "";
+    await bar.click();
     await expect(page.getByTestId("pos-total")).toBeVisible();
     const sheetTotal = await page.getByTestId("pos-total").innerText();
     expect(sheetTotal.replace(/\s/g, "")).toBe(barTotal.replace(/\s/g, ""));

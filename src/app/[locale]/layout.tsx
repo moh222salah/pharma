@@ -1,23 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { PwaShell } from "@/components/PwaShell";
-import { Alexandria, Manrope } from "next/font/google";
+// The fonts ship with the app: fetching them from Google at build time broke CI and made a build depend on the network.
+import "@fontsource-variable/alexandria/index.css";
+import "@fontsource-variable/manrope/index.css";
 import "../globals.css";
 import { dir, isLocale, type Locale } from "@/lib/i18n";
 import { shopSettings } from "@/lib/shop-settings-server";
 import { themeCss } from "@/lib/theme";
-
-const arabic = Alexandria({
-  subsets: ["arabic", "latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
-  variable: "--font-arabic",
-  display: "swap",
-});
-const latin = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-latin",
-  display: "swap",
-});
 
 /** The tab carries the shop's own name, the same two fields the settings page writes. */
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -59,7 +48,7 @@ export default async function LocaleLayout({
   // route - so a button, a chip and the till band all retint from one stored value.
   const accent = themeCss((await shopSettings()).theme);
   return (
-    <html lang={safe} dir={dir(safe)} className={`${arabic.variable} ${latin.variable}`}>
+    <html lang={safe} dir={dir(safe)}>
       <head>
         {/* The saved theme is set before paint, on every route. Without this the receipt page,
             which has no theme control of its own, came up light inside a dark app. */}

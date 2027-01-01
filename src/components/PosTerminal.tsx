@@ -1788,7 +1788,7 @@ function RailMenu({ testid, label, text, shortText, value, options, open, onOpen
   return (
     <div className={`min-w-0 sm:relative ${grow ? "flex-1 sm:flex-none" : "shrink-0"}`}>
       <button type="button" onClick={() => onOpen(!open)} data-testid={testid} aria-expanded={open} aria-label={`${label}: ${text}`}
-              className="btn btn-sm pos-rail-btn min-h-11 w-full justify-between gap-1.5 border border-line bg-surface text-ink hover:bg-surface-2 sm:w-auto">
+              className="btn btn-sm pos-rail-btn min-h-11 min-w-11 w-full justify-between gap-1.5 border border-line bg-surface text-ink hover:bg-surface-2 sm:w-auto">
         <span className="min-w-0 flex-1 truncate">
           {shortText ? (<><span className="sm:hidden">{shortText}</span><span className="hidden sm:inline">{text}</span></>) : text}
         </span>

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const BASE = process.env.PW_BASE_URL ?? "https://pharma-phi-three.vercel.app";
+const BASE = process.env.PW_BASE_URL ?? "http://localhost:3000";
 // The suite runs against the test branch by default, so a run can never land in the shop.
 const OWNER = process.env.P0_OWNER ?? "qa.owner@pharma.local";
 const PASS = process.env.P0_OWNER_PASS ?? "";
@@ -19,9 +19,10 @@ async function owner(page: any) {
 
 /** A product with one batch holding exactly `qty` units, so the shelf can be emptied on purpose. */
 async function seedItem(page: any, qty: number, tag: string): Promise<Seed> {
-  const boot = await (await page.request.get(`${BASE}/api/bootstrap`)).json();
+  let boot = await (await page.request.get(`${BASE}/api/bootstrap`)).json();
   if (!boot.shift?.id) {
     await page.request.post(`${BASE}/api/shifts`, { data: { action: "open", branch_id: boot.branch_id, opening_cash: 100 } });
+    boot = await (await page.request.get(`${BASE}/api/bootstrap`)).json();
   }
   const stamp = Date.now().toString().slice(-7);
   const sku = `CHAOS-${tag}-${stamp}`;
@@ -120,7 +121,7 @@ test.describe("phase 4: multi-branch and hard sync", () => {
     // The second terminal sold the same unit while offline, from its own stale copy.
     const bClient = crypto.randomUUID();
     const b = await (await page.request.post(`${BASE}/api/sync/push`, {
-      data: { device_id: `chaos-b-${Date.now()}`, ops: [{ op_id: crypto.randomUUID(), seq: 1, type: "sale", payload: salePayload(seed, bClient) }] },
+      data: { device_id: `chaos-b-${Date.now()}`, ops: [{ op_id: crypto.randomUUID(), seq: 1, type: "sale", payload: { ...salePayload(seed, bClient), created_offline: true } }] },
     })).json();
     expect(["applied", "exception"]).toContain(b.results[0].status);
 
@@ -193,6 +194,44 @@ test.describe("phase 4: multi-branch and hard sync", () => {
     expect(mine.length, "the sale that made it before the power cut is there once").toBe(1);
   });
 
+
+  test("three days offline while the catalogue changes: every sale lands once and each difference is a task", async ({ page }) => {
+    await owner(page);
+    const seed = await seedItem(page, 2, "days");
+    const takenAt = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const device = `chaos-days-${Date.now()}`;
+
+    // Meanwhile the office changes the price and retires the item.
+    const changed = await page.request.patch(`${BASE}/api/products`, {
+      data: { id: seed.productId, active: false, prices: { [seed.branchId]: 40 } },
+    });
+    expect(changed.ok(), await changed.text()).toBeTruthy();
+
+    const ids = Array.from({ length: 3 }, () => crypto.randomUUID());
+    const batch = {
+      device_id: device,
+      ops: ids.map((id, i) => ({
+        op_id: crypto.randomUUID(), seq: i + 1, type: "sale", occurred_at: takenAt,
+        payload: { ...salePayload(seed, id, 1, 25, takenAt), created_offline: true, created_at: takenAt },
+      })),
+    };
+    const first = await (await page.request.post(`${BASE}/api/sync/push`, { data: batch })).json();
+    expect(first.results.map((r: any) => r.status)).toEqual(["applied", "applied", "applied"]);
+    const second = await (await page.request.post(`${BASE}/api/sync/push`, { data: batch })).json();
+    expect(second.results.every((r: any) => r.status === "duplicate")).toBeTruthy();
+
+    const sales = await (await page.request.get(`${BASE}/api/sales?limit=300`)).json();
+    for (const id of ids) {
+      const mine = sales.sales.filter((s: any) => s.client_id === id);
+      expect(mine.length).toBe(1);
+      expect(Number(mine[0].total), "the customer paid the price on the device").toBe(25);
+    }
+    const stock = await (await page.request.get(`${BASE}/api/stock?branch_id=${seed.branchId}`)).json();
+    const row = stock.on_hand.find((r: any) => r.product_id === seed.productId);
+    expect(Number(row?.qty_on_hand ?? 0), "three sold out of two: the shelf stops at zero").toBe(0);
+    const conflicts = await (await page.request.get(`${BASE}/api/conflicts`)).json();
+    expect(conflicts.open.filter((c: any) => c.detail?.product_id === seed.productId).length).toBeGreaterThan(0);
+  });
 
   test("a retired item never surfaces in availability or in the low-stock list", async ({ page }) => {
     await owner(page);

@@ -23,7 +23,6 @@ const PATHS: Record<string, string> = {
   // Sliders, not a cog: this screen sets the shop's own switches, and a cog reads as "advanced".
   settings: "M4 7h9 M17 7h3 M4 17h4 M12 17h8 M15 4.5v5 M8 14.5v5",
   print: "M7 8V4h10v4 M7 16H5V9h14v7h-2 M7 13h10v7H7z",
-  plus: "M12 5v14 M5 12h14",
   check: "M4 12l5 5L20 6",
   cash: "M3 7h18v10H3z M12 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5 M6 10h.01 M18 14h.01",
   card: "M3 6h18v12H3z M3 10h18 M6.5 15h3",

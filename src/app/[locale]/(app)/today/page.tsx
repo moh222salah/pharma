@@ -188,7 +188,7 @@ export default async function TodayPage({ params, searchParams }: {
   // A percentage against a tiny baseline is unreadable as growth: 100 EGP yesterday and 5,000
   // today prints as +4900%. Below a baseline of 1,000 the absolute figure is the honest comparison.
   const showPercent = yesterday >= 1000 && delta !== null && Math.abs(delta) < 1000;
-  const comparison = showPercent ? `${delta! > 0 ? "+" : ""}${delta}%` : egp(yesterday, safe);
+  const comparison = showPercent ? `${delta! > 0 ? "↑" : ""}${delta}%` : egp(yesterday, safe);
   const compareLabel = `${yesterdayLabel} · ${scopeLabel}`;
   const basket = todayCount > 0 ? todayTotal / todayCount : 0;
 
@@ -335,8 +335,8 @@ export default async function TodayPage({ params, searchParams }: {
     // four-digit percentage that reads as a bug.
     const asPercent = before >= 1000 && Math.abs(diff) <= before * 2;
     const text = asPercent
-      ? `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${Math.round((Math.abs(diff) / before) * 100)}%`
-      : `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${egp(Math.abs(diff), safe)}`;
+      ? `${diff > 0 ? "↑" : diff < 0 ? "−" : ""}${Math.round((Math.abs(diff) / before) * 100)}%`
+      : `${diff > 0 ? "↑" : diff < 0 ? "−" : ""}${egp(Math.abs(diff), safe)}`;
     return { text, dir, label: t(safe, "vs_yesterday_same_hours") };
   };
 

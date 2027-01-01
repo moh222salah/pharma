@@ -44,7 +44,7 @@ export default async function MovementsPage({
       <div className="mb-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {totals.map((s) => (
           <Stat key={s.kind} label={t(safe, `mv_${s.kind}` as "mv_sale")} value={num(s.n, safe)}
-                hint={`\u2066${s.qty > 0 ? "+" : ""}${s.qty}\u2067`} />
+                hint={`\u2066$${s.qty}\u2067`} />
         ))}
       </div>
       <div className="mb-3 flex flex-wrap gap-1.5">
@@ -75,7 +75,7 @@ export default async function MovementsPage({
                   <td className="p-2">{r.product}</td>
                   <td className="p-2 tabular-nums text-muted" dir="ltr">{r.batch_no ?? "—"}</td>
                   <td className="p-2">{t(safe, `mv_${r.kind}` as "mv_sale")}</td>
-                  <td className={`p-2 text-end tabular-nums ${r.qty < 0 ? "text-danger" : "text-success"}`} dir="ltr">{`\u2066${r.qty > 0 ? "+" : ""}${r.qty}\u2067`}</td>
+                  <td className={`p-2 text-end tabular-nums ${r.qty < 0 ? "text-danger" : "text-success"}`} dir="ltr">{`\u2066$${r.qty}\u2067`}</td>
                   <td className="p-2 text-muted">{r.user_name ?? "—"}</td>
                 </tr>
               ))}

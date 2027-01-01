@@ -104,7 +104,7 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
           <div className="flex flex-wrap items-center gap-2">
             {/* A role is a shop-wide definition: the button that creates one is drawn for the two
                 roles that may define it, and the server refuses it for anyone else. */}
-            {seesEveryBranch && <PermissionsModal locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="role-new" mine={mine} canDefineRoles={canDefineRoles} label={`+ ${t(safe, "new_role")}`} variant="ghost" />}
+            {seesEveryBranch && <PermissionsModal locale={safe} roles={roles} all={ALL_PERMISSIONS} mode="role-new" mine={mine} canDefineRoles={canDefineRoles} label={t(safe, "new_role")} variant="ghost" />}
             <UserForm locale={safe} branches={branches} roles={assignableRoles.map((r) => ({ key: r.key, name: safe === "ar" ? r.name_ar : r.name_en }))} />
           </div>
         }

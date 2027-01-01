@@ -38,7 +38,7 @@ export function ReceiveForm({
     } catch { setMsg(t(locale, "error_generic")); } finally { setBusy(false); }
   }
 
-  if (!open) return <button className="btn-primary btn-sm" onClick={() => setOpen(true)}>+ {t(locale, "receive_stock")}</button>;
+  if (!open) return <button className="btn-primary btn-sm" onClick={() => setOpen(true)}>{t(locale, "receive_stock")}</button>;
 
   return (
     <form onSubmit={submit} className="card card-pad w-full max-w-2xl">
