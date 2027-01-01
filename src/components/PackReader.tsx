@@ -78,25 +78,47 @@ export function PackReader({
         gzip: false,
         workerBlobURL: false,
         logger: (m: { status?: string; progress?: number }) => {
-          if (m.status === "recognizing text") setProgress(30 + Math.round((m.progress ?? 0) * 65));
+          if (m.status === "recognizing text") setProgress(30 + Math.round((m.progress ?? 0) * 55));
         },
       });
-      const { data: out } = await worker.recognize(canvas.toDataURL("image/jpeg", 0.92), {}, { blocks: true, text: true });
-      await worker.terminate();
-      // The line boxes carry how tall each line's letters were, which is what tells the trade name
-      // apart from the small print around it.
-      const ocrLines: OcrLine[] = [];
-      for (const block of (out as unknown as { blocks?: { paragraphs?: { lines?: { text?: string; bbox?: { y0?: number; y1?: number } }[] }[] }[] }).blocks ?? []) {
-        for (const para of block.paragraphs ?? []) {
-          for (const line of para.lines ?? []) {
-            const t = (line.text ?? "").trim();
-            if (t) ocrLines.push({ text: t, height: (line.bbox?.y1 ?? 0) - (line.bbox?.y0 ?? 0) });
+      const ocr = async (source: HTMLCanvasElement) => {
+        const { data } = await worker.recognize(source.toDataURL("image/jpeg", 0.92), {}, { blocks: true, text: true });
+        const lines: OcrLine[] = [];
+        for (const block of (data as unknown as { blocks?: { paragraphs?: { lines?: { text?: string; bbox?: { y0?: number; y1?: number } }[] }[] }[] }).blocks ?? []) {
+          for (const para of block.paragraphs ?? []) {
+            for (const line of para.lines ?? []) {
+              const t = (line.text ?? "").trim();
+              if (t) lines.push({ text: t, height: (line.bbox?.y1 ?? 0) - (line.bbox?.y0 ?? 0) });
+            }
           }
         }
+        return { text: data.text ?? "", lines };
+      };
+      const full = await ocr(canvas);
+      setProgress(88);
+      // The name is printed at the top of the carton, and a whole-frame photo shrinks it. The top of
+      // the picture is read a second time, larger, so the trade name gets its own chance.
+      const strip = document.createElement("canvas");
+      strip.width = Math.min(2600, Math.round(canvas.width * 1.6));
+      strip.height = Math.round(canvas.height * 0.55 * 1.6);
+      const sctx = strip.getContext("2d");
+      let second = { text: "", lines: [] as OcrLine[] };
+      if (sctx) {
+        sctx.drawImage(canvas, 0, 0, canvas.width, Math.round(canvas.height * 0.55), 0, 0, strip.width, strip.height);
+        second = await ocr(strip);
       }
-      const parsed = parsePack(out.text ?? "", ocrLines);
-      setProgress(100);
-      setState(Object.keys(parsed.fields).length ? "done" : "failed");
+      await worker.terminate();
+      const seen = new Set<string>();
+      const merged = [...full.lines, ...second.lines]
+        .filter((l) => {
+          const key = l.text.replace(/\s+/g, "");
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .sort((a, b) => b.height - a.height);
+      const parsed = parsePack(full.text + "\n" + second.text, merged);
+
       onRead(parsed);
     } catch {
       setState("failed");
