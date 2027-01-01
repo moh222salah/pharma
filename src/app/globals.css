@@ -1509,6 +1509,7 @@
 }
 
 
+:root { --font-latin: "Manrope Variable"; --font-arabic: "Alexandria Variable"; }
 body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sans-serif; }
 
 /* The till's band and its filters are one object. The field is navy, the rail is a pane of glass
@@ -2145,7 +2146,7 @@ body { font-family: var(--font-latin), var(--font-arabic), system-ui, Tahoma, sa
    family as the shelf controls — a dot, the state in two words, the time quieter beneath it — that
    reads as a live status rather than a caption, holds its contrast in both themes, and only behaves
    as a button because it really opens the drawer. */
-.phx-statuschip { display: inline-flex; align-items: center; gap: 9px; min-width: 0; max-width: 100%;
+.phx-statuschip { min-height: 44px; display: inline-flex; align-items: center; gap: 9px; min-width: 0; max-width: 100%;
   padding: 6px 11px 6px 9px; border-radius: 13px; text-align: start;
   border: 1px solid rgb(255 255 255 / .34);
   background: linear-gradient(180deg, rgb(255 255 255 / .26) 0%, rgb(255 255 255 / .10) 100%);

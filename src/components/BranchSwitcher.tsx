@@ -131,7 +131,7 @@ export function BranchSwitcher({ locale, onClose }: { locale: Locale; onClose: (
 
         {manage && !adding ? (
           <div className="border-t border-line p-4">
-            <button className="btn-primary w-full" onClick={() => setAdding(true)} data-testid="branch-add">+ {tr("branches_add")}</button>
+            <button className="btn-primary w-full" onClick={() => setAdding(true)} data-testid="branch-add">{tr("branches_add")}</button>
           </div>
         ) : null}
       </div>

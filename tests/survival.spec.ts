@@ -3,7 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const base = process.env.PW_BASE_URL || "https://pharma-phi-three.vercel.app";
+const base = process.env.PW_BASE_URL || "http://localhost:3000";
 const email = process.env.P0_OWNER!;
 const password = process.env.P0_OWNER_PASS!;
 
@@ -17,12 +17,20 @@ async function login(page: Page) {
   await page.waitForURL(/\/ar\/today/);
 }
 
+/** The till takes a sale in two steps: open the cart, then the payment sheet. */
+async function checkout(page: Page) {
+  await page.locator('[data-testid="pos-float-cart"]:visible, [data-testid="pos-cart-bar"]:visible').first().click();
+  await page.getByTestId("pos-pay-open").click();
+}
+
 async function warm(page: Page) {
   await page.goto(base + "/ar/pos");
   await page.getByTestId("pos-search").waitFor();
   await page.waitForFunction(async () => {
     if (!navigator.serviceWorker.controller) return false;
-    const cache = await caches.open("pharma-v1-pages");
+    const name = (await caches.keys()).find((k) => k.endsWith("-pages"));
+    if (!name) return false;
+    const cache = await caches.open(name);
     const keys = await cache.keys();
     return keys.some((r) => new URL(r.url).pathname.endsWith("/pos"));
   }, null, { timeout: 40000 });
@@ -99,6 +107,7 @@ test("survival: a full offline day survives a device restart and syncs exactly o
     await page.getByTestId("pos-search").fill(product.sku);
     const card = page.getByTestId(`pos-product-${product.sku}`);
     await card.click();
+    await checkout(page);
     const totalText = await page.getByTestId("pos-total").innerText();
     const total = Number(totalText.replace(/[^\d.]/g, "").split(".").slice(0, 2).join("."));
     mark(`item ${product.sku} total read`);
@@ -112,6 +121,7 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   // A return of one unit from the last invoice, still offline.
   await page.getByTestId("pos-search").fill(sellable[0].sku);
   await page.getByTestId(`pos-product-${sellable[0].sku}`).click();
+  await checkout(page);
   await page.getByTestId("pos-complete").click();
   await expect(page.getByTestId("receipt")).toBeVisible();
   await page.getByTestId("return-last").click();
@@ -119,6 +129,7 @@ test("survival: a full offline day survives a device restart and syncs exactly o
   sold.push({ sku: sellable[0].sku, productId: sellable[0].id, qty: 1, total: 0 });
 
   // A cash expense from the drawer.
+  await page.locator('[data-testid="pos-float-cart"]:visible, [data-testid="pos-cart-bar"]:visible').first().click();
   await page.getByTestId("cash-expense").click();
   await page.getByPlaceholder("المبلغ").fill("50");
   await page.getByPlaceholder("سبب الإرجاع").fill("مصروف تشغيل");
@@ -162,7 +173,20 @@ test("survival: a full offline day survives a device restart and syncs exactly o
     await page.waitForTimeout(500);
   }
   const pendingAfter = await page.getByTestId("pos-pending").innerText();
-  expect(pendingAfter, "everything is synced").not.toMatch(/\d/);
+  // Name what is still waiting and why, so a red run says more than a count.
+  const stuck = await page.evaluate(async () => {
+    const out: unknown[] = [];
+    for (const { name } of await indexedDB.databases()) {
+      const db: IDBDatabase = await new Promise((ok) => { const r = indexedDB.open(name!); r.onsuccess = () => ok(r.result); });
+      for (const store of Array.from(db.objectStoreNames).filter((n) => /outbox|queue|ops/i.test(n))) {
+        const rows: any[] = await new Promise((ok) => { const r = db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => ok(r.result); });
+        out.push(...rows.map((o) => ({ type: o.type, seq: o.seq, status: o.status, code: o.code ?? o.error ?? o.last_error })));
+      }
+      db.close();
+    }
+    return out;
+  });
+  expect(pendingAfter, `everything is synced: ${JSON.stringify(stuck)}`).not.toMatch(/\d/);
 
   mark("synced");
   // ---- a deliberate duplicate send of the first invoice ----

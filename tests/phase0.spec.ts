@@ -35,7 +35,7 @@ async function warmTill(page: any) {
   // then load the till once more so this very page is served by the worker.
   await page.waitForFunction(async () => {
     if (!navigator.serviceWorker.controller) return false;
-    const cache = await caches.open("pharma-v1-pages");
+    const cache = await caches.open("pharma-v3-pages");
     const keys = await cache.keys();
     return keys.some((r) => new URL(r.url).pathname.endsWith("/pos"));
   }, null, { timeout: 40000 });

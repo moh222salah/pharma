@@ -7,10 +7,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
+          cache: npm
       - run: npm ci
       - name: typecheck
         run: npm run typecheck
@@ -19,3 +20,54 @@ jobs:
         env:
           DATABASE_URL: postgres://user:pass@localhost:5432/pharma
           SESSION_SECRET: ci-only-not-a-real-secret
+
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: pharma
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:ci@localhost:5432/pharma
+      SESSION_SECRET: ci-only-not-a-real-secret
+      SEED_OWNER_PASSWORD: ci-only-Owner-1234
+      SEED_MANAGER_PASSWORD: ci-only-Owner-1234
+      PW_BASE_URL: http://localhost:3000
+      P0_OWNER: owner@pharma.local
+      P0_OWNER_PASS: ci-only-Owner-1234
+      P0_CASHIER: cashier@pharma.local
+      P0_CASHIER_PASS: ci-only-Owner-1234
+      E2E_EMAIL: owner@pharma.local
+      E2E_PASSWORD: ci-only-Owner-1234
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - name: add a cashier for the permission tests
+        run: psql "$DATABASE_URL" -c "insert into users (email,name,password_hash,role,branch_id) select 'cashier@pharma.local','Cashier',password_hash,'cashier',(select id from branches order by code limit 1) from users where email='owner@pharma.local'"
+      - run: npm run build
+      - name: start the app
+        run: |
+          npm start > server.log 2>&1 &
+          timeout 60 sh -c 'until curl -sf http://localhost:3000/api/health; do sleep 2; done'
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            test-results/
+            server.log

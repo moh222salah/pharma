@@ -85,7 +85,7 @@ export default async function StockPage({
 
       {can(user, "settings.manage") ? (
         <details className="mb-3">
-          <summary className="card flex min-h-[48px] cursor-pointer items-center gap-2 px-4 text-sm font-semibold">+ {t(safe, "opening_title")}</summary>
+          <summary className="card flex min-h-[48px] cursor-pointer items-center gap-2 px-4 text-sm font-semibold">{t(safe, "opening_title")}</summary>
           <div className="mt-2">
           <OpeningStock labels={{
             title: t(safe, "opening_title"), sub: t(safe, "opening_sub"), qty: t(safe, "qty"),
