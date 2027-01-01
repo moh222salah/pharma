@@ -422,16 +422,23 @@ export function Shell({
                 </Link>
               );
             })}
+            {/* تواصل has its own seat in the bar rather than floating above the page. His order of
+                01:57: on a phone it must never sit on a card, and a bar seat covers nothing. */}
+            <Link href={`/${locale}/tawasul`} onClick={() => setOpen(false)}
+                  className={`dock-item ${pathname.startsWith("/" + locale + "/tawasul") ? "dock-active" : ""}`}
+                  data-testid="dock-tawasul-bar">
+              <Icon name="messages" className="h-5 w-5" />
+              <span>{t(locale, "nav_tawasul")}</span>
+            </Link>
             {/* The cart's slot on a phone. The till fills it, because only the till knows what is
                 in the basket; on every other screen it stays empty and the grid closes over it. */}
             <div id="dock-cart-slot" className="dock-cart-slot" />
           </div>
           </div>
         ) : null}
-        {/* The shop's WhatsApp line, pinned bottom-left above the bar on a phone and above the
-            till's cart row on a laptop, with room around it so it never sits on a card or a
-            control. It is here whether or not a number is stored. */}
-        {showDock ? <TawasulFab locale={locale} hidden={open || branches || searchOpen || pathname.includes("/tawasul")} /> : null}
+        {/* The floating entry is gone from the phone: it overlapped the cards it floated over, and
+            the bar now carries تواصل itself. It stays on the laptop, where nothing sits under it. */}
+        {showDock ? null : <TawasulFab locale={locale} hidden={open || branches || searchOpen || pathname.includes("/tawasul")} />}
         <TableCards />
         <ToastHost />
         {branches && canSwitchBranches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
