@@ -1,4 +1,4 @@
-import { pool } from "@/lib/db";
+import { connect } from "@/lib/db";
 import { audit, clientIp } from "@/lib/audit";
 import { HttpError } from "@/lib/rbac";
 import { handleError, requireUser } from "@/lib/api";
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
     await audit({ user, action: "backup.export", entity: "backup", entityId: "full", ip: clientIp(req) });
 
     const lines: string[] = [];
-    const client = await pool().connect();
+    const client = await connect();
     try {
       await client.query("begin isolation level repeatable read read only");
       const tables = (await client.query(
