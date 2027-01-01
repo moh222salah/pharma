@@ -1247,3 +1247,12 @@ the chip and the title leave about 20px between them, and a mark there would sit
 word, which he has rejected twice. The band grows by 24px on a phone; the shelf still
 starts inside the first screen. If he wants the day hero light again, it is one block in
 globals.css, scoped to the phone.
+
+### The band covers 768 to 1023 as well (01-01)
+
+His phone reads the site in Chrome's desktop-site mode, about 980 CSS px wide. That width fell
+between the phone rules (767 and below) and the desk rules (1024 and up), so it still opened on
+the pale day hero. The band, its white title, the glass search row and the mark strip now cover
+every width below 1024, and the desk rules keep 1024 and up unchanged. The page also carries a
+build meta tag (the commit SHA) so a browser holding an old worker can be told apart from one on
+the new build without guessing.

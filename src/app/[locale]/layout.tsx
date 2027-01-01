@@ -21,6 +21,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     icons: { icon: "/favicon.ico", apple: "/icons/apple-touch-icon.png" },
     appleWebApp: { capable: true, title: "PHARMA" },
     robots: { index: false, follow: false },
+    // The build the page is actually running, so a phone holding an old worker can be told
+    // apart from a phone on the new build without guessing.
+    other: { build: process.env.VERCEL_GIT_COMMIT_SHA ?? "dev" },
   };
 }
 
