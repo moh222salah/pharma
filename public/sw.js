@@ -2,7 +2,9 @@
    Cached: build assets, icons, and only the screens that are built to work with no connection
    (login, cashier, shifts). Every other screen is network-only, so a shared device never shows
    one person's management pages to the next. Only GET is ever touched. */
-const VERSION = "pharma-v3";
+/* The cache is keyed by the build the page was served with, so a deploy drops the old one whole:
+   a page from one build and a stylesheet from another is how the till once came up unstyled. */
+const VERSION = "pharma-v4";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_PAGE = /^\/(ar|en)\/(login|pos|shifts)\/?$/;

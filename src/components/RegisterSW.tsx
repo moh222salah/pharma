@@ -8,6 +8,25 @@ import { tellWorker } from "@/lib/pwa";
  * connection at all. Registration and updates live in PwaShell, on every screen.
  */
 export function RegisterSW() {
+  // The build the page is actually running. A tab left open across a deploy can end up holding one
+  // build's markup and another build's stylesheet, which is how the search field once came up as a
+  // white plate with dark text: the fix is to notice and reload once, not to hope.
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="build"]')?.content;
+    if (!meta) return;
+    const KEY = "pharma-build";
+    const seen = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
+    try { localStorage.setItem(KEY, meta); } catch { /* private mode */ }
+    if (!seen || seen === meta) return;
+    // Only one attempt per build, so a server that serves two builds in a row cannot loop.
+    const guard = `pharma-build-reloaded:${meta}`;
+    try {
+      if (sessionStorage.getItem(guard)) return;
+      sessionStorage.setItem(guard, "1");
+    } catch { return; }
+    window.location.reload();
+  }, []);
+
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     let cancelled = false;
