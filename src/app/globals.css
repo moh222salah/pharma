@@ -996,7 +996,12 @@
   .receipt .rc-row { font-size: 9.5px !important; }
   .receipt .rc-row > :first-child { max-width: 58%; }
   .receipt .rc-grand { font-size: 13px !important; }
-  .receipt .rc-row > :last-child, .receipt .rc-grand > :last-child { flex: none !important; white-space: nowrap !important; }
+  /* A label that breaks at 72mm is a label that was allowed to shrink: neither side may break, the
+     amount keeps its own width, and the label takes what is left without a wrap. */
+  .receipt .rc-row > :last-child, .receipt .rc-grand > :last-child,
+  .receipt .rc-row > :first-child, .receipt .rc-grand > :first-child,
+  .receipt .rc-item-line > span { flex: none !important; white-space: nowrap !important; }
+  .receipt .rc-row > :first-child, .receipt .rc-grand > :first-child { max-width: none !important; }
   .receipt button, .receipt [data-print="hide"] { display: none !important; }
   @page { size: 80mm auto; margin: 3mm; }
 }

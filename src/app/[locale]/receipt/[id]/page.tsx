@@ -68,14 +68,14 @@ export default async function ReceiptPage({
         {lines.map((l) => (
           <div key={l.id} className="mb-1">
             <div>{l.name_snapshot}</div>
-            <div className="flex justify-between"><span>{l.qty} × {egp(l.unit_price, "ar")}</span><span>{egp(l.line_total, "ar")}</span></div>
+            <div className="rc-item-line flex justify-between"><span>{l.qty} × {egp(l.unit_price, "ar")}</span><span>{egp(l.line_total, "ar")}</span></div>
           </div>
         ))}
         <div className="my-2 border-t border-dashed border-black/30" />
         <Row label={t(safe, "subtotal")} value={egp(sale.subtotal, "ar")} />
         {Number(sale.discount) > 0 ? <Row label={t(safe, "discount")} value={egp(-sale.discount, "ar")} /> : null}
         <Row label={t(safe, "tax")} value={egp(sale.tax_total, "ar")} />
-        <div className="mt-1 flex justify-between text-sm font-bold"><span>{t(safe, "total")}</span><span>{egp(sale.total, "ar")}</span></div>
+        <div className="rc-grand mt-1 flex justify-between text-sm font-bold"><span>{t(safe, "total")}</span><span>{egp(sale.total, "ar")}</span></div>
         {payments.map((p, i) => <Row key={i} label={methodLabel("ar", p.method)} value={egp(payments.length === 1 && p.method === "cash" ? sale.paid_total : p.amount, "ar")} />)}
         <Row label={t(safe, "change_due")} value={egp(sale.change_due, "ar")} />
         <div className="my-2 border-t border-dashed border-black/30" />
@@ -85,7 +85,9 @@ export default async function ReceiptPage({
   );
 }
 
+/** One money line. The class is the hook the print sheet uses: at 72mm the label must not break and
+ *  the amount must not lose a digit, and both are decided by that class rather than by luck. */
 function Row({ label, value }: { label: string; value: string }) {
-  return <div className="flex justify-between"><span>{label}</span><span>{value}</span></div>;
+  return <div className="rc-row flex justify-between"><span>{label}</span><span>{value}</span></div>;
 }
 
