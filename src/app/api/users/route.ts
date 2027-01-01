@@ -71,6 +71,17 @@ export async function PATCH(req: Request) {
     const fields: string[] = [];
     const values: unknown[] = [];
     if (typeof body.active === "boolean") { values.push(body.active); fields.push(`active = $${values.length}`); }
+    // The shop renames a person and moves their login address from this window: a name is what
+    // everyone reads, and an address is how that person signs in.
+    const nextName = str(body.name, 80);
+    if (nextName) { values.push(nextName); fields.push(`name = $${values.length}`); }
+    const nextEmail = str(body.email, 160);
+    if (nextEmail) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(nextEmail)) return fail(400, "bad_email");
+      const taken = await q<{ id: string }>(`select id from users where lower(email) = lower($1) and id <> $2`, [nextEmail, id]);
+      if (taken.length) return fail(409, "email_taken");
+      values.push(nextEmail.toLowerCase()); fields.push(`email = $${values.length}`);
+    }
     const nextRole = str(body.role, 20);
     if (nextRole) {
       const known = await q<{ key: string; locked: boolean }>(`select key, locked from roles where voided_at is null and key = $1`, [nextRole]);
