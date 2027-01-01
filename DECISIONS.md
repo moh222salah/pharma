@@ -1256,3 +1256,13 @@ the pale day hero. The band, its white title, the glass search row and the mark 
 every width below 1024, and the desk rules keep 1024 and up unchanged. The page also carries a
 build meta tag (the commit SHA) so a browser holding an old worker can be told apart from one on
 the new build without guessing.
+
+### The marks are the 26 December set, bright, at every width (01-01)
+
+He sent the 26 December band as the reference: five large colour marks in the band's free run.
+Below 1024 the band had been carrying pale line art instead, which read as an empty band. The
+colour set (DNA, stethoscope, bottle, capsule, bowl) now ships at every width with its own fills,
+no filter and no dimming: five of them in the free run between the chip and the title from 768 up,
+three of them in a strip above the title row on a phone, where the row has no free run once a
+shift is open. Measured at 390, 768, 980, 1024, 1280 and 1440: no mark touches the title, the chip
+or the search row, and no width scrolls sideways.

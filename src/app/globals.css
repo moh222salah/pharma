@@ -4192,12 +4192,12 @@ html[data-theme="dark"] [data-pos-hero] {
   .phx-k { position: absolute; top: 20px; width: 54px; height: 54px; }
   .phx-k svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 8px 8px #0007); animation: phx-float var(--t) ease-in-out infinite; animation-delay: calc(var(--d) * 1s); }
   /* Spread over the empty run between the title and the date, whatever the band's width. */
-  .phx-k { --run: calc(100% - 520px); }
-  .phx-k3 { inset-inline-end: 190px; height: 62px; }
-  .phx-k2 { inset-inline-end: calc(190px + var(--run) * .25); }
-  .phx-k1 { inset-inline-end: calc(190px + var(--run) * .5); top: 28px; }
-  .phx-k0 { inset-inline-end: calc(190px + var(--run) * .75); }
-  .phx-k4 { inset-inline-end: calc(190px + var(--run)); top: 38px; width: 44px; height: 44px; }
+  .phx-k { --run: calc(100% - 600px); }
+  .phx-k3 { inset-inline-end: 270px; height: 56px; }
+  .phx-k2 { inset-inline-end: calc(270px + var(--run) * .25); }
+  .phx-k1 { inset-inline-end: calc(270px + var(--run) * .5); top: 20px; }
+  .phx-k0 { inset-inline-end: calc(270px + var(--run) * .75); }
+  .phx-k4 { inset-inline-end: calc(270px + var(--run)); top: 26px; width: 44px; height: 44px; }
   html[data-theme] [data-pos-hero] .phx-title, html[data-theme] [data-pos-hero] .phx-title > span { color: #fff; -webkit-text-fill-color: #fff; }
   html[data-theme] [data-pos-hero] .phx-title > span { font-size: 40px; text-shadow: 0 0 18px #38bdf8, 0 0 38px #38bdf88c, 0 7px 14px #0008; animation: phx-desk-glow 3.2s ease-in-out infinite; }
   html[data-theme] [data-pos-hero] .phx-tile { width: 66px; height: 66px; background: linear-gradient(#ffffff24, #ffffff0a); box-shadow: inset 0 0 0 1px #ffffff33, 0 0 28px -6px #2dd4bf; animation: phx-halo 5.5s ease-in-out infinite; }
@@ -4251,16 +4251,38 @@ html[data-theme="dark"] [data-pos-hero] {
   html[data-theme] [data-pos-hero] .phx-row .pos-rail-btn {
     background: #ffffff1f; border-color: #ffffff3d; color: #eaf2ff;
   }
-  /* The phone's own mark strip: three marks on the band's top edge, clear of every word. */
-  html[data-theme] .phx[data-pos-hero] { padding-top: 32px; color: #fff; }
-  html[data-theme] [data-pos-hero] .phx-m {
-    display: block; width: 24px; height: 24px; top: 4px; --o: .95; opacity: .95;
-  }
-  html[data-theme] [data-pos-hero] .phx-m svg { filter: none; }
-  html[data-theme] [data-pos-hero] .phx-m0,
-  html[data-theme] [data-pos-hero] .phx-m3 { display: none; }
-  html[data-theme] [data-pos-hero] .phx-m1 { inset-inline-end: 11%; }
-  html[data-theme] [data-pos-hero] .phx-m2 { inset-inline-end: 23%; }
-  html[data-theme] [data-pos-hero] .phx-m4 { inset-inline-end: 35%; top: 4px; }
+  /* His reference of 26-12: the five colour marks, large and bright, in the band's free
+     run. They were desk-only, and the pale stand-ins below that width read as empty. The
+     colour set is the one that ships: same drawings, same fills, no filter, no dimming. */
+  html[data-theme] .phx[data-pos-hero] { color: #fff; }
+  html[data-theme] [data-pos-hero] .phx-m { display: none !important; }
   html[data-theme="light"] [data-pos-hero] .phx-aur { display: none; }
+  .phx-desk { display: contents; }
+  html[data-theme] [data-pos-hero] .phx-k {
+    position: absolute; top: 8px; width: 48px; height: 48px; opacity: 1; filter: none;
+  }
+  html[data-theme] [data-pos-hero] .phx-k svg {
+    display: block; width: 100%; height: 100%;
+    filter: drop-shadow(0 8px 8px #0006);
+    animation: phx-float var(--t) ease-in-out infinite;
+    animation-delay: calc(var(--d) * 1s);
+  }
+  /* 768 to 1023: the run between the chip and the title is wide, so the marks live there,
+     level with the title, exactly as in his reference. */
+  html[data-theme] [data-pos-hero] .phx-k3 { inset-inline-end: 40%; height: 50px; top: 7px; }
+  html[data-theme] [data-pos-hero] .phx-k2 { inset-inline-end: 47%; }
+  html[data-theme] [data-pos-hero] .phx-k1 { inset-inline-end: 54%; top: 14px; }
+  html[data-theme] [data-pos-hero] .phx-k0 { inset-inline-end: 61%; }
+  html[data-theme] [data-pos-hero] .phx-k4 { inset-inline-end: 68%; top: 18px; width: 42px; height: 42px; }
+}
+@media (max-width: 767px) {
+  /* On a phone the row has no free run once a shift is open, so the marks take a strip of
+     their own above it - same drawings, same colours, same brightness, three of the five. */
+  html[data-theme] .phx[data-pos-hero] { padding-top: 52px; }
+  html[data-theme] [data-pos-hero] .phx-k { top: 6px; width: 38px; height: 38px; }
+  html[data-theme] [data-pos-hero] .phx-k3,
+  html[data-theme] [data-pos-hero] .phx-k4 { display: none; }
+  html[data-theme] [data-pos-hero] .phx-k0 { inset-inline-end: 10%; }
+  html[data-theme] [data-pos-hero] .phx-k1 { inset-inline-end: 22%; top: 6px; }
+  html[data-theme] [data-pos-hero] .phx-k2 { inset-inline-end: 34%; }
 }
