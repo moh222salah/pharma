@@ -52,6 +52,12 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
           <h2 className="h1 mb-1">{t(safe, "sign_in")}</h2>
           <p className="muted mb-6">{t(safe, "app_tag")}</p>
           <LoginForm locale={safe} />
+          <div className="mt-4 rounded-xl border border-line/70 p-3 text-center text-sm">
+            <span className="text-muted">{safe === "ar" ? "أول مرة تستخدم Pharma؟" : "New to Pharma?"}</span>{" "}
+            <a className="font-semibold text-accent underline-offset-4 hover:underline" href={`/${safe}/setup`}>
+              {safe === "ar" ? "أسّس صيدليتك الآن" : "Set up a new pharmacy"}
+            </a>
+          </div>
           <div className="mt-8 flex items-center justify-between text-xs text-muted">
             <span>{t(safe, "currency_note")}</span>
             <a className="btn-ghost btn-sm" href={safe === "ar" ? "/en/login" : "/ar/login"}>
