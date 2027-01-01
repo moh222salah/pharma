@@ -853,15 +853,15 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                       </span>
                       <span className="tw-convo-bottom">
                         <span className="tw-preview">
+                          {/* The tick belongs to the line it describes, the way the reference apps
+                              read: seen before the words, not floating in a corner of its own. */}
                           {c.match && search.trim()
                             ? <><b className="tw-match-who">{c.match.sender_name.split(" ")[0]}: </b>{highlight(c.match.body, search.trim())}</>
-                            : <>{prefix}{preview}</>}
+                            : <>{mine && c.last_message_at
+                                ? <span className="tw-tick-inline" aria-label={t(locale, "chat_sent")}>✓✓</span>
+                                : null}{prefix}{preview}</>}
                         </span>
-                        {c.unread_count > 0
-                          ? <span className="tw-unread">{c.unread_count}</span>
-                          : mine && c.last_message_at
-                            ? <span className="tw-tick" aria-label={t(locale, "chat_sent")}>✓✓</span>
-                            : null}
+                        {c.unread_count > 0 ? <span className="tw-unread">{c.unread_count}</span> : null}
                       </span>
                     </span>
                   </button>
@@ -915,10 +915,14 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                   const mine = m.sender_id === meId;
                   const newDay = i === 0 || cairoDay(thisThread[i - 1].created_at) !== cairoDay(m.created_at);
                   const read = m.receipts?.some((r) => r.read_at);
+                  // A run of lines from one person reads as one block: the tail belongs to the last
+                  // line of the run, and the corner squares off inside it.
+                  const next = thisThread[i + 1];
+                  const tail = !next || next.sender_id !== m.sender_id || cairoDay(next.created_at) !== cairoDay(m.created_at);
                   return (
                     <div key={m.id} className="tw-msg-wrap">
                       {newDay ? <div className="tw-day">{dayLabel(m.created_at)}</div> : null}
-                      <div className={`${mine ? "tw-msg tw-msg-mine" : "tw-msg"}${m.message_type === "announcement" ? " tw-msg-notice" : ""}`}
+                      <div className={`${mine ? "tw-msg tw-msg-mine" : "tw-msg"}${tail ? (mine ? " tw-tail tw-tail-mine" : " tw-tail") : " tw-msg-mid"}${m.message_type === "announcement" ? " tw-msg-notice" : ""}`}
                            data-testid={`tawasul-msg-${m.message_type}`}
                            onContextMenu={(e) => { e.preventDefault(); setActing(m); }}
                            onTouchStart={(e) => {
