@@ -1746,9 +1746,11 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
       ) : null}
 
       {lastSale ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-4">
-          <div className="cart-window is-inline" data-testid="receipt-card">
-            <div className="flex items-center justify-between border-b border-line px-4 py-3" data-print="hide">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/45 p-3 sm:p-4">
+          {/* The backdrop is the only thing that owns the screen; the window is sized by the box it
+              is given, so a phone margin can never push its edges off the screen. */}
+          <div className="cart-window is-inline min-h-0" data-testid="receipt-card">
+            <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3" data-print="hide">
               <h3 className="h2 flex items-center gap-2"><span className="grid h-6 w-6 place-items-center rounded-full bg-success/15 text-success" aria-hidden>✓</span>{key("sale_saved")}</h3>
               <button className="text-sm text-muted" onClick={() => { setLastSale(null); setSaleOnDevice(false); }} aria-label="close" data-testid="receipt-close">✕</button>
             </div>
@@ -1759,7 +1761,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
               </p>
             ) : null}
             {/* The receipt scrolls; the two actions a cashier needs next never leave the bottom. */}
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
               <div className="receipt-paper rounded-xl border border-dashed border-black/15 p-3">
                 <ReceiptBody sale={lastSale} header={catalog.receipt.header_ar || shopLabel} footer={catalog.receipt.footer_ar}
                              branchName={catalog.branch_name_ar} cashier={cashierName}
@@ -1768,10 +1770,12 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                              tenderedText={egp(lastSale.paid_total, locale)} changeText={egp(lastSale.change_due, locale)} />
               </div>
             </div>
-            <div className="flex gap-2 border-t border-line px-3 py-3" data-print="hide">
-              <button className="btn-ghost flex-1" onClick={printLast} data-testid="receipt-print"><Icon name="print" />{key("print_receipt")}</button>
-              <button className="btn-ghost flex-1" onClick={returnLastSale} data-testid="return-last">{key("returns_title")}</button>
-              <button className="btn-primary flex-1" onClick={() => setLastSale(null)} data-testid="receipt-new">{key("new_sale")}</button>
+            {/* Three actions, three equal columns that are allowed to shrink: a label never pushes a
+                button past the window's edge on a phone. */}
+            <div className="grid shrink-0 grid-cols-3 gap-2 border-t border-line px-3 py-3" data-print="hide">
+              <button className="btn-ghost min-w-0 justify-center px-2 text-[12.5px] sm:text-sm" onClick={printLast} data-testid="receipt-print"><Icon name="print" /><span className="truncate">{key("print_receipt")}</span></button>
+              <button className="btn-ghost min-w-0 justify-center px-2 text-[12.5px] sm:text-sm" onClick={returnLastSale} data-testid="return-last"><span className="truncate">{key("returns_title")}</span></button>
+              <button className="btn-primary min-w-0 justify-center px-2 text-[12.5px] sm:text-sm" onClick={() => setLastSale(null)} data-testid="receipt-new"><span className="truncate">{key("new_sale")}</span></button>
             </div>
           </div>
         </div>

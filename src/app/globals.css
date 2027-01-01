@@ -4411,3 +4411,28 @@ html[data-theme] [data-pos-hero] .phx-info .phx-statuschip,
    sale window already pays it through --pwa-top. */
 html:has(.pwa-banner) body { padding-top: var(--pwa-top, 0px); }
 html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
+
+/* ── The sale-complete window, sized by the box it stands in (his order, 01-01) ────────────────
+   "الفاتورة طالعة بره الشاشة" — the receipt is the same window as the cart, but it stands inside
+   its own backdrop instead of owning the viewport. It was still reading the viewport: the phone
+   rule gave it 100vw - 14px while the backdrop had already taken its margin, so the box was wider
+   than the space it had and, being centred, ran off both edges. It also carried the cart's
+   self-centring translate, which lifted it by its own middle inside a backdrop that had already
+   centred it, so the foot fell past the bottom. Here it takes the box, and only the box. */
+.cart-window.is-inline {
+  top: auto;
+  translate: none;
+  width: min(34rem, 100%);
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  max-height: 100%;
+}
+@media (max-width: 767px) {
+  .cart-window.is-inline { width: 100%; max-width: 100%; border-radius: 1.15rem; }
+}
+/* The middle scrolls, the head and the foot never do: with the window's height held by its box,
+   the only flexible child is the receipt itself. */
+.cart-window.is-inline > .overflow-y-auto { flex: 1 1 auto; min-height: 0; }
+.cart-window.is-inline .receipt-paper { min-width: 0; }
+.cart-window.is-inline .rc-item-line, .cart-window.is-inline .rc-row, .cart-window.is-inline .rc-grand { min-width: 0; }
