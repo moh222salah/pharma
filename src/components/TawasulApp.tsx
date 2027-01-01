@@ -21,16 +21,34 @@ type Item = {
   id: string; sku: string; name_ar: string; name_en: string; barcode: string | null;
   price: string | null; stock: number; category: string | null; form?: string | null; unit?: string | null;
 };
+type Attachment = {
+  id: string; mime: string; name: string; size: number;
+  duration_ms?: number | null; peaks?: number[] | null; width?: number | null; height?: number | null;
+};
+type Reaction = { emoji: string; user_id: string; name: string };
+type ReplyRef = { id: string; body: string; message_type: string; sender_name: string; deleted?: boolean };
+type LinkPreview = { url: string; title: string | null; description: string | null; image: string | null; site: string };
 type Msg = {
   id: string; sender_id: string; sender_name: string; message_type: string; body: string;
   /** Which conversation a message still on this device belongs to. */
   conversation_id?: string;
   created_at: string; product_snapshot: Item | null;
   receipts?: { user_id: string; read_at: string | null }[];
+  reactions?: Reaction[];
+  attachments?: Attachment[];
+  reply_to_id?: string | null;
+  reply_to?: ReplyRef | null;
+  link_preview?: LinkPreview | null;
   /** Set only on a message that is still on this device: sending, waiting for a connection, or refused. */
   local?: "sending" | "queued" | "failed";
 };
-type OutboxItem = { localId: string; conversation_id: string; body: string; message_type: string; product_id?: string; item?: Item; created_at: string };
+type OutboxItem = {
+  localId: string; conversation_id: string; body: string; message_type: string;
+  product_id?: string; item?: Item; created_at: string;
+  /** A voice note or a photograph waiting to be handed over, kept on the device until it is. */
+  media?: { id: string; kind: "voice" | "photo" };
+  reply_to_id?: string;
+};
 
 const OUTBOX_KEY = "pharma-tawasul-outbox-v1";
 const LRI = "\u2066", PDI = "\u2069", NBSP = "\u00a0";
@@ -55,6 +73,88 @@ function initials(name: string) {
 }
 const cairoDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
 const todayCairo = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+
+/** A voice note plays where it sits, and its own waveform is the seek bar: the bars are the sound
+ *  that was recorded, the played part is filled, and a tap anywhere on it moves the playhead. */
+function VoiceNote({ id, peaks, durationMs, locale }: { id: string; peaks: number[] | null; durationMs: number | null; locale: Locale }) {
+  const ar = locale === "ar";
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [at, setAt] = useState(0);
+  const bars = peaks && peaks.length ? peaks : Array.from({ length: 40 }, (_, i) => 0.25 + 0.5 * Math.abs(Math.sin(i * 0.7)));
+  const total = Math.max(1, durationMs ?? 0);
+  const shown = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
+  const toggle = () => {
+    const el = audio.current;
+    if (!el) return;
+    if (el.paused) { void el.play(); setPlaying(true); } else { el.pause(); setPlaying(false); }
+  };
+  const seek = (event: React.MouseEvent<HTMLDivElement>) => {
+    const el = audio.current;
+    if (!el) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (box.right - event.clientX) / box.width));
+    el.currentTime = (el.duration || total / 1000) * (ar ? ratio : 1 - ratio);
+    setAt(el.currentTime * 1000);
+  };
+  return (
+    <div className="tw-voice" data-testid="tawasul-voice">
+      <button type="button" className="tw-voice-play" onClick={toggle} aria-label={playing ? t(locale, "chat_pause") : t(locale, "chat_play")}>
+        {playing
+          ? <svg viewBox="0 0 24 24" aria-hidden><path d="M8 5v14M16 5v14" /></svg>
+          : <svg viewBox="0 0 24 24" aria-hidden><path d="M7 4l13 8-13 8z" /></svg>}
+      </button>
+      <div className="tw-wave" onClick={seek} role="slider" aria-label={t(locale, "chat_voice")} aria-valuemin={0} aria-valuemax={Math.round(total / 1000)} aria-valuenow={Math.round(at / 1000)} tabIndex={0}>
+        {bars.map((peak, i) => {
+          const done = (i + 1) / bars.length <= at / total;
+          return <span key={i} className={done ? "tw-bar tw-bar-on" : "tw-bar"} style={{ height: `${Math.max(12, Math.round(peak * 100))}%` }} />;
+        })}
+      </div>
+      <span className="tw-voice-time">{shown(playing || at ? at : total)}</span>
+      <audio ref={audio} src={`/api/tawasul/media?id=${id}`} preload="metadata"
+             onTimeUpdate={(e) => setAt(e.currentTarget.currentTime * 1000)}
+             onEnded={() => { setPlaying(false); setAt(0); }} />
+    </div>
+  );
+}
+
+function PhotoNote({ id, width, height, locale }: { id: string; width: number | null; height: number | null; locale: Locale }) {
+  const [open, setOpen] = useState(false);
+  const ratio = width && height ? width / height : 4 / 3;
+  return (
+    <>
+      <button type="button" className="tw-photo" onClick={() => setOpen(true)} aria-label={t(locale, "chat_photo")}
+              style={{ aspectRatio: `${ratio}` }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/api/tawasul/media?id=${id}`} alt={t(locale, "chat_photo")} loading="lazy" />
+      </button>
+      {open ? (
+        <div className="tw-lightbox" onMouseDown={() => setOpen(false)} role="dialog" aria-modal="true" aria-label={t(locale, "chat_photo")}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/api/tawasul/media?id=${id}`} alt={t(locale, "chat_photo")} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** A link is shown as the page describes itself, and only when the page answered with something
+ *  worth showing; otherwise it stays a plain link inside the sentence. */
+function LinkCard({ preview }: { preview: LinkPreview }) {
+  return (
+    <a className="tw-link" href={preview.url} target="_blank" rel="noreferrer noopener">
+      {preview.image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={preview.image} alt="" loading="lazy" referrerPolicy="no-referrer" />
+      ) : null}
+      <span className="tw-link-text">
+        <b>{preview.title ?? preview.url}</b>
+        {preview.description ? <span>{preview.description}</span> : null}
+        <i>{preview.site}</i>
+      </span>
+    </a>
+  );
+}
 
 export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: string; meName: string }) {
   const ar = locale === "ar";
@@ -81,7 +181,17 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
   const [online, setOnline] = useState(true);
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
   const [urgent, setUrgent] = useState(false);
+  /** The message the next one answers, and the one a thumb is holding down. */
+  const [replyTo, setReplyTo] = useState<Msg | null>(null);
+  const [acting, setActing] = useState<Msg | null>(null);
+  const [typing, setTyping] = useState<{ user_id: string; name: string }[]>([]);
+  const [atBottom, setAtBottom] = useState(true);
+  const [recording, setRecording] = useState(false);
+  const [recordMs, setRecordMs] = useState(0);
+  const [uploading, setUploading] = useState(false);
+  const [plus, setPlus] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   const lastTs = useRef<string | null>(null);
   const active = conversations.find((c) => c.id === activeId) ?? null;
   const queued = outbox.length;
@@ -143,6 +253,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
       if (!r.ok) return;
       const data = await r.json();
       const rows: Msg[] = data.messages ?? [];
+      setTyping(Array.isArray(data.typing) ? data.typing : []);
       if (reset) {
         setMessages((old) => {
           const kept = old.filter((m) => m.local && !rows.some((x) => x.id === m.id));
@@ -236,6 +347,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
           conversation_id: payload.conversation_id, body: payload.body,
           message_type: payload.message_type, product_id: payload.product_id,
           client_id: payload.localId.replace(/^local-/, ""),
+          reply_to_id: payload.reply_to_id ?? null,
         }),
       });
       const data = await r.json().catch(() => ({}));
@@ -274,6 +386,11 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
       id: `local-${crypto.randomUUID()}`, sender_id: meId, sender_name: meName,
       message_type: payload.message_type, body: payload.body,
       created_at: new Date().toISOString(), product_snapshot: payload.item ?? null, local: "sending", conversation_id: payload.conversation_id,
+      reply_to_id: payload.reply_to_id ?? null,
+      reply_to: payload.reply_to_id
+        ? (() => { const q = messages.find((m) => m.id === payload.reply_to_id); return q
+            ? { id: q.id, body: q.body, message_type: q.message_type, sender_name: q.sender_id === meId ? meName : q.sender_name } : null; })()
+        : null,
     };
     setMessages((old) => [...old, local]);
     await deliver({ ...payload, localId: local.id, created_at: local.created_at });
@@ -284,8 +401,11 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
     const body = draft.trim();
     if (!body || !activeId || busy) return;
     setDraft(""); setError(""); setBusy(true);
-    try { await push({ conversation_id: activeId, body, message_type: urgent ? "announcement" : "text" }); setUrgent(false); }
-    finally { setBusy(false); }
+    const answered = replyTo;
+    try {
+      await push({ conversation_id: activeId, body, message_type: urgent ? "announcement" : "text", reply_to_id: answered?.id });
+      setUrgent(false); setReplyTo(null); heartbeat(true);
+    } finally { setBusy(false); }
   };
 
   const retry = async (message: Msg) => {
@@ -340,6 +460,189 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
       setNewMode(null); setSelected([]); setGroupTitle(""); setSearch("");
     } catch { setError(t(locale, "chat_err_create")); }
     finally { setBusy(false); }
+  };
+
+  /** One heartbeat every few seconds while someone types, and one that takes it back when they
+   *  stop or send. The server expires it on its own, so nothing stale is ever left on the screen. */
+  const typingSent = useRef(0);
+  const heartbeat = useCallback((stop = false) => {
+    if (!activeId) return;
+    const now = Date.now();
+    if (!stop && now - typingSent.current < 3000) return;
+    typingSent.current = stop ? 0 : now;
+    void fetch("/api/tawasul/typing", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ conversation_id: activeId, stop }),
+    }).catch(() => {});
+  }, [activeId]);
+
+  /** A photograph leaves the phone at the size a chat needs, not the size the camera made it: the
+   *  long side is capped and it is re-encoded once, so a 6 MB picture arrives as a few hundred KB. */
+  const shrink = (file: File): Promise<{ data: string; width: number; height: number }> =>
+    new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const max = 1280;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) { URL.revokeObjectURL(url); reject(new Error("canvas")); return; }
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve({ data: canvas.toDataURL("image/jpeg", 0.82), width: w, height: h });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image")); };
+      img.src = url;
+    });
+
+  const uploadMedia = useCallback(async (payload: Record<string, unknown>) => {
+    const r = await fetch("/api/tawasul/media", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ conversation_id: activeId, ...payload }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data?.error ?? "upload_failed");
+    return data.id as string;
+  }, [activeId]);
+
+  /** A photograph or a voice note is sent as itself: the bytes go up first, then the message that
+   *  carries them, so a message is never on screen without the thing it is showing. */
+  const sendMedia = useCallback(async (
+    kind: "photo" | "voice",
+    payload: { data: string; mime: string; duration_ms?: number; peaks?: number[]; width?: number; height?: number; name?: string },
+  ) => {
+    if (!activeId) return;
+    if (!navigator.onLine) { setError(t(locale, "chat_need_online")); return; }
+    setUploading(true); setError("");
+    try {
+      const attachmentId = await uploadMedia({ kind, ...payload });
+      const r = await fetch("/api/tawasul/messages", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          conversation_id: activeId, body: payload.name ?? "", message_type: kind,
+          attachment_id: attachmentId, reply_to_id: replyTo?.id ?? null,
+        }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data?.error ?? "send_failed");
+      setMessages((old) => [...old, data.message]);
+      lastTs.current = data.message.created_at;
+      setReplyTo(null);
+      void loadConversations();
+    } catch { setError(t(locale, kind === "photo" ? "chat_err_photo" : "chat_err_voice")); }
+    finally { setUploading(false); }
+  }, [activeId, loadConversations, locale, replyTo, uploadMedia]);
+
+  const pickPhoto = async (file: File | null | undefined) => {
+    if (!file) return;
+    setPlus(false);
+    try {
+      const shot = await shrink(file);
+      await sendMedia("photo", { data: shot.data, mime: "image/jpeg", width: shot.width, height: shot.height, name: file.name });
+    } catch { setError(t(locale, "chat_err_photo")); }
+  };
+
+  // ---- voice notes ----------------------------------------------------------------
+  const recorder = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const recTimer = useRef<number | null>(null);
+  const recStarted = useRef(0);
+
+  /** Stopping is asynchronous: the recorder hands over its last chunk after stop() returns, so the
+   *  clip is assembled in the recorder's own stop handler, never in the line that asks it to stop. */
+  const stopRecording = useCallback((keep: boolean) => {
+    const rec = recorder.current;
+    if (recTimer.current) { window.clearInterval(recTimer.current); recTimer.current = null; }
+    setRecording(false);
+    setRecordMs(0);
+    if (!rec) return;
+    recorder.current = null;
+    const duration = Date.now() - recStarted.current;
+    rec.onstop = () => {
+      rec.stream.getTracks().forEach((track) => track.stop());
+      const blob = new Blob(chunks.current, { type: rec.mimeType || "audio/webm" });
+      chunks.current = [];
+      if (!keep || blob.size < 400 || duration < 400) return;
+      void (async () => {
+        const asDataUrl = () => new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(String(reader.result ?? ""));
+          reader.readAsDataURL(blob);
+        });
+        let peaks: number[] | undefined;
+        try {
+          const buf = await blob.arrayBuffer();
+          const AudioCtx = window.AudioContext ?? (window as any).webkitAudioContext;
+          const ctx = new AudioCtx();
+          const audio = await ctx.decodeAudioData(buf.slice(0));
+          const data = audio.getChannelData(0);
+          const bars = 48;
+          const step = Math.max(1, Math.floor(data.length / bars));
+          const found: number[] = [];
+          for (let i = 0; i < bars; i++) {
+            let peak = 0;
+            for (let j = i * step; j < Math.min(data.length, (i + 1) * step); j += 16) peak = Math.max(peak, Math.abs(data[j]));
+            found.push(Number(peak.toFixed(3)));
+          }
+          peaks = found;
+          void ctx.close();
+        } catch { peaks = undefined; }
+        const url = await asDataUrl();
+        await sendMedia("voice", { data: url, mime: blob.type || "audio/webm", duration_ms: duration, peaks, name: "voice.webm" });
+      })();
+    };
+    try { rec.stop(); } catch { rec.stream.getTracks().forEach((track) => track.stop()); }
+  }, [sendMedia]);
+
+  const startRecording = async () => {
+    if (recording) { stopRecording(true); return; }
+    if (!activeId || !navigator.onLine) { setError(t(locale, "chat_need_online")); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      chunks.current = [];
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
+      rec.onstop = () => stream.getTracks().forEach((tr) => tr.stop());
+      recorder.current = rec;
+      recStarted.current = Date.now();
+      rec.start();
+      setRecording(true); setRecordMs(0);
+      recTimer.current = window.setInterval(() => setRecordMs(Date.now() - recStarted.current), 100);
+    } catch { setError(t(locale, "chat_mic_denied")); }
+  };
+
+  const react = async (message: Msg, emoji: string) => {
+    setActing(null);
+    try {
+      const r = await fetch("/api/tawasul/reactions", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message_id: message.id, emoji }),
+      });
+      if (!r.ok) return;
+      const data = await r.json();
+      setMessages((old) => old.map((m) => (m.id === message.id ? { ...m, reactions: data.reactions ?? [] } : m)));
+    } catch {}
+  };
+
+  const remove = async (message: Msg) => {
+    setActing(null);
+    setMessages((old) => old.filter((m) => m.id !== message.id));
+    try {
+      await fetch("/api/tawasul/messages", {
+        method: "DELETE", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: message.id }),
+      });
+      void loadConversations();
+    } catch {}
+  };
+
+  const copyText = async (message: Msg) => {
+    setActing(null);
+    try { await navigator.clipboard.writeText(message.body); } catch {}
   };
 
   const title = useCallback((c: Conversation) => {
@@ -530,7 +833,11 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                   <p>{sub(active)}</p>
                 </div>
               </div>
-              <div className="tw-messages" data-testid="tawasul-messages">
+              <div className="tw-messages" data-testid="tawasul-messages"
+                   onScroll={(e) => {
+                     const el = e.currentTarget;
+                     setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
+                   }}>
                 {thisThread.map((m, i) => {
                   const mine = m.sender_id === meId;
                   const newDay = i === 0 || cairoDay(thisThread[i - 1].created_at) !== cairoDay(m.created_at);
@@ -538,9 +845,50 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                   return (
                     <div key={m.id} className="tw-msg-wrap">
                       {newDay ? <div className="tw-day">{dayLabel(m.created_at)}</div> : null}
-                      <div className={`${mine ? "tw-msg tw-msg-mine" : "tw-msg"}${m.message_type === "announcement" ? " tw-msg-notice" : ""}`}>
+                      <div className={`${mine ? "tw-msg tw-msg-mine" : "tw-msg"}${m.message_type === "announcement" ? " tw-msg-notice" : ""}`}
+                           data-testid={`tawasul-msg-${m.message_type}`}
+                           onContextMenu={(e) => { e.preventDefault(); setActing(m); }}
+                           onTouchStart={(e) => {
+                             const el = e.currentTarget as any;
+                             el._sx = e.touches[0].clientX; el._sy = e.touches[0].clientY;
+                             el._hold = window.setTimeout(() => { el._hold = null; setActing(m); }, 460);
+                           }}
+                           onTouchMove={(e) => {
+                             const el = e.currentTarget as any;
+                             if (el._sx == null) return;
+                             const dx = e.touches[0].clientX - el._sx;
+                             const dy = Math.abs(e.touches[0].clientY - (el._sy ?? 0));
+                             if (el._hold && (Math.abs(dx) > 14 || dy > 14)) { window.clearTimeout(el._hold); el._hold = null; }
+                             if (dx > 48 && dy < 32 && !replyTo) { el._replied = true; setReplyTo(m); }
+                           }}
+                           onTouchEnd={(e) => {
+                             const el = e.currentTarget as any;
+                             if (el._hold) { window.clearTimeout(el._hold); el._hold = null; }
+                           }}
+                           onPointerDown={(e) => {
+                             if (e.pointerType === "touch") return;
+                             const el = e.currentTarget as any;
+                             el._holdP = window.setTimeout(() => { el._holdP = null; setActing(m); }, 460);
+                           }}
+                           onPointerUp={(e) => {
+                             const el = e.currentTarget as any;
+                             if (el._holdP) { window.clearTimeout(el._holdP); el._holdP = null; }
+                           }}
+                           onPointerLeave={(e) => {
+                             const el = e.currentTarget as any;
+                             if (el._holdP) { window.clearTimeout(el._holdP); el._holdP = null; }
+                           }}>
                         {m.message_type === "announcement" ? <p className="tw-notice">{ar ? "تعليمات وتحديثات" : "Instruction / update"}</p> : null}
                         {!mine ? <p className="tw-sender">{m.sender_name}</p> : null}
+                        {m.reply_to ? (
+                          <blockquote className="tw-quote">
+                            <b>{m.reply_to.sender_name}</b>
+                            <span>{m.reply_to.deleted ? t(locale, "chat_deleted_message")
+                              : m.reply_to.message_type === "voice" ? t(locale, "chat_voice")
+                              : m.reply_to.message_type === "photo" ? t(locale, "chat_photo")
+                              : m.reply_to.body}</span>
+                          </blockquote>
+                        ) : null}
                         {m.message_type === "product" && m.product_snapshot ? (
                           <div className="tw-card">
                             <div className="tw-card-head">
@@ -554,7 +902,23 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                             <p className="tw-card-meta">{m.product_snapshot.sku}{bilingual(m.product_snapshot.form, locale) ? ` · ${bilingual(m.product_snapshot.form, locale)}` : ""}{m.product_snapshot.unit ? ` · ${m.product_snapshot.unit}` : ""}</p>
                           </div>
                         ) : null}
-                        {m.body && m.message_type !== "product" ? <p className="tw-text">{m.body}</p> : null}
+                        {(m.attachments ?? []).map((a) => a.mime?.startsWith("image/")
+                          ? <PhotoNote key={a.id} id={a.id} width={a.width ?? null} height={a.height ?? null} locale={locale} />
+                          : <VoiceNote key={a.id} id={a.id} peaks={a.peaks ?? null} durationMs={a.duration_ms ?? null} locale={locale} />)}
+                        {m.body && m.message_type !== "product" && m.message_type !== "voice" && m.message_type !== "photo" ? <p className="tw-text">{m.body}</p> : null}
+                        {m.link_preview ? <LinkCard preview={m.link_preview} /> : null}
+                        {(m.reactions ?? []).length ? (
+                          <div className="tw-reactions">
+                            {Object.entries((m.reactions ?? []).reduce<Record<string, Reaction[]>>((acc, r) => {
+                              (acc[r.emoji] ??= []).push(r); return acc;
+                            }, {})).map(([emoji, list]) => (
+                              <button key={emoji} type="button" className={list.some((r) => r.user_id === meId) ? "tw-reaction tw-reaction-on" : "tw-reaction"}
+                                      onClick={() => void react(m, emoji)} title={list.map((r) => r.name).join("، ")}>
+                                <span>{emoji}</span>{list.length > 1 ? <b>{list.length}</b> : null}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                         <div className="tw-meta">
                           <span>{clock(m.created_at)}</span>
                           {mine ? (
@@ -575,23 +939,81 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                     <p className="tw-empty-hint">{t(locale, "chat_no_messages_hint")}</p>
                   </div>
                 ) : null}
+                {typing.length ? (
+                  <div className="tw-typing" aria-live="polite">
+                    <span className="tw-dots" aria-hidden><i /><i /><i /></span>
+                    {typing.length === 1 ? `${typing[0].name.split(" ")[0]} ${t(locale, "chat_typing")}` : `${typing.length} ${t(locale, "chat_typing")}`}
+                  </div>
+                ) : null}
                 <div ref={bottom} />
+                {!atBottom ? (
+                  <button type="button" className="tw-jump" onClick={() => bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" })}
+                          aria-label={t(locale, "chat_jump_latest")} title={t(locale, "chat_jump_latest")}>
+                    <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+                  </button>
+                ) : null}
               </div>
-              <form className="tw-composer" onSubmit={send}>
-                <button type="button" className="tw-attach" onClick={() => { setSharing(true); setItemQuery(""); }} aria-label={t(locale, "chat_share_item")} title={t(locale, "chat_share_item")}>
-                  <svg viewBox="0 0 24 24" aria-hidden><path d="M4 8l8-4 8 4v8l-8 4-8-4z" /><path d="M4 8l8 4 8-4M12 12v8" /></svg>
-                </button>
-                <button type="button" className={urgent ? "tw-attach tw-attach-on" : "tw-attach"} onClick={() => setUrgent((v) => !v)} aria-pressed={urgent}
-                        aria-label={ar ? "إرسال كتعليمات أو تحديث" : "Send as instruction or update"} title={ar ? "تعليمات وتحديثات" : "Instruction / update"} data-testid="tawasul-notice">
-                  <svg viewBox="0 0 24 24" aria-hidden><path d="M4 10v4h4l9 5V5l-9 5z" /><path d="M20 9v6M8 14l1.5 6H12" /></svg>
-                </button>
-                <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={1} maxLength={4000}
-                          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
-                          placeholder={t(locale, "chat_placeholder")} aria-label={t(locale, "chat_placeholder")} className="tw-input" />
-                <button type="submit" className="tw-send" disabled={!draft.trim() || busy} aria-label={t(locale, "chat_send")}>
-                  <svg viewBox="0 0 24 24" aria-hidden><path d="m21 3-9 18-3-7-7-3z" /><path d="M21 3 9 14" /></svg>
-                </button>
-              </form>
+              {replyTo ? (
+                <div className="tw-reply-bar" data-testid="tawasul-reply-bar">
+                  <span className="tw-reply-text">
+                    <b>{replyTo.sender_id === meId ? t(locale, "chat_you") : replyTo.sender_name}</b>
+                    <i>{replyTo.message_type === "voice" ? t(locale, "chat_voice")
+                      : replyTo.message_type === "photo" ? t(locale, "chat_photo") : replyTo.body}</i>
+                  </span>
+                  <button type="button" className="tw-reply-x" onClick={() => setReplyTo(null)} aria-label={t(locale, "chat_reply_cancel")}>
+                    <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                  </button>
+                </div>
+              ) : null}
+              {recording ? (
+                <div className="tw-composer tw-rec" data-testid="tawasul-recording">
+                  <span className="tw-rec-dot" aria-hidden />
+                  <span className="tw-rec-time">{`${Math.floor(recordMs / 60000)}:${String(Math.floor((recordMs % 60000) / 1000)).padStart(2, "0")}`}</span>
+                  <span className="tw-rec-hint">{t(locale, "chat_recording")}</span>
+                  <button type="button" className="tw-rec-x" onClick={() => stopRecording(false)} aria-label={t(locale, "chat_reply_cancel")}>
+                    <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                  </button>
+                  <button type="button" className="tw-send" onClick={() => stopRecording(true)} aria-label={t(locale, "chat_send")}>
+                    <svg viewBox="0 0 24 24" aria-hidden><path d="m21 3-9 18-3-7-7-3z" /><path d="M21 3 9 14" /></svg>
+                  </button>
+                </div>
+              ) : (
+                <form className="tw-composer" onSubmit={send}>
+                  <button type="button" className={plus ? "tw-attach tw-attach-on" : "tw-attach"} onClick={() => setPlus((v) => !v)}
+                          aria-expanded={plus} aria-label={t(locale, "chat_more")} data-testid="tawasul-plus">
+                    <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+                  </button>
+                  <button type="button" className="tw-mic" onClick={() => void startRecording()}
+                          aria-label={t(locale, "chat_record")} data-testid="tawasul-mic">
+                    <svg viewBox="0 0 24 24" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+                  </button>
+                  <textarea value={draft} onChange={(e) => { setDraft(e.target.value); heartbeat(); }} rows={1} maxLength={4000}
+                            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+                            placeholder={t(locale, "chat_placeholder")} aria-label={t(locale, "chat_placeholder")} className="tw-input" />
+                  <button type="submit" className="tw-send" disabled={!draft.trim() || busy} aria-label={t(locale, "chat_send")}>
+                    <svg viewBox="0 0 24 24" aria-hidden><path d="m21 3-9 18-3-7-7-3z" /><path d="M21 3 9 14" /></svg>
+                  </button>
+                </form>
+              )}
+              {uploading ? <p className="tw-uploading">{t(locale, "chat_uploading")}</p> : null}
+              {plus ? (
+                <div className="tw-plus" data-testid="tawasul-plus-menu">
+                  <button type="button" onClick={() => photoInput.current?.click()}>
+                    <span className="tw-plus-ico" aria-hidden><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" /><circle cx="9" cy="10" r="2" /><path d="m5 18 5-5 4 4 2-2 3 3" /></svg></span>
+                    {t(locale, "chat_attach_photo")}
+                  </button>
+                  <button type="button" onClick={() => { setPlus(false); setSharing(true); setItemQuery(""); }}>
+                    <span className="tw-plus-ico" aria-hidden><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z" /><path d="M4 8l8 4 8-4M12 12v8" /></svg></span>
+                    {t(locale, "chat_share_item")}
+                  </button>
+                  <button type="button" className={urgent ? "tw-plus-on" : ""} onClick={() => { setUrgent((v) => !v); setPlus(false); }} data-testid="tawasul-notice">
+                    <span className="tw-plus-ico" aria-hidden><svg viewBox="0 0 24 24"><path d="M4 10v4h4l9 5V5l-9 5z" /><path d="M20 9v6M8 14l1.5 6H12" /></svg></span>
+                    {ar ? "تعليمات وتحديثات" : "Instruction / update"}
+                  </button>
+                </div>
+              ) : null}
+              <input ref={photoInput} type="file" accept="image/*" hidden
+                     onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.currentTarget.value = ""; }} />
               {error ? <p className="tw-error">{error}</p> : null}
             </>
           ) : (
@@ -603,6 +1025,37 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
           )}
         </section>
       </div>
+
+      {acting ? (
+        <div className="tw-sheet-back" onMouseDown={(e) => { if (e.target === e.currentTarget) setActing(null); }}>
+          <div className="tw-actions" role="dialog" aria-modal="true" aria-label={t(locale, "chat_more")}>
+            <div className="tw-emoji-row">
+              {["👍", "❤️", "😂", "😮", "🙏", "✅"].map((emoji) => (
+                <button key={emoji} type="button" onClick={() => void react(acting, emoji)} aria-label={`${t(locale, "chat_react")} ${emoji}`}>
+                  {emoji}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => { setReplyTo(acting); setActing(null); }}>
+              <svg viewBox="0 0 24 24" aria-hidden><path d="M9 7 4 12l5 5" /><path d="M4 12h9a6 6 0 0 1 6 6v1" /></svg>
+              {t(locale, "chat_reply")}
+            </button>
+            {acting.body ? (
+              <button type="button" onClick={() => void copyText(acting)}>
+                <svg viewBox="0 0 24 24" aria-hidden><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M15 5H6a2 2 0 0 0-2 2v9" /></svg>
+                {t(locale, "chat_copy")}
+              </button>
+            ) : null}
+            {acting.sender_id === meId ? (
+              <button type="button" className="tw-action-bad" onClick={() => void remove(acting)}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13" /></svg>
+                {t(locale, "chat_delete")}
+              </button>
+            ) : null}
+            <button type="button" className="tw-action-cancel" onClick={() => setActing(null)}>{ar ? "إلغاء" : "Cancel"}</button>
+          </div>
+        </div>
+      ) : null}
 
       {newMode ? (
         <div className="tw-sheet-back" onMouseDown={(e) => { if (e.target === e.currentTarget) setNewMode(null); }}>

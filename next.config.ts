@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
       { key: "X-Frame-Options", value: "DENY" },
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+      { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
       { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
       // No inline or third-party script runs on this app, so the policy can stay tight. The
       // worker and the app's own bundle are the only script sources.

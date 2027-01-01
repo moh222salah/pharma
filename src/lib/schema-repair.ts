@@ -28,6 +28,42 @@ const STEPS: Step[] = [
             add column if not exists favourite boolean not null default false;
           create index if not exists chat_messages_conv_created_idx on chat_messages (conversation_id, created_at desc);`,
   },
+  {
+    file: "040_tawasul_rich.sql",
+    present: column("chat_messages", "reply_to_id"),
+    sql: `alter table chat_messages
+            add column if not exists reply_to_id uuid references chat_messages(id) on delete set null,
+            add column if not exists link_preview jsonb;
+          alter table chat_messages drop constraint if exists chat_messages_message_type_check;
+          alter table chat_messages add constraint chat_messages_message_type_check
+            check (message_type in ('text','product','announcement','voice','photo','file'));
+          alter table chat_attachments
+            add column if not exists bytes bytea,
+            add column if not exists duration_ms integer,
+            add column if not exists peaks jsonb,
+            add column if not exists width integer,
+            add column if not exists height integer;
+          alter table chat_attachments alter column storage_key drop not null;
+          alter table chat_attachments alter column message_id drop not null;
+          create table if not exists chat_reactions (
+            message_id uuid not null references chat_messages(id) on delete cascade,
+            user_id uuid not null references users(id) on delete cascade,
+            emoji text not null check (char_length(emoji) between 1 and 8),
+            created_at timestamptz not null default now(),
+            primary key (message_id, user_id));
+          create table if not exists chat_presence (
+            conversation_id uuid not null references chat_conversations(id) on delete cascade,
+            user_id uuid not null references users(id) on delete cascade,
+            typing_at timestamptz,
+            seen_at timestamptz not null default now(),
+            primary key (conversation_id, user_id));`,
+  },
+  {
+    file: "041_tawasul_media_nullable.sql",
+    present: `exists (select 1 from information_schema.columns where table_schema = current_schema()
+                 and table_name = 'chat_attachments' and column_name = 'message_id' and is_nullable = 'YES')`,
+    sql: `alter table chat_attachments alter column message_id drop not null;`,
+  },
 ];
 
 /** The names of the migrations whose work is not in the database. */

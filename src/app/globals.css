@@ -4518,6 +4518,107 @@ html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
 .tw-swipe:has(.tw-convo-swiped) .tw-swipe-actions { opacity: 1; }
 .tw-convo-swiped { border-radius: 16px; }
 .tw-pinned { font-size: 10px; font-style: normal; margin-inline-start: 5px; opacity: .8; }
+
+/* ---- the message itself: what it answers, what it carries, what people did with it ---- */
+.tw-quote {
+  display: grid; gap: 1px; margin: 0 0 6px; padding: 5px 9px; border-radius: 10px;
+  border-inline-start: 3px solid rgb(var(--accent) / .75); background: rgb(var(--ink) / .06);
+  font-size: 11.5px; line-height: 1.5; max-width: 100%;
+}
+.tw-msg-mine .tw-quote { background: rgb(255 255 255 / .16); border-inline-start-color: rgb(255 255 255 / .75); }
+.tw-quote b { font-size: 10.5px; font-weight: 800; opacity: .9; }
+.tw-quote span { opacity: .82; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.tw-reaction {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px;
+  background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); font-size: 12px; line-height: 1.5;
+  color: rgb(var(--ink)); transition: transform .14s, border-color .14s;
+}
+.tw-reaction:hover { transform: translateY(-1px); }
+.tw-reaction b { font-size: 10px; font-weight: 800; opacity: .8; font-variant-numeric: tabular-nums; }
+.tw-reaction-on { border-color: rgb(var(--accent) / .55); background: rgb(var(--accent) / .12); }
+
+/* ---- a photograph sits in the message at its own shape, and opens full screen ---- */
+.tw-photo { display: block; width: 100%; max-width: 260px; margin: 2px 0 4px; border-radius: 13px; overflow: hidden; background: rgb(var(--ink) / .06); }
+.tw-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tw-lightbox { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgb(3 8 20 / .88); padding: 16px; }
+.tw-lightbox img { max-width: 100%; max-height: 100%; border-radius: 14px; }
+
+/* ---- a voice note: the waveform is the seek bar ---- */
+.tw-voice { display: flex; align-items: center; gap: 8px; margin: 3px 0 4px; min-width: 190px; max-width: 260px; }
+.tw-voice-play {
+  flex: none; width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center;
+  background: rgb(var(--surface)); color: rgb(var(--accent)); border: 1px solid rgb(var(--line));
+}
+.tw-msg-mine .tw-voice-play { background: rgb(255 255 255 / .2); color: #fff; border-color: transparent; }
+.tw-voice-play svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tw-wave { flex: 1; display: flex; align-items: center; gap: 2px; height: 30px; cursor: pointer; }
+.tw-bar { flex: 1; min-width: 2px; border-radius: 2px; background: currentColor; opacity: .28; transition: opacity .1s linear; }
+.tw-bar-on { opacity: .92; }
+.tw-voice-time { flex: none; font-size: 10px; font-variant-numeric: tabular-nums; opacity: .8; }
+
+/* ---- a link, shown as the page describes itself ---- */
+.tw-link { display: flex; gap: 9px; margin-top: 6px; padding: 8px; border-radius: 12px; text-decoration: none;
+  background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); color: rgb(var(--ink)); max-width: 300px; }
+.tw-link img { flex: none; width: 56px; height: 56px; border-radius: 9px; object-fit: cover; background: rgb(var(--ink) / .06); }
+.tw-link-text { display: grid; gap: 1px; min-width: 0; }
+.tw-link-text b { font-size: 12px; font-weight: 800; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tw-link-text span { font-size: 11px; color: rgb(var(--muted)); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tw-link-text i { font-size: 10px; font-style: normal; color: rgb(var(--accent)); font-weight: 700; }
+
+/* ---- someone is typing, and the way back to the newest line ---- */
+.tw-typing { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 14px;
+  background: rgb(var(--surface-2)); color: rgb(var(--muted)); font-size: 11.5px; font-weight: 700; }
+.tw-dots { display: inline-flex; gap: 3px; }
+.tw-dots i { width: 5px; height: 5px; border-radius: 999px; background: currentColor; animation: tw-blink 1.15s infinite ease-in-out; }
+.tw-dots i:nth-child(2) { animation-delay: .16s; }
+.tw-dots i:nth-child(3) { animation-delay: .32s; }
+@keyframes tw-blink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+.tw-jump { position: sticky; bottom: 10px; align-self: center; margin-top: -46px; width: 40px; height: 40px; border-radius: 999px;
+  display: grid; place-items: center; background: rgb(var(--surface)); color: rgb(var(--accent));
+  border: 1px solid rgb(var(--line)); box-shadow: 0 8px 20px -10px rgb(var(--ink) / .5); }
+.tw-jump svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- answering a message, and holding one down ---- */
+.tw-reply-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid rgb(var(--line));
+  background: rgb(var(--surface-2)); border-inline-start: 3px solid rgb(var(--accent)); }
+.tw-reply-text { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.tw-reply-text b { font-size: 11px; font-weight: 800; color: rgb(var(--accent)); }
+.tw-reply-text i { font-size: 11.5px; font-style: normal; color: rgb(var(--muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-reply-x, .tw-rec-x { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: rgb(var(--muted)); }
+.tw-reply-x svg, .tw-rec-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tw-actions { position: absolute; inset-inline: 10px; bottom: 14px; border-radius: 20px; overflow: hidden;
+  background: rgb(var(--surface)); border: 1px solid rgb(var(--line)); box-shadow: 0 24px 60px -30px rgb(var(--ink) / .7);
+  display: grid; animation: tw-rise .2s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes tw-rise { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.tw-emoji-row { display: flex; justify-content: space-between; gap: 4px; padding: 10px 12px; border-bottom: 1px solid rgb(var(--line)); }
+.tw-emoji-row button { flex: 1; height: 44px; border-radius: 12px; font-size: 22px; line-height: 1; transition: transform .14s, background .14s; }
+.tw-emoji-row button:hover { transform: translateY(-2px) scale(1.06); background: rgb(var(--accent) / .1); }
+.tw-actions > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 16px; text-align: start; font-size: 13.5px; font-weight: 700; color: rgb(var(--ink)); }
+.tw-actions > button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tw-actions > button:hover { background: rgb(var(--accent) / .08); }
+.tw-action-bad { color: #d43b3b !important; }
+.tw-action-cancel { justify-content: center; border-top: 1px solid rgb(var(--line)); color: rgb(var(--muted)) !important; }
+
+/* ---- recording, and the + menu ---- */
+.tw-mic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px;
+  color: rgb(var(--accent)); background: rgb(var(--accent) / .10); }
+.tw-mic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.tw-rec { align-items: center; gap: 10px; }
+.tw-rec-dot { width: 10px; height: 10px; border-radius: 999px; background: #d43b3b; animation: tw-pulse 1s infinite ease-in-out; }
+@keyframes tw-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.tw-rec-time { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tw-rec-hint { flex: 1; font-size: 12px; color: rgb(var(--muted)); }
+.tw-plus { position: absolute; inset-inline-start: 10px; bottom: 66px; z-index: 5; display: grid; gap: 2px; padding: 8px;
+  border-radius: 18px; background: rgb(var(--surface)); border: 1px solid rgb(var(--line));
+  box-shadow: 0 20px 44px -26px rgb(var(--ink) / .65); animation: tw-rise .18s cubic-bezier(.2,.8,.3,1) both; }
+.tw-plus button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px 0 6px; border-radius: 12px;
+  font-size: 12.5px; font-weight: 700; color: rgb(var(--ink)); white-space: nowrap; }
+.tw-plus button:hover { background: rgb(var(--accent) / .1); }
+.tw-plus-ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: rgb(var(--accent) / .1); color: rgb(var(--accent)); }
+.tw-plus-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tw-plus-on { color: rgb(var(--accent)) !important; }
+.tw-uploading { padding: 0 14px 8px; font-size: 11.5px; color: rgb(var(--muted)); }
 .tw-match-who { font-weight: 700; opacity: .9; }
 
 /* The basket's picture: the same cover the shelf card wears, at the size a line can carry it. */
