@@ -69,7 +69,19 @@ export function PwaShell({ locale }: { locale: "ar" | "en" }) {
     let asked = false;
     const look = () => { if (document.visibilityState === "visible") reg?.update().catch(() => {}); };
     const onTaken = () => { if (asked) window.location.reload(); };
-    const offer = (worker: ServiceWorker) => setWaiting(worker);
+    // A screen where a sale or a shift is open keeps the update until the person taps it: nothing
+    // may reload under a cashier mid-transaction. Everywhere else the new build takes over by
+    // itself after a beat, so a finished build can never look like nothing shipped.
+    const busyScreen = () => /\/(pos|shifts)(\/|$)/.test(window.location.pathname);
+    const offer = (worker: ServiceWorker) => {
+      setWaiting(worker);
+      if (!busyScreen()) {
+        window.setTimeout(() => {
+          asked = true;
+          worker.postMessage({ type: "SKIP_WAITING" });
+        }, 2200);
+      }
+    };
     navigator.serviceWorker.addEventListener("controllerchange", onTaken);
     document.addEventListener("visibilitychange", look);
     const onApply = () => { asked = true; };
@@ -84,6 +96,10 @@ export function PwaShell({ locale }: { locale: "ar" | "en" }) {
         });
       });
       look();
+      // A phone that stays open all day still learns about a deploy: the worker is asked every
+      // quarter of an hour, and again whenever the app comes back to the screen.
+      const beat = window.setInterval(() => reg?.update().catch(() => {}), 15 * 60 * 1000);
+      window.addEventListener("pagehide", () => window.clearInterval(beat), { once: true });
     }).catch(() => {});
     return () => {
       navigator.serviceWorker.removeEventListener("controllerchange", onTaken);
