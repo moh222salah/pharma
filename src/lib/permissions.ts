@@ -87,6 +87,16 @@ export function viewPerm(sectionId: string): string {
 /** The role the app cannot let anyone lock out: it always holds everything. */
 export const LOCKED_ROLE = "owner";
 
+/**
+ * The only roles that may ring a direct sale: the owner, the system admin and a branch manager.
+ * The role itself is the gate, not only the permission - a permission handed to a cashier or to a
+ * custom role by hand from the users screen does not open it, and the server refuses the sale
+ * rather than trusting the screen that hid the switch.
+ */
+export const DIRECT_SALE_ROLES: readonly string[] = ["owner", "admin", "manager"];
+export const mayRingDirectSale = (role: string, perms: readonly string[]) =>
+  DIRECT_SALE_ROLES.includes(role) && perms.includes("sales.direct");
+
 /** Permissions a fresh role starts with when it is created from a template. */
 export const ROLE_TEMPLATES: Record<string, string[]> = {
   manager: [
@@ -97,7 +107,7 @@ export const ROLE_TEMPLATES: Record<string, string[]> = {
     "transfers.view", "transfers.create", "transfers.receive",
     "purchases.view", "purchases.manage", "labels.view", "reports.branch",
     "integrations.view", "print.view", "print.manage", "audit.read",
-    "users.view", "users.manage",
+    "users.view", "users.manage", "sales.direct",
   ],
   cashier: [
     "today.view", "pos.view", "pos.sell", "sales.view", "customers.view",

@@ -8,6 +8,7 @@ import { enqueueInvoice } from "@/lib/integrations";
 import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
 import { INVOICE_NO_RE, takeInvoiceNo } from "@/lib/invoice-no";
+import { DIRECT_SALE_ROLES } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +82,12 @@ export async function POST(req: Request) {
     // the person who rang it, and it is marked so reports and shift reconciliation never credit a
     // shift with money it never handled. The permission is checked here, not by hiding a button.
     const direct = body.direct === true;
-    if (direct && !can(user, "sales.direct")) return fail(403, "direct_sale_forbidden");
+    // The role is checked as well as the permission: a direct sale is the owner's, the system
+    // admin's or a branch manager's, and no other role reaches it even if the permission was
+    // granted to it by hand. The screen hides the switch; this refuses the request.
+    if (direct && !(can(user, "sales.direct") && DIRECT_SALE_ROLES.includes(user.role))) {
+      return fail(403, "direct_sale_forbidden");
+    }
     const shiftId = direct ? null : str(body.shift_id, 64);
     const deviceId = str(body.device_id, 64);
     const catalogFetchedAt = str(body.catalog_fetched_at, 40);

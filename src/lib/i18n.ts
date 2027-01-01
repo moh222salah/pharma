@@ -563,6 +563,7 @@ const ar = {
   invoice_paid: "مدفوعة",
   invoice_credit: "آجل",
   invoice_void: "ملغاة",
+  invoice_direct: "بيع مباشر",
   latest_operations: "أحدث العمليات",
   see_all: "الكل",
   cap_value_egp: "قيمة المبيعات · ج.م",
@@ -672,7 +673,7 @@ const ar = {
 
   payment_method: "طريقة الدفع",
   pay_instapay: "إنستاباي",
-  direct_sale: "بيع مباشر (إدارة)",
+  direct_sale: "بيع مباشر",
   tendered: "المبلغ المستلم",
   exact_amount: "المبلغ بالظبط",
   tendered_short: "المبلغ أقل من الإجمالي",
@@ -1379,6 +1380,7 @@ const en: typeof ar = {
   invoice_paid: "Paid",
   invoice_credit: "On account",
   invoice_void: "Void",
+  invoice_direct: "Direct sale",
   latest_operations: "Latest operations",
   see_all: "See all",
   cap_value_egp: "Sales value · EGP",
@@ -1488,7 +1490,7 @@ const en: typeof ar = {
 
   payment_method: "Payment method",
   pay_instapay: "InstaPay",
-  direct_sale: "Direct sale (admin)",
+  direct_sale: "Direct sale",
   tendered: "Tendered",
   exact_amount: "Exact amount",
   tendered_short: "Less than the total",

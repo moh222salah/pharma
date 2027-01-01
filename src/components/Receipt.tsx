@@ -36,7 +36,9 @@ export function ReceiptBody({
       <div className="rc-meta">
         <span>إيصال</span><span className="rc-strong" dir="ltr">{serial}</span>
         <span>التاريخ</span><span dir="ltr">{fmtDate(created)} · {fmtTime(created)}</span>
-        <span>الكاشير</span><span>{cashier}</span>
+        {/* A direct sale is not a drawer's receipt: it says so, and names the person who rang it
+            rather than printing a role. The date and the time of the operation stay above it. */}
+        <span>{sale.direct ? "بيع مباشر" : "الكاشير"}</span><span>{cashier}</span>
         {sale.payment_ref ? (<><span className="rc-sub">موافقة الجهاز</span><span className="rc-sub" dir="ltr">{sale.payment_ref}</span></>) : null}
         {sale.prescription_no ? (<><span>روشتة</span><span dir="ltr">{sale.prescription_no}</span></>) : null}
       </div>
@@ -137,7 +139,7 @@ export function receiptHtml(
 <div class="sub">${escapeHtml(branchName)}</div>
 ${contact?.address ? `<div class="sub">${escapeHtml(contact.address)}</div>` : ""}
 ${contact?.phone ? `<div class="sub" dir="ltr">${escapeHtml(contact.phone)}</div>` : ""}
-<div class="meta"><span>${fmtDate(created)} ${fmtTime(created)}</span><span>${escapeHtml(cashier)}</span></div>
+<div class="meta"><span>${fmtDate(created)} ${fmtTime(created)}</span><span>${sale.direct ? "بيع مباشر · " : ""}${escapeHtml(cashier)}</span></div>
 <div class="rule"></div>
 <table>${rows}</table>
 <div class="rule"></div>

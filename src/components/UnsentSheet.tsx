@@ -27,7 +27,7 @@ const REASONS: Record<string, { ar: string; en: string }> = {
   batch_expired: { ar: "التشغيلة المختارة منتهية الصلاحية", en: "The chosen batch has expired" },
   controlled_needs_approval: { ar: "صنف مراقب يحتاج موافقة الصرف", en: "A controlled item needs a dispense approval" },
   sale_not_found_yet: { ar: "الفاتورة الأصلية لم تصل بعد", en: "The original sale has not arrived yet" },
-  direct_sale_forbidden: { ar: "البيع المباشر للمالك أو الإدارة فقط", en: "A direct sale is for the owner or an admin only" },
+  direct_sale_forbidden: { ar: "البيع المباشر للمالك أو الإدارة أو مدير الفرع فقط", en: "A direct sale is for the owner, an admin or a branch manager only" },
   controlled_forbidden: { ar: "صنف مراقب — صرفه لصيدلي فقط", en: "A controlled item — only a pharmacist may dispense it" },
   prescription_forbidden: { ar: "تسجيل الوصفة مش من صلاحية هذا الدور", en: "Recording a prescription is not this role's permission" },
   forbidden: { ar: "مش من صلاحية هذا الدور", en: "Not this role's permission" },

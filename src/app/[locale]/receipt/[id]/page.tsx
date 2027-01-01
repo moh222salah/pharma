@@ -23,8 +23,10 @@ export default async function ReceiptPage({
   if (!user) notFound();
 
   const sale = await one<any>(
-    `select s.*, u.name as cashier, b.name_ar as branch_ar, b.address, b.phone
-       from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
+    `select s.*, u.name as cashier, du.name as direct_by_name, b.name_ar as branch_ar, b.address, b.phone
+       from sales s left join users u on u.id = s.cashier_id
+       left join users du on du.id = s.direct_by
+       left join branches b on b.id = s.branch_id
       where s.id = $1`,
     [id],
   );
@@ -53,7 +55,10 @@ export default async function ReceiptPage({
           {contact.address ? <div className="text-[11px]">{contact.address}</div> : null}
           {contact.phone ? <div className="text-[11px]" dir="ltr">{contact.phone}</div> : null}
           <div className="text-[11px]">{fmtDateTime(sale.created_at)}</div>
-          <div className="text-[11px]">كاشير: {sale.cashier ?? "—"}</div>
+          {/* A direct sale names the person who rang it, not a role: the same words the till printed. */}
+          <div className="text-[11px]">
+            {sale.direct ? `بيع مباشر: ${sale.direct_by_name ?? sale.cashier ?? "—"}` : `كاشير: ${sale.cashier ?? "—"}`}
+          </div>
           {/* The sale's one number, the same one the cashier made and the barcode carries. */}
           <div className="mt-1 text-[11px] font-bold" dir="ltr">{sale.receipt_no ?? `#${sale.serial_no ?? "—"}`}</div>
           <img className="mx-auto mt-1" src={`/api/receipt/barcode?d=${encodeURIComponent(sale.receipt_no ?? String(sale.serial_no ?? ""))}`} alt={sale.receipt_no ?? ""} width={220} height={48} />

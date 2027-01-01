@@ -159,6 +159,9 @@ export type SaleRow = {
   method: "cash" | "card" | "other";
   /** How the invoice stands: settled, on account, or voided. */
   state?: "paid" | "credit" | "void";
+  /** The person who rang it, by their own name, and whether it was a direct sale. */
+  by?: string;
+  direct?: boolean;
 };
 
 const LATIN = "٠١٢٣٤٥٦٧٨٩";
@@ -285,6 +288,10 @@ export function InvoiceList({ locale, rows, initial = 12 }: { locale: Locale; ro
                   </span>
                   <span className="block text-[11px] leading-tight text-muted">
                     {s.branch} · <span dir="ltr">{s.time}</span>
+                    {/* Who rang it: the person's own name, on every row, so a direct sale can be
+                        read back to the man who made it and not to a generic "admin". */}
+                    {s.by ? <span className="whitespace-nowrap"> · {s.by}</span> : null}
+                    {s.direct ? <span className="ms-1 whitespace-nowrap font-semibold text-accent">· {t(locale, "invoice_direct")}</span> : null}
                     {s.offline ? <span className="ms-1 whitespace-nowrap text-warn">· {t(locale, "offline_sale")}</span> : null}
                   </span>
                 </span>

@@ -26,7 +26,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
   // A cashier reads the invoices he rang. His own figures, from his own rows, not the branch's.
   const ownOnly = ownRecordsOnly(user) ? user.id : null;
   const sales = await q(
-    `select s.id, s.receipt_no, s.serial_no, s.total::text, s.status, s.created_at, s.created_offline, u.name as cashier, b.name_ar as branch_ar,
+    `select s.id, s.receipt_no, s.serial_no, s.total::text, s.status, s.created_at, s.created_offline, s.direct, u.name as cashier, b.name_ar as branch_ar,
             (select count(*)::int from sale_lines sl where sl.sale_id = s.id) as lines,
             (select string_agg(distinct sp.method, '+') from sale_payments sp where sp.sale_id = s.id) as methods
        from sales s left join users u on u.id = s.cashier_id left join branches b on b.id = s.branch_id
@@ -72,6 +72,8 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
     offline: Boolean(s.created_offline),
     method: s.methods === "cash" ? "cash" : s.methods === "card" ? "card" : "other",
     state: s.status === "void" ? "void" : (s.methods ?? "").includes("credit") ? "credit" : "paid",
+    by: s.cashier ?? "",
+    direct: Boolean(s.direct),
   }));
 
   return (
