@@ -4881,3 +4881,9 @@ html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
 .tw-swipe + .tw-swipe .tw-convo::before { background: rgb(var(--ink) / .09); }
 .tw-convo-top b { line-height: 1.25; }
 .tw-preview { line-height: 1.5; }
+
+/* A sent line keeps a contrast that holds in either theme: white on a fixed brand blue, not on a
+   token that turns pale when the phone is dark. */
+.tw-msg-mine { background: rgb(37 99 235); color: #fff; }
+.tw-msg-mine .tw-meta, .tw-msg-mine .tw-text { color: rgb(255 255 255 / .92); }
+.tw-msg-mine .tw-sender { color: rgb(255 255 255 / .95); }
