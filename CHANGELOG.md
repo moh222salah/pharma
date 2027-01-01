@@ -1,5 +1,11 @@
 # Changelog
 
+## Mobile experience — 2027-01
+- Added full-device viewport support and top/bottom safe-area spacing for installed mobile use.
+- Reduced the floating Tawasul handset footprint on phones while preserving its desktop presentation.
+- Reused request-scoped shop settings reads to avoid duplicate settings queries during server rendering.
+- Added a mobile-shell regression check for viewport behavior, bilingual PWA routes, and the existing shared database API.
+
 ## Desktop and PWA
 - Installable app with a bilingual install banner and new icons
 - Service worker stores only login, cashier and shifts; updates wait for a tap
