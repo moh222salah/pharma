@@ -10,7 +10,12 @@ type Participant = { id: string; name: string; role: string; branch_ar: string; 
 type Conversation = {
   id: string; kind: "direct" | "group"; title: string | null;
   last_message: string | null; last_message_type: string | null; last_message_at: string | null;
-  last_sender_id: string | null; unread_count: number; participants: Participant[];
+  last_sender_id: string | null; last_sender_name?: string | null;
+  unread_count: number; participants: Participant[];
+  /** Per person, not per conversation: one member pins or archives without touching anyone else's list. */
+  pinned_at?: string | null; archived_at?: string | null; favourite?: boolean;
+  /** The line a search matched, so a hit reads as a message rather than as a chat that contains a word. */
+  match?: { id: string; body: string; message_type: string; created_at: string; sender_name: string } | null;
 };
 type Item = {
   id: string; sku: string; name_ar: string; name_en: string; barcode: string | null;
@@ -41,6 +46,13 @@ function qty(locale: Locale, n: number) {
   if (!n || n <= 0) return t(locale, "chat_no_stock");
   return `${LRI}${n.toLocaleString("en-US")}${PDI}`;
 }
+/** Two letters where a photograph would be: the first letters of the first two words, never a
+ *  glyph that pretends to be a picture. */
+function initials(name: string) {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
+}
 const cairoDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
 const todayCairo = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
 
@@ -51,7 +63,11 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
   const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "unread" | "groups">("all");
+  const [filter, setFilter] = useState<"all" | "unread" | "groups" | "fav">("all");
+  const [archivedCount, setArchivedCount] = useState(0);
+  const [showArchived, setShowArchived] = useState(false);
+  /** The row a thumb has pulled aside, and by how much. */
+  const [swiped, setSwiped] = useState<{ id: string; dx: number } | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [groupTitle, setGroupTitle] = useState("");
@@ -98,14 +114,23 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
     try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); } catch {}
   }, [outbox]);
 
-  const loadConversations = useCallback(async () => {
+  const loadConversations = useCallback(async (term = "") => {
     try {
-      const r = await fetch("/api/tawasul/conversations", { cache: "no-store" });
+      const url = `/api/tawasul/conversations${term ? `?q=${encodeURIComponent(term)}` : ""}`;
+      const r = await fetch(url, { cache: "no-store" });
       if (!r.ok) return;
       const data = await r.json();
       setConversations(data.conversations ?? []);
+      setArchivedCount(data.archived_count ?? 0);
     } catch {}
   }, []);
+
+  // Typing in the search box asks the server after a beat: a search that only looked at the loaded
+  // page would miss the line inside a chat, which is the one the shop is usually after.
+  useEffect(() => {
+    const id = window.setTimeout(() => { void loadConversations(search.trim()); }, 220);
+    return () => window.clearTimeout(id);
+  }, [search, loadConversations]);
 
   /** `reset` reads the whole thread (it also marks it read); otherwise only what is newer than
    *  the last row already on screen, which is what keeps a poll small. */
@@ -282,6 +307,24 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
     } finally { setBusy(false); }
   };
 
+  /** Pin, favourite or archive one chat for me alone. The row moves at once; the server confirms. */
+  const flag = async (id: string, patch: { pinned?: boolean; favourite?: boolean; archived?: boolean }) => {
+    setConversations((old) => old.map((c) => c.id === id ? {
+      ...c,
+      pinned_at: patch.pinned === undefined ? c.pinned_at : patch.pinned ? new Date().toISOString() : null,
+      favourite: patch.favourite === undefined ? c.favourite : patch.favourite,
+      archived_at: patch.archived === undefined ? c.archived_at : patch.archived ? new Date().toISOString() : null,
+    } : c));
+    setSwiped(null);
+    try {
+      await fetch("/api/tawasul/conversations", {
+        method: "PATCH", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, ...patch }),
+      });
+      await loadConversations(search.trim());
+    } catch {}
+  };
+
   const startConversation = async () => {
     if (!newMode || selected.length < (newMode === "group" ? 2 : 1) || busy) return;
     setBusy(true); setError("");
@@ -332,12 +375,14 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
   };
 
   const visible = useMemo(() => conversations.filter((c) => {
+    // An archived chat is out of the list, not gone: the archive row is the only way back to it.
+    if (showArchived ? !c.archived_at : Boolean(c.archived_at)) return false;
     if (filter === "unread" && !(c.unread_count > 0)) return false;
     if (filter === "groups" && c.kind !== "group") return false;
-    const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return title(c).toLowerCase().includes(q) || (c.last_message ?? "").toLowerCase().includes(q);
-  }), [conversations, filter, search, title]);
+    if (filter === "fav" && !c.favourite) return false;
+    // The server has already answered a search; this pass only keeps the client's own echo honest.
+    return true;
+  }), [conversations, filter, showArchived]);
   const unreadTotal = conversations.reduce((n, c) => n + (c.unread_count > 0 ? 1 : 0), 0);
 
   return (
@@ -372,39 +417,90 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t(locale, "chat_search")} aria-label={t(locale, "chat_search")} />
           </label>
           <div className="tw-filters" role="tablist">
-            {(["all", "unread", "groups"] as const).map((key) => (
+            {(["all", "unread", "groups", "fav"] as const).map((key) => (
               <button key={key} type="button" role="tab" aria-selected={filter === key}
-                      className={filter === key ? "tw-chip tw-chip-on" : "tw-chip"} onClick={() => setFilter(key)}>
-                {t(locale, key === "all" ? "chat_filter_all" : key === "unread" ? "chat_filter_unread" : "chat_filter_groups")}
+                      className={filter === key ? "tw-chip tw-chip-on" : "tw-chip"}
+                      onClick={() => setFilter(key)} data-testid={`tawasul-filter-${key}`}>
+                {t(locale, key === "all" ? "chat_filter_all" : key === "unread" ? "chat_filter_unread"
+                  : key === "groups" ? "chat_filter_groups" : "chat_filter_fav")}
               </button>
             ))}
           </div>
+          {/* The archive is a place, not a filter: it keeps its count and its own way back. */}
+          {archivedCount > 0 || showArchived ? (
+            <button type="button" className={showArchived ? "tw-archive-row tw-archive-on" : "tw-archive-row"}
+                    onClick={() => setShowArchived((v) => !v)} data-testid="tawasul-archive-row"
+                    aria-pressed={showArchived}>
+              <svg viewBox="0 0 24 24" aria-hidden><path d="M3 7h18v4H3z" /><path d="M5 11v9h14v-9" /><path d="M10 15h4" /></svg>
+              <span>{t(locale, "chat_archived_row")}</span>
+              <b>{archivedCount}</b>
+            </button>
+          ) : null}
           <div className="tw-convos">
             {visible.map((c) => {
               const mine = c.last_sender_id === meId;
+              // What the last message actually was, in the shop's language: a voice note says how
+              // long it is, a photo says it is a photo, a shared item says it is an item. The line
+              // never pretends a preview is the message when the message is a picture.
+              const kindWord = c.last_message_type === "photo" ? t(locale, "chat_type_photo")
+                : c.last_message_type === "voice" ? t(locale, "chat_type_voice")
+                : c.last_message_type === "file" ? t(locale, "chat_type_file")
+                : c.last_message_type === "location" ? t(locale, "chat_type_location")
+                : c.last_message_type === "product" ? t(locale, "chat_item")
+                : null;
+              const preview = kindWord ? `${kindWord}${c.last_message ? " · " + c.last_message : ""}` : (c.last_message || sub(c));
+              const prefix = mine ? `${t(locale, "chat_you")}: ` : (c.kind === "group" && c.last_sender_name ? `${c.last_sender_name.split(" ")[0]}: ` : "");
+              const open = swiped?.id === c.id ? swiped.dx : 0;
               return (
-                <button key={c.id} type="button" onClick={() => { setActiveId(c.id); setThread(true); }}
-                        className={c.id === activeId ? "tw-convo tw-convo-on" : "tw-convo"} data-testid={`tawasul-convo-${c.kind}`}>
-                  <span className={c.kind === "group" ? "tw-avatar tw-avatar-group" : "tw-avatar"} aria-hidden>
-                    {c.kind === "group"
-                      ? <svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3" /><path d="M3 19c0-2.6 2.7-4 6-4s6 1.4 6 4" /><circle cx="17" cy="10" r="2.4" /><path d="M15.4 15.4c2.6.3 4.6 1.5 4.6 3.6" /></svg>
-                      : title(c).trim().slice(0, 1)}
-                  </span>
-                  <span className="tw-convo-text">
-                    <span className="tw-convo-top">
-                      <b>{title(c)}</b>
-                      <span className="tw-stamp">{listStamp(c.last_message_at)}</span>
+                <div key={c.id} className="tw-swipe" data-testid={`tawasul-row-${c.kind}`}>
+                  {/* Pulling a row aside is the quickest way to pin or file a chat; the buttons behind
+                      it are real buttons, so the same two actions are reachable without a gesture. */}
+                  <div className="tw-swipe-actions" aria-hidden={open === 0}>
+                    <button type="button" onClick={() => flag(c.id, { pinned: !c.pinned_at })}
+                            data-testid={`tawasul-pin-${c.id}`}>{t(locale, c.pinned_at ? "chat_unpin" : "chat_pin")}</button>
+                    <button type="button" onClick={() => flag(c.id, { archived: !c.archived_at })}
+                            data-testid={`tawasul-archive-${c.id}`}>{t(locale, c.archived_at ? "chat_unarchive" : "chat_archive")}</button>
+                  </div>
+                  <button type="button" onClick={() => { setActiveId(c.id); setThread(true); setSwiped(null); }}
+                          onTouchStart={(e) => { const x = e.touches[0].clientX; (e.currentTarget as any)._x = x; }}
+                          onTouchMove={(e) => {
+                            const start = (e.currentTarget as any)._x as number | undefined;
+                            if (start == null) return;
+                            const dx = e.touches[0].clientX - start;
+                            if (Math.abs(dx) < 6) return;
+                            setSwiped({ id: c.id, dx: Math.max(-120, Math.min(120, dx)) });
+                          }}
+                          onTouchEnd={() => {
+                            setSwiped((cur) => (cur && cur.id === c.id && Math.abs(cur.dx) < 44 ? null : cur && cur.id === c.id ? { id: c.id, dx: cur.dx > 0 ? 112 : -112 } : cur));
+                          }}
+                          style={open ? { transform: `translateX(${open}px)` } : undefined}
+                          className={(c.id === activeId ? "tw-convo tw-convo-on" : "tw-convo") + (open ? " tw-convo-swiped" : "")}
+                          data-testid={`tawasul-convo-${c.kind}`}>
+                    <span className={c.kind === "group" ? "tw-avatar tw-avatar-group" : "tw-avatar"} aria-hidden>
+                      {c.kind === "group"
+                        ? <svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3" /><path d="M3 19c0-2.6 2.7-4 6-4s6 1.4 6 4" /><circle cx="17" cy="10" r="2.4" /><path d="M15.4 15.4c2.6.3 4.6 1.5 4.6 3.6" /></svg>
+                        : initials(title(c))}
                     </span>
-                    <span className="tw-convo-bottom">
-                      <span className="tw-preview">
-                        {c.last_message_type === "product" ? t(locale, "chat_item") : (c.last_message || sub(c))}
+                    <span className="tw-convo-text">
+                      <span className="tw-convo-top">
+                        <b>{title(c)}{c.pinned_at ? <i className="tw-pinned" aria-label={t(locale, "chat_pin")}>📌</i> : null}</b>
+                        <span className="tw-stamp">{listStamp(c.last_message_at)}</span>
                       </span>
-                      {c.unread_count > 0
-                        ? <span className="tw-unread">{c.unread_count}</span>
-                        : mine && c.last_message_at ? <span className="tw-tick" aria-label={t(locale, "chat_sent")}>✓</span> : null}
+                      <span className="tw-convo-bottom">
+                        <span className="tw-preview">
+                          {c.match && search.trim()
+                            ? <><b className="tw-match-who">{c.match.sender_name.split(" ")[0]}: </b>{c.match.body}</>
+                            : <>{prefix}{preview}</>}
+                        </span>
+                        {c.unread_count > 0
+                          ? <span className="tw-unread">{c.unread_count}</span>
+                          : mine && c.last_message_at
+                            ? <span className="tw-tick" aria-label={t(locale, "chat_sent")}>✓✓</span>
+                            : null}
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                </div>
               );
             })}
             {!visible.length ? (

@@ -4436,3 +4436,33 @@ html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
 .cart-window.is-inline > .overflow-y-auto { flex: 1 1 auto; min-height: 0; }
 .cart-window.is-inline .receipt-paper { min-width: 0; }
 .cart-window.is-inline .rc-item-line, .cart-window.is-inline .rc-row, .cart-window.is-inline .rc-grand { min-width: 0; }
+
+/* ── The chat list, rebuilt to the standard he asked for (01-01) ─────────────────────────────── */
+.tw-archive-row {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  margin: 6px 0 2px; padding: 10px 12px; border-radius: 14px;
+  border: 1px solid rgb(var(--border) / var(--border-alpha));
+  background: rgb(var(--card, var(--bg)));
+  color: rgb(var(--ink)); font-size: 13px; font-weight: 600;
+}
+.tw-archive-row svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; opacity: .75; }
+.tw-archive-row b { margin-inline-start: auto; font-size: 11.5px; color: rgb(var(--muted)); font-variant-numeric: tabular-nums; }
+.tw-archive-row.tw-archive-on { border-color: rgb(var(--accent) / .5); background: rgb(var(--accent) / .08); }
+
+/* A row is a surface that moves: the two actions sit behind it and are uncovered by the thumb. */
+.tw-swipe { position: relative; border-radius: 16px; overflow: hidden; }
+.tw-swipe-actions { position: absolute; inset-block: 0; inset-inline: 0; display: flex; align-items: stretch; justify-content: space-between; }
+.tw-swipe-actions button {
+  flex: 1 1 50%; border: 0; font-size: 12px; font-weight: 700; color: #fff;
+  background: rgb(var(--accent)); padding: 0 6px;
+}
+.tw-swipe-actions button + button { background: #475569; }
+/* The row is opaque: the actions live behind it and are only uncovered by the thumb, so an
+   untouched list never shows a button that was not asked for. */
+.tw-swipe .tw-convo { position: relative; width: 100%; background: rgb(var(--bg));
+  transition: transform .16s cubic-bezier(.2,.9,.22,1); }
+.tw-swipe-actions { opacity: 0; transition: opacity .12s linear; }
+.tw-swipe:has(.tw-convo-swiped) .tw-swipe-actions { opacity: 1; }
+.tw-convo-swiped { border-radius: 16px; }
+.tw-pinned { font-size: 10px; font-style: normal; margin-inline-start: 5px; opacity: .8; }
+.tw-match-who { font-weight: 700; opacity: .9; }

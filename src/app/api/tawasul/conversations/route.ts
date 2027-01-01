@@ -3,13 +3,19 @@ import { q, tx } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const me = await requireUser();
+    // A search runs over the conversations this person is in and over what was said inside them:
+    // finding a conversation is half the job, finding the line in it is the other half.
+    const term = str(new URL(req.url).searchParams.get("q"), 60);
+    const like = term ? `%${term.replace(/[%_]/g, (m) => "\\" + m)}%` : null;
     const conversations = await q(
       `select c.id, c.kind, c.title, c.created_at, c.updated_at,
+              cm.pinned_at, cm.archived_at, cm.favourite,
               lm.body as last_message, lm.message_type as last_message_type,
               lm.created_at as last_message_at, lm.sender_id as last_sender_id,
+              lu.name as last_sender_name,
               (select count(*)::int from chat_messages um
                 where um.conversation_id = c.id and um.created_at > cm.last_read_at
                   and um.sender_id <> $1 and um.deleted_at is null) as unread_count,
@@ -17,7 +23,17 @@ export async function GET() {
                     'branch_ar', coalesce(b.name_ar,'—'), 'branch_en', coalesce(b.name_en,'—')))
                  from chat_members m join users u on u.id=m.user_id
                  left join branches b on b.id=u.branch_id
-                where m.conversation_id=c.id and u.active) as participants
+                where m.conversation_id=c.id and u.active) as participants,
+              -- The one line that matched, so a hit reads as a message and not as a conversation
+              -- that merely contains the word somewhere.
+              case when $2::text is null then null else (
+                select json_build_object('id', mm.id, 'body', mm.body, 'message_type', mm.message_type,
+                                          'created_at', mm.created_at, 'sender_name', mu.name)
+                  from chat_messages mm join users mu on mu.id = mm.sender_id
+                 where mm.conversation_id = c.id and mm.deleted_at is null
+                   and (mm.body ilike $2 or coalesce(c.title,'') ilike $2)
+                 order by mm.created_at desc limit 1
+              ) end as match
          from chat_members cm
          join chat_conversations c on c.id=cm.conversation_id
          left join lateral (
@@ -25,12 +41,47 @@ export async function GET() {
             where conversation_id=c.id and deleted_at is null
             order by created_at desc limit 1
          ) lm on true
+         left join users lu on lu.id = lm.sender_id
         where cm.user_id=$1
-        order by coalesce(lm.created_at,c.updated_at) desc
+          and ($2::text is null or coalesce(c.title,'') ilike $2 or exists (
+                select 1 from chat_messages sm
+                 where sm.conversation_id = c.id and sm.deleted_at is null and sm.body ilike $2))
+        order by (cm.pinned_at is not null) desc, coalesce(lm.created_at,c.updated_at) desc
         limit 100`,
-      [me.id],
+      [me.id, like],
     );
-    return ok({ conversations });
+    // The archive row's count is its own question: archived conversations are out of the list until
+    // the shop asks for them, so the row has to say how many are waiting there.
+    const archived = await q<{ n: number }>(
+      `select count(*)::int as n from chat_members cm
+        where cm.user_id=$1 and cm.archived_at is not null`, [me.id],
+    );
+    return ok({ conversations, archived_count: archived[0]?.n ?? 0 });
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+/** Pin, favourite or archive one conversation for this person alone. */
+export async function PATCH(req: Request) {
+  try {
+    const me = await requireUser();
+    const body = await readJson<{ id?: string; pinned?: boolean; favourite?: boolean; archived?: boolean }>(req);
+    const id = str(body.id, 64);
+    if (!id) return fail(400, "missing_id");
+    const sets: string[] = [];
+    const vals: unknown[] = [id, me.id];
+    if (typeof body.pinned === "boolean") { vals.push(body.pinned); sets.push(`pinned_at = case when $${vals.length} then now() else null end`); }
+    if (typeof body.favourite === "boolean") { vals.push(body.favourite); sets.push(`favourite = $${vals.length}`); }
+    if (typeof body.archived === "boolean") { vals.push(body.archived); sets.push(`archived_at = case when $${vals.length} then now() else null end`); }
+    if (!sets.length) return fail(400, "nothing_to_change");
+    const rows = await q(
+      `update chat_members set ${sets.join(", ")}
+        where conversation_id = $1 and user_id = $2
+        returning conversation_id, pinned_at, archived_at, favourite`, vals,
+    );
+    if (!rows.length) return fail(404, "not_a_member");
+    return ok({ conversation: rows[0] });
   } catch (err) {
     return handleError(err);
   }
