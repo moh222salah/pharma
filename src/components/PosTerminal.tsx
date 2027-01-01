@@ -1773,7 +1773,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
             {/* Three actions, three equal columns that are allowed to shrink: a label never pushes a
                 button past the window's edge on a phone. */}
             <div className="grid shrink-0 grid-cols-3 gap-2 border-t border-line px-3 py-3" data-print="hide">
-              <button className="btn-ghost min-w-0 justify-center px-2 text-[12.5px] sm:text-sm" onClick={printLast} data-testid="receipt-print"><Icon name="print" /><span className="truncate">{key("print_receipt")}</span></button>
+              <button className="btn-ghost min-w-0 justify-center px-2 text-[12.5px] sm:text-sm" onClick={printLast} data-testid="receipt-print"><Icon name="print" /><span className="sm:hidden">{key("print_short")}</span><span className="hidden sm:inline">{key("print_receipt")}</span></button>
               <button className="btn-ghost min-w-0 justify-center px-2 text-[12.5px] sm:text-sm" onClick={returnLastSale} data-testid="return-last"><span className="truncate">{key("returns_title")}</span></button>
               <button className="btn-primary min-w-0 justify-center px-2 text-[12.5px] sm:text-sm" onClick={() => setLastSale(null)} data-testid="receipt-new"><span className="truncate">{key("new_sale")}</span></button>
             </div>
