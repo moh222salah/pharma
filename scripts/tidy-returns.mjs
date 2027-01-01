@@ -10,6 +10,9 @@ const REASON = "مرتجع من اختبارات البناء قبل وجود ف
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
 await client.connect();
 
+// One organization owns every row this script touches; the schema defaults to it.
+await client.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 const res = await client.query(
   `update returns r
       set voided_at = now(), void_reason = $1

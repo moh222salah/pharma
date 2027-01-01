@@ -7,6 +7,9 @@ import fs from "node:fs";
 
 const db = new pg.Client({ connectionString: fs.readFileSync("/tmp/pharma-db-url", "utf8").replace("&channel_binding=require", "").trim(), ssl: { rejectUnauthorized: false } });
 await db.connect();
+// One organization owns every row this script touches; the schema defaults to it.
+await db.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 await db.query("set statement_timeout = '110s'");
 
 const QTY = Number(process.env.OPENING_QTY || 100);
@@ -40,7 +43,7 @@ const ins = await db.query(`
   with src as (select * from jsonb_to_recordset($1::jsonb) as x(sku text, name_ar text, name_en text, form text, unit text, category text, pack text, raw text, price numeric))
   insert into products (sku, name_ar, name_en, form, unit, category, tax_rate, min_stock, active, pack_size, name_raw, name_ar_source)
   select sku, name_ar, name_en, form, unit, category, 0, 5, true, pack, raw, 'adwya-medicines' from src
-  on conflict (sku) do nothing returning sku`, [JSON.stringify(rows)]);
+  on conflict (org_id, sku) do nothing returning sku`, [JSON.stringify(rows)]);
 
 const pr = await db.query(`
   with src as (select * from jsonb_to_recordset($1::jsonb) as x(sku text, price numeric))

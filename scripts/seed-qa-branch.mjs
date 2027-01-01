@@ -14,6 +14,9 @@ const url = process.env.DATABASE_URL || readFileSync("/tmp/pharma-db-url", "utf8
 const c = new Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
 await c.connect();
 
+// One organization owns every row this script touches; the schema defaults to it.
+await c.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 const qa = await c.query("select id from branches where is_test order by code limit 1");
 const qaId = qa.rows[0]?.id;
 if (!qaId) {

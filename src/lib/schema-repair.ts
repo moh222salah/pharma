@@ -1,4 +1,4 @@
-import { q } from "./db";
+import { systemQ } from "./system-db";
 
 /* Migrations are applied by hand, and a deploy is not: the site can be running code whose tables or
    columns the database has never seen, and then a sale or تواصل fails with a 500. These are the
@@ -82,7 +82,7 @@ const STEPS: Step[] = [
 export async function missingMigrations(): Promise<Step[]> {
   const missing: Step[] = [];
   for (const step of STEPS) {
-    const [row] = await q<{ ok: boolean }>(`select ${step.present} as ok`);
+    const [row] = await systemQ<{ ok: boolean }>(`select ${step.present} as ok`);
     if (!row?.ok) missing.push(step);
   }
   return missing;
@@ -92,11 +92,11 @@ export async function repairSchema(): Promise<void> {
   if (!(await missingMigrations()).length) return;
   const { readFile } = await import("node:fs/promises");
   const path = await import("node:path");
-  const { tx } = await import("./db");
+  const { systemTx } = await import("./system-db");
   for (const step of await missingMigrations()) {
     const { file } = step;
     const sql = step.sql ?? (await readFile(path.join(process.cwd(), "db", "migrations", file), "utf8"));
-    await tx(async (c) => {
+    await systemTx(async (c) => {
       await c.query(`select pg_advisory_xact_lock(hashtext('pharma-schema-repair'))`);
       const step = STEPS.find((s) => s.file === file)!;
       const { rows } = await c.query(`select ${step.present} as ok`);

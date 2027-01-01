@@ -6,6 +6,9 @@ import fs from "node:fs";
 
 const db = new pg.Client({ connectionString: fs.readFileSync("/tmp/pharma-db-url", "utf8").trim(), ssl: { rejectUnauthorized: false } });
 await db.connect();
+// One organization owns every row this script touches; the schema defaults to it.
+await db.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 const items = JSON.parse(fs.readFileSync("data/catalogue-prices-2026-12-24.json", "utf8"));
 
 const FORMS = [
@@ -41,7 +44,7 @@ for (const [i, it] of items.entries()) {
   if (!existing.has(sku)) {
     await db.query(
       `insert into products (sku, name_ar, name_en, form, unit, category, tax_rate, min_stock, active)
-       values ($1,$2,$3,$4,$5,$6,0,5,true) on conflict (sku) do nothing`,
+       values ($1,$2,$3,$4,$5,$6,0,5,true) on conflict (org_id, sku) do nothing`,
       [sku, it.name_ar, it.name_en || it.name_ar, form(it.name_ar, it.name_en), pack(it.name_ar, it.name_en) ?? it.name_ar, category(it.name_ar, it.name_en, it.group)],
     );
     added++;

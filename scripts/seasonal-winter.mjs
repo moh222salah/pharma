@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 const db = new pg.Client({ connectionString: readFileSync("/tmp/pharma-db-url","utf8").replace("&channel_binding=require","").trim(), ssl:{ rejectUnauthorized: false } });
 await db.connect();
 
+// One organization owns every row this script touches; the schema defaults to it.
+await db.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 /* A winter/January shelf for the Egyptian market, read from public pharmacy listings.
    Each row keeps the page it was read on and the price that page showed, so any of it can be
    checked. The selling price is deliberately NOT set: a market price is not his price. */

@@ -2,6 +2,9 @@ import pg from "pg";
 import fs from "node:fs";
 const db = new pg.Client({ connectionString: fs.readFileSync("/tmp/pharma-db-url","utf8").trim(), ssl:{rejectUnauthorized:false} });
 await db.connect();
+// One organization owns every row this script touches; the schema defaults to it.
+await db.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 const items = JSON.parse(fs.readFileSync("data/catalogue-prices-2026-12-24.json","utf8"));
 const src = items.map((it,i)=>({sku:`PH-${String(i+1).padStart(6,"0")}`, price: it.price})).filter(x=>x.price>0);
 const r1 = await db.query(`

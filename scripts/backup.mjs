@@ -22,6 +22,10 @@ const dir = join("backups", stamp);
 const client = new Client({ connectionString: url });
 await client.connect();
 
+// One organization owns every row this script touches; the schema defaults to it.
+await client.query("set role pharma_app");
+await client.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 const tables = (await client.query(
   `select table_name from information_schema.tables
     where table_schema = 'public' and table_type = 'BASE TABLE'

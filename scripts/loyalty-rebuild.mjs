@@ -3,6 +3,9 @@
 import pg from "pg"; import fs from "node:fs";
 const db=new pg.Client({connectionString:fs.readFileSync("/tmp/pharma-db-url","utf8").trim(),ssl:{rejectUnauthorized:false}});
 await db.connect();
+// One organization owns every row this script touches; the schema defaults to it.
+await db.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 const { rows } = await db.query(`
   select customer_id, count(*)::int as entries, sum(delta)::int as balance,
          max(balance_after)::int as last_recorded

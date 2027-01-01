@@ -29,6 +29,10 @@ for (const line of rest) {
 
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
+// One organization owns every row this script touches; the schema defaults to it.
+await client.query("set role pharma_app");
+await client.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 try {
   await client.query("begin");
   if ((await client.query("select 1 from sales limit 1")).rowCount) throw new Error("this database already has sales: restore only into an empty one");

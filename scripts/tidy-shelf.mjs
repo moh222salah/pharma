@@ -15,6 +15,9 @@ import { items, categories, favourites, suppliers, demoBarcode } from "./catalog
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
 await client.connect();
 
+// One organization owns every row this script touches; the schema defaults to it.
+await client.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 // Rows the automated checks create are retired, never deleted: their invoices and
 // stock movements stay for the audit trail, but the shelf is for medicine.
 const retired = await client.query(

@@ -54,7 +54,7 @@ export async function POST(req: Request) {
       await q(`update roles set name_ar = $2, name_en = $3 where key = $1`, [key, nameAr, nameEn]);
       const before = await q<{ perm: string }>(`select perm from role_permissions where role_key = $1`, [key]);
       await q(`delete from role_permissions where role_key = $1`, [key]);
-      for (const p of perms) await q(`insert into role_permissions (role_key, perm) values ($1,$2) on conflict do nothing`, [key, p]);
+      for (const p of perms) await q(`insert into role_permissions (org_id, role_key, perm) values (app_current_org(), $1, $2) on conflict do nothing`, [key, p]);
       const added = perms.filter((p) => !before.some((b) => b.perm === p));
       const removed = before.map((b) => b.perm).filter((p) => !perms.includes(p));
       await audit({
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
       newKey = `${base}_${i}`;
     }
     await q(`insert into roles (key, name_ar, name_en, is_system, locked) values ($1,$2,$3,false,false)`, [newKey, nameAr, nameEn]);
-    for (const p of perms) await q(`insert into role_permissions (role_key, perm) values ($1,$2) on conflict do nothing`, [newKey, p]);
+    for (const p of perms) await q(`insert into role_permissions (org_id, role_key, perm) values (app_current_org(), $1, $2) on conflict do nothing`, [newKey, p]);
     await audit({
       user, action: "role.create", entity: "role", entityId: newKey,
       summary: `${nameEn} (${nameAr}) with ${perms.length} permissions`, ip: clientIp(req),

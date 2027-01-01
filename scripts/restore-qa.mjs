@@ -24,6 +24,9 @@ const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
 const db = new Client({ connectionString: url });
 await db.connect();
 
+// One organization owns every row this script touches; the schema defaults to it.
+await db.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 // Insert order: children after parents, from the target's own foreign keys.
 const fks = (await db.query(`
   select tc.table_name as child, ccu.table_name as parent

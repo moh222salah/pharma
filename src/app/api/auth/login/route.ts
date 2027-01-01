@@ -1,5 +1,7 @@
 import { q, one } from "@/lib/db";
+import { systemQ } from "@/lib/system-db";
 import { createSession, verifyPassword } from "@/lib/auth";
+import { enterTenant, runWithTenant } from "@/lib/tenant";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, ok, readJson, str } from "@/lib/api";
 import { landingPathFor } from "@/lib/shop-settings";
@@ -31,20 +33,43 @@ export async function POST(req: Request) {
       return fail(429, "too_many_attempts");
     }
 
-    const user = await one<{ id: string; password_hash: string; active: boolean; role: string; name: string }>(
-      `select id, password_hash, active, role, name from users where lower(email) = $1`,
-      [email],
-    );
-    const good = !!user && user.active && verifyPassword(password, user.password_hash);
+    // One email may exist in more than one organization. The sign-in function is the only door that
+    // can see that, because at this point the request has no organization at all.
+    const candidates = await systemQ<{
+      o_user_id: string; o_org_id: string; o_password_hash: string; o_active: boolean;
+      o_role: string; o_name: string; o_org_name: string; o_org_slug: string;
+    }>(`select * from app_login_users($1)`, [email]);
+    const wanted = str(body.org, 60)?.toLowerCase() ?? null;
+    const matches = wanted ? candidates.filter((c) => c.o_org_slug === wanted) : candidates;
+
+    // More than one organization and no choice made: answer with the choices instead of guessing
+    // which shop the person meant.
+    if (!wanted && candidates.length > 1) {
+      return fail(409, "org_required", {
+        orgs: candidates.map((c) => ({ slug: c.o_org_slug, name: c.o_org_name })),
+      });
+    }
+
+    const user = matches[0] ?? null;
+    const good = !!user && user.o_active && verifyPassword(password, user.o_password_hash);
     await q(`insert into login_attempts (email, ip, ok) values ($1,$2,$3)`, [email, ip, good]);
     if (!good || !user) return fail(401, "bad_credentials");
 
-    await createSession(user.id, req.headers.get("user-agent"));
-    await audit({ user: { id: user.id, name: user.name, role: user.role } as any, action: "auth.login", entity: "user", entityId: user.id, ip });
+    // From here the request has an organization, and every query it makes is fenced to it.
+    enterTenant({ orgId: user.o_org_id, userId: user.o_user_id });
+
+    await createSession(user.o_user_id, req.headers.get("user-agent"));
+    await runWithTenant({ orgId: user.o_org_id, userId: user.o_user_id }, () => audit({
+      user: {
+        id: user.o_user_id, name: user.o_name, role: user.o_role, email,
+        org_id: user.o_org_id, org_name: user.o_org_name, org_slug: user.o_org_slug,
+      } as any,
+      action: "auth.login", entity: "user", entityId: user.o_user_id, ip,
+    }));
     // The landing page travels with the answer, so the form never has to guess it and the shop's
     // switch is honoured on the first screen after signing in.
     const shop = await shopSettings();
-    return ok({ ok: true, next: `/${landingPathFor(user, shop.cashierLanding)}` });
+    return ok({ ok: true, next: `/${landingPathFor({ role: user.o_role }, shop.cashierLanding)}` });
   } catch (err) {
     return handleError(err);
   }

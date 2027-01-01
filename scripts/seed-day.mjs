@@ -15,6 +15,9 @@ import { randomUUID } from "node:crypto";
 const url = process.env.DATABASE_URL || readFileSync("/tmp/pharma-db-url", "utf8").trim();
 const client = new Client({ connectionString: url });
 await client.connect();
+// One organization owns every row this script touches; the schema defaults to it.
+await client.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 const MARK = "seed-day";
 
 const clear = process.argv.includes("--clear");

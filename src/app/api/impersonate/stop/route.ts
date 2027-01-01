@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { one, q } from "@/lib/db";
+import { systemOne, systemQ } from "@/lib/system-db";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, ok } from "@/lib/api";
 import { RETURN_COOKIE, SESSION_COOKIE, sessionHash } from "@/lib/auth";
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     const back = store.get(RETURN_COOKIE)?.value;
     if (!current || !back) return fail(400, "not_impersonating");
 
-    const acting = await one<{ user_id: string; impersonated_by: string | null; as_name: string | null }>(
+    const acting = await systemOne<{ user_id: string; impersonated_by: string | null; as_name: string | null }>(
       `select s.user_id, s.impersonated_by, u.name as as_name
          from sessions s left join users u on u.id = s.user_id
         where s.token_hash = $1`,
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     );
     if (!acting?.impersonated_by) return fail(400, "not_impersonating");
 
-    const mine = await one<{ user_id: string; name: string; role: string; email: string }>(
+    const mine = await systemOne<{ user_id: string; name: string; role: string; email: string }>(
       `select s.user_id, u.name, u.role, u.email
          from sessions s join users u on u.id = s.user_id
         where s.token_hash = $1 and s.expires_at > now()`,
@@ -34,13 +34,13 @@ export async function POST(req: Request) {
     );
     if (!mine) {
       // The way back expired: end the impersonation anyway rather than leave him inside someone else.
-      await q(`delete from sessions where token_hash = $1`, [sessionHash(current)]);
+      await systemQ(`delete from sessions where token_hash = $1`, [sessionHash(current)]);
       store.delete(SESSION_COOKIE);
       store.delete(RETURN_COOKIE);
       return fail(401, "return_session_expired");
     }
 
-    await q(`delete from sessions where token_hash = $1`, [sessionHash(current)]);
+    await systemQ(`delete from sessions where token_hash = $1`, [sessionHash(current)]);
     store.set(SESSION_COOKIE, back, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

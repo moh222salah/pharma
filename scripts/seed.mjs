@@ -31,6 +31,9 @@ const client = new pg.Client({
 });
 await client.connect();
 
+// One organization owns every row this script touches; the schema defaults to it.
+await client.query("select set_config('app.org_id', $1, false)",
+  [process.env.PHARMA_ORG_ID || "11111111-1111-4111-8111-111111111111"]);
 const branches = [
   { code: "BR1", ar: "فرع المهندسين", en: "Mohandessin branch", addr: "شارع جامعة الدول العربية، المهندسين", phone: "" },
   { code: "BR2", ar: "فرع مدينة نصر", en: "Nasr City branch", addr: "عباس العقاد، مدينة نصر", phone: "" },
@@ -41,7 +44,7 @@ for (const b of branches) {
   const { rows } = await client.query(
     `insert into branches (code, name_ar, name_en, address, phone)
      values ($1,$2,$3,$4,$5)
-     on conflict (code) do update set name_ar = excluded.name_ar
+     on conflict (org_id, code) do update set name_ar = excluded.name_ar
      returning id`,
     [b.code, b.ar, b.en, b.addr, b.phone || null],
   );
@@ -51,7 +54,7 @@ for (const b of branches) {
 const owner = await client.query(
   `insert into users (email, name, password_hash, role, branch_id)
    values ($1,$2,$3,'owner',null)
-   on conflict (email) do update set password_hash = excluded.password_hash
+   on conflict (org_id, lower(email)) do update set password_hash = excluded.password_hash
    returning id`,
   [ownerEmail.toLowerCase(), "Mohamed Salah", hash(ownerPassword)],
 );
@@ -79,7 +82,7 @@ for (const p of products) {
   const { rows } = await client.query(
     `insert into products (sku, barcode, name_ar, name_en, form, unit, tax_rate, min_stock)
      values ($1,$2,$3,$4,$5,$6,$7,$8)
-     on conflict (sku) do update set name_ar = excluded.name_ar
+     on conflict (org_id, sku) do update set name_ar = excluded.name_ar
      returning id`,
     [p.sku, p.barcode, p.ar, p.en, p.form, p.unit, p.tax, p.min],
   );
@@ -116,7 +119,7 @@ const settings = {
 for (const [key, value] of Object.entries(settings)) {
   await client.query(
     `insert into settings (key, value) values ($1,$2)
-     on conflict (key) do update set value = excluded.value, updated_at = now()`,
+     on conflict (org_id, key) do update set value = excluded.value, updated_at = now()`,
     [key, JSON.stringify(value)],
   );
 }

@@ -91,6 +91,9 @@ export async function PATCH(req: Request) {
     const id = str(body.id, 64);
     if (!id) return fail(400, "missing_id");
     assertCan(user, "pos.sell");
+    // The product has to be one this organization owns. A record from another organization is not
+    // found here, and the answer says so rather than reporting a change that never happened.
+    if (!(await one(`select 1 from products where id = $1`, [id]))) return fail(404, "not_found");
     const priceChanges = body.prices && typeof body.prices === "object" ? Object.entries(body.prices) : [];
 
     if (priceChanges.length) {
@@ -146,7 +149,8 @@ export async function PATCH(req: Request) {
     }
     if (fields.length) {
       values.push(id);
-      await q(`update products set ${fields.join(", ")} where id = $${values.length}`, values);
+      const changed = await q(`update products set ${fields.join(", ")} where id = $${values.length} returning id`, values);
+      if (!changed.length) return fail(404, "not_found");
     }
     await audit({
       user, action: "product.update", entity: "product", entityId: id,
