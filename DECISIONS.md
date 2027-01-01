@@ -1234,3 +1234,16 @@ The users are in Egypt and both halves sat in us-east, so every request crossed 
 functions run in `fra1` (`vercel.json`) and the database is the Neon store `pharma-fra-db`
 (eu-central-1); they have to move together, since splitting them costs more than the distance saves.
 The previous database (the `pharma` database inside `mojah-db`) is kept untouched as the fallback.
+
+## The navy cashier hero reaches the phone (01-01)
+
+The navy band and its colour marks shipped for laptop and desktop, so a phone in day mode
+still opened on the pale day hero and the update read as "nothing arrived". Two earlier
+orders pull against each other here: the day hero as a light surface (16:12) and the navy
+band as the cashier's own hero (the newest push). The newest direction wins, applied at
+every width: one hero, one family, both themes. On the phone the marks take a strip of
+their own above the title row, because the row itself has no free run - with a shift open
+the chip and the title leave about 20px between them, and a mark there would sit on the
+word, which he has rejected twice. The band grows by 24px on a phone; the shelf still
+starts inside the first screen. If he wants the day hero light again, it is one block in
+globals.css, scoped to the phone.

@@ -4210,3 +4210,57 @@ html[data-theme="dark"] [data-pos-hero] {
   .phx-k svg, html[data-theme] [data-pos-hero] .phx-title > span, html[data-theme] [data-pos-hero] .phx-tile,
   html[data-theme] [data-pos-hero] .phx-tile i, html[data-theme] [data-pos-hero] .phx-beam { animation: none !important; }
 }
+
+/* ── His word, 01-01: the navy band is the cashier hero on the phone too ───────
+   The navy band and its colour marks reached laptop and desktop only, so the phone
+   still opened on the pale day hero and the update read as "nothing arrived". The
+   band, the ink and the marks now apply at every width, in both themes: one hero,
+   one family. On the phone the marks take a strip of their own above the title row,
+   because the row itself has no free run - with a shift open the chip and the title
+   leave 20px between them, and a mark there would sit on the word. */
+@media (max-width: 767px) {
+  html[data-theme] [data-pos-hero] .phx-field {
+    background: linear-gradient(125deg, #061330, #0d2458 45%, #0b4a60 80%, #152a66);
+    box-shadow: inset 0 0 0 1px #ffffff1f, inset 0 1px 0 #ffffff1a;
+  }
+  html[data-theme] [data-pos-hero] .phx-ring::before {
+    background: conic-gradient(#0b1b3f 0 34%, #38bdf8 44%, #2dd4bf 52%, #8b5cf6 62%, #f472b6 70%, #0b1b3f 80%);
+  }
+  html[data-theme] [data-pos-hero] .phx-title,
+  html[data-theme] [data-pos-hero] .phx-title > span {
+    color: #fff; -webkit-text-fill-color: #fff;
+    text-shadow: 0 0 14px #38bdf8a6, 0 6px 12px #00000080;
+  }
+  html[data-theme] [data-pos-hero] .phx-info,
+  html[data-theme] [data-pos-hero] .phx-info * { color: #dbe8ff; }
+  html[data-theme] [data-pos-hero] .phx-info .phx-statuschip {
+    background: linear-gradient(180deg, #ffffff26, #ffffff12);
+    border-color: #ffffff3d; color: #eef4ff;
+  }
+  html[data-theme] [data-pos-hero] .phx-tile {
+    background: linear-gradient(180deg, #ffffff24, #ffffff0a);
+    border-color: #ffffff26; box-shadow: inset 0 1px 0 #ffffff1a;
+  }
+  html[data-theme] [data-pos-hero] .phx-search {
+    background: linear-gradient(180deg, #ffffff1f, #ffffff0f);
+    border-color: #7dd3fc55; box-shadow: inset 0 1px 0 #ffffff1f;
+  }
+  html[data-theme] [data-pos-hero] .phx-search input,
+  html[data-theme] [data-pos-hero] .phx-search input::placeholder { color: #eaf2ff; }
+  html[data-theme] [data-pos-hero] .phx-search-ico { color: #b9cdea; }
+  html[data-theme] [data-pos-hero] .phx-row .pos-rail-btn {
+    background: #ffffff1f; border-color: #ffffff3d; color: #eaf2ff;
+  }
+  /* The phone's own mark strip: three marks on the band's top edge, clear of every word. */
+  html[data-theme] .phx[data-pos-hero] { padding-top: 32px; color: #fff; }
+  html[data-theme] [data-pos-hero] .phx-m {
+    display: block; width: 24px; height: 24px; top: 4px; --o: .95; opacity: .95;
+  }
+  html[data-theme] [data-pos-hero] .phx-m svg { filter: none; }
+  html[data-theme] [data-pos-hero] .phx-m0,
+  html[data-theme] [data-pos-hero] .phx-m3 { display: none; }
+  html[data-theme] [data-pos-hero] .phx-m1 { inset-inline-end: 11%; }
+  html[data-theme] [data-pos-hero] .phx-m2 { inset-inline-end: 23%; }
+  html[data-theme] [data-pos-hero] .phx-m4 { inset-inline-end: 35%; top: 4px; }
+  html[data-theme="light"] [data-pos-hero] .phx-aur { display: none; }
+}
