@@ -27,9 +27,7 @@ test("Tawasul creates a conversation, opens it, sends messages and deduplicates 
 
   const firstText = "رسالة اختبار الشات " + Date.now();
   await page.locator(".tw-input").fill(firstText);
-  await page.getByRole("button", { name: "إرسال" }).click().catch(async () => {
-    await page.locator(".tw-send").click();
-  });
+  await page.locator(".tw-send").click();
   await expect(page.getByTestId("tawasul-messages")).toContainText(firstText);
 
   // Announcement is an explicit composer mode; open the plus menu before selecting it.
