@@ -220,7 +220,7 @@ export function Shell({
   const showDock = true;
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[max-content_minmax(0,1fr)]">
+    <div className="app-shell-root min-h-screen md:grid md:grid-cols-[max-content_minmax(0,1fr)]">
       <SyncEngine />
       {user.role === "owner" && !actingAs ? <BackupScheduler locale={locale} /> : null}
       <UnsentSheet locale={locale} />

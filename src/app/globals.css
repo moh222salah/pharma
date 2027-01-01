@@ -4540,3 +4540,79 @@ html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
    the rail's own content is the widest nav link (143px with its icon and padding) plus the rail's
    padding, so the rail was already within a scrollbar's width of hugging its labels. */
 .side .side-head { gap: .35rem; }
+
+
+/* MOBILE-APP-SHELL-2027-01
+   Keep the same responsive application inside the device viewport, including display cutouts
+   and Android/iOS safe areas. The navigation and POS controls remain in their existing layout. */
+html,
+body {
+  width: 100%;
+  min-width: 0;
+}
+
+body,
+.app-shell-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+@media (max-width: 767px) {
+  header.app-header.app-header-x {
+    padding-top: calc(7px + env(safe-area-inset-top, 0px));
+  }
+
+  .bottom-lane {
+    padding-bottom: calc(.35rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell-root main {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Keep the existing Tawasul shortcut, but reduce its footprint so it cannot dominate
+     or obscure the cashier's product cards on a phone. Desktop sizing remains unchanged. */
+  .tw-fab {
+    width: 40px;
+    height: 64px;
+    inset-inline-end: .65rem;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 60px);
+  }
+
+  .tw-fab svg {
+    height: 64px;
+    width: auto;
+  }
+}
+
+@media (max-width: 359px) {
+  .app-shell-root main {
+    padding-inline: .65rem;
+  }
+
+  .dock {
+    gap: .15rem;
+  }
+
+  .dock-item {
+    font-size: 9.5px;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 640px) and (orientation: landscape) {
+  .dock {
+    grid-auto-rows: 2.25rem;
+  }
+
+  .dock-item {
+    flex-direction: row;
+    gap: .35rem;
+  }
+
+  .app-shell-root main {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+}
