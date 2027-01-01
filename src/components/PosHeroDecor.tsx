@@ -71,39 +71,75 @@ export function TypingPlaceholder({ target, locale }: {
       return best;
     };
 
+    /* The reveal, his way (21:00): the whole phrase is set at once, exactly centred in the field,
+       and it is uncovered from its own edge with a clip, so the letters arrive one by one from the
+       right for Arabic and from the left for English without ever being re-laid out. Nothing is
+       rebuilt per character, which is what breaks the joining in Arabic: the text is whole the
+       whole time and only the window over it moves. The caret rides the edge of that window. */
     const cycle = async (step: number, mine: number) => {
       const live = () => !cancelled && mine === token;
       const { lang, text: phrase } = CYCLE[step % CYCLE.length];
       dress();
       box.dataset.phLang = lang;
       box.dataset.phPhase = "typing";
-      text.textContent = "";
       box.style.opacity = "1";
       caret.style.visibility = "hidden";
-      await rest(60);
+      // The line is centred in the box by the box itself, then measured where it actually landed.
+      // Physical left, not inline-start: under RTL the inline form anchors the line's right edge to
+      // the middle, which parked every Arabic phrase half its own width off centre.
+      run.current!.style.position = "absolute";
+      run.current!.style.left = "50%";
+      run.current!.style.right = "auto";
+      run.current!.style.transform = "translateX(-50%)";
+      run.current!.style.whiteSpace = "nowrap";
+      text.textContent = phrase;
+      await rest(40);
       if (!live()) return;
+      const total = text.getBoundingClientRect().width || widthOf(phrase);
+      const boxW = box.clientWidth || field.clientWidth;
+      const left = Math.max(0, (boxW - total) / 2);          // where the line starts, from the left
+      const right = left + total;
+      const rtl = lang === "ar";
+      const at = (w: number) => {                             // caret x inside the box, from the left
+        return rtl ? right - w : left + w;
+      };
+      const clip = (w: number) => {
+        const keep = Math.max(0, Math.min(total, w));
+        text.style.clipPath = rtl
+          ? `inset(0 0 0 ${(total - keep).toFixed(2)}px)`
+          : `inset(0 ${(total - keep).toFixed(2)}px 0 0)`;
+      };
+      // One step per character, each at the width that character really takes in this face.
+      const stops: number[] = [];
+      for (let i = 1; i <= phrase.length; i++) stops.push(widthOf(phrase.slice(0, i)));
+      stops[stops.length - 1] = total;
+      clip(0);
       caret.style.visibility = "visible";
-      const half = Math.max(48, (box.clientWidth || field.clientWidth) * 0.5);
-      const stop = stopAt(phrase, half);
-      for (let i = 1; i <= stop; i++) {
+      caret.style.position = "absolute";
+      caret.style.insetInlineStart = "auto";
+      caret.style.transform = "none";
+      caret.style.left = `${at(0).toFixed(2)}px`;
+      await rest(70);
+      for (const w of stops) {
         if (!live()) return;
-        text.textContent = phrase.slice(0, i);
-        box.dataset.phChars = String(i);
-        await rest(56);
+        clip(w);
+        caret.style.left = `${at(w).toFixed(2)}px`;
+        box.dataset.phChars = String(stops.indexOf(w) + 1);
+        await rest(58);
       }
       if (!live()) return;
-      // It comes to rest with the caret on the centre and stays there for two seconds.
+      // Whole, centred, caret resting at the end of the line for two seconds.
       box.dataset.phPhase = "hold";
       caret.classList.add("is-hold");
       await rest(2000);
       caret.classList.remove("is-hold");
       if (!live()) return;
-      // Leaving is a short fade, never a jump, and the next line starts from an empty field.
       box.dataset.phPhase = "leaving";
       box.style.opacity = "0";
       await rest(280);
       if (!live()) return;
       text.textContent = "";
+      text.style.clipPath = "none";
       box.dataset.phChars = "0";
       await rest(170);
       if (!live()) return;
@@ -122,6 +158,12 @@ export function TypingPlaceholder({ target, locale }: {
       box.dataset.phLang = locale === "ar" ? "ar" : "en";
       box.dataset.phPhase = "still";
       text.textContent = STILL[locale === "ar" ? "ar" : "en"];
+      text.style.position = "absolute";
+      text.style.left = "50%";
+      text.style.right = "auto";
+      text.style.transform = "translateX(-50%)";
+      text.style.whiteSpace = "nowrap";
+      text.style.clipPath = "none";
       caret.style.visibility = "hidden";
       box.style.opacity = "1";
     };
