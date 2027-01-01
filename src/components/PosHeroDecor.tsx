@@ -6,10 +6,12 @@ import type { Locale } from "@/lib/i18n";
 /* His order of 20:35: four phrases, in this order, one after the other. Each types in from its own
    edge and comes to rest on the middle of the field, holds two seconds, fades, and the next one
    follows. No other wording: these are the four he asked for. */
+/* His order of 21:00, in this order: each phrase in its own language, Arabic from the right edge
+   and English from the left, one after the other, never two of a kind together. */
 const CYCLE = [
   { lang: "ar", text: "ابحث بالاسم" },
-  { lang: "ar", text: "ابحث بالباركود" },
   { lang: "en", text: "Search by name" },
+  { lang: "ar", text: "ابحث بالباركود" },
   { lang: "en", text: "Search by barcode" },
 ] as const;
 const STILL = { ar: "ابحث بالاسم", en: "Search by name" } as const;
