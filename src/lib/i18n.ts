@@ -330,7 +330,7 @@ const ar = {
   // tawasul — the team's own conversation app
   chat_title: "تواصل",
   chat_brand: "Pharma",
-  chat_subtitle: "محادثات الفريق بين كل الفروع",
+  chat_subtitle: "محادثات المستخدمين",
   chat_search: "ابحث في المحادثات",
   chat_new: "محادثة جديدة",
   chat_new_direct: "محادثة خاصة",

@@ -3097,7 +3097,15 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
    One card, two panes on a laptop, one pane at a time on a phone. Blue is the system's own
    colour here because a message is the system talking, not stock and not money. Every amount is
    isolated left-to-right, every control is a 44px target, and nothing is wider than its pane. */
-.tw-app { border: 1px solid rgb(var(--line)); border-radius: 22px; background: rgb(var(--surface)); overflow: hidden; box-shadow: 0 26px 70px -50px rgb(var(--ink) / .55); }
+.tw-app {
+  border: 1px solid rgb(var(--line)); border-radius: 22px; background: rgb(var(--surface)); overflow: hidden;
+  box-shadow: 0 26px 70px -50px rgb(var(--ink) / .55);
+  /* The screen owns its own height and the conversation scrolls inside it: a thread that pushes the
+     page instead of scrolling is a thread nobody can read on a phone. */
+  display: flex; flex-direction: column; height: calc(100dvh - 176px); min-height: 420px;
+}
+.tw-head-id { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.tw-new-head { margin-inline-start: auto; }
 .tw-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid rgb(var(--line)); background: linear-gradient(180deg, rgb(var(--accent-soft) / .55), transparent); }
 .tw-head-text { min-width: 0; flex: 1; }
 .tw-head-text h1 { font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: rgb(var(--ink)); line-height: 1.15; }
@@ -3115,8 +3123,8 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 .tw-phone-bubble-in { background: rgb(var(--accent) / .22); }
 .tw-phone-bubble-out { background: rgb(var(--accent)); margin-inline-start: auto; }
 
-.tw-body { display: grid; grid-template-columns: minmax(0, 1fr); }
-.tw-list { display: flex; flex-direction: column; min-width: 0; border-bottom: 1px solid rgb(var(--line)); }
+.tw-body { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-height: 0; }
+.tw-list { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-bottom: 1px solid rgb(var(--line)); }
 .tw-hide-phone { display: none; }
 .tw-list-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 14px 8px; }
 .tw-list-head h2 { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: rgb(var(--ink)); }
@@ -3151,7 +3159,7 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 .tw-tick { flex: none; font-size: 11px; color: rgb(var(--muted)); letter-spacing: -.1em; }
 .tw-tick-read { color: rgb(var(--accent)); }
 
-.tw-thread { display: none; flex-direction: column; min-width: 0; min-height: 460px; background: radial-gradient(120% 60% at 50% 0%, rgb(var(--accent) / .05), transparent 62%); }
+.tw-thread { display: none; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: radial-gradient(120% 60% at 50% 0%, rgb(var(--accent) / .05), transparent 62%); }
 .tw-thread-on { display: flex; }
 .tw-thread-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid rgb(var(--line)); background: rgb(var(--surface) / .92); backdrop-filter: blur(6px); }
 .tw-back { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; color: rgb(var(--muted)); }
@@ -3160,9 +3168,15 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 .tw-thread-title { min-width: 0; flex: 1; }
 .tw-thread-title h2 { font-size: 14px; font-weight: 800; color: rgb(var(--ink)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tw-thread-title p { font-size: 11px; color: rgb(var(--muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tw-messages { flex: 1; overflow-y: auto; padding: 14px 12px 6px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; max-height: 56vh; scrollbar-width: thin; }
+.tw-messages {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 14px 12px 6px; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin;
+  position: relative;
+}
+.tw-messages > * { flex: 0 0 auto; }
+.tw-msg-wrap { display: flex; flex-direction: column; align-items: stretch; max-width: 100%; }
 .tw-day { align-self: center; width: fit-content; margin-inline: auto; margin: 4px 0 2px; font-size: 10px; font-weight: 700; color: rgb(var(--muted)); background: rgb(var(--surface-2)); padding: 3px 10px; border-radius: 999px; }
-.tw-msg { max-width: min(88%, 460px); border-radius: 18px; padding: 8px 12px 6px; background: rgb(var(--surface-2)); color: rgb(var(--ink)); box-shadow: 0 1px 2px rgb(var(--ink) / .05); animation: tw-in .22s cubic-bezier(.2,.7,.3,1) both; }
+.tw-msg { max-width: min(88%, 460px); min-width: 0; overflow-wrap: anywhere; border-radius: 18px; padding: 8px 12px 6px; background: rgb(var(--surface-2)); color: rgb(var(--ink)); box-shadow: 0 1px 2px rgb(var(--ink) / .05); animation: tw-in .22s cubic-bezier(.2,.7,.3,1) both; }
 .tw-msg-mine { align-self: flex-end; background: rgb(var(--accent)); color: rgb(var(--accent-ink)); border-end-end-radius: 6px; }
 .tw-msg:not(.tw-msg-mine) { align-self: flex-start; border-end-start-radius: 6px; }
 .tw-sender { font-size: 10.5px; font-weight: 800; color: rgb(var(--accent)); margin-bottom: 2px; }
@@ -3234,8 +3248,8 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
   .tw-list { border-bottom: 0; border-inline-end: 1px solid rgb(var(--line)); }
   .tw-hide-phone { display: flex; }
   .tw-live { display: inline-flex; }
-  .tw-thread { display: flex; min-height: 560px; }
-  .tw-messages { max-height: 60vh; }
+  .tw-thread { display: flex; min-height: 0; }
+  .tw-messages { max-height: none; }
   .tw-back { display: none; }
   .tw-head { padding: 16px 20px; }
   .tw-head-text h1 { font-size: 22px; }
@@ -4539,7 +4553,7 @@ html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
 .tw-reaction-on { border-color: rgb(var(--accent) / .55); background: rgb(var(--accent) / .12); }
 
 /* ---- a photograph sits in the message at its own shape, and opens full screen ---- */
-.tw-photo { display: block; width: 100%; max-width: 260px; margin: 2px 0 4px; border-radius: 13px; overflow: hidden; background: rgb(var(--ink) / .06); }
+.tw-photo { display: block; width: 100%; max-width: min(260px, 100%); margin: 2px 0 4px; border-radius: 13px; overflow: hidden; background: rgb(var(--ink) / .06); }
 .tw-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tw-lightbox { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgb(3 8 20 / .88); padding: 16px; }
 .tw-lightbox img { max-width: 100%; max-height: 100%; border-radius: 14px; }

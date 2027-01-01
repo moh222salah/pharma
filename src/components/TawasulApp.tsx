@@ -690,18 +690,25 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
 
   return (
     <div className="tw-app" dir={ar ? "rtl" : "ltr"} data-testid="tawasul-app">
+      {/* One row, as he asked: the phone mark with the name and what the screen is for at one end,
+          and the way to start a new conversation at the other. */}
       <header className="tw-head">
-        <IphoneMark size={46} label={t(locale, "chat_title")} />
-        <div className="tw-head-text">
-          <h1>{t(locale, "chat_title")}</h1>
-          <p>{t(locale, "chat_subtitle")}</p>
+        <div className="tw-head-id">
+          <IphoneMark size={38} label={t(locale, "chat_title")} />
+          <div className="tw-head-text">
+            <h1>{t(locale, "chat_title")}</h1>
+            <p>{t(locale, "chat_subtitle")}</p>
+          </div>
         </div>
-        <span className="tw-wordmark">Pharma</span>
         <span className="tw-live" title={t(locale, "chat_updates")}>
           <span className={online ? "tw-dot" : "tw-dot tw-dot-off"} aria-hidden />
-          {online ? t(locale, "chat_updates") : t(locale, "offline_badge")}
           {queued ? <b className="tw-queued">{queued}</b> : null}
         </span>
+        <button type="button" className="tw-new tw-new-head" data-testid="tawasul-add"
+                onClick={() => { setNewMode("direct"); setSelected([]); setSearch(""); setError(""); }}
+                aria-label={t(locale, "chat_new")} title={t(locale, "chat_new")}>
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+        </button>
       </header>
 
       <div className="tw-body">
