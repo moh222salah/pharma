@@ -39,7 +39,7 @@ const SORT_LABEL_S: Record<SortKey, string> = {
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { fmtClock12, fmtDate } from "@/lib/dates";
-import { HeroDecor, TypingPlaceholder } from "@/components/PosHeroDecor";
+import { HeroDecor, HeroRail, TypingPlaceholder } from "@/components/PosHeroDecor";
 import { egp, num, round2 } from "@/lib/money";
 import { fmtTime } from "@/lib/dates";
 import { t, type Dict } from "@/lib/i18n";
@@ -926,6 +926,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
           <div className="phx-top">
             <span aria-hidden className="phx-tile"><i /></span>
             <h1 className="phx-title"><span data-text={key("nav_pos")}>{key("nav_pos")}</span></h1>
+            <HeroRail />
             <div className="phx-info">
               {/* His order: the branch name alone on its line with the shift key beside it, and the
                   shift's own line where the date and the clock used to sit - one thing per line, so

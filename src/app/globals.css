@@ -4181,23 +4181,13 @@ html[data-theme="dark"] [data-pos-hero] {
 
 /* The navy cashier hero with its colour effects, on laptop and desktop only. Phones and tablets
    keep the hero as it is: nothing here applies below 1024px. */
-.phx-desk { display: none; }
 @media (min-width: 1024px) {
   html[data-theme] [data-pos-hero] { background: linear-gradient(115deg, #0a1636, #0d2452 55%, #0b3a5e) !important; border-radius: 26px; color: #fff; }
   html[data-theme] [data-pos-hero] .phx-ring { background: #0b1b3f; box-shadow: 0 0 22px -4px #38bdf866; }
   html[data-theme] [data-pos-hero] .phx-field { background: radial-gradient(120% 140% at 85% 0%, #1d4f8f66, transparent 60%), linear-gradient(115deg, #0a1636, #0d2452 55%, #0b3a5e); }
   html[data-theme] [data-pos-hero] .phx-m, html[data-theme] [data-pos-hero] .phx-med2 { display: none !important; }
   html[data-theme] [data-pos-hero] .phx-beam { display: block; background: linear-gradient(90deg, transparent, #ffffff1f, transparent); animation: phx-beam 5.5s ease-in-out infinite; }
-  .phx-desk { display: contents; }
-  .phx-k { position: absolute; top: 20px; width: 54px; height: 54px; }
-  .phx-k svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 8px 8px #0007); animation: phx-float var(--t) ease-in-out infinite; animation-delay: calc(var(--d) * 1s); }
-  /* Spread over the empty run between the title and the date, whatever the band's width. */
-  .phx-k { --run: calc(100% - 600px); }
-  .phx-k3 { inset-inline-end: 270px; height: 56px; }
-  .phx-k2 { inset-inline-end: calc(270px + var(--run) * .25); }
-  .phx-k1 { inset-inline-end: calc(270px + var(--run) * .5); top: 20px; }
-  .phx-k0 { inset-inline-end: calc(270px + var(--run) * .75); }
-  .phx-k4 { inset-inline-end: calc(270px + var(--run)); top: 26px; width: 44px; height: 44px; }
+  .phx-k { width: 28px; height: 28px; }
   html[data-theme] [data-pos-hero] .phx-title, html[data-theme] [data-pos-hero] .phx-title > span { color: #fff; -webkit-text-fill-color: #fff; }
   html[data-theme] [data-pos-hero] .phx-title > span { font-size: 40px; text-shadow: 0 0 18px #38bdf8, 0 0 38px #38bdf88c, 0 7px 14px #0008; animation: phx-desk-glow 3.2s ease-in-out infinite; }
   html[data-theme] [data-pos-hero] .phx-tile { width: 66px; height: 66px; background: linear-gradient(#ffffff24, #ffffff0a); box-shadow: inset 0 0 0 1px #ffffff33, 0 0 28px -6px #2dd4bf; animation: phx-halo 5.5s ease-in-out infinite; }
@@ -4206,6 +4196,49 @@ html[data-theme="dark"] [data-pos-hero] {
   html[data-theme] [data-pos-hero] .phx-info .phx-statuschip { background: #ffffff14; border-color: #ffffff33; }
 }
 @keyframes phx-desk-glow { 50% { text-shadow: 0 0 28px #7dd3fc, 0 0 56px #38bdf8b3, 0 7px 14px #0008; } }
+/* His order of 17:02, on his own 980 frame: the marks sat in one tight cluster beside the title
+   with the band's free run empty either side of them. They are now a rail - one horizontal row
+   that fills the free run between the shift chip and the title exactly, evenly spaced, so it can
+   never crowd the title and never leaves the band lopsided. Small marks, real motion: each one
+   floats on its own clock and a soft light travels the rail behind them. The rail clips its own
+   overflow, so at the narrowest width the row thins out instead of touching anything. */
+.phx-rail { display: none; }
+.phx-k { flex: none; width: 24px; height: 24px; }
+.phx-k svg { display: block; width: 100%; height: 100%;
+  filter: drop-shadow(0 6px 8px #0006); animation: phx-float var(--t) ease-in-out infinite;
+  animation-delay: calc(var(--d) * 1s); }
+@media (min-width: 768px) {
+  .phx-rail { display: flex; flex: 1 1 auto; min-width: 0; overflow: hidden; position: relative;
+    align-items: center; justify-content: space-between; gap: 6px; }
+  /* A hairline through the row so the marks read as one composed rail, not as scattered
+     icons: it fades out before either end and never reaches the chip or the title. */
+  .phx-rail::before {
+    content: ""; position: absolute; inset-inline: 6px; top: 50%; height: 1px; translate: 0 -50%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, #7dd3fc59 18%, #2dd4bf59 82%, transparent); }
+  /* And one soft light that travels the rail, so the band is alive without anything moving
+     under the words. */
+  .phx-rail::after {
+    content: ""; position: absolute; top: 50%; width: 78px; height: 78px; translate: 0 -50%;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, #7dd3fc3d, transparent 68%);
+    animation: phx-rail-travel 8s ease-in-out infinite; }
+}
+@media (max-width: 767px) {
+  /* The phone's run between chip and title is about 50px once the row's own gaps are taken, so
+     it carries two marks with clear air around them - one clean line, nothing on the title. */
+  .phx-rail { display: flex; flex: 1 1 auto; min-width: 0; overflow: hidden;
+    align-items: center; justify-content: space-between; gap: 4px; }
+  .phx-top { gap: 6px; }
+  .phx-k { width: 14px; height: 14px; }
+  .phx-k2, .phx-k3, .phx-k4 { display: none; }
+}
+@keyframes phx-rail-travel {
+  0%, 100% { inset-inline-start: -8%; opacity: .45; }
+  50% { inset-inline-start: 92%; opacity: .85; }
+}
+@media (min-width: 1280px) { .phx-k { width: 30px; height: 30px; } }
+@media (prefers-reduced-motion: reduce) { .phx-rail::after { animation: none !important; opacity: .5; } }
 @media (prefers-reduced-motion: reduce) {
   .phx-k svg, html[data-theme] [data-pos-hero] .phx-title > span, html[data-theme] [data-pos-hero] .phx-tile,
   html[data-theme] [data-pos-hero] .phx-tile i, html[data-theme] [data-pos-hero] .phx-beam { animation: none !important; }
@@ -4257,32 +4290,39 @@ html[data-theme="dark"] [data-pos-hero] {
   html[data-theme] .phx[data-pos-hero] { color: #fff; }
   html[data-theme] [data-pos-hero] .phx-m { display: none !important; }
   html[data-theme="light"] [data-pos-hero] .phx-aur { display: none; }
-  .phx-desk { display: contents; }
-  html[data-theme] [data-pos-hero] .phx-k {
-    position: absolute; top: 8px; width: 48px; height: 48px; opacity: 1; filter: none;
-  }
-  html[data-theme] [data-pos-hero] .phx-k svg {
-    display: block; width: 100%; height: 100%;
-    filter: drop-shadow(0 8px 8px #0006);
-    animation: phx-float var(--t) ease-in-out infinite;
-    animation-delay: calc(var(--d) * 1s);
-  }
-  /* 768 to 1023: the run between the chip and the title is wide, so the marks live there,
-     level with the title, exactly as in his reference. */
-  html[data-theme] [data-pos-hero] .phx-k3 { inset-inline-end: 40%; height: 50px; top: 7px; }
-  html[data-theme] [data-pos-hero] .phx-k2 { inset-inline-end: 47%; }
-  html[data-theme] [data-pos-hero] .phx-k1 { inset-inline-end: 54%; top: 14px; }
-  html[data-theme] [data-pos-hero] .phx-k0 { inset-inline-end: 61%; }
-  html[data-theme] [data-pos-hero] .phx-k4 { inset-inline-end: 68%; top: 18px; width: 42px; height: 42px; }
 }
+
+
+/* ── The sale window sizes to what is inside it (his order, 01-01) ────────────
+   "خلي النافذة تطول او تقصر بشكل احترافي ديناميكي حسب عدد الاصناف الموجودة" — the
+   cart, the payment step and the receipt are one window, and it now grows and shrinks
+   with its content instead of standing at a fixed tall height. It is capped at the
+   viewport with the usual margin; past that the middle scrolls and the header and the
+   totals row stay where they are. Chrome animates height: auto through
+   interpolate-size; anywhere that does not support it, the window simply snaps. */
+.cart-window {
+  /* inset-block: 0 would stretch a fixed box to the whole viewport whatever its height says,
+     so the box is centred by its own middle instead and left free to size to its content. */
+  inset-block: auto;
+  top: 50%;
+  translate: 0 -50%;
+  height: auto;
+  max-height: calc(100dvh - 24px);
+  interpolate-size: allow-keywords;
+  transition: height .26s cubic-bezier(.2, .9, .22, 1), max-height .26s cubic-bezier(.2, .9, .22, 1);
+}
+/* The body of each step is the only part that scrolls; the header and the foot never do. */
+.cart-window > div, .cart-window > form { min-height: 0; }
+.cart-window .scroll-y { overscroll-behavior: contain; }
 @media (max-width: 767px) {
-  /* On a phone the row has no free run once a shift is open, so the marks take a strip of
-     their own above it - same drawings, same colours, same brightness, three of the five. */
-  html[data-theme] .phx[data-pos-hero] { padding-top: 52px; }
-  html[data-theme] [data-pos-hero] .phx-k { top: 6px; width: 38px; height: 38px; }
-  html[data-theme] [data-pos-hero] .phx-k3,
-  html[data-theme] [data-pos-hero] .phx-k4 { display: none; }
-  html[data-theme] [data-pos-hero] .phx-k0 { inset-inline-end: 10%; }
-  html[data-theme] [data-pos-hero] .phx-k1 { inset-inline-end: 22%; top: 6px; }
-  html[data-theme] [data-pos-hero] .phx-k2 { inset-inline-end: 34%; }
+  /* Still a window on a phone, not the whole screen: the same box with a margin round it. */
+  .cart-window {
+    width: calc(100vw - 14px);
+    height: auto;
+    max-height: calc(100dvh - 24px);
+    border-radius: 1.15rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cart-window { transition: none; }
 }
