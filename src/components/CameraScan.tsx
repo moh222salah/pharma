@@ -69,13 +69,29 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) { setState("unsupported"); return; }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 }, focusMode: "continuous" } as MediaTrackConstraints, audio: false,
+          video: { facingMode: { ideal: facing }, width: { ideal: 3840 }, height: { ideal: 2160 }, focusMode: "continuous" } as MediaTrackConstraints, audio: false,
         });
         if (cancelled) { stream.getTracks().forEach((tr) => tr.stop()); return; }
         streamRef.current = stream;
         const track = stream.getVideoTracks()[0] as MediaStreamTrack & { getCapabilities?: () => any; applyConstraints?: (c: any) => Promise<void> };
-        const caps = (track?.getCapabilities?.() ?? {}) as { torch?: boolean };
+        const caps = (track?.getCapabilities?.() ?? {}) as {
+          torch?: boolean; width?: { max?: number }; height?: { max?: number };
+          focusMode?: string[]; zoom?: { min?: number; max?: number; step?: number };
+        };
         setTorch({ on: false, available: Boolean(caps.torch) });
+        // The highest resolution this camera will give us, focused continuously: a 1D bar on a
+        // pack held at arm's length needs the sensor's own pixels, not a 720p preview. Whatever
+        // the device refuses is simply not applied - the stream we already have keeps working.
+        try {
+          const advanced: Record<string, unknown>[] = [];
+          const wide = caps.width?.max, tall = caps.height?.max;
+          const constraints: Record<string, unknown> = {};
+          if (wide && tall) { constraints.width = { ideal: wide }; constraints.height = { ideal: tall }; }
+          if (caps.focusMode?.includes("continuous")) advanced.push({ focusMode: "continuous" });
+          if (caps.zoom?.min != null) advanced.push({ zoom: caps.zoom.min });
+          if (advanced.length) constraints.advanced = advanced;
+          if (Object.keys(constraints).length) await track.applyConstraints(constraints as MediaTrackConstraints);
+        } catch { /* a camera that will not renegotiate is still a working camera */ }
         const video = videoRef.current;
         if (video) { video.srcObject = stream; await video.play().catch(() => {}); }
         setState("live");
@@ -128,7 +144,7 @@ export function CameraScan({ locale, onClose, onCode, continuous: continuousDefa
             { x: 0, y: 0, w: vw, h: vh },
           ];
           for (const b of boxes) {
-            const scale = Math.min(1, 1400 / b.w);
+            const scale = Math.min(1, 1920 / b.w);
             canvas.width = Math.max(1, Math.round(b.w * scale));
             canvas.height = Math.max(1, Math.round(b.h * scale));
             ctx.drawImage(v, b.x, b.y, b.w, b.h, 0, 0, canvas.width, canvas.height);

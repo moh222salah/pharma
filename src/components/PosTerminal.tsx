@@ -968,12 +968,20 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
           </div>
 
           <div className="phx-row">
-            <div className="phx-search">
+            <div className="phx-search"
+                 onPointerDown={(e) => {
+                   const t = e.target as HTMLElement;
+                   if (t.closest(".phx-scan") || t.closest(".phx-clear")) return;
+                   searchRef.current?.focus({ preventScroll: true });
+                 }}>
               {/* His screenshot, exactly: the magnifier at the field's far end, the words on the
                   text side, the barcode tile inset at the other end. Tapping the tile opens the
                   camera; the field still types. */}
               <svg aria-hidden viewBox="0 0 24 24" className="phx-search-ico" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-              <div className="phx-inputwrap" onClick={() => { if (!query) setScanning(true); }}>
+              {/* His order of 20:05: the words in the box type themselves again, Arabic then
+                  English, and a tap anywhere on the field puts the cursor in it. The old overlay
+                  of two stacked lines swallowed the tap and read as a still caption. */}
+              <div className="phx-inputwrap" onPointerDown={() => searchRef.current?.focus({ preventScroll: true })}>
                 <input
                   ref={searchRef}
                   data-testid="pos-search" aria-label={key("scan_title")} dir="auto"
@@ -981,16 +989,7 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && shelf[0]) addToCart(shelf[0], true); if (e.key === "Escape") setQuery(""); }}
                 />
-                {/* His order of 21:54: the hint is two lines taking turns - search by the item's
-                    name, then scan its barcode - so the box says both things it does. Both lines
-                    are laid over each other in the field's own box, so the words never push the
-                    magnifier or the scan tile, and the field never re-renders for the cycle. */}
-                {!query ? (
-                  <span className="phx-hint" aria-hidden data-testid="pos-hint">
-                    <span className="phx-hint-line phx-hint-a" data-testid="pos-hint-a">{key("hint_by_name")}</span>
-                    <span className="phx-hint-line phx-hint-b" data-testid="pos-hint-b">{key("hint_by_code")}</span>
-                  </span>
-                ) : null}
+                <TypingPlaceholder target={searchRef} locale={locale} />
               </div>
               {query ? (
                 <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label={key("clear_cart")}
@@ -1071,7 +1070,8 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
           <CameraScan
             locale={locale}
             onClose={() => { setScanning(false); searchRef.current?.focus({ preventScroll: true }); }}
-            onCode={(code) => { setScanning(false); scanIntoCart(code); }}
+            continuous
+            onCode={(code, source) => { scanIntoCart(code); if (source === "manual") setScanning(false); }}
           />
         ) : null}
 

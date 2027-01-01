@@ -23,8 +23,16 @@ export function TypingPlaceholder({ target, locale, short = false }: {
     // On a narrow field the animation is what read as a truncated word: any phrase caught
     // mid-word looks cut off, however short the phrase is. There the field keeps one complete
     // short placeholder and no typing; the full wording returns where there is room for it.
-    if (short) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (short) {
+      const el = target.current;
+      if (el) el.placeholder = `\u2068${words[0]}\u2069`;
+      return;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const el = target.current;
+      if (el) el.placeholder = `\u2068${words[locale === "ar" ? 0 : 1]}\u2069`;
+      return;
+    }
     let i = locale === "ar" ? 0 : 1, n = 0, step = 1;
     let timer: ReturnType<typeof setTimeout>;
     const type = () => {
