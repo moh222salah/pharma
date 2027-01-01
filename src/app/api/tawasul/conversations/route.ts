@@ -43,9 +43,14 @@ export async function GET(req: Request) {
          ) lm on true
          left join users lu on lu.id = lm.sender_id
         where cm.user_id=$1
-          and ($2::text is null or coalesce(c.title,'') ilike $2 or exists (
-                select 1 from chat_messages sm
-                 where sm.conversation_id = c.id and sm.deleted_at is null and sm.body ilike $2))
+          and ($2::text is null
+               or coalesce(c.title,'') ilike $2
+               -- A search is for a topic, not only for a line: a chat with the person whose name
+               -- matches is a hit too, and so is anything said inside it.
+               or exists (select 1 from chat_members pm join users pu on pu.id = pm.user_id
+                           where pm.conversation_id = c.id and pu.active and pu.name ilike $2)
+               or exists (select 1 from chat_messages sm
+                           where sm.conversation_id = c.id and sm.deleted_at is null and sm.body ilike $2))
         order by (cm.pinned_at is not null) desc, coalesce(lm.created_at,c.updated_at) desc
         limit 100`,
       [me.id, like],

@@ -156,6 +156,14 @@ function LinkCard({ preview }: { preview: LinkPreview }) {
   );
 }
 
+/** The matched word is marked, not the whole line: a search answers with the reason it hit. */
+function highlight(text: string, term: string) {
+  if (!term) return text;
+  const parts = text.split(new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
+  return parts.map((part, i) =>
+    part.toLowerCase() === term.toLowerCase() ? <mark key={i} className="tw-mark">{part}</mark> : part);
+}
+
 export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: string; meName: string }) {
   const ar = locale === "ar";
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -164,6 +172,9 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
   const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
+  // The search is an icon beside the add mark, not a permanent field: the field appears under the
+  // header only when the shop asks for it, and the list keeps its height the rest of the time.
+  const [searchOpen, setSearchOpen] = useState(false);
   const [filter, setFilter] = useState<"all" | "unread" | "groups" | "fav">("all");
   const [archivedCount, setArchivedCount] = useState(0);
   const [showArchived, setShowArchived] = useState(false);
@@ -715,37 +726,53 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
           <span className={online ? "tw-dot" : "tw-dot tw-dot-off"} aria-hidden />
           {queued ? <b className="tw-queued">{queued}</b> : null}
         </span>
-        <button type="button" className="tw-new tw-new-head" data-testid="tawasul-add"
-                onClick={() => { setNewMode("direct"); setSelected([]); setSearch(""); setError(""); }}
-                aria-label={t(locale, "chat_new")} title={t(locale, "chat_new")}>
-          <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
-        </button>
+        <div className="tw-tools">
+          <button type="button" className={searchOpen ? "tw-new tw-new-ghost tw-on" : "tw-new tw-new-ghost"}
+                  data-testid="tawasul-search-toggle"
+                  aria-expanded={searchOpen} aria-controls="tawasul-search-panel"
+                  onClick={() => { setSearchOpen((v) => !v); if (searchOpen) setSearch(""); }}
+                  aria-label={t(locale, "chat_search")} title={t(locale, "chat_search")}>
+            <svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>
+          </button>
+          <button type="button" className="tw-new tw-new-head" data-testid="tawasul-add"
+                  onClick={() => { setNewMode("direct"); setSelected([]); setSearch(""); setError(""); }}
+                  aria-label={t(locale, "chat_new")} title={t(locale, "chat_new")}>
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+        </div>
       </header>
 
       <div className="tw-body">
         <aside className={`tw-list ${thread ? "tw-hide-phone" : ""}`} aria-label={t(locale, "chat_back")}>
-          <div className="tw-list-head">
-            <div>
-              <h2>{ar ? "المحادثات" : "Chats"}{unreadTotal ? <span className="tw-pill">{unreadTotal}</span> : null}</h2>
+          {searchOpen ? (
+            <div className="tw-search tw-search-top" id="tawasul-search-panel" data-testid="tawasul-search-panel">
+              <svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>
+              <input value={search} onChange={(e) => setSearch(e.target.value)} autoFocus
+                     placeholder={t(locale, "chat_search")} aria-label={t(locale, "chat_search")}
+                     data-testid="tawasul-search-input" />
+              <button type="button" className="tw-search-x" onClick={() => { setSearch(""); setSearchOpen(false); }}
+                      aria-label={t(locale, "close")} title={t(locale, "close")}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
             </div>
-            <button type="button" className="tw-new" onClick={() => { setNewMode("direct"); setSelected([]); setSearch(""); setError(""); }}
-                    aria-label={t(locale, "chat_new")} title={t(locale, "chat_new")}>
-              <svg viewBox="0 0 24 24" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg>
-            </button>
-          </div>
-          <label className="tw-search">
-            <svg viewBox="0 0 24 24" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t(locale, "chat_search")} aria-label={t(locale, "chat_search")} />
-          </label>
-          <div className="tw-filters" role="tablist">
+          ) : null}
+          {searchOpen && search.trim() ? (
+            <p className="tw-hits" data-testid="tawasul-search-hits">
+              {ar ? `${visible.length} محادثة فيها «${search.trim()}»` : `${visible.length} chats with «${search.trim()}»`}
+            </p>
+          ) : null}
+          <div className="tw-filters">
+            <div className="tw-chips" role="tablist">
             {(["all", "unread", "groups", "fav"] as const).map((key) => (
               <button key={key} type="button" role="tab" aria-selected={filter === key}
                       className={filter === key ? "tw-chip tw-chip-on" : "tw-chip"}
                       onClick={() => setFilter(key)} data-testid={`tawasul-filter-${key}`}>
                 {t(locale, key === "all" ? "chat_filter_all" : key === "unread" ? "chat_filter_unread"
                   : key === "groups" ? "chat_filter_groups" : "chat_filter_fav")}
+                {key === "unread" && unreadTotal ? <b className="tw-chip-n">{unreadTotal}</b> : null}
               </button>
             ))}
+            </div>
           </div>
           {/* The archive is a place, not a filter: it keeps its count and its own way back. */}
           {archivedCount > 0 || showArchived ? (
@@ -810,7 +837,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                       <span className="tw-convo-bottom">
                         <span className="tw-preview">
                           {c.match && search.trim()
-                            ? <><b className="tw-match-who">{c.match.sender_name.split(" ")[0]}: </b>{c.match.body}</>
+                            ? <><b className="tw-match-who">{c.match.sender_name.split(" ")[0]}: </b>{highlight(c.match.body, search.trim())}</>
                             : <>{prefix}{preview}</>}
                         </span>
                         {c.unread_count > 0
@@ -1098,7 +1125,8 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
               </button>
             </div>
             <div className="tw-sheet-body">
-              <div className="tw-filters" role="tablist">
+              <div className="tw-filters">
+                <div className="tw-chips" role="tablist">
                 {(["direct", "group"] as const).map((kind) => (
                   <button key={kind} type="button" role="tab" aria-selected={newMode === kind} data-testid={`tawasul-new-${kind}`}
                           className={newMode === kind ? "tw-chip tw-chip-on" : "tw-chip"}
@@ -1106,6 +1134,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                     {kind === "direct" ? (ar ? "شات خاص" : "Private chat") : (ar ? "جروب" : "Group")}
                   </button>
                 ))}
+                </div>
               </div>
               {newMode === "group" ? (
                 <input className="tw-field" value={groupTitle} onChange={(e) => setGroupTitle(e.target.value)} placeholder={t(locale, "chat_group_name")} aria-label={t(locale, "chat_group_name")} maxLength={80} />
