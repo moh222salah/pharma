@@ -4404,3 +4404,10 @@ html[data-theme] [data-pos-hero] .phx-info .phx-statuschip,
 .phx .phx-now > span:first-child { font-size: 9.5px; }
 .phx .phx-now > span:last-child { font-size: 11.5px; }
 .phx .phx-statuschip-dot { width: 7px; height: 7px; }
+
+/* His order of 20:34: the app's own "update is ready" banner is fixed over the top of the page while
+   the till's band sticks at 8px, so the banner could come down on the search row. While a banner is
+   up the page keeps out from under it and the band sticks below it instead - the same respect the
+   sale window already pays it through --pwa-top. */
+html:has(.pwa-banner) body { padding-top: var(--pwa-top, 0px); }
+html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
