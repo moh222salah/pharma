@@ -4,6 +4,7 @@ import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, ok, readJson, str } from "@/lib/api";
 import { landingPathFor } from "@/lib/shop-settings";
 import { shopSettings } from "@/lib/shop-settings-server";
+import { after } from "next/server";
 import { resetDemoDatabase } from "@/lib/demo-reset";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +43,10 @@ export async function POST(req: Request) {
 
     // A demonstration account starts from the reference state every time it signs in, so its
     // exploration never accumulates and every visitor sees the same complete system.
-    if (user.demo) await resetDemoDatabase();
+    // The restore runs after the answer goes out, so the form opens at once. Readers keep the
+    // previous snapshot until it commits, and a demo account cannot have changed anything for it
+    // to lose, so nothing is ever shown half-restored.
+    if (user.demo) after(() => resetDemoDatabase());
     await createSession(user.id, req.headers.get("user-agent"), null, !!user.demo);
     await audit({ user: { id: user.id, name: user.name, role: user.role } as any, action: "auth.login", entity: "user", entityId: user.id, ip });
     // The landing page travels with the answer, so the form never has to guess it and the shop's
