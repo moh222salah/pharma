@@ -159,6 +159,7 @@ function LinkCard({ preview }: { preview: LinkPreview }) {
 export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: string; meName: string }) {
   const ar = locale === "ar";
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [listError, setListError] = useState("");
   const [activeId, setActiveId] = useState("");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
@@ -228,12 +229,19 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
     try {
       const url = `/api/tawasul/conversations${term ? `?q=${encodeURIComponent(term)}` : ""}`;
       const r = await fetch(url, { cache: "no-store" });
-      if (!r.ok) return;
+      if (!r.ok) {
+        setListError(ar ? "تعذر تحميل المحادثات. تحقق من الاتصال والصلاحيات ثم أعد المحاولة." : "Chats could not be loaded. Check your connection and permissions, then retry.");
+        return;
+      }
       const data = await r.json();
-      setConversations(data.conversations ?? []);
-      setArchivedCount(data.archived_count ?? 0);
-    } catch {}
-  }, []);
+      if (!Array.isArray(data.conversations)) throw new Error("invalid_conversation_response");
+      setConversations(data.conversations);
+      setArchivedCount(Number(data.archived_count ?? 0));
+      setListError("");
+    } catch {
+      setListError(ar ? "تعذر الاتصال بخدمة المحادثات. أعد المحاولة." : "Could not reach chat service. Please retry.");
+    }
+  }, [ar]);
 
   // Typing in the search box asks the server after a beat: a search that only looked at the loaded
   // page would miss the line inside a chat, which is the one the shop is usually after.
@@ -250,9 +258,12 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
     try {
       const url = `/api/tawasul/messages?conversation=${encodeURIComponent(conversation)}${after ? `&after=${encodeURIComponent(after)}` : ""}`;
       const r = await fetch(url, { cache: "no-store" });
-      if (!r.ok) return;
+      if (!r.ok) {
+        setError(ar ? "تعذر تحميل الرسائل. أعد المحاولة." : "Messages could not be loaded. Please retry.");
+        return;
+      }
       const data = await r.json();
-      const rows: Msg[] = data.messages ?? [];
+      const rows: Msg[] = Array.isArray(data.messages) ? data.messages : [];
       setTyping(Array.isArray(data.typing) ? data.typing : []);
       if (reset) {
         setMessages((old) => {
@@ -269,7 +280,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
       if (newest) lastTs.current = newest;
       if (reset) void loadConversations();
     } catch {}
-  }, [loadConversations]);
+  }, [loadConversations, ar]);
 
   // The transport, decided and measured: no socket can be held on this host, so the screen asks
   // the server for what is newer than what it already shows - one small request every 2.5s while
@@ -814,10 +825,23 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
               );
             })}
             {!visible.length ? (
-              <div className="tw-empty-list">
+              <div className="tw-empty-list" data-testid="tawasul-empty-list">
                 <IphoneMark size={40} />
-                <p className="tw-empty-title">{t(locale, "chat_empty_list")}</p>
-                <p className="tw-empty-hint">{t(locale, "chat_empty_list_hint")}</p>
+                <p className="tw-empty-title">{listError || t(locale, "chat_empty_list")}</p>
+                <p className="tw-empty-hint">{listError
+                  ? (ar ? "لم يتم حذف أي محادثة. يمكنك إعادة المحاولة الآن." : "No conversations were deleted. You can retry now.")
+                  : t(locale, "chat_empty_list_hint")}</p>
+                {listError ? (
+                  <button type="button" className="tw-primary" onClick={() => void loadConversations(search.trim())}>
+                    {ar ? "إعادة المحاولة" : "Retry"}
+                  </button>
+                ) : (
+                  <button type="button" className="tw-primary" onClick={() => {
+                    setNewMode("direct"); setSelected([]); setSearch(""); setError("");
+                  }}>
+                    {t(locale, "chat_new")}
+                  </button>
+                )}
               </div>
             ) : null}
           </div>
