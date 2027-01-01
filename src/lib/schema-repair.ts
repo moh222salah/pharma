@@ -14,6 +14,7 @@ const STEPS = [
   { file: "036_direct_sale.sql", present: column("sales", "direct") },
   { file: "037_chat_client_id.sql", present: column("chat_messages", "client_id") },
   { file: "038_perf_indexes.sql", present: `to_regclass('stock_movements_product_idx') is not null` },
+  { file: "039_tawasul_list.sql", present: column("chat_members", "pinned_at") },
 ];
 
 /** The names of the migrations whose work is not in the database. */
