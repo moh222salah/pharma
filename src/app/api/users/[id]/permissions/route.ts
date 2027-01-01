@@ -2,7 +2,7 @@ import { q } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { assertRoleAssignable, assertStaffTarget, assertWithinOwnPermissions } from "@/lib/staff-scope";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { ALL_PERMISSIONS, LOCKED_ROLE } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "users.manage");
     const { id } = await params;
     const body = await readJson(req);

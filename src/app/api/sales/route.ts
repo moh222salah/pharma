@@ -5,7 +5,7 @@ import { assertBranch, assertCan, can, HttpError, ownRecordsOnly } from "@/lib/r
 import { audit, clientIp } from "@/lib/audit";
 import { appendPoints, loyaltySettings, pointsEarned, redeemableValue } from "@/lib/loyalty";
 import { enqueueInvoice } from "@/lib/integrations";
-import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, num, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { round2 } from "@/lib/money";
 import { INVOICE_NO_RE, takeInvoiceNo } from "@/lib/invoice-no";
 import { DIRECT_SALE_ROLES } from "@/lib/permissions";
@@ -39,7 +39,7 @@ async function controlledNeedsApproval(c: any): Promise<boolean> {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "pos.sell");
     const body = await readJson(req);
     const clientId = str(body.client_id, 120);

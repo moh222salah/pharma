@@ -1,7 +1,7 @@
 import { one, q, tx } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, num, ok, readJson, requireUser } from "@/lib/api";
+import { fail, handleError, num, ok, readJson, requireEditor, requireUser } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
     It refuses to run twice — a second run would double a shelf that is already counted. */
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "settings.manage");
     const body = await readJson(req);
     const qty = Math.floor(num(body.quantity));

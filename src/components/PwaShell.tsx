@@ -9,14 +9,14 @@ const DISMISSED = "pharma-install-dismissed";
 
 const TEXT = {
   ar: {
-    title: "ثبّت تطبيق PHARMA على جهازك", body: "يفتح من أيقونة مستقلة، بنفس الشاشات والبيانات.",
+    title: "ثبّت تطبيق PHARMA على جهازك", short: "ثبّت التطبيق", body: "يفتح من أيقونة مستقلة، بنفس الشاشات والبيانات.",
     install: "تثبيت التطبيق", installing: "جارٍ التثبيت", installed: "تم التثبيت", later: "لاحقًا",
     ios: "في Safari اضغط زر المشاركة ثم اختر «إضافة إلى الشاشة الرئيسية».",
     other: "افتح قائمة المتصفح ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
     update: "تحديث جديد جاهز", reload: "حدّث الآن",
   },
   en: {
-    title: "Install PHARMA on your device", body: "Opens from its own icon, with the same screens and data.",
+    title: "Install PHARMA on your device", short: "Install app", body: "Opens from its own icon, with the same screens and data.",
     install: "Install App", installing: "Installing", installed: "Installed", later: "Later",
     ios: "In Safari tap the Share button, then choose Add to Home Screen.",
     other: "Open the browser menu, then choose Install app or Add to Home screen.",
@@ -69,7 +69,19 @@ export function PwaShell({ locale }: { locale: "ar" | "en" }) {
     let asked = false;
     const look = () => { if (document.visibilityState === "visible") reg?.update().catch(() => {}); };
     const onTaken = () => { if (asked) window.location.reload(); };
-    const offer = (worker: ServiceWorker) => setWaiting(worker);
+    // A screen where a sale or a shift is open keeps the update until the person taps it: nothing
+    // may reload under a cashier mid-transaction. Everywhere else the new build takes over by
+    // itself after a beat, so a finished build can never look like nothing shipped.
+    const busyScreen = () => /\/(pos|shifts)(\/|$)/.test(window.location.pathname);
+    const offer = (worker: ServiceWorker) => {
+      setWaiting(worker);
+      if (!busyScreen()) {
+        window.setTimeout(() => {
+          asked = true;
+          worker.postMessage({ type: "SKIP_WAITING" });
+        }, 2200);
+      }
+    };
     navigator.serviceWorker.addEventListener("controllerchange", onTaken);
     document.addEventListener("visibilitychange", look);
     const onApply = () => { asked = true; };
@@ -84,6 +96,10 @@ export function PwaShell({ locale }: { locale: "ar" | "en" }) {
         });
       });
       look();
+      // A phone that stays open all day still learns about a deploy: the worker is asked every
+      // quarter of an hour, and again whenever the app comes back to the screen.
+      const beat = window.setInterval(() => reg?.update().catch(() => {}), 15 * 60 * 1000);
+      window.addEventListener("pagehide", () => window.clearInterval(beat), { once: true });
     }).catch(() => {});
     return () => {
       navigator.serviceWorker.removeEventListener("controllerchange", onTaken);
@@ -138,7 +154,8 @@ export function PwaShell({ locale }: { locale: "ar" | "en" }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/icon-192.png" alt="" width={40} height={40} className="rounded-xl pwa-banner-icon" />
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold">{text.title}</div>
+            {/* A phone gets the short line: the offer is one row there, not a paragraph. */}
+            <div className="text-sm font-semibold whitespace-nowrap"><span className="hidden sm:inline">{text.title}</span><span className="sm:hidden">{text.short}</span></div>
             <div className="text-xs opacity-75 pwa-banner-sub">
               {state === "instructions" ? (isIos() ? text.ios : text.other) : text.body}
             </div>

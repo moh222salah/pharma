@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { one, q, tx } from "@/lib/db";
 import { assertCan, can } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, num, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, num, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { scanCheck } from "@/lib/scan";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "products.write");
     const body = await readJson(req);
     const nameAr = str(body.name_ar, 200);
@@ -86,7 +86,7 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     const body = await readJson(req);
     const id = str(body.id, 64);
     if (!id) return fail(400, "missing_id");

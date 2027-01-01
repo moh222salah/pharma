@@ -24,6 +24,20 @@ export async function requireUser(): Promise<SessionUser> {
   return user;
 }
 
+/** The role that may look at everything and change nothing. */
+export const VIEWER_ROLE = "viewer";
+
+/**
+ * Any route that writes calls this instead of requireUser. The viewer is refused here, on the
+ * server, for every write in the product - a sale, a shift, a stock edit, a setting, a chat
+ * message, an export: the UI hiding a button is a courtesy, this is the rule.
+ */
+export async function requireEditor(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (user.role === VIEWER_ROLE) throw new HttpError(403, "viewer_read_only");
+  return user;
+}
+
 export async function readJson<T = any>(req: Request): Promise<T> {
   try {
     return (await req.json()) as T;

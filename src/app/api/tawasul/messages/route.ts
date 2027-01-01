@@ -1,4 +1,4 @@
-import { requireUser, ok, fail, readJson, handleError, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { q, one, tx } from "@/lib/db";
 import { audit } from "@/lib/audit";
 
@@ -109,7 +109,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const me = await requireUser();
+    const me = await requireEditor();
     const body = await readJson<{
       conversation_id?: string; body?: string; message_type?: string; product_id?: string;
       client_id?: string; reply_to_id?: string; attachment_id?: string;
@@ -206,7 +206,7 @@ export async function POST(req: Request) {
 /** Taking a message back: it leaves every screen and every count, and the row stays as a record. */
 export async function DELETE(req: Request) {
   try {
-    const me = await requireUser();
+    const me = await requireEditor();
     const body = await readJson<{ id?: string }>(req);
     const id = String(body.id ?? "");
     if (!UUID.test(id)) return fail(400, "invalid_message");

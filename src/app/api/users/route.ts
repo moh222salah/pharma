@@ -3,7 +3,7 @@ import { q } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { assertRoleAssignable, assertStaffTarget, staffScope } from "@/lib/staff-scope";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { hashPassword } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "users.manage");
     const body = await readJson(req);
     const email = str(body.email, 200)?.toLowerCase();
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "users.manage");
     const body = await readJson(req);
     const id = str(body.id, 64);

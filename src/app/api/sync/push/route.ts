@@ -1,7 +1,7 @@
 import { sendOrder } from "@/lib/sync-order";
 import { q, one } from "@/lib/db";
 import { assertBranch } from "@/lib/rbac";
-import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { audit, clientIp } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ const ENDPOINT: Record<string, string> = {
  */
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     const body = await readJson(req);
     const deviceId = str(body.device_id, 80);
     const ops: Op[] = Array.isArray(body.ops) ? body.ops : [];

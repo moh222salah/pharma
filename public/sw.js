@@ -4,9 +4,13 @@
    one person's management pages to the next. Only GET is ever touched. */
 /* The cache is keyed by the build the page was served with, so a deploy drops the old one whole:
    a page from one build and a stylesheet from another is how the till once came up unstyled. */
-const VERSION = "pharma-v4";
-const STATIC_CACHE = `${VERSION}-static`;
-const PAGE_CACHE = `${VERSION}-pages`;
+/* Cache names carry the build they belong to. The worker reads the deployed build from the app's
+   own health route at install, so a deploy always produces new cache names and the old ones are
+   dropped on activation - a phone can never pair a page from one build with a stylesheet from
+   another, and a cached login page from last week cannot outlive the deploy that replaced it. */
+let VERSION = "pharma-build";
+const STATIC_CACHE = () => `${VERSION}-static`;
+const PAGE_CACHE = () => `${VERSION}-pages`;
 const OFFLINE_PAGE = /^\/(ar|en)\/(login|pos|shifts)\/?$/;
 
 async function keep(cache, url) {
@@ -16,14 +20,25 @@ async function keep(cache, url) {
   if (res.ok && !res.redirected) await cache.put(url, res);
 }
 
-// No skipWaiting here: a new worker waits until the person presses "reload", so an update never
-// reloads the cashier in the middle of a sale. The first ever install activates on its own.
-self.addEventListener("install", () => {});
+// A new worker takes over at once. The page decides when to reload (the app holds a sale on the
+// cashier screen until its own moment), but the code that serves the next request is never the old
+// one: that is what made a finished build look like nothing had shipped.
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    fetch("/api/health", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => { VERSION = `pharma-${String(d && d.version ? d.version : "dev").slice(0, 7)}`; })
+      .catch(() => {})
+      .then(() => self.skipWaiting()),
+  );
+});
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith("pharma-") && !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then(() => caches.keys())
+      .then((keys) => Promise.all(keys.filter((k) => k === "pharma-v4-static" || k === "pharma-v4-pages").map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -34,7 +49,7 @@ self.addEventListener("message", (event) => {
   if (data.type === "SKIP_WAITING") self.skipWaiting();
   if (data.type === "WARM") {
     event.waitUntil(
-      caches.open(PAGE_CACHE)
+      caches.open(PAGE_CACHE())
         .then((c) => Promise.all(data.urls.filter((u) => OFFLINE_PAGE.test(new URL(u).pathname)).map((u) => keep(c, u).catch(() => {}))))
         .then(reply),
     );
@@ -65,7 +80,7 @@ self.addEventListener("fetch", (event) => {
   // Build assets are content-hashed: serve from cache, fill on first sight.
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
     event.respondWith(
-      caches.open(STATIC_CACHE).then(async (c) => {
+      caches.open(STATIC_CACHE()).then(async (c) => {
         const hit = await c.match(req);
         if (hit) return hit;
         const res = await fetch(req);
@@ -83,13 +98,13 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (storable && res.ok && !res.redirected) {
             const copy = res.clone();
-            event.waitUntil(caches.open(PAGE_CACHE).then((c) => c.put(req, copy)));
+            event.waitUntil(caches.open(PAGE_CACHE()).then((c) => c.put(req, copy)));
           }
           return res;
         })
         .catch(async () => {
           if (storable) {
-            const c = await caches.open(PAGE_CACHE);
+            const c = await caches.open(PAGE_CACHE());
             const hit = (await c.match(req)) || (await c.match(req, { ignoreSearch: true }));
             if (hit) return hit;
           }

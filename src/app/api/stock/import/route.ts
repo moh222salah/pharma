@@ -1,7 +1,7 @@
 import { tx } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ type Checked = { row: number; ok: boolean; error?: string; product_id?: string; 
     is written, and the commit writes exactly the rows the dry run accepted. */
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "settings.manage");
     const body = await readJson(req);
     const rows: Row[] = Array.isArray(body.rows) ? body.rows : [];

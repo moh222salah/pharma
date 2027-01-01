@@ -394,7 +394,21 @@ export function Shell({
             </div>
           </div>
         ) : null}
-        <main className={`flex-1 px-4 py-3 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-40 md:pb-32" : ""}`}><PageTransition>{children}</PageTransition></main>
+        <main className={`flex-1 px-4 py-3 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-40 md:pb-32" : ""}`}>
+          {/* A demo account must never be mistaken for the till: the line says what this session
+              can do, and the server refuses every write behind it. */}
+          {user.role === "viewer" ? (
+            <div className="viewer-strip" data-testid="viewer-strip" role="status">
+              <svg viewBox="0 0 24 24" aria-hidden><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              <span>
+                {locale === "ar"
+                  ? "وضع المشاهدة: النظام كامل للعرض فقط — لا بيع ولا تعديل ولا حفظ، وأي محاولة كتابة يرفضها السيرفر."
+                  : "Viewer mode: the whole system, read-only - no sale, no edit, no saving. Every write is refused by the server."}
+              </span>
+            </div>
+          ) : null}
+          <PageTransition>{children}</PageTransition>
+        </main>
         {showDock ? (
           <div className="bottom-lane no-print md:hidden">
           <div className="dock">

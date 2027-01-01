@@ -1,4 +1,4 @@
-import { requireUser, ok, fail, readJson, handleError } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser } from "@/lib/api";
 import { q, one, tx } from "@/lib/db";
 import { audit } from "@/lib/audit";
 
@@ -10,7 +10,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
  *  Only a member of the conversation may read one back, which is the same rule as the message. */
 export async function POST(req: Request) {
   try {
-    const me = await requireUser();
+    const me = await requireEditor();
     const body = await readJson<{
       conversation_id?: string; kind?: string; data?: string; mime?: string; name?: string;
       duration_ms?: number; peaks?: number[]; width?: number; height?: number;
@@ -88,7 +88,7 @@ export async function GET(req: Request) {
 /** Attaching an upload to the message that carries it, once the message exists. */
 export async function PATCH(req: Request) {
   try {
-    const me = await requireUser();
+    const me = await requireEditor();
     const body = await readJson<{ id?: string; message_id?: string }>(req);
     const id = String(body.id ?? "");
     const messageId = String(body.message_id ?? "");

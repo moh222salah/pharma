@@ -1,4 +1,4 @@
-import { requireUser, ok, fail, readJson, handleError, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { q, tx } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +70,7 @@ export async function GET(req: Request) {
 /** Pin, favourite or archive one conversation for this person alone. */
 export async function PATCH(req: Request) {
   try {
-    const me = await requireUser();
+    const me = await requireEditor();
     const body = await readJson<{ id?: string; pinned?: boolean; favourite?: boolean; archived?: boolean }>(req);
     const id = str(body.id, 64);
     if (!id) return fail(400, "missing_id");
@@ -94,7 +94,7 @@ export async function PATCH(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const me = await requireUser();
+    const me = await requireEditor();
     const body = await readJson<{ kind?: string; title?: string; participant_ids?: string[] }>(req);
     const kind = body.kind === "group" ? "group" : "direct";
     const ids = [...new Set((Array.isArray(body.participant_ids) ? body.participant_ids : [])

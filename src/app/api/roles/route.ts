@@ -1,7 +1,7 @@
 import { q } from "@/lib/db";
 import { assertCan } from "@/lib/rbac";
 import { audit, clientIp } from "@/lib/audit";
-import { fail, handleError, ok, readJson, requireUser, str } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from "@/lib/api";
 import { ALL_PERMISSIONS, LOCKED_ROLE, ROLE_TEMPLATES } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export async function GET() {
  */
 export async function POST(req: Request) {
   try {
-    const user = await requireUser();
+    const user = await requireEditor();
     assertCan(user, "users.manage");
     // A role is shop-wide, not a branch's: only the owner and the system admin define one.
     if (user.role !== "owner" && user.role !== "admin") return fail(403, "roles_owner_only");

@@ -1,4 +1,4 @@
-import { requireUser, ok, fail, readJson, handleError } from "@/lib/api";
+import { fail, handleError, ok, readJson, requireEditor, requireUser } from "@/lib/api";
 import { one, q } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
  *  its own, so a closed tab or a dead phone leaves nothing behind to mislead anyone. */
 export async function POST(req: Request) {
   try {
-    const me = await requireUser();
+    const me = await requireEditor();
     const body = await readJson<{ conversation_id?: string; stop?: boolean }>(req);
     const conversationId = String(body.conversation_id ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return fail(400, "invalid_conversation");
