@@ -3,18 +3,17 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { Locale } from "@/lib/i18n";
 
-/* His order of 20:17: the words in the search box type themselves in and stop in the middle of
-   the field, not at its far end. Arabic types in from the right edge and comes to rest with the
-   caret on the centre, holds two seconds, leaves; then English types in from the left edge and
-   does the same. One phrase per language, deliberately longer than any field is wide, because the
-   line is never meant to reach the far edge. */
-const PHRASE = {
-  ar: "ابحث بالاسم أو بالكود أو بالباركود أو بالشركة",
-  en: "Search by name or code or barcode or maker name",
-} as const;
-const STILL = { ar: "ابحث باسم الدواء أو الباركود", en: "Search by name or barcode" } as const;
+/* His order of 20:35: four phrases, in this order, one after the other. Each types in from its own
+   edge and comes to rest on the middle of the field, holds two seconds, fades, and the next one
+   follows. No other wording: these are the four he asked for. */
+const CYCLE = [
+  { lang: "ar", text: "ابحث بالاسم" },
+  { lang: "ar", text: "ابحث بالباركود" },
+  { lang: "en", text: "Search by name" },
+  { lang: "en", text: "Search by barcode" },
+] as const;
+const STILL = { ar: "ابحث بالاسم", en: "Search by name" } as const;
 
-type Lang = keyof typeof PHRASE;
 
 /** The typewriter placeholder. It sits over the empty field, anchored to that language's reading
     edge, and stops the moment its caret reaches the middle of the box. It is absolutely placed and
@@ -70,9 +69,9 @@ export function TypingPlaceholder({ target, locale }: {
       return best;
     };
 
-    const cycle = async (lang: Lang, mine: number) => {
+    const cycle = async (step: number, mine: number) => {
       const live = () => !cancelled && mine === token;
-      const phrase = PHRASE[lang];
+      const { lang, text: phrase } = CYCLE[step % CYCLE.length];
       dress();
       box.dataset.phLang = lang;
       box.dataset.phPhase = "typing";
@@ -106,14 +105,14 @@ export function TypingPlaceholder({ target, locale }: {
       box.dataset.phChars = "0";
       await rest(170);
       if (!live()) return;
-      void cycle(lang === "ar" ? "en" : "ar", mine);
+      void cycle(step + 1, mine);
     };
 
     const start = () => {
       token += 1;
       box.style.opacity = "0";
       box.dataset.phPhase = "idle";
-      void cycle(locale === "ar" ? "ar" : "en", token);
+      void cycle(locale === "ar" ? 0 : 2, token);
     };
 
     const still = () => {
