@@ -4,6 +4,7 @@ import { assertCan, HttpError } from "@/lib/rbac";
 import { assertStaffTarget, staffScope } from "@/lib/staff-scope";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, ok, requireEditor, requireUser } from "@/lib/api";
+import { resetDemoDatabase } from "@/lib/demo-reset";
 import { createSession, getImpersonation, RETURN_COOKIE, SESSION_COOKIE, sessionHash } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -42,8 +43,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     );
     if (!stillMine || stillMine.user_id !== user.id) return fail(401, "no_session");
 
-    const targetRow = await one<{ name: string; email: string }>(`select name, email from users where id = $1`, [id]);
-    await createSession(id, req.headers.get("user-agent"), user.id);
+    const targetRow = await one<{ name: string; email: string; demo: boolean }>(
+      `select name, email, demo from users where id = $1`, [id]);
+    // Becoming a demonstration account means becoming its session too, so the administrator who
+    // looks through it sees exactly what a visitor sees: the demo database, never the shop's rows.
+    if (targetRow?.demo) await resetDemoDatabase();
+    await createSession(id, req.headers.get("user-agent"), user.id, !!targetRow?.demo);
     // The way back is this exact session, kept in its own httpOnly cookie.
     store.set(RETURN_COOKIE, mine, {
       httpOnly: true,
