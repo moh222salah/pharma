@@ -4318,3 +4318,47 @@ html[data-theme="dark"] [data-pos-hero] {
 @media (prefers-reduced-motion: reduce) {
   .cart-window { transition: none; }
 }
+
+/* ── His order of 20:07: the barcode tile goes back to black bars on a light surface, with the
+   crimson mark travelling the whole height of them. It reads as a live scanner, not a label:
+   the tile is the one bright object in the row, the bars are near-black, and the red line sweeps
+   down and back on its own clock. Nothing else in the row moves. */
+.phx .phx-scan::before {
+  background: linear-gradient(180deg, #ffffff, #e9eff9);
+  border: 1px solid #ffffffd9;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #cdd8ea, 0 6px 14px -8px #000000a6;
+}
+.phx .phx-scan::after {
+  content: ""; position: absolute; inset: 3px; border-radius: 11px; pointer-events: none;
+  box-shadow: 0 0 0 0 #f43f5e00;
+  animation: phx-scan-pulse 3.4s ease-in-out infinite;
+}
+.phx .phx-scan svg.phx-scan-bars { width: 27px; height: 27px; margin-top: -1px; }
+.phx .phx-scan-line {
+  inset-inline: 4px; bottom: auto; top: 7px; height: 2.5px; border-radius: 2px;
+  background: linear-gradient(90deg, #e11d48, #fb7185 48%, #e11d48);
+  box-shadow: 0 0 6px #f43f5ecc, 0 0 16px #f43f5e5c, 0 1px 0 #ffd0d8 inset;
+  animation: phx-scan-sweep 2.3s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+.phx .phx-scan:hover::before { background: linear-gradient(180deg, #ffffff, #dfe8f6); }
+.phx .phx-scan:active { transform: scale(.94); }
+@keyframes phx-scan-sweep {
+  0%   { transform: translateY(0);    opacity: 1; }
+  50%  { transform: translateY(19px); opacity: .92; }
+  100% { transform: translateY(0);    opacity: 1; }
+}
+@keyframes phx-scan-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 #f43f5e00; }
+  50%      { box-shadow: 0 0 0 2px #f43f5e3d, 0 0 14px -2px #f43f5e80; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phx .phx-scan-line { animation: none !important; }
+  .phx .phx-scan::after { animation: none !important; }
+}
+
+/* The bars are near-black on the light tile in both themes: the theme's own bar colour was
+   written for white bars on glass, and this tile is not glass any more. */
+html[data-theme] .phx .phx-scan-bars rect { fill: #0b1220; }
+html[data-theme] .phx .phx-scan-bars rect:nth-child(2),
+html[data-theme] .phx .phx-scan-bars rect:nth-child(4),
+html[data-theme] .phx .phx-scan-bars rect:nth-child(5) { fill: #1b2740; }

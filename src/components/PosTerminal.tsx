@@ -999,21 +999,22 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
               ) : null}
               <button type="button" className="phx-scan" onClick={() => setScanning(true)}
                       aria-label={key("scan_title")} data-testid="pos-scan-open">
-                {/* Four bars, thick and thin, brightest at the top and fading down, sitting in the
-                    upper part of the tile with the crimson line below them - his tile, sampled. */}
+                {/* His order of 20:07: the tile is a light surface with black bars on it and the
+                    crimson mark travelling across them - the tile he had before, not white bars on
+                    glass. Thick and thin bars, as a real code has. */}
                 <svg viewBox="0 0 24 24" aria-hidden className="phx-scan-bars">
                   <defs>
                     <linearGradient id="phxBar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#ffffff" />
-                      <stop offset="55%" stopColor="#ffffff" stopOpacity="0.82" />
-                      <stop offset="100%" stopColor="#ffffff" stopOpacity="0.28" />
+                      <stop offset="0%" stopColor="#0b1220" />
+                      <stop offset="100%" stopColor="#1b2740" />
                     </linearGradient>
                   </defs>
                   <g fill="url(#phxBar)">
-                    <rect x="4.4" y="3.4" width="2.9" height="13.4" rx="0.5" />
-                    <rect x="8.8" y="3.4" width="1.4" height="13.4" rx="0.4" />
-                    <rect x="11.8" y="3.4" width="2.9" height="13.4" rx="0.5" />
-                    <rect x="16.2" y="3.4" width="1.4" height="13.4" rx="0.4" />
+                    <rect x="4.2" y="3" width="2.9" height="15" rx="0.5" />
+                    <rect x="8.6" y="3" width="1.4" height="15" rx="0.4" />
+                    <rect x="11.6" y="3" width="2.9" height="15" rx="0.5" />
+                    <rect x="16" y="3" width="1.4" height="15" rx="0.4" />
+                    <rect x="18.9" y="3" width="0.9" height="15" rx="0.3" />
                   </g>
                 </svg>
                 <span className="phx-scan-line" aria-hidden />
