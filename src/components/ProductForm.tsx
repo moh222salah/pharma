@@ -27,16 +27,18 @@ const PACK_LABELS: Record<string, { ar: string; en: string }> = {
 export function ProductForm({
   locale,
   branches,
+  defaultTaxRate = 0,
 }: {
   locale: Locale;
   branches: { id: string; name_ar: string; name_en: string }[];
+  defaultTaxRate?: number;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({
     name_ar: "", name_en: "", sku: "", barcode: "", form: "", unit: "",
-    tax_rate: "0", min_stock: "0", branch_id: branches[0]?.id ?? "", price: "", category: "",
+    tax_rate: String(defaultTaxRate), min_stock: "0", branch_id: branches[0]?.id ?? "", price: "", category: "",
   });
   const [everywhere, setEverywhere] = useState(true);
   /** What the research answered, and which field each answer belongs to. A field that came from a

@@ -24,8 +24,12 @@ export function middleware(req: NextRequest) {
   }
   const first = pathname.split("/")[1];
   if (first && isLocale(first)) return NextResponse.next();
+  // A link with no language in it lands in the shop's own language, not in English: the choice is
+  // stored under `shop_profile.basics.locale`, and the middleware cannot read the database, so it
+  // hands the path to a small server route that can.
   const url = req.nextUrl.clone();
-  url.pathname = `/en${pathname === "/" ? "" : pathname}`;
+  url.pathname = "/start";
+  url.search = `?to=${encodeURIComponent(pathname + req.nextUrl.search)}`;
   return NextResponse.redirect(url);
 }
 
@@ -33,5 +37,5 @@ export const config = {
   // The pack reader's own text-recognition files are static assets served from /tess, like the
   // icons and stickers: they are not pages, so the locale router must leave them alone - a
   // sticker redirected into a locale folder simply 404s, and the message draws nothing.
-  matcher: ["/api/:path*", "/((?!api|_next|tess|stickers|sw.js|manifest.webmanifest|manifest-ar.webmanifest|icons|favicon.ico).*)"],
+  matcher: ["/api/:path*", "/((?!api|_next|start|tess|stickers|sw.js|manifest.webmanifest|manifest-ar.webmanifest|icons|favicon.ico).*)"],
 };

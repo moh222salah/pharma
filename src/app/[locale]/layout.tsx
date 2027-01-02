@@ -58,12 +58,15 @@ export default async function LocaleLayout({
   // The browser needs the shop's money before it renders a single figure, or a price printed by the
   // server and the same price after hydration would disagree for a frame.
   const currencyScript = `window.__pharmaCurrency=${JSON.stringify(settings.profile.currency).replace(/</g, "\\u003c")};`;
+  // The same for the clock: the zone and the order of a date's parts, before the first date is drawn.
+  const basicsScript = `window.__pharmaBasics=${JSON.stringify({ timezone: settings.profile.basics.timezone, format: settings.profile.basics.date_format }).replace(/</g, "\\u003c")};`;
   return (
     <html lang={safe} dir={dir(safe)}>
       <head>
         {/* The saved theme is set before paint, on every route. Without this the receipt page,
             which has no theme control of its own, came up light inside a dark app. */}
         <script dangerouslySetInnerHTML={{ __html: currencyScript }} />
+        <script dangerouslySetInnerHTML={{ __html: basicsScript }} />
         <script
           dangerouslySetInnerHTML={{
             __html:

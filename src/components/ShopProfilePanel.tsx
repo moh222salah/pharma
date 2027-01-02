@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/types";
 import { PROFILE_DEFAULT, type ShopProfile } from "@/lib/shop-profile";
+import { isRealTimeZone } from "@/lib/dates";
 
 /**
  * The shop's own description of itself. Every field here is his: nothing is prefilled with a value
@@ -16,8 +17,24 @@ export function ShopProfilePanel({ locale, initial }: { locale: Locale; initial:
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  /** A sample of what the chosen zone and order actually print. It is drawn after the first paint:
+      the server has no idea what the reader's clock says, and a date that changes on hydration is
+      exactly what this section exists to prevent. */
+  const [sample, setSample] = useState<string | null>(null);
   const lightRef = useRef<HTMLInputElement>(null);
   const darkRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const now = new Date();
+    try {
+      setSample(new Intl.DateTimeFormat("en-GB", {
+        timeZone: p.basics.timezone, day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hour12: false,
+      }).format(now));
+    } catch {
+      setSample(null);
+    }
+  }, [p.basics.timezone]);
 
   const set = <K extends keyof ShopProfile>(block: K, patch: Partial<ShopProfile[K]>) =>
     setP((cur) => ({ ...cur, [block]: { ...(cur[block] as object), ...patch } as ShopProfile[K] }));
@@ -44,7 +61,14 @@ export function ShopProfilePanel({ locale, initial }: { locale: Locale; initial:
   }
 
   async function save() {
-    setBusy(true); setErr(null); setSaved(null);
+    setErr(null); setSaved(null);
+    if (!isRealTimeZone(p.basics.timezone)) {
+      setErr(ar
+        ? "اسم المنطقة الزمنية غير معروف. اكتبه بالشكل العالمي، مثل Africa/Cairo."
+        : "That timezone name is not recognised. Write it the standard way, such as Africa/Cairo.");
+      return;
+    }
+    setBusy(true);
     try {
       const res = await fetch("/api/settings/shop", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -125,6 +149,61 @@ export function ShopProfilePanel({ locale, initial }: { locale: Locale; initial:
             <option value="after">{ar ? "بعد الرقم" : "After the amount"}</option>
             <option value="before">{ar ? "قبل الرقم" : "Before the amount"}</option>
           </select>
+        </label>
+      </div>
+
+      <h3 className="mb-2 mt-5 text-[13px] font-bold">{ar ? "الأساسيات" : "Basics"}</h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1 block text-[12px] font-semibold text-muted">{ar ? "اللغة الافتراضية" : "Default language"}</span>
+          <select className="input w-full" value={p.basics.locale}
+                  onChange={(e) => set("basics", { locale: e.target.value as "ar" | "en" })} data-testid="basics-locale">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+          </select>
+          <span className="mt-1 block text-[11.5px] text-muted">
+            {ar ? "اللغة اللي يفتح بها أي رابط من غير لغة فيه." : "The language a link with no language in it opens in."}
+          </span>
+        </label>
+
+        <label className="block">
+          <span className="mb-1 block text-[12px] font-semibold text-muted">{ar ? "المنطقة الزمنية" : "Timezone"}</span>
+          <input className="input w-full" dir="ltr" list="pharma-timezones" value={p.basics.timezone}
+                 onChange={(e) => set("basics", { timezone: e.target.value })} data-testid="basics-timezone" />
+          <datalist id="pharma-timezones">
+            {["Africa/Cairo", "Africa/Alexandria", "Africa/Casablanca", "Asia/Riyadh", "Asia/Dubai", "Asia/Amman",
+              "Asia/Beirut", "Asia/Baghdad", "Asia/Kuwait", "Asia/Qatar", "Europe/London", "Europe/Paris", "UTC"]
+              .map((z) => <option key={z} value={z} />)}
+          </datalist>
+          <span className="mt-1 block text-[11.5px] text-muted" dir="ltr">
+            {sample ?? "—"}
+          </span>
+        </label>
+
+        <label className="block">
+          <span className="mb-1 block text-[12px] font-semibold text-muted">{ar ? "شكل التاريخ" : "Date format"}</span>
+          <select className="input w-full" value={p.basics.date_format}
+                  onChange={(e) => set("basics", { date_format: e.target.value as "dmy" | "mdy" | "ymd" })} data-testid="basics-date-format">
+            <option value="dmy">{ar ? "يوم / شهر / سنة" : "Day / month / year"}</option>
+            <option value="mdy">{ar ? "شهر / يوم / سنة" : "Month / day / year"}</option>
+            <option value="ymd">{ar ? "سنة / شهر / يوم" : "Year / month / day"}</option>
+          </select>
+          <span className="mt-1 block text-[11.5px] text-muted" dir="ltr">
+            {p.basics.date_format === "mdy" ? "31/12/2026" : p.basics.date_format === "ymd" ? "2026/12/31" : "31/12/2026"}
+          </span>
+        </label>
+
+        <label className="block">
+          <span className="mb-1 block text-[12px] font-semibold text-muted">{ar ? "نسبة الضريبة الافتراضية" : "Default tax rate"}</span>
+          <div className="flex items-center gap-2">
+            <input className="input w-full" dir="ltr" type="number" min={0} max={100} step="0.1"
+                   value={String(p.basics.tax_rate)}
+                   onChange={(e) => set("basics", { tax_rate: Number(e.target.value) || 0 })} data-testid="basics-tax-rate" />
+            <span className="text-[12.5px] font-semibold text-muted">%</span>
+          </div>
+          <span className="mt-1 block text-[11.5px] text-muted">
+            {ar ? "بتتحط جاهزة في أي منتج جديد، وتقدر تغيّرها للمنتج نفسه." : "Filled in for every new product, and can still be changed on the product itself."}
+          </span>
         </label>
       </div>
 

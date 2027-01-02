@@ -8,6 +8,7 @@ import { PageHeader, Empty, Stat } from "@/components/ui";
 import { egp, num } from "@/lib/money";
 import { ProductForm } from "@/components/ProductForm";
 import { ScanToAdd } from "@/components/ScanToAdd";
+import { shopSettings } from "@/lib/shop-settings-server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,8 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
   const { locale } = await params;
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "products.write");
+  // A new product starts at the shop's own default tax rate, not at a zero he has to remember.
+  const shop = await shopSettings();
   const branches = await q<{ id: string; code: string; name_ar: string; name_en: string }>(
     `select id, code, name_ar, name_en from branches where active and not is_test order by sort_index, code`,
   );
@@ -63,7 +66,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
                 latin: safe === "en" ? p.name_ar : (p.name_en || undefined),
                 priceText: priceOf(p), stock: p.stock_total, category: p.category ?? null,
               }))} />
-              <ProductForm locale={safe} branches={branches} />
+              <ProductForm locale={safe} branches={branches} defaultTaxRate={shop.profile.basics.tax_rate} />
             </div>
           ) : null
         }
