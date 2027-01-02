@@ -21,3 +21,17 @@ Two packs of twelve stickers: «وشوش» (reactions) and «صيدلية» (the
 - **Alexandria Variable** and **Manrope Variable** — SIL Open Font License 1.1, via Fontsource.
 - **Noto Color Emoji** — SIL Open Font License 1.1, via Fontsource. Bundled so an emoji is the same
   glyph on every device instead of the handset's own emoji font.
+
+## Sticker packs
+
+All sticker artwork in `public/stickers/` is drawn for this product: flat shapes, our own palette,
+no third-party art and nothing fetched at send time. Licence CC BY 4.0, © Pharma, and the app
+carries the credit line inside the sticker sheet.
+
+| Pack | Ids | What it holds |
+| --- | --- | --- |
+| Faces (وشوش) | p1-1 … p1-6 | reactions |
+| Pharmacy (صيدلية) | p2-1 … p2-6 | the counter: cross, plaster, pill, star, tick |
+| Medicines (أدوية) | p3-1 … p3-12 | capsule, tablet, blister, syrup, drops, ointment, spray, sachet, ampoule, jar, inhaler, effervescent tube |
+| Clinic (عيادة) | p4-1 … p4-12 | stethoscope, thermometer, syringe, mask, glove, bandage, IV, X-ray, tooth, first-aid kit, blood-pressure gauge, microscope |
+| Prescription (روشتة) | p5-1 … p5-9 | prescription, mortar and pestle, pharmacy sign, flask, test tubes, pill tray, scale, delivery van, heart with pulse |

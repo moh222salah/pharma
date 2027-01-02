@@ -120,10 +120,15 @@ function VoiceNote({ id, peaks, durationMs, locale }: { id: string; peaks: numbe
   );
 }
 
-/** The two sticker packs, by id, in the order the sheet shows them. */
+/** The sticker packs, by id, in the order the sheet shows them. Faces first, then the counter: what
+    is on a pharmacy shelf, what is in a clinic, and what is written on the prescription. */
+const packIds = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => `${prefix}-${i + 1}`);
 const STICKER_PACKS: { id: string; name_ar: string; name_en: string; ids: string[] }[] = [
-  { id: "reactions", name_ar: "وشوش", name_en: "Faces", ids: ["p1-1", "p1-2", "p1-3", "p1-4", "p1-5", "p1-6"] },
-  { id: "pharmacy", name_ar: "صيدلية", name_en: "Pharmacy", ids: ["p2-1", "p2-2", "p2-3", "p2-4", "p2-5", "p2-6"] },
+  { id: "reactions", name_ar: "وشوش", name_en: "Faces", ids: packIds("p1", 6) },
+  { id: "pharmacy", name_ar: "صيدلية", name_en: "Pharmacy", ids: packIds("p2", 6) },
+  { id: "medicines", name_ar: "أدوية", name_en: "Medicines", ids: packIds("p3", 12) },
+  { id: "clinic", name_ar: "عيادة", name_en: "Clinic", ids: packIds("p4", 12) },
+  { id: "prescription", name_ar: "روشتة", name_en: "Prescription", ids: packIds("p5", 9) },
 ];
 
 /** The sticker sheet: it slides up over the composer, keeps the conversation visible above it, and
