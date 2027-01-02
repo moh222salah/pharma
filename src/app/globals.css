@@ -3397,6 +3397,13 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 /* The till has its own cart bar (64px) under the entry, so the entry sits above it with the same
    small gap it keeps over the bar everywhere else. His order of 04:18. */
 .tw-fab-pos { bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); }
+/* His order of 13:05: the entry was covering the end of a settings card on a phone. It keeps its
+   seat and its shape; on a phone it is drawn smaller so it covers less of what it floats over, and
+   the section under it keeps a gutter of its own. */
+@media (max-width: 767px) {
+  .tw-fab { width: 46px; height: 64px; }
+  .tw-fab svg { height: 64px; }
+}
 /* The entry is 88 tall on a phone and 96 on a laptop, and it floats above the bar and above the
    till's cart row. Every scrollable screen reserves that footprint plus air, so the last card,
    the last price row and the last button always scroll clear of it. His order of 04:13. */
