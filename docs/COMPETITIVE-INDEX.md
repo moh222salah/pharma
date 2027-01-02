@@ -11,6 +11,8 @@ Research and implementation governance package, created 2027-01-01.
 5. [Non-Destructive Protocol](NON-DESTRUCTIVE-PROTOCOL.md) — data protection, compatibility, verification and rollback requirements.
 6. [Competitive Acceptance Tests](COMPETITIVE-ACCEPTANCE-TESTS.md) — repeatable test scripts for Pharma and vendor demos.
 
+7. [Isolated Pharmacy Provisioning Architecture](ISOLATED-PHARMACY-PROVISIONING-ARCHITECTURE.md) — dedicated database per pharmacy, control plane, registration, atomic bootstrap, tenant-aware runtime, legacy protection, offline isolation and release gates.
+
 ## Baseline
 
 - Repository: `moh222salah/pharma`
