@@ -140,7 +140,11 @@ async function run<T>(client: PoolClient, begin: (c: PoolClient) => Promise<unkn
 }
 
 export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
-  return run(await connect(), (c) => beginScoped(c), fn);
+  // Asked before a connection is taken: asking while holding one needs a second from the same
+  // pool, and enough requests doing that together wait on each other until they all time out.
+  const demo = await sessionIsDemo();
+  const client = await (demo ? demoPool() : mainPool()).connect();
+  return run(client, (c) => (demo ? c.query("begin") : beginTenant(c)), fn);
 }
 
 /** Sign-in works against the shop's database even while the browser holds a demo session. */
