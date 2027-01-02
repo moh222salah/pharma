@@ -5168,7 +5168,11 @@ html:not([data-theme="dark"]) .shop-logo-dark { display: none; }
 .tw-sticker-block {
   display: grid; grid-template-columns: repeat(2, auto); gap: 4px;
   align-items: end; justify-content: start; position: relative;
+  width: max-content; max-width: 100%;
 }
+/* A burst belongs to whoever sent it: the block sits on their side of the thread, like a bubble. */
+.tw-msg:not(.tw-msg-mine) .tw-sticker-block { margin-inline-end: auto; }
+.tw-msg-mine .tw-sticker-block { margin-inline-start: auto; justify-content: end; }
 .tw-sticker-block .tw-sticker-tile { width: 78px; height: 78px; max-width: 34vw; max-height: 34vw; }
 .tw-sticker-more {
   position: absolute; inset-block-end: 4px; inset-inline-start: 4px;

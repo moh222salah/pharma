@@ -1134,13 +1134,12 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                         ) : null}
                         {m.message_type === "sticker" ? (
                           stickerRun && stickerRun.ids.length > 1 ? (
-                            <div className="tw-sticker-block" data-count={Math.min(stickerRun.ids.length, 4)}>
-                              {stickerRun.ids.slice(0, 4).map((id, idx) => (
+                            <div className="tw-sticker-block" data-count={stickerRun.ids.length}>
+                              {stickerRun.ids.map((id, idx) => (
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img key={`${id}-${idx}`} className="tw-sticker tw-sticker-tile" src={`/stickers/${id}.svg`}
                                      alt={t(locale, "chat_sticker")} draggable={false} />
                               ))}
-                              {stickerRun.ids.length > 4 ? <span className="tw-sticker-more" aria-hidden>+{stickerRun.ids.length - 4}</span> : null}
                             </div>
                           ) : (
                             /* eslint-disable-next-line @next/next/no-img-element */
