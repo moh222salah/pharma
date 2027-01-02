@@ -5,6 +5,7 @@ import { fail, handleError, ok, readJson, requireEditor, requireUser, str } from
 import { landingFrom, printablePhone, receiptSettings, shopIdentity } from "@/lib/shop-settings";
 import { themeFrom } from "@/lib/theme";
 import { shopSettings } from "@/lib/shop-settings-server";
+import { PROFILE_DEFAULT, profileFrom } from "@/lib/shop-profile";
 
 export const dynamic = "force-dynamic";
 
@@ -15,13 +16,14 @@ export async function GET() {
     const user = await requireUser();
     assertCan(user, "settings.manage");
     const rows = await q<{ key: string; value: unknown }>(
-      `select key, value from settings where key in ('receipt','cashier_landing')`,
+      `select key, value from settings where key in ('receipt','cashier_landing','shop_profile')`,
     );
     const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
     const branches = await q<{ id: string; code: string; name_ar: string; name_en: string; address: string | null; phone: string | null }>(
       `select id, code, name_ar, name_en, address, phone from branches where active and not is_test order by sort_index, code`,
     );
     return ok({
+      profile: profileFrom(map.shop_profile ?? PROFILE_DEFAULT),
       receipt: receiptSettings(map.receipt),
       cashier_landing: landingFrom(map.cashier_landing),
       can_edit_branches: user.role === "owner",
@@ -41,6 +43,19 @@ export async function POST(req: Request) {
     assertCan(user, "settings.manage");
     const body = await readJson(req);
     const action = str(body.action, 20);
+
+    if (action === "profile") {
+      // The shop's own description of itself. Every field is the owner's; an empty one is stored
+      // empty and reads as «غير متاح بعد» on the screen, never as a value we made up.
+      const profile = profileFrom(body.profile ?? {});
+      await q(
+        `insert into settings (key, value) values ('shop_profile', $1::jsonb)
+         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+        [JSON.stringify(profile)],
+      );
+      await audit({ user, action: "settings.profile", entity: "settings", entityId: "shop_profile", ip: clientIp(req) });
+      return ok({ profile });
+    }
 
     if (action === "receipt") {
       const incoming = body.receipt ?? {};
