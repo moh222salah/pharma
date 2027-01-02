@@ -20,21 +20,28 @@ export function ShopProfilePanel({ locale, initial }: { locale: Locale; initial:
   /** A sample of what the chosen zone and order actually print. It is drawn after the first paint:
       the server has no idea what the reader's clock says, and a date that changes on hydration is
       exactly what this section exists to prevent. */
-  const [sample, setSample] = useState<string | null>(null);
+  const [sample, setSample] = useState<{ date: string; time: string } | null>(null);
   const lightRef = useRef<HTMLInputElement>(null);
   const darkRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const now = new Date();
+    const fmt = new Intl.DateTimeFormat("en-GB", {
+      timeZone: p.basics.timezone, day: "2-digit", month: "2-digit", year: "numeric",
+      hour: "2-digit", minute: "2-digit", hour12: false,
+    });
     try {
-      setSample(new Intl.DateTimeFormat("en-GB", {
-        timeZone: p.basics.timezone, day: "2-digit", month: "2-digit", year: "numeric",
-        hour: "2-digit", minute: "2-digit", hour12: false,
-      }).format(now));
+      const parts: Record<string, string> = {};
+      for (const part of fmt.formatToParts(new Date())) if (part.type !== "literal") parts[part.type] = part.value;
+      const date = p.basics.date_format === "mdy"
+        ? `${parts.month}/${parts.day}/${parts.year}`
+        : p.basics.date_format === "ymd"
+          ? `${parts.year}/${parts.month}/${parts.day}`
+          : `${parts.day}/${parts.month}/${parts.year}`;
+      setSample({ date, time: `${parts.hour === "24" ? "00" : parts.hour}:${parts.minute}` });
     } catch {
       setSample(null);
     }
-  }, [p.basics.timezone]);
+  }, [p.basics.timezone, p.basics.date_format]);
 
   const set = <K extends keyof ShopProfile>(block: K, patch: Partial<ShopProfile[K]>) =>
     setP((cur) => ({ ...cur, [block]: { ...(cur[block] as object), ...patch } as ShopProfile[K] }));
@@ -176,7 +183,7 @@ export function ShopProfilePanel({ locale, initial }: { locale: Locale; initial:
               .map((z) => <option key={z} value={z} />)}
           </datalist>
           <span className="mt-1 block text-[11.5px] text-muted" dir="ltr">
-            {sample ?? "—"}
+            {sample ? `${sample.date} · ${sample.time}` : "—"}
           </span>
         </label>
 
@@ -189,7 +196,7 @@ export function ShopProfilePanel({ locale, initial }: { locale: Locale; initial:
             <option value="ymd">{ar ? "سنة / شهر / يوم" : "Year / month / day"}</option>
           </select>
           <span className="mt-1 block text-[11.5px] text-muted" dir="ltr">
-            {p.basics.date_format === "mdy" ? "31/12/2026" : p.basics.date_format === "ymd" ? "2026/12/31" : "31/12/2026"}
+            {p.basics.date_format === "mdy" ? "12/31/2026" : p.basics.date_format === "ymd" ? "2026/12/31" : "31/12/2026"}
           </span>
         </label>
 
