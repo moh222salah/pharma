@@ -58,6 +58,7 @@ const TEXT = {
     copied: "اتنقل",
     copy_fail: "مقدرتش أنقل",
     queue_zero: "مفيش حاجة مستنية",
+    queue_some: "في الطريق للسيرفر",
     storage_free: "الباقي",
   },
   en: {
@@ -102,6 +103,7 @@ const TEXT = {
     copied: "Copied",
     copy_fail: "Could not copy",
     queue_zero: "Nothing waiting",
+    queue_some: "On its way to the server",
     storage_free: "Free",
   },
 } as const;
@@ -162,6 +164,10 @@ export function DataSafetySection({ locale, canBackup }: { locale: Locale; canBa
   // number and its unit never swap places.
   const mb = (n: number) =>
     n >= 1073741824 ? `${(n / 1073741824).toFixed(1).replace(/\.0$/, "")} GB` : `${(n / 1048576).toFixed(n > 10485760 ? 0 : 1)} MB`;
+  const share = (used: number, quota: number) => {
+    const pct = quota > 0 ? (used / quota) * 100 : 0;
+    return pct > 0 && pct < 1 ? "<1%" : `${Math.min(100, Math.round(pct))}%`;
+  };
   const when = (iso: string) => new Date(iso).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "short", timeStyle: "short" });
 
   async function now() {
@@ -292,7 +298,7 @@ export function DataSafetySection({ locale, canBackup }: { locale: Locale; canBa
             <div className="mt-0.5 flex items-baseline justify-center gap-1">
               <span className={`text-[17px] font-bold tabular-nums ${device.pending ? "text-accent" : "text-ink"}`} dir="ltr">{device.pending}</span>
             </div>
-            <div className="truncate text-[10.5px] text-muted">{device.pending ? text.queue : text.queue_zero}</div>
+            <div className="truncate text-[10.5px] text-muted">{device.pending ? text.queue_some : text.queue_zero}</div>
           </div>
           <div className="px-2 py-2">
             <div className="text-[11px] font-medium text-muted">{text.refused}</div>
@@ -325,7 +331,7 @@ export function DataSafetySection({ locale, canBackup }: { locale: Locale; canBa
                    style={{ width: `${Math.min(100, Math.max(1.5, (device.storage.used / device.storage.quota) * 100))}%` }} />
             </div>
             <div className="mt-1 flex justify-between text-[10.5px] text-muted">
-              <span dir="ltr" className="tabular-nums">{Math.min(100, Math.round((device.storage.used / device.storage.quota) * 100))}%</span>
+              <span dir="ltr" className="tabular-nums">{share(device.storage.used, device.storage.quota)}</span>
               <span>{text.storage_free} <span dir="ltr" className="tabular-nums">{mb(Math.max(0, device.storage.quota - device.storage.used))}</span></span>
             </div>
           </div>
