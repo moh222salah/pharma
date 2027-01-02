@@ -5154,3 +5154,42 @@ html:not([data-theme="dark"]) .shop-logo-dark { display: none; }
 }
 /* A message that is nothing but emoji reads at WhatsApp's emoji size, one step above the text. */
 .tw-msg .tw-text.tw-emoji-only { font-size: 21px; line-height: 1.35; }
+
+/* ---- his order of 2 Jan 15:23 - stickers ----
+   A sticker is the message: no bubble, no frame, no padding, drawn large and sharp from a bundled
+   SVG, with the time and ticks over its corner exactly like a picture. The sheet slides up over the
+   composer without moving it, so the conversation above and the input below both stay where they were. */
+.tw-msg.tw-msg-photo:has(.tw-sticker) { background: transparent !important; box-shadow: none; }
+.tw-sticker { display: block; width: 132px; height: 132px; max-width: 46vw; max-height: 46vw; object-fit: contain; }
+.tw-msg.tw-msg-photo .tw-sticker + .tw-meta, .tw-msg.tw-msg-photo .tw-meta { inset-inline-end: 2px; bottom: 0; }
+.tw-sticker-sheet {
+  position: absolute; inset-inline: 0; bottom: 100%; z-index: 30;
+  display: flex; flex-direction: column; gap: 6px; max-height: 42vh;
+  padding: 8px 10px 6px; border-radius: 16px 16px 0 0;
+  background: rgb(var(--surface) / .98); backdrop-filter: blur(12px);
+  box-shadow: 0 -10px 30px rgb(var(--ink) / .16), inset 0 0 0 1px rgb(var(--line) / .8);
+  animation: tw-sheet-up .22s cubic-bezier(.2,.8,.3,1) both;
+}
+.tw-composer { position: relative; }
+.tw-sticker-head { display: flex; align-items: center; gap: 6px; }
+.tw-sticker-tabs { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+.tw-sticker-tabs::-webkit-scrollbar { display: none; }
+.tw-sticker-tabs button {
+  flex: none; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  color: rgb(var(--muted)); background: rgb(var(--surface-2)); border: 1px solid rgb(var(--line) / .7);
+}
+.tw-sticker-tabs button.on { color: #fff; background: rgb(var(--accent-press)); border-color: transparent; }
+.tw-sticker-x { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: rgb(var(--muted)); background: rgb(var(--surface-2)); flex: none; }
+.tw-sticker-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tw-sticker-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; overflow-y: auto; min-height: 0; padding: 2px; }
+.tw-sticker-cell { display: grid; place-items: center; padding: 4px; border-radius: 12px; background: transparent; transition: background .16s, transform .12s; }
+.tw-sticker-cell:active { transform: scale(.94); }
+.tw-sticker-cell:hover { background: rgb(var(--surface-2)); }
+.tw-sticker-cell img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.tw-sticker-empty { grid-column: 1 / -1; text-align: center; font-size: 12px; color: rgb(var(--muted)); padding: 14px 0; }
+.tw-sticker-credit { font-size: 10px; color: rgb(var(--muted)); text-align: center; opacity: .8; }
+@keyframes tw-sheet-up { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 768px) {
+  .tw-sticker-grid { grid-template-columns: repeat(6, 1fr); }
+  .tw-sticker { width: 150px; height: 150px; max-width: 220px; max-height: 220px; }
+}

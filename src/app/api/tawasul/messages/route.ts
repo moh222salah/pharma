@@ -107,6 +107,9 @@ export async function GET(req: Request) {
   }
 }
 
+/** The bundled stickers, by id: two packs of six, drawn for this product (see ASSETS.md). */
+const STICKER = /^p[12]-[1-6]$/;
+
 export async function POST(req: Request) {
   try {
     const me = await requireEditor();
@@ -117,9 +120,12 @@ export async function POST(req: Request) {
     const conversationId = str(body.conversation_id, 36) ?? "";
     const messageBody = str(body.body, 4000) ?? "";
     const requested = String(body.message_type ?? "text");
-    const type = ["product", "announcement", "voice", "photo", "file"].includes(requested) ? requested : "text";
+    const type = ["product", "announcement", "voice", "photo", "file", "sticker"].includes(requested) ? requested : "text";
     if (!UUID.test(conversationId)) return fail(400, "invalid_conversation");
     if (!messageBody && type !== "product" && type !== "voice" && type !== "photo") return fail(400, "empty_message");
+    // A sticker carries the id of the sticker as its body, and that id is checked against the
+    // bundled set so the thread can never be asked to draw something we do not ship.
+    if (type === "sticker" && !STICKER.test(messageBody)) return fail(400, "invalid_sticker");
     const member = await one(`select 1 from chat_members where conversation_id=$1 and user_id=$2`, [conversationId, me.id]);
     if (!member) return fail(404, "conversation_not_found");
 

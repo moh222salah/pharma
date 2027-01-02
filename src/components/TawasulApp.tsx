@@ -119,6 +119,54 @@ function VoiceNote({ id, peaks, durationMs, locale }: { id: string; peaks: numbe
   );
 }
 
+/** The two sticker packs, by id, in the order the sheet shows them. */
+const STICKER_PACKS: { id: string; name_ar: string; name_en: string; ids: string[] }[] = [
+  { id: "reactions", name_ar: "وشوش", name_en: "Faces", ids: ["p1-1", "p1-2", "p1-3", "p1-4", "p1-5", "p1-6"] },
+  { id: "pharmacy", name_ar: "صيدلية", name_en: "Pharmacy", ids: ["p2-1", "p2-2", "p2-3", "p2-4", "p2-5", "p2-6"] },
+];
+
+/** The sticker sheet: it slides up over the composer, keeps the conversation visible above it, and
+    stays open after a tap so several stickers can be sent without reopening it. */
+function StickerSheet({ locale, recent, onPick, onClose }: {
+  locale: Locale; recent: string[]; onPick: (id: string) => void; onClose: () => void;
+}) {
+  const ar = locale === "ar";
+  const [pack, setPack] = useState<string>("reactions");
+  const ids = STICKER_PACKS.find((p) => p.id === pack)?.ids ?? STICKER_PACKS[0].ids;
+  return (
+    <div className="tw-sticker-sheet" data-testid="tawasul-sticker-sheet">
+      <div className="tw-sticker-head">
+        <div className="tw-sticker-tabs" role="tablist" aria-label={t(locale, "chat_sticker")}>
+          <button type="button" role="tab" aria-selected={pack === "recent"} className={pack === "recent" ? "on" : ""}
+                  onClick={() => setPack("recent")} data-testid="sticker-tab-recent">
+            {t(locale, "chat_stickers_recent")}
+          </button>
+          {STICKER_PACKS.map((p) => (
+            <button key={p.id} type="button" role="tab" aria-selected={pack === p.id} className={pack === p.id ? "on" : ""}
+                    onClick={() => setPack(p.id)} data-testid={`sticker-tab-${p.id}`}>
+              {ar ? p.name_ar : p.name_en}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="tw-sticker-x" onClick={onClose} aria-label={t(locale, "chat_reply_cancel")}>
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div className="tw-sticker-grid" role="list">
+        {(pack === "recent" ? recent : ids).map((id) => (
+          <button key={id} type="button" role="listitem" className="tw-sticker-cell" onClick={() => onPick(id)}
+                  aria-label={`${t(locale, "chat_sticker")} ${id}`} data-testid={`sticker-${id}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/stickers/${id}.svg`} alt="" draggable={false} />
+          </button>
+        ))}
+        {pack === "recent" && recent.length === 0 ? <p className="tw-sticker-empty">{ar ? "لسه مبعتش ملصقات" : "No stickers yet"}</p> : null}
+      </div>
+      <p className="tw-sticker-credit">{t(locale, "chat_stickers_credit")}</p>
+    </div>
+  );
+}
+
 /** A line that carries nothing but emoji reads larger, the way it does in the messenger he compares
     to; one that carries words keeps the reading size. */
 const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\uFE0F|\u200D|\s)+$/u;
@@ -588,6 +636,35 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
     finally { setUploading(false); }
   }, [activeId, loadConversations, locale, replyTo, uploadMedia]);
 
+  /** A sticker is sent the moment it is tapped and the sheet stays open for the next one; the
+      stickers a person actually uses come first next time. */
+  const [stickerSheet, setStickerSheet] = useState(false);
+  const [recentStickers, setRecentStickers] = useState<string[]>([]);
+  useEffect(() => {
+    try { setRecentStickers(JSON.parse(localStorage.getItem("pharma-stickers") ?? "[]").slice(0, 12)); } catch { setRecentStickers([]); }
+  }, []);
+  const sendSticker = useCallback(async (id: string) => {
+    if (!activeId) return;
+    if (!navigator.onLine) { setError(t(locale, "chat_need_online")); return; }
+    setRecentStickers((prev) => {
+      const next = [id, ...prev.filter((x) => x !== id)].slice(0, 12);
+      try { localStorage.setItem("pharma-stickers", JSON.stringify(next)); } catch { /* a full quota only costs the row */ }
+      return next;
+    });
+    try {
+      const r = await fetch("/api/tawasul/messages", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ conversation_id: activeId, body: id, message_type: "sticker", reply_to_id: replyTo?.id ?? null }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data?.error ?? "send_failed");
+      setMessages((old) => [...old, data.message]);
+      lastTs.current = data.message.created_at;
+      setReplyTo(null);
+      void loadConversations();
+    } catch { setError(t(locale, "chat_err_photo")); }
+  }, [activeId, loadConversations, locale, replyTo]);
+
   /** Several pictures picked at once are one message with one block of pictures, which is what the
       thread lays out as a set; picking them one after another still sends one message each. */
   const pickPhotos = async (files: FileList | null | undefined) => {
@@ -850,7 +927,8 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
               // What the last message actually was, in the shop's language: a voice note says how
               // long it is, a photo says it is a photo, a shared item says it is an item. The line
               // never pretends a preview is the message when the message is a picture.
-              const kindWord = c.last_message_type === "photo" ? t(locale, "chat_type_photo")
+              const kindWord = c.last_message_type === "sticker" ? t(locale, "chat_type_sticker")
+                : c.last_message_type === "photo" ? t(locale, "chat_type_photo")
                 : c.last_message_type === "voice" ? t(locale, "chat_type_voice")
                 : c.last_message_type === "file" ? t(locale, "chat_type_file")
                 : c.last_message_type === "location" ? t(locale, "chat_type_location")
@@ -965,7 +1043,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                   return (
                     <div key={m.id} className="tw-msg-wrap">
                       {newDay ? <div className="tw-day">{dayLabel(m.created_at)}</div> : null}
-                      <div className={`${mine ? "tw-msg tw-msg-mine" : "tw-msg"}${tail ? (mine ? " tw-tail tw-tail-mine" : " tw-tail") : " tw-msg-mid"}${m.message_type === "announcement" ? " tw-msg-notice" : ""}${photosOf(m).length && !m.body && !m.link_preview && m.message_type !== "product" ? " tw-msg-photo" : ""}`}
+                      <div className={`${mine ? "tw-msg tw-msg-mine" : "tw-msg"}${tail ? (mine ? " tw-tail tw-tail-mine" : " tw-tail") : " tw-msg-mid"}${m.message_type === "announcement" ? " tw-msg-notice" : ""}${((photosOf(m).length && !m.body && !m.link_preview && m.message_type !== "product") || m.message_type === "sticker") ? " tw-msg-photo" : ""}`}
                            data-testid={`tawasul-msg-${m.message_type}`}
                            onContextMenu={(e) => { e.preventDefault(); setActing(m); }}
                            onTouchStart={(e) => {
@@ -1025,6 +1103,10 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                             <p className="tw-card-meta">{m.product_snapshot.sku}{bilingual(m.product_snapshot.form, locale) ? ` · ${bilingual(m.product_snapshot.form, locale)}` : ""}{m.product_snapshot.unit ? ` · ${m.product_snapshot.unit}` : ""}</p>
                           </div>
                         ) : null}
+                        {m.message_type === "sticker" ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img className="tw-sticker" src={`/stickers/${m.body}.svg`} alt={t(locale, "chat_sticker")} draggable={false} />
+                        ) : null}
                         {photosOf(m).length ? (
                           /* His order: a picture is the message. No bubble, no frame, no padding -
                              one picture at its own shape, several as one tight block, and the
@@ -1043,7 +1125,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                         {voicesOf(m).map((a) => (
                           <VoiceNote key={a.id} id={a.id} peaks={a.peaks ?? null} durationMs={a.duration_ms ?? null} locale={locale} />
                         ))}
-                        {m.body && m.message_type !== "product" && m.message_type !== "voice" && m.message_type !== "photo"
+                        {m.body && m.message_type !== "product" && m.message_type !== "voice" && m.message_type !== "photo" && m.message_type !== "sticker"
                           ? <p className={`tw-text${isEmojiOnly(m.body) ? " tw-emoji-only" : ""}`}>{m.body}</p> : null}
                         {m.link_preview ? <LinkCard preview={m.link_preview} /> : null}
                         {(m.reactions ?? []).length ? (
@@ -1122,6 +1204,11 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                           aria-expanded={plus} aria-label={t(locale, "chat_more")} data-testid="tawasul-plus">
                     <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
                   </button>
+                  <button type="button" className={stickerSheet ? "tw-attach tw-attach-on" : "tw-attach"}
+                          onClick={() => { setStickerSheet((v) => !v); setPlus(false); }}
+                          aria-expanded={stickerSheet} aria-label={t(locale, "chat_sticker")} data-testid="tawasul-stickers">
+                    <svg viewBox="0 0 24 24" aria-hidden><path d="M4 8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5l-7 7H8a4 4 0 0 1-4-4z" /><path d="M20 13h-4a3 3 0 0 0-3 3v4" /></svg>
+                  </button>
                   <button type="button" className="tw-mic" onClick={() => void startRecording()}
                           aria-label={t(locale, "chat_record")} data-testid="tawasul-mic">
                     <svg viewBox="0 0 24 24" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
@@ -1135,6 +1222,10 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                 </form>
               )}
               {uploading ? <p className="tw-uploading">{t(locale, "chat_uploading")}</p> : null}
+              {stickerSheet ? (
+                <StickerSheet locale={locale} recent={recentStickers} onPick={(id) => void sendSticker(id)}
+                              onClose={() => setStickerSheet(false)} />
+              ) : null}
               {plus ? (
                 <div className="tw-plus" data-testid="tawasul-plus-menu">
                   <button type="button" onClick={() => photoInput.current?.click()}>
