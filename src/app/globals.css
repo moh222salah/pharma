@@ -4980,6 +4980,9 @@ html:has(.pwa-banner) .pos-hero { top: calc(0.5rem + var(--pwa-top, 0px)); }
   transition: border-color .16s ease, box-shadow .18s ease, background .16s ease;
 }
 html[dir="rtl"] .login-input { padding: 18px 14px 6px 44px; }
+/* A phone zooms the whole page when a field's text is under 16px, so revealing a long password
+   threw the login screen sideways. On a small screen the field text is 16px and nothing zooms. */
+@media (max-width: 480px) { .login-input { font-size: 16px; } }
 .login-input:focus { border-color: rgb(var(--accent) / .75); background: rgb(var(--surface));
   box-shadow: 0 0 0 3.5px rgb(var(--accent) / .18); }
 .login-label {
