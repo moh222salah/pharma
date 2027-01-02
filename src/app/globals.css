@@ -3397,8 +3397,6 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 /* The entry is 88 tall on a phone and 96 on a laptop, and it floats above the bar and above the
    till's cart row. Every scrollable screen reserves that footprint plus air, so the last card,
    the last price row and the last button always scroll clear of it. His order of 04:13. */
-.tw-main { padding-bottom: calc(88px + 57px + 20px); }
-@media (min-width: 768px) { .tw-main { padding-bottom: calc(96px + 72px + 20px); } }
 @media (min-width: 768px) { .tw-fab { inset-inline-end: 1.35rem; bottom: 72px; width: 60px; height: 96px; } .tw-fab svg { height: 96px; filter: drop-shadow(0 10px 16px rgb(6 20 44 / .34)) drop-shadow(0 1px 2px rgb(6 20 44 / .22)); } }
 @media (prefers-reduced-motion: reduce) { .tw-fab, .tw-fab:hover { transition: none; transform: none; } .tw-fab svg { animation: none; } }
 

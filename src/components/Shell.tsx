@@ -394,7 +394,7 @@ export function Shell({
             </div>
           </div>
         ) : null}
-        <main className="tw-main flex-1 px-4 py-3 md:px-6 md:py-6 xl:px-8 xl:py-7">
+        <main className="flex-1 px-4 py-3 pb-[calc(88px+57px+20px)] md:px-6 md:py-6 md:pb-[calc(96px+72px+20px)] xl:px-8 xl:py-7">
           {/* A demo account must never be mistaken for the till: the line says what this session
               can do, and the server refuses every write behind it. */}
           {user.role === "viewer" ? (
