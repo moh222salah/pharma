@@ -3,6 +3,10 @@ import { PwaShell } from "@/components/PwaShell";
 // The fonts ship with the app: fetching them from Google at build time broke CI and made a build depend on the network.
 import "@fontsource-variable/alexandria/index.css";
 import "@fontsource-variable/manrope/index.css";
+// The emoji are ours, not the phone's: Noto Color Emoji (SIL Open Font License 1.1) is the glyph
+// set WhatsApp itself shows on Android, so an emoji reads the same on every device instead of
+// falling back to whatever font the handset ships.
+import "@fontsource/noto-color-emoji/400.css";
 import "../globals.css";
 import { dir, isLocale, type Locale } from "@/lib/i18n";
 import { shopSettings } from "@/lib/shop-settings-server";

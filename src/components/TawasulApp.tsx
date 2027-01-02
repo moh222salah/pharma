@@ -119,6 +119,14 @@ function VoiceNote({ id, peaks, durationMs, locale }: { id: string; peaks: numbe
   );
 }
 
+/** A line that carries nothing but emoji reads larger, the way it does in the messenger he compares
+    to; one that carries words keeps the reading size. */
+const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\uFE0F|\u200D|\s)+$/u;
+function isEmojiOnly(body: string) {
+  const t = (body ?? "").trim();
+  return t.length > 0 && t.length <= 40 && EMOJI_ONLY.test(t);
+}
+
 /** The pictures and the voice notes in one message, kept apart so each can be laid out for what it
     is: a picture fills the message, a voice note sits in a row of its own. */
 function photosOf(m: { attachments?: { id: string; mime?: string | null; width?: number | null; height?: number | null }[] }) {
@@ -1035,7 +1043,8 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                         {voicesOf(m).map((a) => (
                           <VoiceNote key={a.id} id={a.id} peaks={a.peaks ?? null} durationMs={a.duration_ms ?? null} locale={locale} />
                         ))}
-                        {m.body && m.message_type !== "product" && m.message_type !== "voice" && m.message_type !== "photo" ? <p className="tw-text">{m.body}</p> : null}
+                        {m.body && m.message_type !== "product" && m.message_type !== "voice" && m.message_type !== "photo"
+                          ? <p className={`tw-text${isEmojiOnly(m.body) ? " tw-emoji-only" : ""}`}>{m.body}</p> : null}
                         {m.link_preview ? <LinkCard preview={m.link_preview} /> : null}
                         {(m.reactions ?? []).length ? (
                           <div className="tw-reactions">
