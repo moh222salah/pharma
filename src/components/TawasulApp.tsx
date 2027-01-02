@@ -1199,6 +1199,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                   </button>
                 </div>
               ) : (
+                <>
                 {stickerSheet ? (
                   <StickerSheet locale={locale} recent={recentStickers} onPick={(id) => void sendSticker(id)}
                                 onClose={() => setStickerSheet(false)} />
@@ -1224,6 +1225,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                     <svg viewBox="0 0 24 24" aria-hidden><path d="m21 3-9 18-3-7-7-3z" /><path d="M21 3 9 14" /></svg>
                   </button>
                 </form>
+                </>
               )}
               {uploading ? <p className="tw-uploading">{t(locale, "chat_uploading")}</p> : null}
               {plus ? (
