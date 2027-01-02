@@ -99,7 +99,13 @@ export function BranchSwitcher({ locale, onClose }: { locale: Locale; onClose: (
                     <div className="truncate text-sm font-semibold">{locale === "ar" ? b.name_ar : b.name_en}</div>
                     <div className="mt-0.5 flex items-center gap-1.5">
                       <span dir="ltr" className="shrink-0 rounded-md bg-accent/10 px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums text-accent ring-1 ring-accent/20">{b.short_code ?? b.code}</span>
-                      <span className="truncate text-xs text-muted">{[b.address, b.phone].filter(Boolean).join(" · ")}</span>
+                      {/* His order of 13:03: a long address must not swallow the number. The address
+                          wraps to two lines and the phone keeps its own line under it. */}
+                      <span className="block text-xs text-muted">
+                        {b.address ? <span className="line-clamp-2">{b.address}</span> : null}
+                        {b.phone ? <span dir="ltr" className="mt-0.5 block tabular-nums">{b.phone}</span> : null}
+                        {!b.address && !b.phone ? <span>{locale === "ar" ? "غير محدد" : "Not set"}</span> : null}
+                      </span>
                     </div>
                   </div>
                   {data.main_id === b.id ? <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">★ {tr("branches_main")}</span> : null}
