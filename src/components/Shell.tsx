@@ -432,7 +432,8 @@ export function Shell({
             shop's line and it belongs where he put it. The till keeps it away from the cart bar and
             the grid, and every scrollable area reserves its footprint so it covers no card. */}
         <TawasulFab locale={locale}
-                    hidden={open || branches || searchOpen || pathname.includes("/tawasul") || /\/pos(\/|$)/.test(pathname)} />
+                    aboveCart={/\/pos(\/|$)/.test(pathname)}
+                    hidden={open || branches || searchOpen || pathname.includes("/tawasul")} />
         <TableCards />
         <ToastHost />
         {branches && canSwitchBranches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
@@ -490,7 +491,7 @@ function whatsappMessage(locale: Locale, branchLabel: string) {
  * of the way whenever anything is layered over the page, so nothing floats over a scrim, and it
  * keeps its own space above the phone's dock and above the till's cart bar.
  */
-function TawasulFab({ locale, hidden }: { locale: Locale; hidden: boolean }) {
+function TawasulFab({ locale, hidden, aboveCart }: { locale: Locale; hidden: boolean; aboveCart?: boolean }) {
   const [overlay, setOverlay] = useState(false);
   useEffect(() => {
     const onOverlay = (e: Event) => setOverlay((e as CustomEvent<boolean>).detail === true);
@@ -499,7 +500,7 @@ function TawasulFab({ locale, hidden }: { locale: Locale; hidden: boolean }) {
   }, []);
   return (
     <Link href={`/${locale}/tawasul`} data-testid="dock-tawasul"
-          className={`tw-fab no-print${hidden || overlay ? " tw-fab-hidden" : ""}`}
+          className={`tw-fab no-print${aboveCart ? " tw-fab-pos" : ""}${hidden || overlay ? " tw-fab-hidden" : ""}`}
           aria-label={t(locale, "nav_tawasul")} title={t(locale, "nav_tawasul")}>
       <IphoneMark size={88} />
     </Link>

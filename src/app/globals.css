@@ -3394,6 +3394,9 @@ html[data-theme="dark"] .scan-note.is-new { color: #ddd6fe; background: #33206b;
 .tw-fab:hover { transform: translateY(-2px); }
 .tw-fab:active { transform: scale(.96); }
 .tw-fab-hidden { opacity: 0; transform: scale(.9); pointer-events: none; }
+/* The till has its own cart bar (64px) under the entry, so the entry sits above it with the same
+   small gap it keeps over the bar everywhere else. His order of 04:18. */
+.tw-fab-pos { bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); }
 /* The entry is 88 tall on a phone and 96 on a laptop, and it floats above the bar and above the
    till's cart row. Every scrollable screen reserves that footprint plus air, so the last card,
    the last price row and the last button always scroll clear of it. His order of 04:13. */
