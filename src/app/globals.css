@@ -5198,3 +5198,10 @@ html:not([data-theme="dark"]) .shop-logo-dark { display: none; }
    one line, and the tap targets keep their 44. */
 .tw-composer { gap: 6px; padding: 8px 8px 10px; }
 .tw-composer .tw-input { min-width: 0; }
+
+/* The sheet is a row of the thread, not a floating layer: it takes the space above the composer,
+   the conversation above it shrinks, and the composer itself never moves. */
+.tw-sticker-sheet {
+  position: relative; inset: auto; bottom: auto; z-index: 5; flex: none;
+  max-height: 40vh; border-radius: 16px 16px 0 0; margin-top: auto;
+}
