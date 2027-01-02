@@ -815,7 +815,9 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                 : c.last_message_type === "location" ? t(locale, "chat_type_location")
                 : c.last_message_type === "product" ? t(locale, "chat_item")
                 : null;
-              const preview = kindWord ? `${kindWord}${c.last_message ? " · " + c.last_message : ""}` : (c.last_message || sub(c));
+              // A voice note or a photo has no words of its own, and the stored name behind it
+              // ("voice.webm") is not something a person reads. The kind is the whole line.
+              const preview = kindWord ? kindWord : (c.last_message || sub(c));
               const prefix = mine ? `${t(locale, "chat_you")}: ` : (c.kind === "group" && c.last_sender_name ? `${c.last_sender_name.split(" ")[0]}: ` : "");
               const open = swiped?.id === c.id ? swiped.dx : 0;
               return (
