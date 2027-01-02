@@ -5193,3 +5193,8 @@ html:not([data-theme="dark"]) .shop-logo-dark { display: none; }
   .tw-sticker-grid { grid-template-columns: repeat(6, 1fr); }
   .tw-sticker { width: 150px; height: 150px; max-width: 220px; max-height: 220px; }
 }
+
+/* Five controls and an input on a 390 screen: the gaps come in a little so the placeholder stays on
+   one line, and the tap targets keep their 44. */
+.tw-composer { gap: 6px; padding: 8px 8px 10px; }
+.tw-composer .tw-input { min-width: 0; }

@@ -1200,6 +1200,10 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                 </div>
               ) : (
                 <form className="tw-composer" onSubmit={send}>
+                  {stickerSheet ? (
+                    <StickerSheet locale={locale} recent={recentStickers} onPick={(id) => void sendSticker(id)}
+                                  onClose={() => setStickerSheet(false)} />
+                  ) : null}
                   <button type="button" className={plus ? "tw-attach tw-attach-on" : "tw-attach"} onClick={() => setPlus((v) => !v)}
                           aria-expanded={plus} aria-label={t(locale, "chat_more")} data-testid="tawasul-plus">
                     <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
@@ -1222,10 +1226,6 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                 </form>
               )}
               {uploading ? <p className="tw-uploading">{t(locale, "chat_uploading")}</p> : null}
-              {stickerSheet ? (
-                <StickerSheet locale={locale} recent={recentStickers} onPick={(id) => void sendSticker(id)}
-                              onClose={() => setStickerSheet(false)} />
-              ) : null}
               {plus ? (
                 <div className="tw-plus" data-testid="tawasul-plus-menu">
                   <button type="button" onClick={() => photoInput.current?.click()}>
