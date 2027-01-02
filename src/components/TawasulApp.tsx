@@ -1205,7 +1205,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                                 onClose={() => setStickerSheet(false)} />
                 ) : null}
                 <form className="tw-composer" onSubmit={send}>
-                  <button type="button" className={plus ? "tw-attach tw-attach-on" : "tw-attach"} onClick={() => setPlus((v) => !v)}
+                  <button type="button" className={plus ? "tw-attach tw-attach-on" : "tw-attach"} onClick={() => { setPlus((v) => !v); setStickerSheet(false); }}
                           aria-expanded={plus} aria-label={t(locale, "chat_more")} data-testid="tawasul-plus">
                     <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
                   </button>
