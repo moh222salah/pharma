@@ -20,7 +20,7 @@ export async function GET(req: Request) {
               b.cost::text, b.supplier, b.received_at,
               p.id as product_id, p.name_ar, p.name_en, p.sku, p.min_stock,
               br.id as branch_id, br.name_ar as branch_ar, br.name_en as branch_en,
-              (b.expiry_date - (now() at time zone 'Africa/Cairo')::date) as days_left
+              (b.expiry_date - (now() at time zone pharma_tz())::date) as days_left
          from batches b
          join products p on p.id = b.product_id
          join branches br on br.id = b.branch_id
@@ -41,7 +41,7 @@ export async function GET(req: Request) {
       `select br.id, br.name_ar, br.name_en,
               coalesce(sum(b.qty_on_hand * coalesce(b.cost,0)),0)::text as stock_value,
               coalesce(sum(b.qty_on_hand),0)::int as units,
-              count(*) filter (where b.qty_on_hand > 0 and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90)::int as near_expiry
+              count(*) filter (where b.qty_on_hand > 0 and b.expiry_date <= (now() at time zone pharma_tz())::date + 90)::int as near_expiry
          from branches br left join batches b on b.branch_id = br.id
         where not br.is_test
         group by br.id order by br.code`,

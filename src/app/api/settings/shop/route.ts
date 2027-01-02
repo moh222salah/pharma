@@ -48,6 +48,12 @@ export async function POST(req: Request) {
       // The shop's own description of itself. Every field is the owner's; an empty one is stored
       // empty and reads as «غير متاح بعد» on the screen, never as a value we made up.
       const profile = profileFrom(body.profile ?? {});
+      // The zone is asked of the database too: the reports cut their day with it, and a name the
+      // server cannot read would leave every report empty instead of failing where it was typed.
+      const zoneOk = await q<{ ok: boolean }>(`select pharma_tz_valid($1) as ok`, [profile.basics.timezone]);
+      if (!zoneOk[0]?.ok) {
+        return fail(400, "bad_timezone");
+      }
       await q(
         `insert into settings (key, value) values ('shop_profile', $1::jsonb)
          on conflict (key) do update set value = excluded.value, updated_at = now()`,

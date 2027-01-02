@@ -81,7 +81,17 @@ export function ShopProfilePanel({ locale, initial }: { locale: Locale; initial:
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "profile", profile: p }),
       });
-      if (!res.ok) throw new Error("save");
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        if (body?.error === "bad_timezone") {
+          setErr(ar
+            ? "السيرفر مش عارف المنطقة الزمنية دي. اكتبها بالشكل العالمي، مثل Africa/Cairo."
+            : "The server does not know that timezone. Write it the standard way, such as Africa/Cairo.");
+          setBusy(false);
+          return;
+        }
+        throw new Error("save");
+      }
       setSaved(ar ? "تم الحفظ." : "Saved.");
     } catch {
       setErr(ar ? "مقدرتش أحفظ. حاول تاني." : "Could not save. Try again.");

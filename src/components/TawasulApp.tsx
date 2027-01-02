@@ -1,5 +1,6 @@
 "use client";
 
+import { activeDatePrefs } from "@/lib/dates";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t, type Locale } from "@/lib/i18n";
 import { IphoneMark } from "./IphoneMark";
@@ -72,8 +73,8 @@ function initials(name: string) {
   if (!parts.length) return "?";
   return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
 }
-const cairoDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
-const todayCairo = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+const cairoDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: activeDatePrefs().timezone });
+const todayCairo = () => new Date().toLocaleDateString("en-CA", { timeZone: activeDatePrefs().timezone });
 
 /** A voice note plays where it sits, and its own waveform is the seek bar: the bars are the sound
  *  that was recorded, the played part is filled, and a tap anywhere on it moves the playhead. */
@@ -812,21 +813,21 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
     role === "owner" ? t(locale, "chat_role_owner") : role === "manager" ? t(locale, "chat_role_manager")
       : role === "pharmacist" ? t(locale, "chat_role_pharmacist") : t(locale, "chat_role_cashier");
 
-  const clock = (iso: string) => new Date(iso).toLocaleTimeString(ar ? "ar-EG-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" });
+  const clock = (iso: string) => new Date(iso).toLocaleTimeString(ar ? "ar-EG-u-nu-latn" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: activeDatePrefs().timezone });
   const dayLabel = (iso: string) => {
     const day = cairoDay(iso);
     if (day === todayCairo()) return t(locale, "chat_today");
-    const y = new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+    const y = new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: activeDatePrefs().timezone });
     if (day === y) return t(locale, "chat_yesterday");
-    return new Date(iso).toLocaleDateString(ar ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Africa/Cairo" });
+    return new Date(iso).toLocaleDateString(ar ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: activeDatePrefs().timezone });
   };
   const listStamp = (iso: string | null) => {
     if (!iso) return "";
     const day = cairoDay(iso);
     if (day === todayCairo()) return clock(iso);
-    const y = new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+    const y = new Date(Date.now() - 86400000).toLocaleDateString("en-CA", { timeZone: activeDatePrefs().timezone });
     if (day === y) return t(locale, "chat_yesterday");
-    return new Date(iso).toLocaleDateString(ar ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: "Africa/Cairo" });
+    return new Date(iso).toLocaleDateString(ar ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "short", timeZone: activeDatePrefs().timezone });
   };
 
   const visible = useMemo(() => conversations.filter((c) => {

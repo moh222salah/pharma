@@ -30,10 +30,10 @@ export default async function StockReportPage({ params }: { params: Promise<{ lo
     `select coalesce(sum(b.qty_on_hand),0)::int as units,
             count(*)::int as batches,
             count(*) filter (where b.expiry_date is not null
-              and b.expiry_date < (now() at time zone 'Africa/Cairo')::date)::int as expired,
+              and b.expiry_date < (now() at time zone pharma_tz())::date)::int as expired,
             count(*) filter (where b.expiry_date is not null
-              and b.expiry_date >= (now() at time zone 'Africa/Cairo')::date
-              and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90)::int as near
+              and b.expiry_date >= (now() at time zone pharma_tz())::date
+              and b.expiry_date <= (now() at time zone pharma_tz())::date + 90)::int as near
        from batches b
        join products p on p.id = b.product_id and p.active
        join branches br on br.id = b.branch_id and not br.is_test
@@ -55,11 +55,11 @@ export default async function StockReportPage({ params }: { params: Promise<{ lo
   );
   const near = await q<any>(
     `select p.name_${safe} as name_ar, p.sku, b.batch_no, b.qty_on_hand, b.expiry_date,
-            (b.expiry_date - (now() at time zone 'Africa/Cairo')::date) as days_left
+            (b.expiry_date - (now() at time zone pharma_tz())::date) as days_left
        from batches b join products p on p.id = b.product_id and p.active
        join branches br on br.id = b.branch_id and not br.is_test
       where b.qty_on_hand > 0 and b.expiry_date is not null
-        and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90
+        and b.expiry_date <= (now() at time zone pharma_tz())::date + 90
         and ($1::uuid is null or b.branch_id = $1::uuid)
       order by b.expiry_date asc limit 40`,
     [branchId],

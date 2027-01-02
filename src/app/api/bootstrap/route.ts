@@ -44,13 +44,13 @@ export async function GET(req: Request) {
               p.market_price::text, to_char(p.market_price_seen_on,'YYYY-MM-DD') as market_price_seen_on,
               p.tax_rate::text, p.min_stock,
               coalesce(pp.price, (select min(x.price) from product_prices x where x.product_id = p.id))::text as price,
-              coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)), 0)::text as stock,
-              coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < (now() at time zone 'Africa/Cairo')::date), 0)::text as expired_qty,
+              coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone pharma_tz())::date)), 0)::text as stock,
+              coalesce(sum(b.qty_on_hand) filter (where b.expiry_date < (now() at time zone pharma_tz())::date), 0)::text as expired_qty,
               coalesce(json_agg(json_build_object(
                 'id', b.id, 'batch_no', b.batch_no,
                 'expiry_date', to_char(b.expiry_date, 'YYYY-MM-DD'),
                 'qty_on_hand', b.qty_on_hand,
-                'expired', b.expiry_date < (now() at time zone 'Africa/Cairo')::date
+                'expired', b.expiry_date < (now() at time zone pharma_tz())::date
               ) order by b.expiry_date) filter (where b.id is not null and b.qty_on_hand <> 0), '[]'::json) as batches
          from products p
          left join product_prices pp on pp.product_id = p.id and pp.branch_id = $1

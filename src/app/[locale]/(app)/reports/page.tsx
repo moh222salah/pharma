@@ -29,9 +29,9 @@ export default async function ReportsPage({
 
   const byBranch = await q<any>(
     `select b.id, b.name_${safe} as name_ar,
-            coalesce((select sum(s.total) from sales s where s.branch_id = b.id and (s.created_at at time zone 'Africa/Cairo')::date between $1::date and $2::date and s.status <> 'void'),0)::text as total,
-            coalesce((select count(*) from sales s where s.branch_id = b.id and (s.created_at at time zone 'Africa/Cairo')::date between $1::date and $2::date and s.status <> 'void'),0)::int as receipts,
-            coalesce((select sum(r.total) from returns r where r.branch_id = b.id and r.voided_at is null and (r.created_at at time zone 'Africa/Cairo')::date between $1::date and $2::date),0)::text as refunds
+            coalesce((select sum(s.total) from sales s where s.branch_id = b.id and (s.created_at at time zone pharma_tz())::date between $1::date and $2::date and s.status <> 'void'),0)::text as total,
+            coalesce((select count(*) from sales s where s.branch_id = b.id and (s.created_at at time zone pharma_tz())::date between $1::date and $2::date and s.status <> 'void'),0)::int as receipts,
+            coalesce((select sum(r.total) from returns r where r.branch_id = b.id and r.voided_at is null and (r.created_at at time zone pharma_tz())::date between $1::date and $2::date),0)::text as refunds
        from branches b where ($3::uuid is null or b.id = $3::uuid) and not b.is_test order by b.code`,
     [from, to, branchId],
   );
@@ -40,7 +40,7 @@ export default async function ReportsPage({
        from sale_payments sp
        join sales s on s.id = sp.sale_id
        join branches br on br.id = s.branch_id and not br.is_test
-      where (s.created_at at time zone 'Africa/Cairo')::date between $1::date and $2::date and s.status <> 'void'
+      where (s.created_at at time zone pharma_tz())::date between $1::date and $2::date and s.status <> 'void'
         and ($3::uuid is null or s.branch_id = $3::uuid)
       group by sp.method order by amount desc`,
     [from, to, branchId],
@@ -51,7 +51,7 @@ export default async function ReportsPage({
        join sales s on s.id = sl.sale_id
        join products p on p.id = sl.product_id
        join branches br on br.id = s.branch_id and not br.is_test
-      where (s.created_at at time zone 'Africa/Cairo')::date between $1::date and $2::date and s.status <> 'void'
+      where (s.created_at at time zone pharma_tz())::date between $1::date and $2::date and s.status <> 'void'
         and ($3::uuid is null or s.branch_id = $3::uuid)
         -- an item the build's own checks created is not a best seller
         and p.sku not like 'BC-%' and p.sku not like 'DAY-%' and p.sku not like 'SURV-%'
@@ -71,7 +71,7 @@ export default async function ReportsPage({
        from sales s
        join branches br on br.id = s.branch_id and not br.is_test
       where s.prescription_no is not null and s.status <> 'void'
-        and (s.created_at at time zone 'Africa/Cairo')::date between $1::date and $2::date
+        and (s.created_at at time zone pharma_tz())::date between $1::date and $2::date
         and ($3::uuid is null or s.branch_id = $3::uuid)`,
     [from, to, branchId],
   );
