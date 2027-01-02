@@ -154,7 +154,7 @@ export function DataSafetySection({ locale, canBackup }: { locale: Locale; canBa
   }
 
   return (
-    <section className="mb-4" data-testid="data-panel">
+    <section className="mb-4 pb-[calc(88px+24px)] sm:pb-0" data-testid="data-panel">
       <header className="mb-2 flex items-end justify-between gap-2 border-b border-line pb-2">
         <div>
           <h2 className="h3">{text.title}</h2>
