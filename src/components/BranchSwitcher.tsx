@@ -102,7 +102,7 @@ export function BranchSwitcher({ locale, onClose }: { locale: Locale; onClose: (
                       {/* His order of 13:03: a long address must not swallow the number. The address
                           wraps to two lines and the phone keeps its own line under it. */}
                       <span className="block text-xs text-muted">
-                        {b.address ? <span className="line-clamp-2">{b.address}</span> : null}
+                        {b.address ? <span dir="auto" className="line-clamp-2">{b.address}</span> : null}
                         {b.phone ? <span dir="ltr" className="mt-0.5 block tabular-nums">{b.phone}</span> : null}
                         {!b.address && !b.phone ? <span>{locale === "ar" ? "غير محدد" : "Not set"}</span> : null}
                       </span>
