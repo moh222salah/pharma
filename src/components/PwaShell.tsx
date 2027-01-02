@@ -32,6 +32,9 @@ const dismissed = () => { try { return localStorage.getItem(DISMISSED) === "1"; 
 
 /** Registers the service worker, offers installation, and announces a waiting update. It sits in
     the page flow above the shell, so it never covers a control. */
+/** The moment this tab last took an update, so the same one is never announced twice. */
+const APPLIED = "pharma-update-applied";
+
 export function PwaShell({ locale }: { locale: "ar" | "en" }) {
   const text = TEXT[locale];
   const prompt = useRef<PromptEvent | null>(null);
@@ -68,12 +71,23 @@ export function PwaShell({ locale }: { locale: "ar" | "en" }) {
     let reg: ServiceWorkerRegistration | null = null;
     let asked = false;
     const look = () => { if (document.visibilityState === "visible") reg?.update().catch(() => {}); };
-    const onTaken = () => { if (asked) window.location.reload(); };
+    // A worker that has taken over leaves nothing to announce: the line goes before the reload,
+    // so a page that is already the new build never shows an update it no longer has.
+    const onTaken = () => {
+      setWaiting(null);
+      try { sessionStorage.setItem(APPLIED, String(Date.now())); } catch {}
+      if (asked) window.location.reload();
+    };
     // A screen where a sale or a shift is open keeps the update until the person taps it: nothing
     // may reload under a cashier mid-transaction. Everywhere else the new build takes over by
     // itself after a beat, so a finished build can never look like nothing shipped.
     const busyScreen = () => /\/(pos|shifts)(\/|$)/.test(window.location.pathname);
     const offer = (worker: ServiceWorker) => {
+      // The page that just took an update must not be told again about the same one.
+      try {
+        const at = Number(sessionStorage.getItem(APPLIED) ?? 0);
+        if (at && Date.now() - at < 60_000) return;
+      } catch {}
       setWaiting(worker);
       if (!busyScreen()) {
         window.setTimeout(() => {
