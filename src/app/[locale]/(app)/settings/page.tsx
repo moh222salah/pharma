@@ -4,6 +4,8 @@ import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader } from "@/components/ui";
 import { ShopSettingsPanel, type BranchRow } from "@/components/ShopSettingsPanel";
 import { IdentityPanel } from "@/components/IdentityPanel";
+import { ShopProfilePanel } from "@/components/ShopProfilePanel";
+import { profileFrom } from "@/lib/shop-profile";
 import { DataPanel } from "@/components/DataPanel";
 import { BackupPanel } from "@/components/BackupPanel";
 import { printablePhone } from "@/lib/shop-settings";
@@ -17,6 +19,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
   const user = await requirePage(safe, "settings.manage");
 
   const shop = await shopSettings();
+  const profileRow = await q<{ value: unknown }>(`select value from settings where key = 'shop_profile'`);
+  const profile = profileFrom(profileRow[0]?.value);
   const rows = await q<Omit<BranchRow, "phone_prints">>(
     `select id, code, name_ar, name_en, address, phone from branches where active and not is_test order by sort_index, code`,
   );
@@ -26,6 +30,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
   return (
     <>
       <PageHeader title={t(safe, "settings_title")} subtitle={t(safe, "settings_sub")} />
+      <ShopProfilePanel locale={safe} initial={profile} />
       <div className="mb-4">
         <IdentityPanel locale={safe} initialShop={shop.shop} initialAccent={shop.theme.accent} />
       </div>
