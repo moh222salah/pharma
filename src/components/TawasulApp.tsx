@@ -119,6 +119,15 @@ function VoiceNote({ id, peaks, durationMs, locale }: { id: string; peaks: numbe
   );
 }
 
+/** The pictures and the voice notes in one message, kept apart so each can be laid out for what it
+    is: a picture fills the message, a voice note sits in a row of its own. */
+function photosOf(m: { attachments?: { id: string; mime?: string | null; width?: number | null; height?: number | null }[] }) {
+  return (m.attachments ?? []).filter((a) => a.mime?.startsWith("image/"));
+}
+function voicesOf(m: { attachments?: { id: string; mime?: string | null; peaks?: number[] | null; duration_ms?: number | null }[] }) {
+  return (m.attachments ?? []).filter((a) => !a.mime?.startsWith("image/"));
+}
+
 function PhotoNote({ id, width, height, locale }: { id: string; width: number | null; height: number | null; locale: Locale }) {
   const [open, setOpen] = useState(false);
   const ratio = width && height ? width / height : 4 / 3;
@@ -924,7 +933,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                   return (
                     <div key={m.id} className="tw-msg-wrap">
                       {newDay ? <div className="tw-day">{dayLabel(m.created_at)}</div> : null}
-                      <div className={`${mine ? "tw-msg tw-msg-mine" : "tw-msg"}${tail ? (mine ? " tw-tail tw-tail-mine" : " tw-tail") : " tw-msg-mid"}${m.message_type === "announcement" ? " tw-msg-notice" : ""}`}
+                      <div className={`${mine ? "tw-msg tw-msg-mine" : "tw-msg"}${tail ? (mine ? " tw-tail tw-tail-mine" : " tw-tail") : " tw-msg-mid"}${m.message_type === "announcement" ? " tw-msg-notice" : ""}${photosOf(m).length && !m.body && !m.link_preview && m.message_type !== "product" ? " tw-msg-photo" : ""}`}
                            data-testid={`tawasul-msg-${m.message_type}`}
                            onContextMenu={(e) => { e.preventDefault(); setActing(m); }}
                            onTouchStart={(e) => {
@@ -984,9 +993,24 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                             <p className="tw-card-meta">{m.product_snapshot.sku}{bilingual(m.product_snapshot.form, locale) ? ` · ${bilingual(m.product_snapshot.form, locale)}` : ""}{m.product_snapshot.unit ? ` · ${m.product_snapshot.unit}` : ""}</p>
                           </div>
                         ) : null}
-                        {(m.attachments ?? []).map((a) => a.mime?.startsWith("image/")
-                          ? <PhotoNote key={a.id} id={a.id} width={a.width ?? null} height={a.height ?? null} locale={locale} />
-                          : <VoiceNote key={a.id} id={a.id} peaks={a.peaks ?? null} durationMs={a.duration_ms ?? null} locale={locale} />)}
+                        {photosOf(m).length ? (
+                          /* His order: a picture is the message. No bubble, no frame, no padding -
+                             one picture at its own shape, several as one tight block, and the
+                             count only when the block is collapsed behind a +N. */
+                          <div className={`tw-photo-set${photosOf(m).length === 1 ? " tw-photo-single" : ""}`}
+                               data-count={Math.min(photosOf(m).length, 4)}>
+                            {photosOf(m).slice(0, 4).map((a, idx) => (
+                              <div key={a.id} className="tw-photo-cell">
+                                <PhotoNote id={a.id} width={a.width ?? null} height={a.height ?? null} locale={locale} />
+                                {idx === 3 && photosOf(m).length > 4
+                                  ? <span className="tw-photo-more" aria-hidden>+{photosOf(m).length - 4}</span> : null}
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                        {voicesOf(m).map((a) => (
+                          <VoiceNote key={a.id} id={a.id} peaks={a.peaks ?? null} durationMs={a.duration_ms ?? null} locale={locale} />
+                        ))}
                         {m.body && m.message_type !== "product" && m.message_type !== "voice" && m.message_type !== "photo" ? <p className="tw-text">{m.body}</p> : null}
                         {m.link_preview ? <LinkCard preview={m.link_preview} /> : null}
                         {(m.reactions ?? []).length ? (

@@ -5102,3 +5102,41 @@ html:not([data-theme="dark"]) .shop-logo-dark { display: none; }
 .tw-sender { font-size: 11.5px; font-weight: 800; margin: 0 0 1px; }
 .tw-tail::after, .tw-tail-mine::after { width: 9px; height: 9px; }
 .tw-quote { margin-bottom: 3px; padding: 3px 7px; font-size: 12px; }
+
+/* ---- his order of 2 Jan 15:04 - a picture is the message, not a picture in a bubble ----
+   The picture carries no frame of any kind: no bubble fill, no padding, no ring. The time and the
+   ticks sit over its bottom corner behind a soft scrim so they stay readable on a light photo.
+   Several pictures are one block with hairline gaps and rounded outer corners; the count appears
+   only when the block is collapsed behind a +N. */
+.tw-msg.tw-msg-photo {
+  padding: 0; background: transparent !important; box-shadow: none; border-radius: 14px;
+  max-width: min(86%, 560px); overflow: hidden;
+}
+.tw-msg.tw-msg-photo::after { display: none; }              /* no tail on a picture */
+.tw-msg.tw-msg-photo .tw-photo-set { margin: 0; }
+.tw-msg.tw-msg-photo .tw-meta {
+  position: absolute; inset-inline-end: 6px; bottom: 6px; z-index: 2;
+  float: none; margin: 0; padding: 1px 6px; border-radius: 8px;
+  background: rgb(0 0 0 / .34); color: #fff; opacity: 1;
+  backdrop-filter: blur(3px); font-size: 10px;
+}
+.tw-msg.tw-msg-photo .tw-meta .tw-tick { color: #eaf1ff; }
+.tw-msg.tw-msg-photo .tw-meta .tw-tick-read { color: #bfe0ff; }
+
+.tw-photo-set { display: grid; gap: 2px; width: 100%; overflow: hidden; border-radius: 14px; }
+.tw-photo-set[data-count="1"] { grid-template-columns: 1fr; }
+.tw-photo-set[data-count="2"] { grid-template-columns: 1fr 1fr; }
+.tw-photo-set[data-count="3"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.tw-photo-set[data-count="3"] .tw-photo-cell:first-child { grid-row: span 2; }
+.tw-photo-set[data-count="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.tw-photo-cell { position: relative; min-width: 0; overflow: hidden; }
+.tw-photo-set .tw-photo {
+  width: 100%; max-width: none; max-height: none; margin: 0; border-radius: 0; display: block;
+}
+.tw-photo-set:not(.tw-photo-single) .tw-photo { aspect-ratio: 1 / 1 !important; }
+.tw-photo-set.tw-photo-single .tw-photo { aspect-ratio: auto !important; max-height: 340px; }
+.tw-photo-set.tw-photo-single .tw-photo img { object-fit: contain; max-height: 340px; }
+.tw-photo-more {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  background: rgb(11 18 32 / .48); color: #fff; font-size: 22px; font-weight: 800; letter-spacing: -.02em;
+}
