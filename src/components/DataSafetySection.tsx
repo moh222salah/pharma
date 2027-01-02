@@ -52,6 +52,7 @@ const TEXT = {
     refused: "بيوع مرفوضة",
     storage: "محفوظ على الجهاز",
     storage_hint: "المتصفح مش بيقول المساحة",
+    of: "من",
   },
   en: {
     title: "Data and files",
@@ -89,6 +90,7 @@ const TEXT = {
     refused: "Refused sales",
     storage: "Stored on this device",
     storage_hint: "The browser does not report the space",
+    of: "of",
   },
 } as const;
 
@@ -143,7 +145,10 @@ export function DataSafetySection({ locale, canBackup }: { locale: Locale; canBa
     };
   }, []);
 
-  const mb = (n: number) => `${(n / 1048576).toFixed(n > 10485760 ? 0 : 1)} MB`;
+  // A quota of 10 244 MB read backwards on an Arabic line; it is said in GB and kept LTR so the
+  // number and its unit never swap places.
+  const mb = (n: number) =>
+    n >= 1073741824 ? `${(n / 1073741824).toFixed(1).replace(/\.0$/, "")} GB` : `${(n / 1048576).toFixed(n > 10485760 ? 0 : 1)} MB`;
   const when = (iso: string) => new Date(iso).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "short", timeStyle: "short" });
 
   async function now() {
@@ -252,7 +257,15 @@ export function DataSafetySection({ locale, canBackup }: { locale: Locale; canBa
           <div className="text-[11px] font-medium text-muted">{text.storage}</div>
           <div className="mt-0.5 flex items-baseline gap-2">
             <span className="text-base font-bold tabular-nums text-ink" dir="ltr">{device.storage ? mb(device.storage.used) : "—"}</span>
-            <span className="truncate text-[11px] text-muted">{device.storage && device.storage.quota > 0 ? mb(device.storage.quota) : text.storage_hint}</span>
+            <span className="truncate text-[11px] text-muted">
+              {device.storage && device.storage.quota > 0 ? (
+                <>
+                  {text.of} <span dir="ltr" className="tabular-nums">{mb(device.storage.quota)}</span>
+                </>
+              ) : (
+                text.storage_hint
+              )}
+            </span>
           </div>
         </div>
       </div>
