@@ -53,6 +53,12 @@ const TEXT = {
     storage: "محفوظ على الجهاز",
     storage_hint: "المتصفح مش بيقول المساحة",
     of: "من",
+    this_device: "الجهاز اللي في إيدك",
+    copy: "نقل",
+    copied: "اتنقل",
+    copy_fail: "مقدرتش أنقل",
+    queue_zero: "مفيش حاجة مستنية",
+    storage_free: "الباقي",
   },
   en: {
     title: "Data and files",
@@ -91,6 +97,12 @@ const TEXT = {
     storage: "Stored on this device",
     storage_hint: "The browser does not report the space",
     of: "of",
+    this_device: "The device in your hand",
+    copy: "Copy",
+    copied: "Copied",
+    copy_fail: "Could not copy",
+    queue_zero: "Nothing waiting",
+    storage_free: "Free",
   },
 } as const;
 
@@ -117,6 +129,7 @@ export function DataSafetySection({ locale, canBackup }: { locale: Locale; canBa
   const [last, setLast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [copied, setCopied] = useState<"idle" | "done" | "no">("idle");
 
   useEffect(() => {
     let alive = true;
@@ -241,33 +254,82 @@ export function DataSafetySection({ locale, canBackup }: { locale: Locale; canBa
         </div>
       ) : null}
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-surface-2/40 px-3 py-2" data-testid="data-device">
-          <div className="text-[11px] font-medium text-muted">{text.device}</div>
-          <div className="mt-0.5 truncate font-mono text-[11.5px] text-ink" dir="ltr">{device.id || "—"}</div>
-        </div>
-        <div className="rounded-xl border border-line bg-surface-2/40 px-3 py-2" data-testid="data-queue">
-          <div className="text-[11px] font-medium text-muted">{text.queue}</div>
-          <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="text-base font-bold tabular-nums text-ink" dir="ltr">{device.pending}</span>
-            <span className="truncate text-[11px] text-muted">{device.refused > 0 ? `${text.refused} · ${device.refused}` : text.queue_hint}</span>
+      {/* This device, as one card: who it is, what is waiting to leave it, and how much of the
+          browser's own storage it holds. The figures read themselves out every few seconds; the
+          meter and the dot move when they change, so a device that is behind is visible at a
+          glance rather than found in a list of numbers. */}
+      <div className="mt-3 overflow-hidden rounded-xl border border-line" data-testid="data-device">
+        <div className="flex items-center gap-2.5 px-3 py-2.5">
+          <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent">
+            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" />
+            </svg>
+            <span className={`absolute -bottom-0.5 -left-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface ${device.online ? "bg-accent" : "bg-muted"}`} aria-hidden />
+            {device.online ? <span className="absolute -bottom-0.5 -left-0.5 h-2.5 w-2.5 animate-ping rounded-full bg-accent/60" aria-hidden /> : null}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[12.5px] font-semibold text-ink">{text.this_device}</div>
+            <div className="truncate font-mono text-[11px] text-muted" dir="ltr">{device.id || "—"}</div>
           </div>
+          <button type="button"
+                  className={`shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${copied === "done" ? "text-accent" : copied === "no" ? "text-danger" : "text-muted hover:bg-surface-2 hover:text-ink"}`}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(device.id);
+                      setCopied("done");
+                    } catch {
+                      setCopied("no");
+                    }
+                    window.setTimeout(() => setCopied("idle"), 1800);
+                  }}>
+            {copied === "done" ? text.copied : copied === "no" ? text.copy_fail : text.copy}
+          </button>
         </div>
-        <div className="rounded-xl border border-line bg-surface-2/40 px-3 py-2" data-testid="data-storage">
-          <div className="text-[11px] font-medium text-muted">{text.storage}</div>
-          <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="text-base font-bold tabular-nums text-ink" dir="ltr">{device.storage ? mb(device.storage.used) : "—"}</span>
-            <span className="truncate text-[11px] text-muted">
+
+        <div className="grid grid-cols-3 divide-x divide-line border-t border-line text-center rtl:divide-x-reverse">
+          <div className="px-2 py-2" data-testid="data-queue">
+            <div className="text-[11px] font-medium text-muted">{text.queue}</div>
+            <div className="mt-0.5 flex items-baseline justify-center gap-1">
+              <span className={`text-[17px] font-bold tabular-nums ${device.pending ? "text-accent" : "text-ink"}`} dir="ltr">{device.pending}</span>
+            </div>
+            <div className="truncate text-[10.5px] text-muted">{device.pending ? text.queue : text.queue_zero}</div>
+          </div>
+          <div className="px-2 py-2">
+            <div className="text-[11px] font-medium text-muted">{text.refused}</div>
+            <div className="mt-0.5 flex items-baseline justify-center gap-1">
+              <span className={`text-[17px] font-bold tabular-nums ${device.refused ? "text-danger" : "text-ink"}`} dir="ltr">{device.refused}</span>
+            </div>
+            <div className="truncate text-[10.5px] text-muted">{device.refused ? text.refused : "—"}</div>
+          </div>
+          <div className="px-2 py-2" data-testid="data-storage">
+            <div className="text-[11px] font-medium text-muted">{text.storage}</div>
+            <div className="mt-0.5 flex items-baseline justify-center gap-1">
+              <span className="text-[17px] font-bold tabular-nums text-ink" dir="ltr">{device.storage ? mb(device.storage.used) : "—"}</span>
+            </div>
+            <div className="truncate text-[10.5px] text-muted">
               {device.storage && device.storage.quota > 0 ? (
-                <>
-                  {text.of} <span dir="ltr" className="tabular-nums">{mb(device.storage.quota)}</span>
-                </>
+                <>{text.of} <span dir="ltr" className="tabular-nums">{mb(device.storage.quota)}</span></>
               ) : (
                 text.storage_hint
               )}
-            </span>
+            </div>
           </div>
         </div>
+
+        {device.storage && device.storage.quota > 0 ? (
+          <div className="border-t border-line px-3 py-2">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2" role="progressbar"
+                 aria-valuemin={0} aria-valuemax={100}
+                 aria-valuenow={Math.min(100, Math.round((device.storage.used / device.storage.quota) * 100))}>
+              <div className="h-full rounded-full bg-gradient-to-r from-accent to-accent/60 transition-[width] duration-700 ease-out"
+                   style={{ width: `${Math.min(100, Math.max(1.5, (device.storage.used / device.storage.quota) * 100))}%` }} />
+            </div>
+            <div className="mt-1 flex justify-between text-[10.5px] text-muted">
+              <span dir="ltr" className="tabular-nums">{Math.min(100, Math.round((device.storage.used / device.storage.quota) * 100))}%</span>
+              <span>{text.storage_free} <span dir="ltr" className="tabular-nums">{mb(Math.max(0, device.storage.quota - device.storage.used))}</span></span>
+            </div>
+          </div>
+        ) : null}
       </div>
     </section>
   );

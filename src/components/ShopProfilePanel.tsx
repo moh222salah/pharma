@@ -116,30 +116,44 @@ export function ShopProfilePanel({ locale, initial }: { locale: Locale; initial:
         </button>
       </div>
 
-      {/* Logo: one picture for each theme, each with its own preview. */}
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        {(["light", "dark"] as const).map((variant) => (
-          <div key={variant} className="rounded-xl border border-line p-3">
-            <div className="mb-2 text-[12px] font-semibold text-muted">
-              {variant === "light" ? (ar ? "الشعار (الوضع النهاري)" : "Logo (light)") : (ar ? "الشعار (الوضع الليلي)" : "Logo (dark)")}
-            </div>
-            <div className="mb-2 grid h-16 place-items-center rounded-lg bg-surface-2">
-              {p.logo[variant]
-                ? <img src={p.logo[variant] as string} alt="" className="max-h-14 max-w-full object-contain" />
-                : <span className="text-[12px] text-muted">{ar ? "غير متاح بعد" : "Not set yet"}</span>}
+      {/* The logo: one compact row per theme instead of two tall boxes. The thumbnail is the
+          preview, the row says whether a picture is set, and the two actions sit beside it. */}
+      <div className="mb-4 overflow-hidden rounded-xl border border-line" data-testid="logo-rows">
+        {(["light", "dark"] as const).map((variant, i) => (
+          <div key={variant}
+               className={`flex items-center gap-3 px-3 py-2 transition-colors hover:bg-surface-2/60 ${i ? "border-t border-line" : ""}`}>
+            <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface-2">
+              {p.logo[variant] ? (
+                <img src={p.logo[variant] as string} alt="" className="max-h-8 max-w-8 object-contain" />
+              ) : (
+                <svg viewBox="0 0 24 24" className="h-5 w-5 text-muted" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+                  <rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4 4 3 3-2 4 3" />
+                </svg>
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[12.5px] font-semibold text-ink">
+                {variant === "light" ? (ar ? "شعار الوضع النهاري" : "Logo, light") : (ar ? "شعار الوضع الليلي" : "Logo, dark")}
+              </div>
+              <div className="truncate text-[11px] text-muted">
+                {p.logo[variant] ? (ar ? "مرفوع وجاهز" : "Uploaded") : (ar ? "غير متاح بعد" : "Not set yet")}
+              </div>
             </div>
             <input ref={variant === "light" ? lightRef : darkRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden"
                    onChange={(e) => pick(e.target.files?.[0], variant)} data-testid={`logo-${variant}`} />
-            <div className="flex gap-2">
-              <button type="button" className="btn-ghost btn-sm" onClick={() => (variant === "light" ? lightRef : darkRef).current?.click()}>
-                {p.logo[variant] ? (ar ? "استبدال" : "Replace") : (ar ? "رفع صورة" : "Upload")}
+            <button type="button" className="btn-ghost btn-sm shrink-0"
+                    onClick={() => (variant === "light" ? lightRef : darkRef).current?.click()}>
+              {p.logo[variant] ? (ar ? "استبدال" : "Replace") : (ar ? "رفع صورة" : "Upload")}
+            </button>
+            {p.logo[variant] ? (
+              <button type="button" aria-label={ar ? "إزالة الشعار" : "Remove the logo"}
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-danger/10 hover:text-danger"
+                      onClick={() => set("logo", { [variant]: null } as Partial<ShopProfile["logo"]>)}>
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
               </button>
-              {p.logo[variant] ? (
-                <button type="button" className="btn-ghost btn-sm" onClick={() => set("logo", { [variant]: null } as Partial<ShopProfile["logo"]>)}>
-                  {ar ? "إزالة" : "Remove"}
-                </button>
-              ) : null}
-            </div>
+            ) : null}
           </div>
         ))}
       </div>
