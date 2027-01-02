@@ -5194,10 +5194,10 @@ html:not([data-theme="dark"]) .shop-logo-dark { display: none; }
   background: rgb(var(--line)); flex: none;
 }
 .tw-sticker-head { display: flex; align-items: center; gap: 4px; }
-.tw-sticker-tabs { display: flex; gap: 4px; overflow-x: auto; flex: 1; scrollbar-width: none; scroll-behavior: smooth; }
+.tw-sticker-tabs { display: flex; gap: 3px; overflow-x: auto; flex: 1; scrollbar-width: none; scroll-behavior: smooth; }
 .tw-sticker-tabs::-webkit-scrollbar { display: none; }
 .tw-sticker-tabs button {
-  flex: none; height: 30px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  flex: none; height: 30px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
   color: rgb(var(--muted)); background: rgb(var(--surface-2)); border: 1px solid rgb(var(--line) / .7);
   transition: background .16s, color .16s, transform .12s;
 }
