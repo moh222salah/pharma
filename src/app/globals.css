@@ -5160,8 +5160,24 @@ html:not([data-theme="dark"]) .shop-logo-dark { display: none; }
    SVG, with the time and ticks over its corner exactly like a picture. The sheet slides up over the
    composer without moving it, so the conversation above and the input below both stay where they were. */
 .tw-msg.tw-msg-photo:has(.tw-sticker) { background: transparent !important; box-shadow: none; }
-.tw-sticker { display: block; width: 132px; height: 132px; max-width: 46vw; max-height: 46vw; object-fit: contain; }
-.tw-msg.tw-msg-photo .tw-sticker + .tw-meta, .tw-msg.tw-msg-photo .tw-meta { inset-inline-end: 2px; bottom: 0; }
+.tw-msg:has(.tw-sticker-block) { background: transparent !important; box-shadow: none; }
+/* A sticker on its own, at a size that reads beside the text rather than over it. */
+.tw-sticker { display: block; width: 104px; height: 104px; max-width: 40vw; max-height: 40vw; object-fit: contain; }
+/* Several stickers in a row are one message: a two-up block, and every tile smaller than a sticker
+   sent alone - so a burst takes less room than the same stickers sent one by one. */
+.tw-sticker-block {
+  display: grid; grid-template-columns: repeat(2, auto); gap: 4px;
+  align-items: end; justify-content: start; position: relative;
+}
+.tw-sticker-block .tw-sticker-tile { width: 78px; height: 78px; max-width: 34vw; max-height: 34vw; }
+.tw-sticker-more {
+  position: absolute; inset-block-end: 4px; inset-inline-start: 4px;
+  min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px;
+  display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff;
+  background: rgb(var(--ink) / .62); backdrop-filter: blur(4px);
+}
+.tw-msg.tw-msg-photo .tw-sticker + .tw-meta, .tw-msg.tw-msg-photo .tw-meta,
+.tw-msg:has(.tw-sticker-block) .tw-meta { inset-inline-end: 2px; bottom: 0; }
 .tw-sticker-sheet {
   position: absolute; inset-inline: 0; bottom: 100%; z-index: 30;
   display: flex; flex-direction: column; gap: 6px; max-height: 42vh;
@@ -5171,17 +5187,32 @@ html:not([data-theme="dark"]) .shop-logo-dark { display: none; }
   animation: tw-sheet-up .22s cubic-bezier(.2,.8,.3,1) both;
 }
 .tw-composer { position: relative; }
-.tw-sticker-head { display: flex; align-items: center; gap: 6px; }
-.tw-sticker-tabs { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+/* The grabber says the sheet can be dismissed, and the tab row is sized so all five packs fit a
+   390 screen without a tab hanging off the edge; it still scrolls if a longer name arrives. */
+.tw-sticker-sheet::before {
+  content: ""; width: 36px; height: 4px; border-radius: 999px; margin: 0 auto 2px;
+  background: rgb(var(--line)); flex: none;
+}
+.tw-sticker-head { display: flex; align-items: center; gap: 4px; }
+.tw-sticker-tabs { display: flex; gap: 4px; overflow-x: auto; flex: 1; scrollbar-width: none; scroll-behavior: smooth; }
 .tw-sticker-tabs::-webkit-scrollbar { display: none; }
 .tw-sticker-tabs button {
-  flex: none; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  flex: none; height: 30px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
   color: rgb(var(--muted)); background: rgb(var(--surface-2)); border: 1px solid rgb(var(--line) / .7);
+  transition: background .16s, color .16s, transform .12s;
 }
-.tw-sticker-tabs button.on { color: #fff; background: rgb(var(--accent-press)); border-color: transparent; }
+.tw-sticker-tabs button:active { transform: scale(.96); }
+.tw-sticker-tabs button.on {
+  color: #fff; background: rgb(var(--accent-press)); border-color: transparent;
+  box-shadow: 0 2px 8px rgb(var(--accent-press) / .35);
+}
 .tw-sticker-x { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: rgb(var(--muted)); background: rgb(var(--surface-2)); flex: none; }
 .tw-sticker-x svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.tw-sticker-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; overflow-y: auto; min-height: 0; padding: 2px; }
+.tw-sticker-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; overflow-y: auto; min-height: 0; padding: 2px;
+  overscroll-behavior: contain; scroll-behavior: smooth;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
+}
 .tw-sticker-cell { display: grid; place-items: center; padding: 4px; border-radius: 12px; background: transparent; transition: background .16s, transform .12s; }
 .tw-sticker-cell:active { transform: scale(.94); }
 .tw-sticker-cell:hover { background: rgb(var(--surface-2)); }
@@ -5191,7 +5222,8 @@ html:not([data-theme="dark"]) .shop-logo-dark { display: none; }
 @keyframes tw-sheet-up { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (min-width: 768px) {
   .tw-sticker-grid { grid-template-columns: repeat(6, 1fr); }
-  .tw-sticker { width: 150px; height: 150px; max-width: 220px; max-height: 220px; }
+  .tw-sticker { width: 120px; height: 120px; max-width: 200px; max-height: 200px; }
+  .tw-sticker-block .tw-sticker-tile { width: 92px; height: 92px; }
 }
 
 /* Five controls and an input on a 390 screen: the gaps come in a little so the placeholder stays on

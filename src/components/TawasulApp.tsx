@@ -138,11 +138,19 @@ function StickerSheet({ locale, recent, onPick, onClose }: {
 }) {
   const ar = locale === "ar";
   const [pack, setPack] = useState<string>("reactions");
+  const tabs = useRef<HTMLDivElement>(null);
   const ids = STICKER_PACKS.find((p) => p.id === pack)?.ids ?? STICKER_PACKS[0].ids;
+  // The chosen pack is brought to the middle of the tab row: on a phone the row can be wider than
+  // the screen, and a tab selected by a tap should not be left half outside it.
+  useEffect(() => {
+    const box = tabs.current;
+    const el = box?.querySelector<HTMLElement>(`[data-testid="sticker-tab-${pack}"]`);
+    if (box && el) el.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [pack]);
   return (
     <div className="tw-sticker-sheet" data-testid="tawasul-sticker-sheet">
       <div className="tw-sticker-head">
-        <div className="tw-sticker-tabs" role="tablist" aria-label={t(locale, "chat_sticker")}>
+        <div className="tw-sticker-tabs" role="tablist" aria-label={t(locale, "chat_sticker")} ref={tabs}>
           <button type="button" role="tab" aria-selected={pack === "recent"} className={pack === "recent" ? "on" : ""}
                   onClick={() => setPack("recent")} data-testid="sticker-tab-recent">
             {t(locale, "chat_stickers_recent")}
@@ -1046,6 +1054,21 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                   // line of the run, and the corner squares off inside it.
                   const next = thisThread[i + 1];
                   const tail = !next || next.sender_id !== m.sender_id || cairoDay(next.created_at) !== cairoDay(m.created_at);
+                  /* Stickers sent one after another are one message on the screen, the way he asked:
+                     a two-up block that is smaller than a sticker on its own. The run is decided here,
+                     by sender, kind and day, and only its head draws anything. */
+                  const sameStickerRun = (a?: Msg, b?: Msg) =>
+                    !!a && !!b && a.message_type === "sticker" && b.message_type === "sticker"
+                    && a.sender_id === b.sender_id && cairoDay(a.created_at) === cairoDay(b.created_at);
+                  const stickerRun = m.message_type === "sticker" && !sameStickerRun(thisThread[i - 1], m)
+                    ? (() => {
+                        const ids: string[] = [];
+                        let j = i;
+                        while (j < thisThread.length && sameStickerRun(thisThread[j], m)) { ids.push(thisThread[j].body); j++; }
+                        return { ids, last: thisThread[j - 1] ?? m };
+                      })()
+                    : null;
+                  if (m.message_type === "sticker" && !stickerRun) return null;
                   return (
                     <div key={m.id} className="tw-msg-wrap">
                       {newDay ? <div className="tw-day">{dayLabel(m.created_at)}</div> : null}
@@ -1110,8 +1133,19 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                           </div>
                         ) : null}
                         {m.message_type === "sticker" ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img className="tw-sticker" src={`/stickers/${m.body}.svg`} alt={t(locale, "chat_sticker")} draggable={false} />
+                          stickerRun && stickerRun.ids.length > 1 ? (
+                            <div className="tw-sticker-block" data-count={Math.min(stickerRun.ids.length, 4)}>
+                              {stickerRun.ids.slice(0, 4).map((id, idx) => (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img key={`${id}-${idx}`} className="tw-sticker tw-sticker-tile" src={`/stickers/${id}.svg`}
+                                     alt={t(locale, "chat_sticker")} draggable={false} />
+                              ))}
+                              {stickerRun.ids.length > 4 ? <span className="tw-sticker-more" aria-hidden>+{stickerRun.ids.length - 4}</span> : null}
+                            </div>
+                          ) : (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img className="tw-sticker" src={`/stickers/${m.body}.svg`} alt={t(locale, "chat_sticker")} draggable={false} />
+                          )
                         ) : null}
                         {photosOf(m).length ? (
                           /* His order: a picture is the message. No bubble, no frame, no padding -
@@ -1147,7 +1181,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                           </div>
                         ) : null}
                         <div className="tw-meta">
-                          <span>{clock(m.created_at)}</span>
+                          <span>{clock(stickerRun && stickerRun.ids.length > 1 ? stickerRun.last.created_at : m.created_at)}</span>
                           {mine ? (
                             m.local === "queued" ? <span className="tw-state">{t(locale, "chat_queued")}</span>
                               : m.local === "sending" ? <span className="tw-state">···</span>
