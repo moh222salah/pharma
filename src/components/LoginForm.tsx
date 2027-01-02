@@ -84,7 +84,7 @@ export function LoginForm({ locale }: { locale: Locale }) {
           <svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9" rx="2.4" /><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" /></svg>
         </span>
         <button type="button" className="login-eye" onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? (ar ? "إخفاء كلمة المرور" : "Hide password") : (ar ? "إظهار كلمة المرور" : "Show password")}
+                aria-label={showPassword ? (ar ? "إخفاء الأحرف" : "Hide characters") : (ar ? "إظهار الأحرف" : "Show characters")}
                 aria-pressed={showPassword}>
           {showPassword
             ? <svg viewBox="0 0 24 24" aria-hidden><path d="M3 3l18 18" /><path d="M10.6 6.2A9.6 9.6 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.7M6.3 7.9A17 17 0 0 0 2 12s3.6 6 10 6a9.9 9.9 0 0 0 4-.8" /></svg>
