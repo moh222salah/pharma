@@ -55,7 +55,7 @@ export default async function StockPage({
     [branchId, focusName, expiry],
   );
   const products = await q<{ id: string; name_ar: string }>(`select id, name_ar from products where active order by name_ar`);
-  const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active and not is_test order by code`);
+  const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active and not is_test order by sort_index, code`);
 
   return (
     <>

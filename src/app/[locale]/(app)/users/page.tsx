@@ -52,7 +52,7 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
     [ownBranch],
   );
   const branches = await q<{ id: string; name_ar: string }>(
-    `select id, name_ar from branches where active and not is_test and ($1::uuid is null or id = $1::uuid) order by code`,
+    `select id, name_ar from branches where active and not is_test and ($1::uuid is null or id = $1::uuid) order by sort_index, code`,
     [ownBranch],
   );
 

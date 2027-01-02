@@ -19,7 +19,7 @@ export async function GET() {
     );
     const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
     const branches = await q<{ id: string; code: string; name_ar: string; name_en: string; address: string | null; phone: string | null }>(
-      `select id, code, name_ar, name_en, address, phone from branches where active and not is_test order by code`,
+      `select id, code, name_ar, name_en, address, phone from branches where active and not is_test order by sort_index, code`,
     );
     return ok({
       receipt: receiptSettings(map.receipt),

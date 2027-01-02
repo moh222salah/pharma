@@ -91,7 +91,7 @@ export async function GET(req: NextRequest) {
     ];
     const reports = REPORT_NAMES.filter(([k]) => k.includes(term) || term.length > 1);
     const branches = await q<any>(
-      `select id, name_ar from branches where active and not is_test and name_ar ilike $1 order by code limit 4`,
+      `select id, name_ar from branches where active and not is_test and name_ar ilike $1 order by sort_index, code limit 4`,
       [like],
     );
 

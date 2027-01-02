@@ -13,7 +13,7 @@ export default async function AvailabilityPage({ params }: { params: Promise<{ l
   const user = await requirePage(safe, "availability.view");
 
   const branches = await q<{ id: string; name_ar: string }>(
-    `select id, name_ar from branches where active and not is_test order by code`,
+    `select id, name_ar from branches where active and not is_test order by sort_index, code`,
   );
   // A starting set so the screen is useful before anyone types: what is running low here.
   // The shelf this screen speaks about: the user's branch, or the first branch for an owner

@@ -19,7 +19,7 @@ export async function GET() {
       `select id, code, short_code, name_ar, name_en, address, phone, active
          from branches
         where not is_test and ($1::boolean or id = $2::uuid)
-        order by code`,
+        order by sort_index, code`,
       [canManage, user.branch_id ?? user.active_branch_id ?? null],
     );
     const main = await q<{ id: string }>(`select value #>> '{}' as id from settings where key = 'main_branch'`);

@@ -18,7 +18,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
 
   const shop = await shopSettings();
   const rows = await q<Omit<BranchRow, "phone_prints">>(
-    `select id, code, name_ar, name_en, address, phone from branches where active and not is_test order by code`,
+    `select id, code, name_ar, name_en, address, phone from branches where active and not is_test order by sort_index, code`,
   );
   const branches: BranchRow[] = rows.map((b) => ({ ...b, phone_prints: printablePhone(b.phone) !== null }));
   const activeBranchId = user.role === "owner" ? user.active_branch_id ?? null : user.branch_id ?? null;

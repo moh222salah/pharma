@@ -70,7 +70,7 @@ export async function GET(req: Request) {
                           from customer_ledger l where l.customer_id = c.id), 0)::text as balance
          from customers c where c.active order by c.name limit 500`,
     ),
-    q(`select id, code, name_ar, name_en from branches where active and not is_test order by code`),
+    q(`select id, code, name_ar, name_en from branches where active and not is_test order by sort_index, code`),
     ]);
     const map = Object.fromEntries(settings.map((s) => [s.key, s.value]));
 

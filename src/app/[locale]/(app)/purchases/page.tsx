@@ -15,7 +15,7 @@ export default async function PurchasesPage({ params }: { params: Promise<{ loca
 
   const suppliers = await q<{ id: string; name: string }>(`select id, name from suppliers where active order by name`);
   const products = await q<{ id: string; name_ar: string; sku: string }>(`select id, name_ar, sku from products where active order by name_ar`);
-  const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active and not is_test order by code`);
+  const branches = await q<{ id: string; name_ar: string }>(`select id, name_ar from branches where active and not is_test order by sort_index, code`);
   const purchases = await q<any>(
     `select p.id, p.number, p.invoice_no, p.status, p.created_at, p.notes, s.name as supplier, b.name_ar as branch_ar,
             (select coalesce(sum(l.qty_ordered),0)::int from purchase_lines l where l.purchase_id = p.id) as ordered,

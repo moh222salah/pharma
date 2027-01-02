@@ -16,7 +16,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ local
   const safe: Locale = isLocale(locale) ? locale : "ar";
   const user = await requirePage(safe, "products.write");
   const branches = await q<{ id: string; code: string; name_ar: string; name_en: string }>(
-    `select id, code, name_ar, name_en from branches where active and not is_test order by code`,
+    `select id, code, name_ar, name_en from branches where active and not is_test order by sort_index, code`,
   );
   const products = await q<any>(
     `select p.id, p.sku, p.barcode, p.name_ar, p.name_en, p.tax_rate::text, p.min_stock, p.active,

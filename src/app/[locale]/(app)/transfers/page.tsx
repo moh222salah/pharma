@@ -19,7 +19,7 @@ export default async function TransfersPage({
   const user = await requirePage(safe, "transfers.view");
 
   const branches = await q<{ id: string; name_ar: string; name_en: string }>(
-    `select id, name_ar, name_en from branches where active and not is_test order by code`,
+    `select id, name_ar, name_en from branches where active and not is_test order by sort_index, code`,
   );
   // Coming from the availability screen with a branch already chosen: that branch is the source.
   const asked = fromParam && branches.some((b) => b.id === fromParam) ? fromParam : null;

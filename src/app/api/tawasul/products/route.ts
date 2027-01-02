@@ -15,7 +15,7 @@ export async function GET(req: Request) {
          from products p
          left join product_prices pp on pp.product_id=p.id
            and pp.branch_id=coalesce($1::uuid,
-             (select id from branches where active and not is_test order by code limit 1))
+             (select id from branches where active and not is_test order by sort_index, code limit 1))
          left join batches b on b.product_id=p.id and b.branch_id=pp.branch_id
         where p.active and (p.name_ar ilike '%'||$2||'%' or p.name_en ilike '%'||$2||'%'
           or p.sku ilike '%'||$2||'%' or coalesce(p.barcode,'') ilike '%'||$2||'%')

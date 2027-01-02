@@ -87,13 +87,9 @@ export function BranchSwitcher({ locale, onClose }: { locale: Locale; onClose: (
           ) : null}
           {data?.branches.filter((b) => b.active)
             .slice()
-            // The main branch is pinned first; the rest read B2 to B8, so the list is the code
-            // order a person is told over the phone, not the order the rows happen to arrive in.
-            .sort((a, b) => {
-              if (a.id === data.main_id) return -1;
-              if (b.id === data.main_id) return 1;
-              return (a.short_code ?? a.code).localeCompare(b.short_code ?? b.code, undefined, { numeric: true });
-            })
+            // His order of 12:57: the list is the server's order and nothing else. The picker used
+            // to pin the main branch first and sort the rest by code, which is exactly how two
+            // screens ended up disagreeing about which branch is number one.
             .map((b) => {
             const current = data.active_id === b.id;
             return (
