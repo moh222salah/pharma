@@ -5075,3 +5075,30 @@ html[dir="rtl"] .login-submit:hover .login-submit-go { transform: scaleX(-1) tra
    the one the current theme asks for, so no logo flashes in the wrong mode on a dark screen. */
 [data-theme="dark"] .shop-logo-light { display: none; }
 html:not([data-theme="dark"]) .shop-logo-dark { display: none; }
+
+/* ---- his order of 2 Jan 14:51 - the chat had room to spare and spent it ----
+   One message is one compact row: a tighter bubble, a shorter line, a smaller gap, the day label
+   as a thin divider and the time sitting at the end of the last line instead of in a block of its
+   own. The colour, the type and the two themes are untouched: this is density, not a new look. */
+.tw-messages { padding: 8px 10px 6px; gap: 2px; }
+.tw-day {
+  margin: 7px 0 3px; padding: 2px 9px; font-size: 10.5px; font-weight: 700; letter-spacing: .01em;
+  box-shadow: none; background: rgb(var(--surface) / .75);
+}
+.tw-msg {
+  max-width: min(86%, 560px); border-radius: 13px;
+  padding: 5px 9px 3px; font-size: 13.5px; line-height: 1.42;
+  box-shadow: 0 1px 1px rgb(var(--ink) / .09);
+}
+.tw-msg .tw-text { font-size: 13.5px; line-height: 1.42; }
+.tw-msg .tw-text + .tw-meta, .tw-msg .tw-meta { margin: 0; }
+.tw-msg::after { content: ""; display: block; clear: both; height: 0; }
+.tw-meta {
+  display: inline-flex; float: inline-end; align-items: center; gap: 4px;
+  margin: 2px 0 0 8px; font-size: 10px; line-height: 1.2; opacity: .8;
+}
+.tw-msg-mine .tw-meta { color: rgb(255 255 255 / .82); }
+.tw-msg:not(.tw-msg-mine) .tw-meta { color: rgb(var(--muted)); }
+.tw-sender { font-size: 11.5px; font-weight: 800; margin: 0 0 1px; }
+.tw-tail::after, .tw-tail-mine::after { width: 9px; height: 9px; }
+.tw-quote { margin-bottom: 3px; padding: 3px 7px; font-size: 12px; }

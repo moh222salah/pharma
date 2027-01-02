@@ -958,7 +958,10 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                              if (el._holdP) { window.clearTimeout(el._holdP); el._holdP = null; }
                            }}>
                         {m.message_type === "announcement" ? <p className="tw-notice">{ar ? "تعليمات وتحديثات" : "Instruction / update"}</p> : null}
-                        {!mine ? <p className="tw-sender">{m.sender_name}</p> : null}
+                        {/* His order: the name is at the top of the screen and nowhere else in a
+                            one-to-one chat. In a group it appears once, where the speaker changes. */}
+                        {!mine && active.kind === "group" && thisThread[i - 1]?.sender_id !== m.sender_id
+                          ? <p className="tw-sender">{m.sender_name}</p> : null}
                         {m.reply_to ? (
                           <blockquote className="tw-quote">
                             <b>{m.reply_to.sender_name}</b>
