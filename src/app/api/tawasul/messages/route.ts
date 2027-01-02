@@ -112,7 +112,7 @@ export async function POST(req: Request) {
     const me = await requireEditor();
     const body = await readJson<{
       conversation_id?: string; body?: string; message_type?: string; product_id?: string;
-      client_id?: string; reply_to_id?: string; attachment_id?: string;
+      client_id?: string; reply_to_id?: string; attachment_id?: string; attachment_ids?: string[];
     }>(req);
     const conversationId = str(body.conversation_id, 36) ?? "";
     const messageBody = str(body.body, 4000) ?? "";
@@ -150,6 +150,11 @@ export async function POST(req: Request) {
       if (!parent) return fail(400, "invalid_reply");
     }
     const attachmentId = UUID.test(String(body.attachment_id ?? "")) ? String(body.attachment_id) : null;
+    // Several pictures are one message, not several: the composer uploads them together and names
+    // them all here, so a set arrives as a set and the thread can lay it out as one block.
+    const attachmentIds = Array.isArray(body.attachment_ids)
+      ? body.attachment_ids.filter((v) => UUID.test(String(v))).map(String).slice(0, 10)
+      : (attachmentId ? [attachmentId] : []);
 
     // A link in a plain message becomes a card, once, at the moment it is sent.
     let link: Awaited<ReturnType<typeof preview>> = null;
@@ -172,8 +177,8 @@ export async function POST(req: Request) {
           productSnapshot ? JSON.stringify(productSnapshot) : null, clientId, replyToId,
           link ? JSON.stringify(link) : null],
       );
-      if (attachmentId) {
-        await client.query(`update chat_attachments set message_id=$1 where id=$2 and message_id is null`, [inserted.rows[0].id, attachmentId]);
+      if (attachmentIds.length) {
+        await client.query(`update chat_attachments set message_id=$1 where id = any($2::uuid[]) and message_id is null`, [inserted.rows[0].id, attachmentIds]);
       }
       await client.query(
         `insert into chat_message_receipts(message_id,user_id)
@@ -186,16 +191,16 @@ export async function POST(req: Request) {
       return inserted.rows[0];
     });
     await audit({ user: me, action: "chat.message.send", entity: "chat_message", entityId: message.id });
-    const attachment = attachmentId
-      ? await one(`select json_build_object('id',id,'mime',mime_type,'name',file_name,'size',size_bytes,
-                    'duration_ms',duration_ms,'peaks',peaks,'width',width,'height',height) as a
-                    from chat_attachments where id=$1`, [attachmentId])
-      : null;
+    const attachments = attachmentIds.length
+      ? await q(`select id, mime_type as mime, file_name as name, size_bytes as size,
+                   duration_ms, peaks, width, height
+                   from chat_attachments where message_id=$1 order by created_at`, [message.id])
+      : [];
     return ok({
       message: {
         ...message, sender_id: me.id, sender_name: me.name, message_type: type, body: messageBody,
         product_snapshot: productSnapshot, reply_to_id: replyToId, link_preview: link,
-        reactions: [], attachments: attachment?.a ? [attachment.a] : [],
+        reactions: [], attachments,
       },
     });
   } catch (err) {

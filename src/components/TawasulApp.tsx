@@ -580,13 +580,37 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
     finally { setUploading(false); }
   }, [activeId, loadConversations, locale, replyTo, uploadMedia]);
 
-  const pickPhoto = async (file: File | null | undefined) => {
-    if (!file) return;
+  /** Several pictures picked at once are one message with one block of pictures, which is what the
+      thread lays out as a set; picking them one after another still sends one message each. */
+  const pickPhotos = async (files: FileList | null | undefined) => {
+    const list = Array.from(files ?? []).slice(0, 10);
+    if (!list.length) return;
     setPlus(false);
+    if (!activeId) return;
+    if (!navigator.onLine) { setError(t(locale, "chat_need_online")); return; }
+    setUploading(true); setError("");
     try {
-      const shot = await shrink(file);
-      await sendMedia("photo", { data: shot.data, mime: "image/jpeg", width: shot.width, height: shot.height, name: file.name });
+      const shots = await Promise.all(list.map(async (file) => {
+        const shot = await shrink(file);
+        return { data: shot.data, mime: "image/jpeg", width: shot.width, height: shot.height, name: file.name };
+      }));
+      const ids: string[] = [];
+      for (const shot of shots) ids.push(await uploadMedia({ kind: "photo", ...shot }));
+      const r = await fetch("/api/tawasul/messages", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          conversation_id: activeId, body: list.length === 1 ? list[0].name : "", message_type: "photo",
+          attachment_ids: ids, reply_to_id: replyTo?.id ?? null,
+        }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data?.error ?? "send_failed");
+      setMessages((old) => [...old, data.message]);
+      lastTs.current = data.message.created_at;
+      setReplyTo(null);
+      void loadConversations();
     } catch { setError(t(locale, "chat_err_photo")); }
+    finally { setUploading(false); }
   };
 
   // ---- voice notes ----------------------------------------------------------------
@@ -1118,8 +1142,8 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
                   </button>
                 </div>
               ) : null}
-              <input ref={photoInput} type="file" accept="image/*" hidden
-                     onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+              <input ref={photoInput} type="file" accept="image/*" multiple hidden
+                     onChange={(e) => { void pickPhotos(e.target.files); e.currentTarget.value = ""; }} />
               {error ? <p className="tw-error">{error}</p> : null}
             </>
           ) : (
