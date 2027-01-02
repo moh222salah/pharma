@@ -31,6 +31,7 @@ export function middleware(req: NextRequest) {
 
 export const config = {
   // The pack reader's own text-recognition files are static assets served from /tess, like the
-  // icons: they are not a page, so the locale router must leave them alone.
-  matcher: ["/api/:path*", "/((?!api|_next|tess|sw.js|manifest.webmanifest|manifest-ar.webmanifest|icons|favicon.ico).*)"],
+  // icons and stickers: they are not pages, so the locale router must leave them alone - a
+  // sticker redirected into a locale folder simply 404s, and the message draws nothing.
+  matcher: ["/api/:path*", "/((?!api|_next|tess|stickers|sw.js|manifest.webmanifest|manifest-ar.webmanifest|icons|favicon.ico).*)"],
 };
