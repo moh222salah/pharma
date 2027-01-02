@@ -394,7 +394,7 @@ export function Shell({
             </div>
           </div>
         ) : null}
-        <main className={`flex-1 px-4 py-3 md:px-6 md:py-6 xl:px-8 xl:py-7 ${showDock ? "pb-40 md:pb-32" : ""}`}>
+        <main className="tw-main flex-1 px-4 py-3 md:px-6 md:py-6 xl:px-8 xl:py-7">
           {/* A demo account must never be mistaken for the till: the line says what this session
               can do, and the server refuses every write behind it. */}
           {user.role === "viewer" ? (
@@ -422,23 +422,17 @@ export function Shell({
                 </Link>
               );
             })}
-            {/* تواصل has its own seat in the bar rather than floating above the page. His order of
-                01:57: on a phone it must never sit on a card, and a bar seat covers nothing. */}
-            <Link href={`/${locale}/tawasul`} onClick={() => setOpen(false)}
-                  className={`dock-item ${pathname.startsWith("/" + locale + "/tawasul") ? "dock-active" : ""}`}
-                  data-testid="dock-tawasul-bar">
-              <Icon name="messages" className="h-5 w-5" />
-              <span>{t(locale, "nav_tawasul")}</span>
-            </Link>
             {/* The cart's slot on a phone. The till fills it, because only the till knows what is
                 in the basket; on every other screen it stays empty and the grid closes over it. */}
             <div id="dock-cart-slot" className="dock-cart-slot" />
           </div>
           </div>
         ) : null}
-        {/* The floating entry is gone from the phone: it overlapped the cards it floated over, and
-            the bar now carries تواصل itself. It stays on the laptop, where nothing sits under it. */}
-        {showDock ? null : <TawasulFab locale={locale} hidden={open || branches || searchOpen || pathname.includes("/tawasul")} />}
+        {/* His order of 04:13: the handset floats again on every screen and every width - it is the
+            shop's line and it belongs where he put it. The till keeps it away from the cart bar and
+            the grid, and every scrollable area reserves its footprint so it covers no card. */}
+        <TawasulFab locale={locale}
+                    hidden={open || branches || searchOpen || pathname.includes("/tawasul") || /\/pos(\/|$)/.test(pathname)} />
         <TableCards />
         <ToastHost />
         {branches && canSwitchBranches ? <BranchSwitcher locale={locale} onClose={() => setBranches(false)} /> : null}
