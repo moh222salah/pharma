@@ -5070,3 +5070,8 @@ html[dir="rtl"] .login-submit:hover .login-submit-go { transform: scaleX(-1) tra
   .login-aurora span, .login-mark, .login-brand, .login-card, .login-foot, .login-side-list li, .login-error { animation: none !important; }
   .login-submit, .login-input, .login-label, .login-submit-go { transition: none !important; }
 }
+
+/* A shop logo comes as two pictures, one per theme. Both are in the page and the stylesheet picks
+   the one the current theme asks for, so no logo flashes in the wrong mode on a dark screen. */
+[data-theme="dark"] .shop-logo-light { display: none; }
+html:not([data-theme="dark"]) .shop-logo-dark { display: none; }

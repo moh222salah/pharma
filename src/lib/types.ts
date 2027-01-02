@@ -49,6 +49,10 @@ export type Catalog = {
   branch_name_ar: string;
   branch_name_en: string;
   currency: string;
+  /** The shop's money as it is written: code, symbol, decimals and which side the symbol sits on. */
+  currency_format?: { code: string; symbol: string; decimals: number; position: "before" | "after" };
+  logo_light?: string | null;
+  logo_dark?: string | null;
   fetched_at: string;
   vat_default: number;
   expiry_warn_days: number;

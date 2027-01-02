@@ -2,6 +2,7 @@ import { q, one } from "@/lib/db";
 import { assertBranch, assertCan } from "@/lib/rbac";
 import { handleError, ok, requireUser } from "@/lib/api";
 import { printablePhone, receiptSettings } from "@/lib/shop-settings";
+import { PROFILE_DEFAULT, profileFrom } from "@/lib/shop-profile";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +74,7 @@ export async function GET(req: Request) {
     q(`select id, code, name_ar, name_en from branches where active and not is_test order by sort_index, code`),
     ]);
     const map = Object.fromEntries(settings.map((s) => [s.key, s.value]));
+    const profile = map.shop_profile === undefined ? PROFILE_DEFAULT : profileFrom(map.shop_profile);
 
     return ok({
       branch_id: branchId,
@@ -80,7 +82,10 @@ export async function GET(req: Request) {
       pharmacy_code: (map.invoice as any)?.pharmacy_code ?? "PH",
       branch_name_ar: (branch as any)?.name_ar ?? "",
       branch_name_en: (branch as any)?.name_en ?? "",
-      currency: "EGP",
+      currency: profile.currency.code,
+      currency_format: profile.currency,
+      logo_light: profile.logo.light,
+      logo_dark: profile.logo.dark,
       fetched_at: new Date().toISOString(),
       vat_default: Number(map.vat_default ?? 0),
       expiry_warn_days: Number(map.expiry_warn_days ?? 90),

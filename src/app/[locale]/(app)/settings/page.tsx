@@ -3,7 +3,7 @@ import { requirePage } from "@/lib/guard";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { PageHeader } from "@/components/ui";
 import { ShopSettingsPanel, type BranchRow } from "@/components/ShopSettingsPanel";
-import { IdentityPanel } from "@/components/IdentityPanel";
+import { AppearancePanel } from "@/components/AppearancePanel";
 import { ShopProfilePanel } from "@/components/ShopProfilePanel";
 import { profileFrom } from "@/lib/shop-profile";
 import { DataSafetySection } from "@/components/DataSafetySection";
@@ -30,9 +30,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
     <>
       <PageHeader title={t(safe, "settings_title")} subtitle={t(safe, "settings_sub")} />
       <ShopProfilePanel locale={safe} initial={profile} />
-      <div className="mb-4">
-        <IdentityPanel locale={safe} initialShop={shop.shop} initialAccent={shop.theme.accent} />
-      </div>
+      <AppearancePanel locale={safe} initialAccent={shop.theme.accent} />
       <DataSafetySection locale={safe} canBackup={user.role === "owner"} />
       <ShopSettingsPanel
         locale={safe}

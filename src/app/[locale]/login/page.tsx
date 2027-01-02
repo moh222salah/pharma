@@ -5,6 +5,7 @@ import { LoginForm } from "@/components/LoginForm";
 import { Icon } from "@/components/Icon";
 import { shopName } from "@/lib/shop-settings";
 import { shopSettings } from "@/lib/shop-settings-server";
+import { ShopLogo } from "@/components/ShopLogo";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,10 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
 
       <main className="login-main">
         <div className="login-brand">
-          <span className="login-pill" aria-hidden>
+          {shop.profile.logo.light || shop.profile.logo.dark ? (
+            <ShopLogo logo={shop.profile.logo} className="h-11 w-auto max-w-[160px] object-contain" />
+          ) : null}
+          <span className={shop.profile.logo.light || shop.profile.logo.dark ? "hidden" : "login-pill"} aria-hidden>
             <svg viewBox="0 0 24 24"><path d="M10.5 20.5a5 5 0 0 1-7-7l10-10a5 5 0 0 1 7 7z" /><path d="M8.5 8.5l7 7" /></svg>
           </span>
           <div className="login-brand-text">

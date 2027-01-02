@@ -128,46 +128,6 @@ export function ShopProfilePanel({ locale, initial }: { locale: Locale; initial:
         </label>
       </div>
 
-      <h3 className="mb-2 mt-5 text-[13px] font-bold">{ar ? "الإيصال والفاتورة" : "Receipt and invoice"}</h3>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {field(ar ? "نص أعلى الإيصال" : "Receipt header", p.receipt.header, (v) => set("receipt", { header: v }))}
-        {field(ar ? "نص أسفل الإيصال" : "Receipt footer", p.receipt.footer, (v) => set("receipt", { footer: v }))}
-        {field(ar ? "بادئة رقم الفاتورة" : "Invoice prefix", p.receipt.prefix, (v) => set("receipt", { prefix: v }), { dir: "ltr" })}
-        <label className="block">
-          <span className="mb-1 block text-[12px] font-semibold text-muted">{ar ? "حجم الورق" : "Paper"}</span>
-          <select className="input w-full" value={p.receipt.paper} onChange={(e) => set("receipt", { paper: e.target.value as ShopProfile["receipt"]["paper"] })}>
-            <option value="80mm">80mm</option>
-            <option value="58mm">58mm</option>
-            <option value="a4">A4</option>
-          </select>
-        </label>
-      </div>
-      <label className="mt-3 flex items-center gap-2 text-[12.5px] font-semibold">
-        <input type="checkbox" checked={p.receipt.show_logo} onChange={(e) => set("receipt", { show_logo: e.target.checked })} />
-        {ar ? "طباعة الشعار على الإيصال" : "Print the logo on the receipt"}
-      </label>
-
-      <h3 className="mb-2 mt-5 text-[13px] font-bold">{ar ? "الأساسيات" : "Basics"}</h3>
-      <div className="grid gap-3 sm:grid-cols-4">
-        <label className="block">
-          <span className="mb-1 block text-[12px] font-semibold text-muted">{ar ? "اللغة الافتراضية" : "Default language"}</span>
-          <select className="input w-full" value={p.basics.locale} onChange={(e) => set("basics", { locale: e.target.value as "ar" | "en" })}>
-            <option value="ar">العربية</option>
-            <option value="en">English</option>
-          </select>
-        </label>
-        {field(ar ? "المنطقة الزمنية" : "Timezone", p.basics.timezone, (v) => set("basics", { timezone: v }), { dir: "ltr" })}
-        <label className="block">
-          <span className="mb-1 block text-[12px] font-semibold text-muted">{ar ? "تنسيق التاريخ" : "Date format"}</span>
-          <select className="input w-full" value={p.basics.date_format} onChange={(e) => set("basics", { date_format: e.target.value as ShopProfile["basics"]["date_format"] })}>
-            <option value="dmy">31/12/2027</option>
-            <option value="mdy">12/31/2027</option>
-            <option value="ymd">2027-12-31</option>
-          </select>
-        </label>
-        {field(ar ? "نسبة الضريبة الافتراضية %" : "Default tax rate %", String(p.basics.tax_rate), (v) => set("basics", { tax_rate: Number(v) || 0 }), { dir: "ltr", type: "number" })}
-      </div>
-
       {err ? <p className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-[12.5px] font-semibold text-danger" role="alert">{err}</p> : null}
       {saved ? <p className="mt-3 rounded-lg bg-accent/10 px-3 py-2 text-[12.5px] font-semibold text-accent" role="status">{saved}</p> : null}
     </section>

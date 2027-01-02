@@ -19,7 +19,8 @@ export default async function AppLayout({
   const user = await getSessionUser();
   if (!user) redirect(`/${safe}/login`);
   const acting = await getImpersonation();
-  const shop = (await shopSettings()).shop;
+  const settings = await shopSettings();
+  const shop = settings.shop;
 
   // One language in the header: the screen is already in one, and a half-translated label is the
   // first string a reader sees.
@@ -46,7 +47,7 @@ export default async function AppLayout({
   const shopFallback = nameRow?.n || mainRow?.n || branchLabel;
 
   return (
-    <Shell locale={safe} user={{ name: user.name, role: user.role, email: user.email, perms: user.perms, role_name_ar: user.role_name_ar, role_name_en: user.role_name_en }} branchLabel={branchLabel} branchCode={branchCode} shop={shop} shopFallback={shopFallback} actingAs={acting ? { actorName: acting.actorName } : null}>
+    <Shell locale={safe} user={{ name: user.name, role: user.role, email: user.email, perms: user.perms, role_name_ar: user.role_name_ar, role_name_en: user.role_name_en }} branchLabel={branchLabel} branchCode={branchCode} shop={shop} logo={settings.profile.logo} shopFallback={shopFallback} actingAs={acting ? { actorName: acting.actorName } : null}>
       {children}
     </Shell>
   );

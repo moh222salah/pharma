@@ -4,6 +4,7 @@ import Link from "next/link";
 import { TableCards } from "./TableCards";
 import { usePathname, useRouter } from "next/navigation";
 import { shopName, whatsappHref, type ShopIdentity } from "@/lib/shop-settings";
+import { ShopLogo } from "@/components/ShopLogo";
 import { useEffect, useRef, useState } from "react";
 import { t, type Dict } from "@/lib/i18n";
 import type { Locale } from "@/lib/types";
@@ -81,6 +82,7 @@ export function Shell({
   branchCode,
   shop,
   shopFallback,
+  logo,
   actingAs,
   children,
 }: {
@@ -90,6 +92,8 @@ export function Shell({
   user: { name: string; role: string; email: string; perms?: string[]; role_name_ar?: string | null; role_name_en?: string | null };
   branchLabel: string;
   shop: ShopIdentity;
+  /** His own logo, when he has uploaded one, in both themes. */
+  logo?: { light: string | null; dark: string | null } | null;
   /** A real branch of the shop, shown while the pharmacy has not stored its own name. */
   shopFallback: string;
   branchCode?: string | null;
@@ -233,7 +237,7 @@ export function Shell({
       ) : null}
       <aside className={`side hidden p-3 md:sticky md:top-0 md:flex md:h-screen md:flex-col ${rail ? "side-rail" : ""}`}>
         <div className="side-head flex items-center justify-between gap-2">
-          <Brand locale={locale} compact name={shopName(shop, locale, shopFallback)} onBranches={() => setBranches(true)} />
+          <Brand locale={locale} compact name={shopName(shop, locale, shopFallback)} logo={logo} onBranches={() => setBranches(true)} />
           <button type="button" onClick={toggleRail} aria-expanded={!rail} data-testid="rail-toggle"
                   aria-label={t(locale, rail ? "menu_expand" : "menu_collapse")}
                   title={t(locale, rail ? "menu_expand" : "menu_collapse")}
@@ -430,7 +434,7 @@ export function Shell({
   );
 }
 
-function Brand({ locale, compact = false, onBranches, name }: { locale: Locale; compact?: boolean; onBranches?: () => void; name?: string }) {
+function Brand({ locale, compact = false, onBranches, name, logo }: { locale: Locale; compact?: boolean; onBranches?: () => void; name?: string; logo?: { light: string | null; dark: string | null } | null }) {
   const mark = (
     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink shadow-sm">
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">

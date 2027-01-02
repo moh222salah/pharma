@@ -8,7 +8,7 @@ import { splitName } from "@/lib/names";
     the totals with الإجمالي as the largest figure, the way the money arrived, and a real Code128
     of the receipt number so it can be scanned back into the system. */
 export function ReceiptBody({
-  sale, header, footer, branchName, cashier, methodLabel, tenderedText, changeText, contact,
+  sale, header, footer, branchName, cashier, methodLabel, tenderedText, changeText, contact, logo,
 }: {
   sale: PendingSale;
   header: string;
@@ -21,12 +21,18 @@ export function ReceiptBody({
   /** The branch's own address and dialable phone, already filtered by the shop's receipt switches:
       the receipt shows what the caller hands it and never decides for itself. */
   contact?: { address?: string | null; phone?: string | null };
+  /** His own logo, already chosen for the paper: the receipt prints what it is handed. */
+  logo?: string | null;
 }) {
   const created = new Date(sale.created_at);
   const serial = sale.receipt_no ?? "—";
   return (
     <div className="receipt" dir="rtl" data-testid="receipt">
       <div className="rc-head">
+        {logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo} alt="" className="rc-logo mx-auto mb-1 max-h-10 max-w-[60%] object-contain" />
+        ) : null}
         <div className="rc-name">{header || "صيدلية"}</div>
         <div className="rc-branch">{branchName}</div>
         {contact?.address ? <div className="rc-contact">{contact.address}</div> : null}

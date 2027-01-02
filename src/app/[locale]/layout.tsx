@@ -49,12 +49,17 @@ export default async function LocaleLayout({
   const safe: Locale = isLocale(locale) ? locale : "ar";
   // The shop's chosen colour is published as the stylesheet's own tokens, before paint, on every
   // route - so a button, a chip and the till band all retint from one stored value.
-  const accent = themeCss((await shopSettings()).theme);
+  const settings = await shopSettings();
+  const accent = themeCss(settings.theme);
+  // The browser needs the shop's money before it renders a single figure, or a price printed by the
+  // server and the same price after hydration would disagree for a frame.
+  const currencyScript = `window.__pharmaCurrency=${JSON.stringify(settings.profile.currency).replace(/</g, "\\u003c")};`;
   return (
     <html lang={safe} dir={dir(safe)}>
       <head>
         {/* The saved theme is set before paint, on every route. Without this the receipt page,
             which has no theme control of its own, came up light inside a dark app. */}
+        <script dangerouslySetInnerHTML={{ __html: currencyScript }} />
         <script
           dangerouslySetInnerHTML={{
             __html:

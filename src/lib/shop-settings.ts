@@ -8,7 +8,7 @@ export type ReceiptSettings = {
   show_address: boolean; show_phone: boolean;
 };
 export type CashierLanding = "today" | "pos";
-export type ShopSettings = { receipt: ReceiptSettings; cashierLanding: CashierLanding; shop: ShopIdentity; theme: import("./theme").Theme };
+export type ShopSettings = { receipt: ReceiptSettings; cashierLanding: CashierLanding; shop: ShopIdentity; theme: import("./theme").Theme; profile: import("./shop-profile").ShopProfile };
 
 export const RECEIPT_DEFAULT: ReceiptSettings = {
   header_ar: "", header_en: "", footer_ar: "", footer_en: "",
