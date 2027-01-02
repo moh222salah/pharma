@@ -50,7 +50,7 @@ export async function POST(req: Request) {
       const profile = profileFrom(body.profile ?? {});
       await q(
         `insert into settings (key, value) values ('shop_profile', $1::jsonb)
-         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+         on conflict (org_id, key) do update set value = excluded.value, updated_at = now()`,
         [JSON.stringify(profile)],
       );
       await audit({ user, action: "settings.profile", entity: "settings", entityId: "shop_profile", ip: clientIp(req) });
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
       const previous = receiptSettings(before[0]?.value);
       await q(
         `insert into settings (key, value) values ('receipt', $1::jsonb)
-         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+         on conflict (org_id, key) do update set value = excluded.value, updated_at = now()`,
         [JSON.stringify(receipt)],
       );
       // The audit names what changed, because "receipt settings" alone tells a reader nothing
@@ -92,7 +92,7 @@ export async function POST(req: Request) {
       const mode = landingFrom(str(body.mode, 10));
       await q(
         `insert into settings (key, value) values ('cashier_landing', to_jsonb($1::text))
-         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+         on conflict (org_id, key) do update set value = excluded.value, updated_at = now()`,
         [mode],
       );
       await audit({ user, action: "settings.cashier_landing", entity: "settings", entityId: "cashier_landing", summary: mode, ip: clientIp(req) });
@@ -111,7 +111,7 @@ export async function POST(req: Request) {
       const previous = shopIdentity(before[0]?.value);
       await q(
         `insert into settings (key, value) values ('shop', $1::jsonb)
-         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+         on conflict (org_id, key) do update set value = excluded.value, updated_at = now()`,
         [JSON.stringify(next)],
       );
       const changed: string[] = [];
@@ -132,7 +132,7 @@ export async function POST(req: Request) {
       const previous = themeFrom(before[0]?.value);
       await q(
         `insert into settings (key, value) values ('theme', $1::jsonb)
-         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+         on conflict (org_id, key) do update set value = excluded.value, updated_at = now()`,
         [JSON.stringify(next)],
       );
       await audit({

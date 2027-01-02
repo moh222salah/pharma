@@ -113,7 +113,7 @@ export async function POST(req: Request) {
         const inserted = await client.query(
           `insert into chat_conversations(kind,title,direct_key,created_by)
            values('direct',null,$1,$2)
-           on conflict (direct_key) do nothing returning id`,
+           on conflict (org_id, direct_key) do nothing returning id`,
           [directKey, me.id],
         );
         if (!inserted.rows[0]) {

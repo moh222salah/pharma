@@ -1,10 +1,11 @@
 import { cookies } from "next/headers";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { mainPool, one, q } from "./db";
+import { mainPool, one, q, mainTx } from "./db";
 import { ALL_PERMISSIONS } from "./permissions";
 
 export const SESSION_COOKIE = "pharma_session";
 export const BRANCH_COOKIE = "pharma_branch";
+export const ORG_COOKIE = "pharma_org";
 const SESSION_HOURS = 12;
 
 export type Role = string;
@@ -63,11 +64,18 @@ export async function createSession(
   const expires = new Date(Date.now() + SESSION_HOURS * 3600 * 1000);
   // The session row always lives in the shop's own database, so the demo flag that binds this
   // session to the demonstration database cannot be forged by a request or lost by a route.
-  await mainPool().query(
-    `insert into sessions (token_hash, user_id, expires_at, user_agent, impersonated_by, demo) values ($1,$2,$3,$4,$5,$6)`,
-    [sha256(token), userId, expires, userAgent?.slice(0, 300) ?? null, impersonatedBy, demo],
-  );
+  const org = await mainTx(async (c) => (await c.query<{ org: string }>(
+    `select app_create_session($1,$2,$3,$4,$5,$6) as org`,
+    [userId, sha256(token), expires, userAgent?.slice(0, 300) ?? null, impersonatedBy, demo],
+  )).rows[0].org);
   const store = await cookies();
+  // Readable by the page: it keeps each organisation's offline data on a shared device apart.
+  store.set(ORG_COOKIE, org, {
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 365 * 24 * 3600,
+  });
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

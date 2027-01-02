@@ -1,5 +1,6 @@
 "use client";
 
+import { orgScope } from "@/lib/org-scope";
 import { createPortal } from "react-dom";
 import { FormArt, formHue } from "./FormArt";
 import { nextReceiptNo } from "@/lib/receipt-no";
@@ -159,13 +160,13 @@ export function PosTerminal({ locale, shopLabel, cashierName, branchId, seesStoc
   const [held, setHeld] = useState<Held[]>([]);
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("pharma-held");
+      const raw = localStorage.getItem(`pharma-held${orgScope()}`);
       if (raw) setHeld(JSON.parse(raw));
     } catch {}
   }, []);
   const saveHeld = (next: Held[]) => {
     setHeld(next);
-    try { localStorage.setItem("pharma-held", JSON.stringify(next)); } catch {}
+    try { localStorage.setItem(`pharma-held${orgScope()}`, JSON.stringify(next)); } catch {}
   };
   const holdCurrent = () => {
     if (!cart.length) return;

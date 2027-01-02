@@ -34,7 +34,7 @@ export async function POST(req: Request) {
            from jsonb_to_recordset($4::jsonb) as r(id uuid, product_id uuid)`,
         [branchId, qty, user.id, JSON.stringify(rows)]);
       await c.query(`insert into settings (key, value) values ('opening_stock_done','true')
-        on conflict (key) do update set value = 'true'`);
+        on conflict (org_id, key) do update set value = 'true'`);
       return { products: rows.length, quantity: qty };
     });
     await audit({ user, action: "stock.opening", entity: "branch", entityId: branchId,

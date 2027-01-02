@@ -1,5 +1,6 @@
 "use client";
 
+import { orgScope } from "@/lib/org-scope";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t, type Locale } from "@/lib/i18n";
 import { IphoneMark } from "./IphoneMark";
@@ -281,7 +282,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
   // dead spot is still there after a reload, with an honest state on it.
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(OUTBOX_KEY);
+      const raw = localStorage.getItem(OUTBOX_KEY + orgScope());
       const saved: OutboxItem[] = raw ? JSON.parse(raw) : [];
       if (Array.isArray(saved) && saved.length) {
         setOutbox(saved);
@@ -299,7 +300,7 @@ export function TawasulApp({ locale, meId, meName }: { locale: Locale; meId: str
   }, [meId, meName]);
 
   useEffect(() => {
-    try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); } catch {}
+    try { localStorage.setItem(OUTBOX_KEY + orgScope(), JSON.stringify(outbox)); } catch {}
   }, [outbox]);
 
   /** The request in flight for the current search term, so a slower answer to an older word can

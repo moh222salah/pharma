@@ -39,7 +39,7 @@ export async function POST(req: Request) {
 
     await q(
       `insert into devices (id, branch_id, label, last_seen) values ($1,$2,$3, now())
-       on conflict (id) do update set last_seen = now()`,
+       on conflict (org_id, id) do update set last_seen = now()`,
       [deviceId, user.branch_id, user.name],
     );
 

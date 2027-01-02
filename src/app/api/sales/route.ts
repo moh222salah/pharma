@@ -106,7 +106,7 @@ export async function POST(req: Request) {
         if (customerPhone) {
               const { rows } = await c.query(
             `insert into customers (name, phone) values ($1,$2)
-             on conflict (phone) where phone is not null do update set name = coalesce(nullif(customers.name,''), excluded.name)
+             on conflict (org_id, phone) where phone is not null do update set name = coalesce(nullif(customers.name,''), excluded.name)
              returning id`,
             [customerName ?? customerPhone, customerPhone],
           );

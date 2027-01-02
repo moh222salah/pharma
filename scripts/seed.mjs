@@ -41,7 +41,7 @@ for (const b of branches) {
   const { rows } = await client.query(
     `insert into branches (code, name_ar, name_en, address, phone)
      values ($1,$2,$3,$4,$5)
-     on conflict (code) do update set name_ar = excluded.name_ar
+     on conflict (org_id, code) do update set name_ar = excluded.name_ar
      returning id`,
     [b.code, b.ar, b.en, b.addr, b.phone || null],
   );
@@ -79,7 +79,7 @@ for (const p of products) {
   const { rows } = await client.query(
     `insert into products (sku, barcode, name_ar, name_en, form, unit, tax_rate, min_stock)
      values ($1,$2,$3,$4,$5,$6,$7,$8)
-     on conflict (sku) do update set name_ar = excluded.name_ar
+     on conflict (org_id, sku) do update set name_ar = excluded.name_ar
      returning id`,
     [p.sku, p.barcode, p.ar, p.en, p.form, p.unit, p.tax, p.min],
   );
@@ -116,7 +116,7 @@ const settings = {
 for (const [key, value] of Object.entries(settings)) {
   await client.query(
     `insert into settings (key, value) values ($1,$2)
-     on conflict (key) do update set value = excluded.value, updated_at = now()`,
+     on conflict (org_id, key) do update set value = excluded.value, updated_at = now()`,
     [key, JSON.stringify(value)],
   );
 }

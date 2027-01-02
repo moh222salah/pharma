@@ -1,4 +1,4 @@
-import { connect } from "@/lib/db";
+import { beginScoped, connect } from "@/lib/db";
 import { audit, clientIp } from "@/lib/audit";
 import { HttpError } from "@/lib/rbac";
 import { handleError, requireUser } from "@/lib/api";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /** Live sign-in material never leaves the server. */
-const SKIP = new Set(["sessions", "login_attempts"]);
+const SKIP = new Set(["sessions", "login_attempts", "tenant_role_templates", "tenant_permission_templates"]);
 const STRIP: Record<string, string> = { users: "password_hash" };
 /** A settings key that carries a credential stays in the database. */
 const SECRET_KEY = /token|secret|password|passcode|api_?key|private/i;
@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     const lines: string[] = [];
     const client = await connect();
     try {
-      await client.query("begin isolation level repeatable read read only");
+      await beginScoped(client, "isolation level repeatable read read only");
       const tables = (await client.query(
         `select table_name from information_schema.tables
           where table_schema = 'public' and table_type = 'BASE TABLE' order by table_name`,

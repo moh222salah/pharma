@@ -2,6 +2,7 @@ import { Pool, type PoolClient } from "pg";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { createHash } from "node:crypto";
+import { unstable_rethrow } from "next/navigation";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -24,6 +25,15 @@ function makePool(connectionString: string): Pool {
   });
 }
 
+function sameDatabase(a: string, b: string | undefined) {
+  if (!b) return false;
+  const key = (v: string) => {
+    const u = new URL(v);
+    return `${u.hostname.replace("-pooler", "")}:${u.port || "5432"}${u.pathname}`;
+  };
+  return key(a) === key(b);
+}
+
 /** The shop's own database. Auth and the demo flag are the only things that ever read it in a demo session. */
 export function mainPool(): Pool {
   if (!global.__pharmaPool) {
@@ -39,6 +49,8 @@ export function demoPool(): Pool {
   if (!global.__pharmaDemoPool) {
     const connectionString = process.env.DEMO_DATABASE_URL;
     if (!connectionString) throw new Error("DEMO_DATABASE_URL is not set");
+    // Demo sessions run outside row level security, so the demo database must not be the shop's.
+    if (sameDatabase(connectionString, process.env.DATABASE_URL)) throw new Error("DEMO_DATABASE_URL points at the shop's database");
     global.__pharmaDemoPool = makePool(connectionString);
   }
   return global.__pharmaDemoPool;
@@ -75,9 +87,32 @@ export async function pool(): Promise<Pool> {
   return (await sessionIsDemo()) ? demoPool() : mainPool();
 }
 
+/** The signed-in session of the request being served, as the database knows it. */
+async function sessionContext(): Promise<string> {
+  try {
+    const token = (await cookies()).get(SESSION_COOKIE)?.value;
+    return token ? createHash("sha256").update(token).digest("hex") : "";
+  } catch (err) {
+    unstable_rethrow(err);
+    return "";
+  }
+}
+
+/** Open a transaction on the shop's database as the application role, so row level security applies
+    to all of it. With no session there is no organisation, and every tenant table reads as empty. */
+async function beginTenant(client: PoolClient, mode = "") {
+  const hash = await sessionContext();
+  await client.query(`begin ${mode}; set local role pharma_app; select set_config('app.session', '${hash}', true)`);
+}
+
+/** The same for a caller holding its own client. The demo database holds no shop data. */
+export async function beginScoped(client: PoolClient, mode = "") {
+  if (await sessionIsDemo()) await client.query(`begin ${mode}`);
+  else await beginTenant(client, mode);
+}
+
 export async function q<T = any>(text: string, params: unknown[] = []): Promise<T[]> {
-  const res = await (await pool()).query(text, params as any[]);
-  return res.rows as T[];
+  return tx(async (client) => (await client.query(text, params as any[])).rows as T[]);
 }
 
 export async function one<T = any>(text: string, params: unknown[] = []): Promise<T | null> {
@@ -85,15 +120,14 @@ export async function one<T = any>(text: string, params: unknown[] = []): Promis
   return rows[0] ?? null;
 }
 
-/** A connection from the same pool the queries use, for the few places that need a client. */
+/** A connection from the same pool the queries use. Open it with beginScoped, never a bare begin. */
 export async function connect(): Promise<PoolClient> {
   return (await pool()).connect();
 }
 
-export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
-  const client = await connect();
+async function run<T>(client: PoolClient, begin: (c: PoolClient) => Promise<unknown>, fn: (c: PoolClient) => Promise<T>): Promise<T> {
   try {
-    await client.query("begin");
+    await begin(client);
     const out = await fn(client);
     await client.query("commit");
     return out;
@@ -103,4 +137,18 @@ export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
   } finally {
     client.release();
   }
+}
+
+export async function tx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
+  return run(await connect(), (c) => beginScoped(c), fn);
+}
+
+/** Sign-in works against the shop's database even while the browser holds a demo session. */
+export async function mainTx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
+  return run(await mainPool().connect(), (c) => beginTenant(c), fn);
+}
+
+/** For schema changes only: runs as the table owner, outside row level security. */
+export async function ownerTx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
+  return run(await mainPool().connect(), (c) => c.query("begin"), fn);
 }

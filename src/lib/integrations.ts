@@ -24,7 +24,7 @@ export async function channelMode(channel: Channel): Promise<Mode> {
 
 export async function setChannelMode(channel: Channel, mode: Mode) {
   await q(
-    `insert into settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value, updated_at = now()`,
+    `insert into settings (key, value) values ($1, $2) on conflict (org_id, key) do update set value = excluded.value, updated_at = now()`,
     [channel, JSON.stringify({ mode })],
   );
 }
@@ -51,7 +51,7 @@ export async function enqueueInvoice(c: { query: (text: string, values?: unknown
   await c.query(
     `insert into integration_queue (channel, ref_type, ref_id, payload)
      values ('einvoice', 'sale', $1, $2)
-     on conflict (channel, ref_type, ref_id) do nothing`,
+     on conflict (org_id, channel, ref_type, ref_id) do nothing`,
     [saleId, JSON.stringify(sale)],
   );
   // Tracking follows the same sale: the units that left the shelf, by batch.
@@ -67,7 +67,7 @@ export async function enqueueInvoice(c: { query: (text: string, values?: unknown
   await c.query(
     `insert into integration_queue (channel, ref_type, ref_id, payload)
      values ('tracking', 'sale', $1, $2)
-     on conflict (channel, ref_type, ref_id) do nothing`,
+     on conflict (org_id, channel, ref_type, ref_id) do nothing`,
     [saleId, JSON.stringify({ sale: sale.serial_no, branch: sale.branch_ar, lines: batches.rows })],
   );
 }

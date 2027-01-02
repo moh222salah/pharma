@@ -12,13 +12,15 @@ if (!demoUrl) { console.error('DEMO_DATABASE_URL is not set'); process.exit(1); 
 const demo = new pg.Client({connectionString: demoUrl, ssl:{rejectUnauthorized:false}});
 const live = new pg.Client({connectionString: srcUrl || demoUrl, ssl:{rejectUnauthorized:false}});
 await demo.connect(); await live.connect();
+// only the first organisation is ever copied: no other pharmacy's people may reach the demo database
+const FIRST_ORG = '00000000-0000-4000-8000-000000000001';
 const uid = () => crypto.randomUUID();
 const st = await demo.query("select conname, pg_get_constraintdef(oid) d from pg_constraint where conrelid='sales'::regclass and contype='c'");
 console.log('CONSTRAINTS', st.rows.map(r=>r.d).join(' | ').slice(0,400));
 // roles and their permissions come from the live organization so the demo has the same vocabulary
 for (const tbl of ['roles','role_permissions']) {
   const cols = (await live.query("select column_name from information_schema.columns where table_name=$1 order by ordinal_position",[tbl])).rows.map(r=>r.column_name);
-  const rows = (await live.query('select * from '+tbl)).rows;
+  const rows = (await live.query(`select * from ${tbl} where org_id=$1`, [FIRST_ORG])).rows;
   for (const r of rows) {
     const ph = cols.map((_,i)=>'$'+(i+1)).join(',');
     await demo.query(`insert into ${tbl} (${cols.join(',')}) values (${ph}) on conflict do nothing`, cols.map(c=>r[c]));
@@ -26,7 +28,7 @@ for (const tbl of ['roles','role_permissions']) {
   console.log(tbl.toUpperCase(), rows.length);
 }
 // 1. users copied from the live organization (same ids so the viewer identity matches)
-const users = (await live.query('select id,email,name,password_hash,role from users order by created_at')).rows;
+const users = (await live.query('select id,email,name,password_hash,role from users where org_id=$1 order by created_at', [FIRST_ORG])).rows;
 for (const u of users) {
   await demo.query(`insert into users (id,email,name,password_hash,role,branch_id)
     values ($1,$2,$3,$4,$5,(select id from branches order by code limit 1))

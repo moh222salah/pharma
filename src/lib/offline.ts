@@ -2,15 +2,19 @@
 
 import { openDB, type IDBPDatabase } from "idb";
 import type { Catalog, PendingSale } from "./types";
+import { orgScope } from "./org-scope";
 
 const DB_NAME = "pharma-offline";
 const VERSION = 1;
 
 let cached: Promise<IDBPDatabase> | null = null;
+let cachedName = "";
 
 function db(): Promise<IDBPDatabase> {
-  if (!cached) {
-    cached = openDB(DB_NAME, VERSION, {
+  const name = `${DB_NAME}${orgScope()}`;
+  if (!cached || cachedName !== name) {
+    cachedName = name;
+    cached = openDB(name, VERSION, {
       upgrade(d) {
         if (!d.objectStoreNames.contains("catalog")) d.createObjectStore("catalog");
         if (!d.objectStoreNames.contains("outbox")) d.createObjectStore("outbox", { keyPath: "client_id" });

@@ -12,9 +12,10 @@ import { setDatePrefs } from "./dates";
     `shop_profile`. The older `shop` row is still read so nothing he filled before is lost: the
     profile wins where it has a value, the older row fills what it does not. */
 export async function shopSettings(): Promise<ShopSettings> {
-  const rows = await q<{ key: string; value: unknown }>(
+  let rows = await q<{ key: string; value: unknown }>(
     `select key, value from settings where key in ('receipt','cashier_landing','shop','theme','shop_profile')`,
   );
+  if (!rows.length) rows = await q<{ key: string; value: unknown }>(`select key, value from app_public_settings()`);
   const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   const profile = map.shop_profile === undefined ? PROFILE_DEFAULT : profileFrom(map.shop_profile);
   const older = shopIdentity(map.shop);

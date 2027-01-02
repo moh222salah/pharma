@@ -72,9 +72,13 @@ function offlinePage(pathname) {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // A change of person drops the stored screens: they carry the previous person's data.
+  if (req.method === "POST" && /^\/api\/(auth\/|impersonate\/|users\/[^/]+\/impersonate)/.test(url.pathname)) {
+    event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("pharma-") && k.endsWith("-pages")).map((k) => caches.delete(k)))));
+  }
+  if (req.method !== "GET") return;
   if (url.pathname.startsWith("/api/auth/")) return;
 
   // Build assets are content-hashed: serve from cache, fill on first sight.

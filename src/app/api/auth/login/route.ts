@@ -1,4 +1,4 @@
-import { q, one } from "@/lib/db";
+import { mainTx, q, one } from "@/lib/db";
 import { createSession, verifyPassword } from "@/lib/auth";
 import { audit, clientIp } from "@/lib/audit";
 import { fail, handleError, ok, readJson, str } from "@/lib/api";
@@ -32,10 +32,10 @@ export async function POST(req: Request) {
       return fail(429, "too_many_attempts");
     }
 
-    const user = await one<{ id: string; password_hash: string; active: boolean; role: string; name: string; demo: boolean }>(
-      `select id, password_hash, active, role, name, demo from users where lower(email) = $1`,
+    const user = await mainTx(async (c) => (await c.query<{ id: string; password_hash: string; active: boolean; role: string; name: string; demo: boolean }>(
+      `select id, password_hash, active, role, name, demo from app_login_user($1)`,
       [email],
-    );
+    )).rows[0]);
     const good = !!user && user.active && verifyPassword(password, user.password_hash);
     await q(`insert into login_attempts (email, ip, ok) values ($1,$2,$3)`, [email, ip, good]);
     if (!good || !user) return fail(401, "bad_credentials");

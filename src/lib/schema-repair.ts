@@ -92,11 +92,11 @@ export async function repairSchema(): Promise<void> {
   if (!(await missingMigrations()).length) return;
   const { readFile } = await import("node:fs/promises");
   const path = await import("node:path");
-  const { tx } = await import("./db");
+  const { ownerTx } = await import("./db");
   for (const step of await missingMigrations()) {
     const { file } = step;
     const sql = step.sql ?? (await readFile(path.join(process.cwd(), "db", "migrations", file), "utf8"));
-    await tx(async (c) => {
+    await ownerTx(async (c) => {
       await c.query(`select pg_advisory_xact_lock(hashtext('pharma-schema-repair'))`);
       const step = STEPS.find((s) => s.file === file)!;
       const { rows } = await c.query(`select ${step.present} as ok`);

@@ -42,22 +42,22 @@ export async function branchShortCode(c: any, branchId: string): Promise<string>
 
 /** The two short codes change about once in the life of a shop, so they are held for a minute
     instead of being read on every sale. */
-let codeCache: { at: number; pharmacy: string; branches: Record<string, string> } | null = null;
+const codeCache = new Map<string, { at: number; pharmacy: string; branch: string }>();
+
+const short = (v: unknown, max: number, fallback: string) =>
+  String(v ?? fallback).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, max) || fallback;
 
 async function codes(branchId: string): Promise<{ pharmacy: string; branch: string }> {
-  if (!codeCache || Date.now() - codeCache.at > 60_000 || !codeCache.branches[branchId]) {
+  let hit = codeCache.get(branchId);
+  if (!hit || Date.now() - hit.at > 60_000) {
     const [setting] = await q<{ value: { pharmacy_code?: string } }>(`select value from settings where key = $1`, [PHARMACY_KEY]);
-    const rows = await q<{ id: string; code: string | null }>(
-      `select id, coalesce(nullif(short_code, ''), code) as code from branches`,
+    const [row] = await q<{ code: string | null }>(
+      `select coalesce(nullif(short_code, ''), code) as code from branches where id = $1`, [branchId],
     );
-    const pharmacy = String(setting?.value?.pharmacy_code ?? "PH").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) || "PH";
-    codeCache = {
-      at: Date.now(),
-      pharmacy,
-      branches: Object.fromEntries(rows.map((r) => [r.id, String(r.code ?? "B1").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || "B1"])),
-    };
+    hit = { at: Date.now(), pharmacy: short(setting?.value?.pharmacy_code, 6, "PH"), branch: short(row?.code, 8, "B1") };
+    codeCache.set(branchId, hit);
   }
-  return { pharmacy: codeCache.pharmacy, branch: codeCache.branches[branchId] ?? "B1" };
+  return { pharmacy: hit.pharmacy, branch: hit.branch };
 }
 
 /** Take the next number for this branch today.

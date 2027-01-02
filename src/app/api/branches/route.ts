@@ -83,7 +83,7 @@ export async function PATCH(req: Request) {
       if (!id) return fail(400, "missing_fields");
       await q(
         `insert into settings (key, value) values ('main_branch', to_jsonb($1::text))
-         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+         on conflict (org_id, key) do update set value = excluded.value, updated_at = now()`,
         [id],
       );
       await audit({ user, action: "branch.main", entity: "branch", entityId: id, summary: "main branch", ip: clientIp(req) });
