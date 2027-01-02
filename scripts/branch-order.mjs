@@ -8,7 +8,7 @@
 import pg from "pg";
 
 const ORDER = [
-  { match: "الجيزة", name_ar: "فرع الجيزة", name_en: "Giza", address: "القطا - شارع الطابونة البحرية" },
+  { match: "الجيزة", name_ar: "فرع الجيزة", name_en: "Giza", address: "القطا - بجوار طابونة جلال الشرقاوي" },
   { match: "الشيخ زايد", name_ar: "فرع الشيخ زايد", name_en: "Sheikh Zayed" },
   { match: "الهرم", name_ar: "فرع الهرم", name_en: "Haram" },
   { match: "المهندسين", name_ar: "فرع المهندسين", name_en: "Mohandessin" },
