@@ -42,7 +42,7 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
   const ownBranch = seesEveryBranch ? null : user.branch_id;
 
   const users = await q<any>(
-    `select u.id, u.email, u.name, u.role, u.active, u.demo, b.name_ar as branch_ar,
+    `select u.id, u.email, u.name, u.job_title_ar, u.job_title_en, u.role, u.active, u.demo, b.name_ar as branch_ar,
             r.name_ar as role_ar, r.name_en as role_en, coalesce(r.locked, false) as role_locked
        from users u
        left join branches b on b.id = u.branch_id
@@ -131,7 +131,10 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
                       {u.demo ? <span className="badge-muted">{t(safe, "demo_data")}</span> : null}
                     </span>
                   </td>
-                  <td className="font-mono text-xs" dir="ltr">{u.email}</td>
+                  <td>
+                    <div className="font-mono text-xs" dir="ltr">{u.email}</div>
+                    {(() => { const title = safe === "ar" ? u.job_title_ar : u.job_title_en; return title ? <div className="mt-0.5 text-[11px] font-medium text-ink">{title}</div> : null; })()}
+                  </td>
                   <td>
                     <details className="perm" data-testid={`perms-${u.role}`}>
                       <summary>
@@ -172,6 +175,8 @@ export default async function UsersPage({ params }: { params: Promise<{ locale: 
                     {u.demo ? <span className="badge-muted">{t(safe, "demo_data")}</span> : null}
                   </div>
                   <div className="mt-0.5 font-mono text-[11px] text-muted" dir="ltr">{u.email}</div>
+                  {/* His order, 13:10: a person reads by name and title, in the language of the screen. */}
+                  {(() => { const title = safe === "ar" ? u.job_title_ar : u.job_title_en; return title ? <div className="mt-0.5 text-[11px] font-medium text-ink" data-testid={`job-title-${u.role}`}>{title}</div> : null; })()}
                   <div className="mt-0.5 text-[11px] text-muted">{u.branch_ar ?? "—"}</div>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
