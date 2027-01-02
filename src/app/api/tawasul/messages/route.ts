@@ -107,8 +107,8 @@ export async function GET(req: Request) {
   }
 }
 
-/** The bundled stickers, by id: two packs of six, drawn for this product (see ASSETS.md). */
-const STICKER = /^p[12]-[1-6]$/;
+/** The bundled stickers, by id: five packs drawn for this product (see ASSETS.md). */
+const STICKER = /^p[1-5]-(?:[1-9]|1[0-2])$/;
 
 export async function POST(req: Request) {
   try {

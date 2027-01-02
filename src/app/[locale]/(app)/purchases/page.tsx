@@ -27,9 +27,9 @@ export default async function PurchasesPage({ params }: { params: Promise<{ loca
     [user.role === "owner" ? user.active_branch_id ?? null : user.branch_id],
   );
   const shortages = await q<any>(
-    `select p.name_ar, p.min_stock, coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)),0)::int as stock
+    `select p.name_ar, p.min_stock, coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone pharma_tz())::date)),0)::int as stock
        from products p left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
-      where p.active group by p.id having coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)),0) <= p.min_stock
+      where p.active group by p.id having coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone pharma_tz())::date)),0) <= p.min_stock
       order by stock asc limit 12`,
     [user.role === "owner" ? user.active_branch_id ?? null : user.branch_id],
   );

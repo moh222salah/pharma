@@ -16,7 +16,7 @@ export default async function ExpiryPage({ params }: { params: Promise<{ locale:
 
   const rows = await q<{ batch_no: string; product: string; expiry: string; days: number; qty: number; cost: string; value: string }>(
     `select b.batch_no, p.name_${safe} as product, to_char(b.expiry_date,'YYYY-MM-DD') as expiry,
-            (b.expiry_date - (now() at time zone 'Africa/Cairo')::date)::int as days,
+            (b.expiry_date - (now() at time zone pharma_tz())::date)::int as days,
             b.qty_on_hand as qty, coalesce(b.cost,0)::text as cost,
             (b.qty_on_hand * coalesce(b.cost,0))::text as value
        from batches b join products p on p.id = b.product_id

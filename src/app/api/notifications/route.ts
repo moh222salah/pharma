@@ -27,7 +27,7 @@ export async function GET() {
     const expiring = seesExpiry ? await one<{ c: number }>(
       `select count(*)::int c from batches b
         where b.branch_id = $1 and b.qty_on_hand > 0
-          and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90`,
+          and b.expiry_date <= (now() at time zone pharma_tz())::date + 90`,
       [branchId],
     ) : null;
     const out = seesStock ? await one<{ c: number }>(

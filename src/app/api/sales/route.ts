@@ -213,7 +213,7 @@ export async function POST(req: Request) {
       // their batches - is read once here. The batches are locked once, in a stable order, so two
       // tills can never both take the last box.
       const productIds = Array.from(new Set(lines.map((l) => l.product_id)));
-      const todayCairo = ((await c.query(`select (now() at time zone 'Africa/Cairo')::date::text as d`)).rows[0]?.d ?? "") as string;
+      const todayCairo = ((await c.query(`select (now() at time zone pharma_tz())::date::text as d`)).rows[0]?.d ?? "") as string;
 
       type ProdRow = {
         id: string; name_ar: string; name_en: string | null; controlled: string | null;

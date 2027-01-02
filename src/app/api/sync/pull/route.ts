@@ -25,7 +25,7 @@ export async function GET(req: Request) {
                  'id', b.id, 'batch_no', b.batch_no,
                  'expiry_date', to_char(b.expiry_date,'YYYY-MM-DD'),
                  'qty_on_hand', b.qty_on_hand,
-                 'expired', b.expiry_date < (now() at time zone 'Africa/Cairo')::date
+                 'expired', b.expiry_date < (now() at time zone pharma_tz())::date
                ) order by b.expiry_date), '[]'::json)
                  from batches b where b.product_id = p.id and b.branch_id = $1::uuid and b.qty_on_hand <> 0) as batches
          from products p

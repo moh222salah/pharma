@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fmtDate, fmtTime } from "@/lib/dates";
+import { activeDatePrefs, fmtDate, fmtTime } from "@/lib/dates";
 import { q, one } from "@/lib/db";
 import { requirePage } from "@/lib/guard";
 import { can, ownRecordsOnly } from "@/lib/rbac";
@@ -58,7 +58,7 @@ export default async function TodayPage({ params, searchParams }: {
             coalesce(sum(case when sp.method='credit' then sp.amount end),0)::text as credit,
             coalesce(sum(case when sp.method='wallet' then sp.amount end),0)::text as wallet
        from sales s left join sale_payments sp on sp.sale_id = s.id
-      where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date and s.status <> 'void'
+      where (s.created_at at time zone pharma_tz())::date = (now() at time zone pharma_tz())::date and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
         and ($3::uuid is null or s.shift_id = $3::uuid)
@@ -67,10 +67,10 @@ export default async function TodayPage({ params, searchParams }: {
   );
 
   const hourly = await q<{ hour: number; total: string; count: number }>(
-    `select extract(hour from s.created_at at time zone 'Africa/Cairo')::int as hour,
+    `select extract(hour from s.created_at at time zone pharma_tz())::int as hour,
             sum(s.total)::text as total, count(*)::int as count
        from sales s
-      where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date and s.status <> 'void'
+      where (s.created_at at time zone pharma_tz())::date = (now() at time zone pharma_tz())::date and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
         and ($3::uuid is null or s.shift_id = $3::uuid)
@@ -117,9 +117,9 @@ export default async function TodayPage({ params, searchParams }: {
   }));
 
   const nearExpiry = await q(
-    `select p.name_${safe} as name_ar, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, (b.expiry_date - (now() at time zone 'Africa/Cairo')::date) as days_left
+    `select p.name_${safe} as name_ar, b.batch_no, to_char(b.expiry_date,'YYYY-MM-DD') as expiry_date, b.qty_on_hand, (b.expiry_date - (now() at time zone pharma_tz())::date) as days_left
        from batches b join products p on p.id = b.product_id
-      where p.active and b.qty_on_hand > 0 and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90
+      where p.active and b.qty_on_hand > 0 and b.expiry_date <= (now() at time zone pharma_tz())::date + 90
         and ($1::uuid is null or b.branch_id = $1::uuid)
         and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)
       order by b.expiry_date asc limit 12`,
@@ -142,7 +142,7 @@ export default async function TodayPage({ params, searchParams }: {
     ? Number((await one<{ total: string }>(
         `select coalesce(sum(s.total),0)::text as total
            from sales s
-          where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+          where (s.created_at at time zone pharma_tz())::date = (now() at time zone pharma_tz())::date
             and s.status <> 'void' and s.cashier_id = $1::uuid
             and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
         [ownId]))?.total ?? 0)
@@ -151,14 +151,14 @@ export default async function TodayPage({ params, searchParams }: {
   // against a full day always looks like a collapse. Before the shop's day has begun (the first
   // hours after midnight) there is no same-hours window worth comparing, so the card names
   // yesterday's whole day instead of printing a 0.00 that reads as "we sold nothing".
-  const hourNow = Number((await one<{ h: string }>(`select extract(hour from now() at time zone 'Africa/Cairo')::text as h`))?.h ?? 0);
+  const hourNow = Number((await one<{ h: string }>(`select extract(hour from now() at time zone pharma_tz())::text as h`))?.h ?? 0);
   const earlyDay = hourNow < 6;
   const yest = await one<{ total: string; same_hours: string }>(
     `select coalesce(sum(s.total),0)::text as total,
-            coalesce(sum(case when extract(hour from s.created_at at time zone 'Africa/Cairo')
-                               <= extract(hour from now() at time zone 'Africa/Cairo') then s.total end),0)::text as same_hours
+            coalesce(sum(case when extract(hour from s.created_at at time zone pharma_tz())
+                               <= extract(hour from now() at time zone pharma_tz()) then s.total end),0)::text as same_hours
        from sales s
-      where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date - 1
+      where (s.created_at at time zone pharma_tz())::date = (now() at time zone pharma_tz())::date - 1
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
@@ -169,12 +169,12 @@ export default async function TodayPage({ params, searchParams }: {
   const returnsToday = Number((await one<{ c: number }>(
     `select count(*)::int as c from returns r
       where r.voided_at is null
-        and (r.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+        and (r.created_at at time zone pharma_tz())::date = (now() at time zone pharma_tz())::date
         and ($1::uuid is null or r.branch_id = $1::uuid)
         and ($2::uuid is null or r.user_id = $2::uuid)`,
     [branchId, ownId],
   ))?.c ?? 0);
-  const updatedClock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date());
+  const updatedClock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: activeDatePrefs().timezone }).format(new Date());
 
   const yesterday = Number((earlyDay ? yest?.total : yest?.same_hours) ?? 0);
   const yesterdayLabel = earlyDay ? t(safe, "yesterday_full") : t(safe, "vs_yesterday");
@@ -195,7 +195,7 @@ export default async function TodayPage({ params, searchParams }: {
   const topItems = await q<{ name: string; qty: number; rev: string }>(
     `select sl.name_snapshot as name, sum(sl.qty)::int as qty, sum(sl.line_total)::text as rev
        from sale_lines sl join sales s on s.id = sl.sale_id
-      where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date
+      where (s.created_at at time zone pharma_tz())::date = (now() at time zone pharma_tz())::date
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
@@ -209,9 +209,9 @@ export default async function TodayPage({ params, searchParams }: {
 
   const week = await q<{ day: string; total: string }>(
     `select to_char(d, 'YYYY-MM-DD') as day, coalesce(sum(s.total),0)::text as total
-       from generate_series((now() at time zone 'Africa/Cairo')::date - ($3::int - 1), (now() at time zone 'Africa/Cairo')::date, interval '1 day') d
+       from generate_series((now() at time zone pharma_tz())::date - ($3::int - 1), (now() at time zone pharma_tz())::date, interval '1 day') d
        left join sales s
-         on (s.created_at at time zone 'Africa/Cairo')::date = d::date
+         on (s.created_at at time zone pharma_tz())::date = d::date
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
@@ -235,7 +235,7 @@ export default async function TodayPage({ params, searchParams }: {
   const categories = await q<{ name: string | null; total: string }>(
     `select p.category as name, sum(sl.line_total)::text as total
        from sale_lines sl join sales s on s.id = sl.sale_id join products p on p.id = sl.product_id
-      where (s.created_at at time zone 'Africa/Cairo')::date >= (now() at time zone 'Africa/Cairo')::date - ($3::int - 1)
+      where (s.created_at at time zone pharma_tz())::date >= (now() at time zone pharma_tz())::date - ($3::int - 1)
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
@@ -254,7 +254,7 @@ export default async function TodayPage({ params, searchParams }: {
             count(*) filter (where stock > 0 and stock <= min_stock)::int as low,
             count(*) filter (where stock <= 0)::int as out
        from (select p.id, p.min_stock,
-                    coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone 'Africa/Cairo')::date)
+                    coalesce(sum(b.qty_on_hand) filter (where (b.expiry_date is null or b.expiry_date >= (now() at time zone pharma_tz())::date)
                       and not exists (select 1 from branches tb where tb.id = b.branch_id and tb.is_test)), 0) as stock
                from products p left join batches b on b.product_id = p.id and ($1::uuid is null or b.branch_id = $1::uuid)
               where p.active group by p.id) x`,
@@ -280,7 +280,7 @@ export default async function TodayPage({ params, searchParams }: {
        (select count(*)::int from batches b join products p on p.id = b.product_id
           join branches br on br.id = b.branch_id and not br.is_test
          where p.active and b.qty_on_hand > 0
-           and b.expiry_date <= (now() at time zone 'Africa/Cairo')::date + 90
+           and b.expiry_date <= (now() at time zone pharma_tz())::date + 90
            and ($1::uuid is null or b.branch_id = $1::uuid)) as expiring,
        (select count(*)::int from shifts sh
           join branches br on br.id = sh.branch_id and not br.is_test
@@ -291,13 +291,13 @@ export default async function TodayPage({ params, searchParams }: {
   // Each money card carries its own week and its own comparison: the same figure at the same hour
   // yesterday, and the last seven days of it. Both from the same payment rows the cards print.
   const methodSeries = await q<{ d: string; cash: string; card: string; other: string }>(
-    `select to_char((s.created_at at time zone 'Africa/Cairo')::date, 'YYYY-MM-DD') as d,
+    `select to_char((s.created_at at time zone pharma_tz())::date, 'YYYY-MM-DD') as d,
             coalesce(sum(sp.amount) filter (where sp.method = 'cash'), 0)::text as cash,
             coalesce(sum(sp.amount) filter (where sp.method = 'card'), 0)::text as card,
             coalesce(sum(sp.amount) filter (where sp.method not in ('cash','card')), 0)::text as other
        from sales s join sale_payments sp on sp.sale_id = s.id
-      where (s.created_at at time zone 'Africa/Cairo')::date >= (now() at time zone 'Africa/Cairo')::date - 6
-        and (s.created_at at time zone 'Africa/Cairo')::date <= (now() at time zone 'Africa/Cairo')::date
+      where (s.created_at at time zone pharma_tz())::date >= (now() at time zone pharma_tz())::date - 6
+        and (s.created_at at time zone pharma_tz())::date <= (now() at time zone pharma_tz())::date
         and s.status <> 'void'
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
@@ -310,9 +310,9 @@ export default async function TodayPage({ params, searchParams }: {
             coalesce(sum(sp.amount) filter (where sp.method = 'card'), 0)::text as card,
             coalesce(sum(sp.amount) filter (where sp.method not in ('cash','card')), 0)::text as other
        from sales s join sale_payments sp on sp.sale_id = s.id
-      where (s.created_at at time zone 'Africa/Cairo')::date = (now() at time zone 'Africa/Cairo')::date - 1
+      where (s.created_at at time zone pharma_tz())::date = (now() at time zone pharma_tz())::date - 1
         and s.status <> 'void'
-        and extract(hour from s.created_at at time zone 'Africa/Cairo') <= extract(hour from now() at time zone 'Africa/Cairo')
+        and extract(hour from s.created_at at time zone pharma_tz()) <= extract(hour from now() at time zone pharma_tz())
         and ($1::uuid is null or s.branch_id = $1::uuid)
         and ($2::uuid is null or s.cashier_id = $2::uuid)
         and not exists (select 1 from branches tb where tb.id = s.branch_id and tb.is_test)`,
@@ -321,7 +321,7 @@ export default async function TodayPage({ params, searchParams }: {
   // Seven points per card, oldest first, with a quiet day as a real zero.
   const days7 = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(Date.now() + (i - 6) * 86400000);
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+    return new Intl.DateTimeFormat("en-CA", { timeZone: activeDatePrefs().timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
   });
   const seriesFor = (key: "cash" | "card" | "other") =>
     days7.map((day) => Number(methodSeries.find((r) => r.d === day)?.[key] ?? 0));
@@ -359,7 +359,7 @@ export default async function TodayPage({ params, searchParams }: {
   );
   const shiftRows = await q<{ branch: string; cashier: string | null; opened_at: string }>(
     `select br.name_${safe} as branch, u.name as cashier,
-            to_char(sh.opened_at at time zone 'Africa/Cairo','HH24:MI') as opened_at
+            to_char(sh.opened_at at time zone pharma_tz(),'HH24:MI') as opened_at
        from shifts sh join branches br on br.id = sh.branch_id and not br.is_test
        left join users u on u.id = sh.user_id
       where sh.closed_at is null and ($1::uuid is null or sh.branch_id = $1::uuid)
@@ -426,7 +426,7 @@ export default async function TodayPage({ params, searchParams }: {
               <div className="min-w-0">
                 <span className="hero-dash-eyebrow">
                   {`${scopeLabel} · ${new Intl.DateTimeFormat(safe === "ar" ? "ar-EG-u-nu-latn" : "en-GB",
-                    { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Cairo" }).format(new Date())}`}
+                    { weekday: "long", day: "numeric", month: "long", timeZone: activeDatePrefs().timezone }).format(new Date())}`}
                 </span>
                 <h1 className="hero-dash-title">{t(safe, "today_title")}</h1>
               </div>

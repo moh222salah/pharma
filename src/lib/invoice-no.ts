@@ -68,7 +68,7 @@ async function codes(branchId: string): Promise<{ pharmacy: string; branch: stri
 export async function takeInvoiceNo(c: any, branchId: string): Promise<{ seq: number; day: string; no: string }> {
   const run = c ?? null;
   const sql = `insert into invoice_sequences (branch_id, day, last_no)
-     values ($1, (now() at time zone 'Africa/Cairo')::date, 1)
+     values ($1, (now() at time zone pharma_tz())::date, 1)
      on conflict (branch_id, day) do update set last_no = invoice_sequences.last_no + 1
      returning last_no, to_char(day, 'YYYY-MM-DD') as day`;
   const rows = run ? (await run.query(sql, [branchId])).rows : await q<any>(sql, [branchId]);
